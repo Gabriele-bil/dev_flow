@@ -5,7 +5,7 @@
 # on the same tree is skipped instead of re-run by the next pipeline step.
 #
 # Usage (from the project root):
-#   verify-stamp.sh run <name> [--cwd DIR] [--log FILE] [--force] [--timeout SECS] -- <command> [args...]
+#   verify-stamp.sh run <name> [--cwd DIR] [--log FILE] [--force] [--timeout SECS] [--stall SECS] -- <command> [args...]
 #       fresh pass on this tree → prints "fresh … skipped", exit 0
 #       otherwise runs the command (full output → log), prints one result line
 #       (+ decisive lines on failure), stamps it, exits with the command's code
@@ -13,6 +13,9 @@
 #       900 for e2e* (a desktop/device run that waits on focus or a dialog
 #       hangs until killed), 1800 otherwise; DEVFLOW_VERIFY_TIMEOUT overrides
 #       the default, 0 disables it.
+#       --stall: kill the run after SECS with no log growth (exit 124, stamped
+#       "stalled"). Default 300 for e2e*, 0 (disabled) otherwise;
+#       DEVFLOW_VERIFY_STALL overrides the default, 0 disables it.
 #   verify-stamp.sh check [name]   exit 0 when <name> passed on the current tree ('test*':
 #                                  every stamp starting with test, at least one); no
 #                                  name: a lint/analyze stamp is on this tree and every
@@ -79,25 +82,58 @@ counts() {
 
 stamp_get() { [ -n "$HAS_JQ" ] && [ -s "$STAMP_FILE" ] && jq -r --arg n "$1" ".checks[\$n].$2 // empty" "$STAMP_FILE" 2>/dev/null; }
 
-# run_limited <secs> <log> <cmd...> — run in a subshell, output → log; after
-# <secs> (0 = no limit) the whole process group is killed and 124 returned.
+# run_limited <secs> <stall_secs> <reason_file> <log> <cmd...> — run in a
+# subshell, output → log; after <secs> (0 = no limit) or <stall_secs> without log
+# growth (0 = disabled), the whole process group is killed and 124 returned.
 run_limited() {
-  local secs="$1" log="$2"; shift 2
-  if [ "$secs" -le 0 ] 2>/dev/null; then "$@" > "$log" 2>&1; return; fi
-  local to; to=$(command -v timeout || command -v gtimeout)
-  if [ -n "$to" ]; then "$to" -k 10 "$secs" "$@" > "$log" 2>&1; return; fi
-  # No timeout(1): job control gives the command its own process group
+  local secs="$1" stall="$2" reason_file="$3" log="$4"; shift 4
+  if [ "$secs" -le 0 ] 2>/dev/null && [ "$stall" -le 0 ] 2>/dev/null; then
+    "$@" > "$log" 2>&1; return
+  fi
+  if [ "$stall" -le 0 ] 2>/dev/null; then
+    local to; to=$(command -v timeout || command -v gtimeout)
+    if [ -n "$to" ]; then
+      "$to" -k 10 "$secs" "$@" > "$log" 2>&1
+      local trc=$?
+      [ $trc -eq 124 ] && printf 'timeout' > "$reason_file"
+      return $trc
+    fi
+  fi
+  # Watchdog loop (job control gives the command its own process group)
   local pid wd rc start=$SECONDS
   set -m
   "$@" > "$log" 2>&1 &
   pid=$!
   set +m
-  ( sleep "$secs"; kill -TERM -- "-$pid" 2>/dev/null; sleep 10; kill -KILL -- "-$pid" 2>/dev/null ) >/dev/null 2>&1 &
+  (
+    local last_size=0 cur_size=0 last_growth=$SECONDS
+    [ -f "$log" ] && last_size=$(wc -c < "$log" 2>/dev/null | tr -d ' ')
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 1
+      kill -0 "$pid" 2>/dev/null || break
+      if [ "$secs" -gt 0 ] 2>/dev/null && [ $((SECONDS - start)) -ge "$secs" ]; then
+        printf 'timeout' > "$reason_file"
+        kill -TERM -- "-$pid" 2>/dev/null; sleep 2; kill -KILL -- "-$pid" 2>/dev/null
+        break
+      fi
+      if [ "$stall" -gt 0 ] 2>/dev/null; then
+        cur_size=$(wc -c < "$log" 2>/dev/null | tr -d ' ')
+        cur_size="${cur_size:-0}"
+        if [ "$cur_size" != "$last_size" ]; then
+          last_size="$cur_size"
+          last_growth=$SECONDS
+        elif [ $((SECONDS - last_growth)) -ge "$stall" ]; then
+          printf 'stalled' > "$reason_file"
+          kill -TERM -- "-$pid" 2>/dev/null; sleep 2; kill -KILL -- "-$pid" 2>/dev/null
+          break
+        fi
+      fi
+    done
+  ) >/dev/null 2>&1 &
   wd=$!
   { wait "$pid"; rc=$?; } 2>/dev/null  # no "Terminated" job notice
   kill "$wd" 2>/dev/null; wait "$wd" 2>/dev/null
-  # killed by the watchdog's TERM/KILL → timeout
-  if [ $((SECONDS - start)) -ge "$secs" ] && { [ $rc -eq 143 ] || [ $rc -eq 137 ]; }; then rc=124; fi
+  if [ -s "$reason_file" ]; then rc=124; fi
   return $rc
 }
 
@@ -110,7 +146,7 @@ ago() {
 }
 
 cmd_run() {
-  local name="$1" cwd="." log="" force="" limit=""
+  local name="$1" cwd="." log="" force="" limit="" stall=""
   shift || usage "run <name> -- <command>"
   printf '%s' "$name" | grep -qE "$NAME_RE" || usage "invalid check name '$name' — use format|lint|analyze|codegen|test|e2e|build, plus :<scope> for a subset and @<app> in a monorepo"
   while [ $# -gt 0 ]; do
@@ -119,6 +155,7 @@ cmd_run() {
       --log) log="$2"; shift 2 ;;
       --force) force=1; shift ;;
       --timeout) limit="$2"; shift 2 ;;
+      --stall) stall="$2"; shift 2 ;;
       --) shift; break ;;
       *) usage "unknown option '$1' (the command goes after --)" ;;
     esac
@@ -128,7 +165,11 @@ cmd_run() {
   if [ -z "$limit" ]; then
     case "$name" in e2e*) limit="${DEVFLOW_VERIFY_TIMEOUT:-900}" ;; *) limit="${DEVFLOW_VERIFY_TIMEOUT:-1800}" ;; esac
   fi
+  if [ -z "$stall" ]; then
+    case "$name" in e2e*) stall="${DEVFLOW_VERIFY_STALL:-300}" ;; *) stall="${DEVFLOW_VERIFY_STALL:-0}" ;; esac
+  fi
   [[ "$limit" =~ ^[0-9]+$ ]] || usage "--timeout $limit: seconds expected"
+  [[ "$stall" =~ ^[0-9]+$ ]] || usage "--stall $stall: seconds expected"
   [ -n "$log" ] || log="$LOG_DIR/$(printf '%s' "$name" | tr ':@' '__').log"
   mkdir -p "$(dirname "$log")"
 
@@ -143,13 +184,24 @@ cmd_run() {
     return 0
   fi
 
-  local start=$SECONDS rc secs c status
+  local start=$SECONDS rc secs c status reason="" reason_file
   local abs_log; case "$log" in /*) abs_log="$log" ;; *) abs_log="$PWD/$log" ;; esac
-  ( cd "$cwd" && run_limited "$limit" "$abs_log" "$@" )
+  reason_file=$(mktemp "${TMPDIR:-/tmp}/devflow-reason.XXXXXX") || usage "mktemp failed"
+  ( cd "$cwd" && run_limited "$limit" "$stall" "$reason_file" "$abs_log" "$@" )
   rc=$?
+  reason=$(cat "$reason_file" 2>/dev/null || true)
+  rm -f "$reason_file"
   secs=$((SECONDS - start))
   case "$name" in test*|e2e*) c=$(counts "$log") ;; *) c="" ;; esac
-  if [ $rc -eq 0 ]; then status=pass; elif [ $rc -eq 124 ] && [ "$limit" -gt 0 ] && [ "$secs" -ge "$limit" ]; then status=timeout; else status=fail; fi
+  if [ $rc -eq 0 ]; then
+    status=pass
+  elif [ $rc -eq 124 ] && [ "$reason" = "stalled" ]; then
+    status=stalled
+  elif [ $rc -eq 124 ] && [ "$limit" -gt 0 ] && [ "$secs" -ge "$limit" ]; then
+    status=timeout
+  else
+    status=fail
+  fi
 
   if [ -n "$HAS_JQ" ]; then
     tree=$(tree_hash)  # after the run: formatters and codegen change files
@@ -161,7 +213,10 @@ cmd_run() {
   if [ $rc -eq 0 ]; then
     echo "✓ $name: pass (${secs}s)${c:+ · $c} · log: $log"
   else
-    if [ "$status" = timeout ]; then
+    if [ "$status" = stalled ]; then
+      echo "✗ $name: STALLED (${stall}s with no output, ${secs}s total)${c:+ · $c} · log: $log"
+      echo "  no log growth for ${stall}s — check the last lines below, then re-run (--stall N to allow longer, 0 to disable)"
+    elif [ "$status" = timeout ]; then
       echo "✗ $name: TIMEOUT after ${limit}s — killed${c:+ · $c} · log: $log"
       echo "  a run that waits on window focus, a device or a dialog hangs until killed — check the log tail, then re-run (--timeout N to allow longer)"
     else
