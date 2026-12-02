@@ -121,7 +121,13 @@ Each iteration (run mode: steps 1–2 in **one** `step-runner` subagent — grou
 2. `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/SKILL.md` `--changed <files the fix touched>` (`thorough`: no `--changed`) — `implemented` → `tested` only with zero FAIL. Fails → stop loop, present report + failure (`${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`); never set `shipped`.
 3. Re-review the delta — packet built with `--since <previous tree>`, roster = `code-reviewer` + every agent whose confirmed findings this iteration fixed (`thorough`: full packet, same roster as Step 1) → Steps 2–4 (Step 3b on new blocking findings). Critical on any iteration → hard stop regardless of budget.
 
-### Step 5 - Route to devflow.pr
+### Step 5 - Lessons decision & route to devflow.pr
+
+Before transitioning to `shipped`, record the feature's knowledge decision (`run | skip — <reason>`, never decided by size):
+- Inputs: `plan.md` `## Deviations` + `## Decision flags`, `[discarded]` approaches, ladder stuck-reports, Step 3b `finding-validator` discards, and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh" --retro [NNN]_[feature-name]` **Candidate instincts** (when telemetry exists).
+- **`run`** when there is: a new reusable module/interface constraint, surprising failure mode or diagnostic method, compatibility/data/security/ops pitfall, or reusable verification/recovery/rollback technique.
+- **`skip`** when there is: only a change list or routine test result, a one-off process detail, or something already documented.
+- Write `**Lessons:** run|skip — <reason>` into `plan.md`. On `run`: execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` `log` (Step 0 discoverability diagnosis first) for ≤3 instincts — interactive: user approves each; run mode: `confidence: 0.5`, `evidence: auto:<feature>`. Promote durable reusable patterns to `REGISTRY.md` via `devflow.learn promote`.
 
 Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
 
@@ -144,7 +150,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`), `verification.md` in `devflow/features/[NNN]_[feature-name]/`; `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` |
 | Reads (conditional) | `.devflow-run.json` (`until`/`orchestrator`, grader budget); `references/anti-patterns.md` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh --retro` (Step 5 Lessons) |
 | Dispatches | `code-reviewer` (+ `security-auditor` on `standard`/`thorough`), parallel; `finding-validator` on Critical/Required (Step 3b); Step 4b chains `devflow.implement --fix` → `devflow.test` (run mode: one step-runner) |
-| Writes | `plan.md` `**Status:** shipped` + `.devflow-state.json` via `devflow-state.sh`; `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode) |
+| Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `REGISTRY.md` (Step 5 `run`) |
 | Routes to | `devflow-pr` on gate pass |

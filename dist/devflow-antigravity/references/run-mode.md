@@ -20,6 +20,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Write `task.md` / `plan.md` (task, clarify, plan steps) | — | ✅ |
 | Adapter format/analyze/codegen/test commands | ✅ | ✅ |
 | `plan.md` Status, `[done]`, `## Deviations`, `## Decision flags`; `.checkpoint.json`; state snippet | ✅ | ✅ |
+| `plan.md` `**Lessons:**` + ≤3 `auto:<feature>` instincts (`confidence: 0.5`) at `devflow.ship` Step 5 | `--until ship` | ✅ |
 | Switch/create feature branch per `devflow-task` / `devflow-implement` | ✅ | ✅ |
 | Beautify **certain** improvements (opinable → flag, never applied) | ✅ | ✅ |
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
