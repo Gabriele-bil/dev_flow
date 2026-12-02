@@ -145,8 +145,7 @@ elif [ "$EVENT" = "post" ]; then
       [[ "$START_MS" =~ ^[0-9]+$ ]] && [[ "$NOW_MS" =~ ^[0-9]+$ ]] && [ "$NOW_MS" -ge "$START_MS" ] \
         && DUR_MS=$(( NOW_MS - START_MS ))
     fi
-    MCP_SERVER=""
-    case "$TOOL" in mcp__*) MCP_SERVER=$(printf '%s' "$TOOL" | awk -F'__' '{print $2}') ;; esac
+    MCP_SERVER="${DF_MCP_SERVER:-}"
     ERR_CAT=""
     ERR_MSG=""
     EXIT_CODE="${DF_EXIT_CODE:-}"

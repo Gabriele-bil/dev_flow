@@ -46,7 +46,7 @@ Applicable when the adapter is Web/UI (`nextjs`, `angular`) or Mobile (`flutter`
 
 - **Automated Web E2E:** Execute adapter-defined browser specs (e.g. `pnpm exec playwright test --grep "[feature]"`, `npm run e2e`).
 - **Automated Mobile E2E:** Execute mobile flows using Maestro (`maestro test .maestro/[feature].yaml`) or Flutter integration tests (`flutter test integration_test/features/[feature]/ -d emulator-[ID]`).
-- **Interactive Browser/Device Agent:** In agentic environments equipped with browser or emulator tools (e.g. Antigravity `browser_subagent`, Chrome DevTools MCP, or emulator driver), navigate to dev server or launch app on emulator, execute the user interaction flow, verify console logs/device state, and record verification evidence.
+- **Interactive Browser/Device Agent:** In agentic environments equipped with browser or emulator tools (e.g. Playwright MCP, Chrome DevTools MCP, or emulator driver), navigate to dev server or launch app on emulator, execute the user interaction flow, verify console logs/device state, and record verification evidence.
 - **No browser/device runner available:** If no automated E2E exists and no browser/device tool is configured or running, mark `L4b: N/A` (verdict PARTIAL).
 
 ## Procedure (per AC)

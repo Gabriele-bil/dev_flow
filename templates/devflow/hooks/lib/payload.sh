@@ -18,7 +18,7 @@
 #   DF_FILE DF_CMD DF_URL DF_IS_ERROR(true|false|"") DF_SESSION DF_TRANSCRIPT
 #   DF_WORKSPACE (cwd is changed to it; DEVFLOW_WORKSPACE overrides)
 #   Telemetry: DF_CALL_ID (tool_use_id, or conversationId-stepIdx on agy)
-#   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE
+#   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE DF_MCP_SERVER
 #   DF_RESPONSE_CHARS (size of the tool output fed back to the model)
 # Returns 1 when jq is missing — callers exit 0 (fail-open).
 
@@ -27,7 +27,7 @@ df_read_input() {
   DF_HOST="${DEVFLOW_HOST:-}"
   DF_EVENT="" DF_TOOL_RAW="" DF_TOOL="" DF_FILE="" DF_CMD="" DF_URL=""
   DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE=""
-  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_RESPONSE_CHARS=0
+  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_MCP_SERVER="" DF_RESPONSE_CHARS=0
   DF_ERROR_RAW="" DF_EXIT_CODE=""
   local cwd_in="" event_in="" agy_shape=""
 
@@ -37,13 +37,14 @@ df_read_input() {
     eval "$(printf '%s' "$DF_RAW" | jq -r '
       def obj: if type == "object" then . else {} end;
       ((.tool_input // .toolInput // .toolCall.args // .args // .tool_use.input // {}) | obj) as $i
+      | (.tool_name // .toolName // .toolCall.name // .tool.name // .tool_use.name // "") as $tname
       | (.tool_response | obj) as $resp
       | ($resp.is_error // $resp.isError // .tool_result.is_error) as $err
       | ((.error // (if (.tool_response | type) == "string" and ($err == true or (.hook_event_name // "") == "PostToolUseFailure") then .tool_response else null end) // $resp.error // $resp.stderr // .tool_result.error // "") | if type == "string" then . else tostring end) as $raw_err
       | ($resp.exit_code // $resp.exitCode // ($raw_err | capture("exit (?:code|status) (?<c>[0-9]+)"; "i")? | .c | tonumber?) // null) as $ec
       | @sh "event_in=\(.hook_event_name // .hookEventName // "")",
         @sh "agy_shape=\(if (has("conversationId") or has("workspacePaths")) then "1" else "" end)",
-        @sh "DF_TOOL_RAW=\(.tool_name // .toolName // .toolCall.name // .tool.name // .tool_use.name // "")",
+        @sh "DF_TOOL_RAW=\($tname)",
         @sh "DF_FILE=\($i.file_path // $i.FilePath // $i.TargetFile // $i.Path // $i.AbsolutePath // $i.notebook_path // $i.path // "")",
         @sh "DF_CMD=\($i.command // $i.CommandLine // $i.Command // "")",
         @sh "DF_URL=\($i.url // $i.Url // "")",
@@ -57,6 +58,7 @@ df_read_input() {
         @sh "DF_AGENT_TYPE=\(.agent_type // "")",
         @sh "DF_SKILL=\($i.skill // "")",
         @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // $i.TypeName // ($i.Subagents[0]?.TypeName // ""))",
+        @sh "DF_MCP_SERVER=\(if $tname == "call_mcp_tool" then ($i.ServerName // $i.serverName // "") else "" end)",
         @sh "DF_RESPONSE_CHARS=\(.tool_response // .toolCall.output // null | if . == null then 0 elif type == "string" then length else tojson | length end)"
     ' 2>/dev/null)" || true
   else
@@ -78,6 +80,13 @@ df_read_input() {
     "") DF_TOOL="" ;;
     *) DF_TOOL="other" ;;
   esac
+
+  if [ -z "$DF_MCP_SERVER" ]; then
+    case "$DF_TOOL_RAW" in
+      mcp__*) DF_MCP_SERVER=$(printf '%s' "$DF_TOOL_RAW" | awk -F'__' '{print $2}') ;;
+      mcp_*)  DF_MCP_SERVER=$(printf '%s' "$DF_TOOL_RAW" | awk -F'_' '{print $2}') ;;
+    esac
+  fi
 
   # Workspace: payload cwd (Claude Code) or workspacePaths[0] (Antigravity),
   # else the hook's own cwd; then its git toplevel. CLAUDE_PROJECT_DIR is not

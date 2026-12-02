@@ -262,6 +262,18 @@ TROW=$(cat "$d/.devflow-metrics/timings.jsonl" 2>/dev/null)
   || assert "T15: step from command, next_step from state (got $(jq -c '[.step,.next_step,.command]' <<<"$ROW"))" fail
 rm -rf "$d"
 
+# ── T16: Antigravity PLANNER_RESPONSE call_mcp_tool resolves server+tool ──────
+d=$(tmpdir)
+cat > "$d/agy.jsonl" <<'EOF'
+{"type":"PLANNER_RESPONSE","input_tokens":100,"output_tokens":20,"model":"gemini-3.6-flash","tool_calls":[{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}]}
+EOF
+DEVFLOW_EVENT=Stop run_hook "$d" "{\"conversationId\":\"s-agy-mcp\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/agy.jsonl\"}"
+ROW=$(cat "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+[ "$(jq -r '.tool_calls["mcp_context7_query-docs"] // 0' <<<"$ROW")" = "1" ] \
+  && assert "T16: Antigravity call_mcp_tool expands to mcp_<server>_<tool>" pass \
+  || assert "T16: Antigravity call_mcp_tool expansion (got $(jq -c '.tool_calls' <<<"$ROW"))" fail
+rm -rf "$d"
+
 echo ""
 echo "── test-stop-metrics.sh: $PASS passed, $FAIL failed ──"
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

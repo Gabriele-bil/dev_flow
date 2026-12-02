@@ -78,6 +78,15 @@ p=$(parse antigravity/post-tool-read.json DEVFLOW_EVENT=PostToolUse)
 [ "$(field "$p" tool)" = "read" ] && [ "$(field "$p" err)" = "false" ] \
   && assert "agy captured read_file post: error \"\" → false" pass || assert "agy captured read_file post ($p)" fail
 
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "other" ] && [ "$(field "$p" mcp)" = "context7" ] \
+  && assert "agy lazy call_mcp_tool: ServerName → DF_MCP_SERVER" pass || assert "agy lazy call_mcp_tool ($p)" fail
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"mcp_playwright_browser_navigate","args":{}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" mcp)" = "playwright" ] \
+  && assert "agy eager mcp_<server>_<tool> → DF_MCP_SERVER" pass || assert "agy eager mcp ($p)" fail
+
 echo "--- T3: guards deny in each host's format ---"
 out=$(fixture claude/pre-bash.json | bash "$HOOKS_DIR/pre-bash-destructive-guard.sh")
 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \

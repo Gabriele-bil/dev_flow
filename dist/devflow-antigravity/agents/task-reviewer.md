@@ -3,6 +3,8 @@ subagent: true
 mainAgent: false
 model: inherit
 tools: [read_file]
+commandExecutionPolicy: off
+inheritMcp: false
 name: task-reviewer
 description: Product-manager second read of a draft task.md before it is written — checks source fidelity against the raw idea, overlap with docs/product.md, INVEST, Read/Write isolation, BDD acceptance criteria, async states and scope boundaries, and returns concrete fixes without editing anything. Use only when devflow.task dispatches its review gate.
 ---

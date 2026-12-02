@@ -159,7 +159,11 @@ if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ] && [ "$LOG_FILE" != "off" ]; the
     | ($cc + $agy) as $m
     | ( [ .[] | select(.type == "assistant") | (.message.content // [])[]? | select(type == "object" and .type == "tool_use") ]
         | unique_by(.id // tostring) ) as $tu
-    | ( [ .[] | select(.type == "PLANNER_RESPONSE") | (.tool_calls // [])[]? | {name: (.name // "")} ] ) as $agy_tu
+    | ( [ .[] | select(.type == "PLANNER_RESPONSE") | (.tool_calls // [])[]?
+          | ((.args // .arguments // {}) | if type == "object" then . else {} end) as $a
+          | (if .name == "call_mcp_tool" and (($a.ServerName // $a.serverName // "") != "")
+             then {name: ("mcp_" + ($a.ServerName // $a.serverName) + "_" + ($a.ToolName // $a.toolName // "call"))}
+             else {name: (.name // "")} end) ] ) as $agy_tu
     | ( [ .[] | select(.type == "user") | .message.content | if type == "string" then . else ([.[]? | .text? // empty] | join(" ")) end
           | [scan("<command-name>/?([^<]+)</command-name>") | .[0]] | .[] ]
         + [ .[] | select(.type == "USER_INPUT" and (.content | type) == "string") | .content

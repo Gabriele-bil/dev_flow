@@ -40,6 +40,7 @@ if [ -d "$TEMPLATE_DIR/assets" ]; then
   cp -R "$TEMPLATE_DIR/assets" "$AGY_DIR/assets"
 fi
 rm -f "$AGY_DIR/hooks/hooks.json"
+chmod +x "$AGY_DIR"/hooks/*.sh "$AGY_DIR"/hooks/lib/*.sh "$AGY_DIR"/scripts/*.sh 2>/dev/null || true
 ok "Albero copiato (senza commands/ e manifest Claude Code)"
 
 # ── Manifest ──────────────────────────────────────────────────────────────────
@@ -204,9 +205,13 @@ for f in "$AGY_DIR"/agents/*.md; do
   case "$AGENT_NAME" in
     code-reviewer|security-auditor) MAIN_AGENT="true" ;;
   esac
+  EXTRA_POL=""
+  if [ -n "$CC_TOOLS" ] && ! printf '%s' "$CC_TOOLS" | grep -qE '\bBash\b'; then
+    EXTRA_POL="off"
+  fi
   TOOLS_LINE="tools: $AGY_TOOLS"
-  awk -v t="$TOOLS_LINE" -v m="model: $AGY_MODEL" -v ma="mainAgent: $MAIN_AGENT" \
-    'NR == 1 && $0 == "---" { print; print "subagent: true"; print ma; print m; if (t != "") print t; next } { print }' \
+  awk -v t="$TOOLS_LINE" -v m="model: $AGY_MODEL" -v ma="mainAgent: $MAIN_AGENT" -v ep="$EXTRA_POL" \
+    'NR == 1 && $0 == "---" { print; print "subagent: true"; print ma; print m; if (t != "") print t; if (ep != "") { print "commandExecutionPolicy: off"; print "inheritMcp: false" } next } { print }' \
     "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done
 # Un agente senza Write/Edit su Claude Code non deve averli su Antigravity
