@@ -31,7 +31,7 @@ Stop and report the failed check if any item is unmet.
 
 - [ ] `task.md`, `plan.md` exist in `devflow/features/[NNN]_[feature-name]/`; `plan.md` **Status** == `tested`
 - [ ] Tests still valid: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" check 'test*'` — stale or failing → code changed after `devflow.test`; stop, route `devflow.test`
-- [ ] `verification.md` present with zero FAIL verdicts
+- [ ] `verification.md` present with zero FAIL verdicts and `**Tree:**` matching current `verify-stamp.sh tree`
 - [ ] Analyze clean: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` (fresh since `devflow.test` → skipped)
 - [ ] Depth profile from `plan.md` `**Complexity:**` per `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (missing → `standard`)
 - [ ] **Rigor ratchet (conditional):** `.devflow-instincts.shared.yaml` has `check_cmd` entries → start `devflow.learn check` in background, collect in Step 2; check over `ratchet_max` (or non-zero exit without ratchet) = **Required** finding
@@ -119,7 +119,7 @@ Each iteration (run mode: steps 1–2 in **one** `step-runner` subagent — grou
 
 ### Step 5 - Route to devflow.pr
 
-Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped`.
+Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
 
 - `.devflow-run.json` with `until: "ship"` / `orchestrator: "devflow.run"` → present report, stop; PR stays human.
 - `.devflow-run.json` with `until: "pr"` / `orchestrator: "devflow.auto"` → execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/SKILL.md`.

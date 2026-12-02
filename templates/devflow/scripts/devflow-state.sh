@@ -7,6 +7,7 @@
 #   devflow-state.sh resolve [F]          active feature NNN_name (exit 1 → ask the user)
 #   devflow-state.sh status [F]           one line: statuses, next step, progress
 #   devflow-state.sh drift [F]            planned files modified in git since **Verified at:** sha
+#   devflow-state.sh check-shipped [F]    verify working tree matches **Shipped tree:** (exit 2 on change)
 #   devflow-state.sh report [F]           report lines for run/auto: files, checks,
 #                                         verification, decision flags — computed, not recalled
 #   devflow-state.sh set plan|task <status> [F] [--force]
@@ -185,6 +186,19 @@ write_status() {
   awk -v s="$2" '!done && /^\*\*Status:\*\*/ { print "**Status:** " s; done = 1; next } { print }' "$1" > "$tmp" && mv -f "$tmp" "$1" || { rm -f "$tmp"; return 1; }
 }
 
+# write_field_after_status <file> <key> <value> — replace **<key>:** or insert after **Status:**.
+write_field_after_status() {
+  local file="$1" key="$2" val="$3" tmp rc=0
+  tmp=$(mktemp "$file.XXXXXX") || return 1
+  if grep -q "^\*\*$key:\*\*" "$file"; then
+    awk -v k="$key" -v v="$val" '!done && $0 ~ "^\\*\\*" k ":\\*\\*" { print "**" k ":** " v; done = 1; next } { print }' "$file" > "$tmp" || rc=$?
+  else
+    awk -v k="$key" -v v="$val" '!done && /^\*\*Status:\*\*/ { print; print "**" k ":** " v; done = 1; next } { print }' "$file" > "$tmp" || rc=$?
+  fi
+  if [ "$rc" -eq 0 ] && mv -f "$tmp" "$file"; then return 0; fi
+  rm -f "$tmp"; return 1
+}
+
 verification_result() { _field "$FDIR/verification.md" Result | awk '{print $1}'; }
 
 # ── Commands ──────────────────────────────────────────────────────────────────
@@ -283,11 +297,21 @@ cmd_set() {
   if [ -z "$force" ] && ! legal "$kind" "$from" "$to"; then
     die "$kind.md: '$from' → '$to' is not a legal transition (references/state-machine.md). Use --force only for a user-confirmed reset." 2
   fi
+  local cur_tree="" vtree=""
   if [ "$kind" = plan ] && { [ "$to" = tested ] || [ "$to" = shipped ]; }; then
     [ -f "$FDIR/verification.md" ] || die "$to needs $FDIR/verification.md (devflow.test Step 6b)" 2
     [ "$(verification_result)" != FAIL ] || die "$to refused: verification.md Result is FAIL" 2
+    if git rev-parse --git-dir >/dev/null 2>&1; then
+      cur_tree=$(bash "$SCRIPT_DIR/verify-stamp.sh" tree 2>/dev/null) || die "$to refused: could not compute tree hash" 2
+      vtree=$(_field "$FDIR/verification.md" Tree | awk '{print $1}')
+      [ -n "$vtree" ] || die "$to refused: verification.md missing **Tree:** header (re-run devflow.test Step 6b)" 2
+      [ "$vtree" = "$cur_tree" ] || die "verification.md was produced on tree $vtree, working tree is now $cur_tree — run devflow.test (or --changed <files>)" 2
+    fi
   fi
   write_status "$FDIR/$file" "$to" || die "could not write $FDIR/$file"
+  if [ "$kind" = plan ] && [ "$to" = shipped ]; then
+    write_field_after_status "$FDIR/$file" "Shipped tree" "${cur_tree:-n/a}" || die "could not write Shipped tree to $FDIR/$file"
+  fi
   merge_state
   # Same status → no lifecycle row: a re-run (or a feature resolved by
   # fallback) must not stamp another feature's diff as a completion
@@ -395,6 +419,23 @@ cmd_drift() {
   fi
 }
 
+cmd_check_shipped() {
+  need_feature "$1"
+  local plan="$FDIR/plan.md" stree cur_tree
+  [ -f "$plan" ] || die "$plan not found"
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "shipped tree: n/a (non-git)"
+    return 0
+  fi
+  stree=$(_field "$plan" "Shipped tree" | awk '{print $1}')
+  [ -n "$stree" ] || die "$plan missing **Shipped tree:** — run devflow.ship Step 5 (or devflow.hotfix Step 3)" 2
+  cur_tree=$(bash "$SCRIPT_DIR/verify-stamp.sh" tree 2>/dev/null) || die "could not compute tree hash" 2
+  if [ "$stree" != "$cur_tree" ]; then
+    die "code changed after the ship gate — re-run test + ship (--since $stree keeps it a delta review)" 2
+  fi
+  echo "shipped tree: clean ($stree)"
+}
+
 cmd_report() {
   need_feature "$1"
   local plan="$FDIR/plan.md" ver="$FDIR/verification.md" stamps total ok
@@ -500,6 +541,7 @@ case "$1" in
   resolve) resolve_feature "$2" && echo || exit 1 ;;
   status) need_feature "$2"; status_line ;;
   drift) cmd_drift "$2" ;;
+  check-shipped) cmd_check_shipped "$2" ;;
   report) cmd_report "$2" ;;
   base) base_branch ;;
   branch) cmd_branch "$2" ;;

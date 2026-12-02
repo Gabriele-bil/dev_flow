@@ -101,7 +101,7 @@ beautify declined, `quick` profile, hotfix fast-track: ready → implementing �
 any active status → blocked          (escalation ladder Level 5)
 blocked → <reset status> | ready  (devflow.resume Step 2b, user-confirmed plan.md reset)
 implemented | beautified | tested | shipped → implementing   (devflow.implement --fix re-entry)
-tested → shipped requires verification.md with zero FAIL verdicts
+tested | shipped requires verification.md with zero FAIL verdicts and **Tree:** matching verify-stamp.sh tree (n/a outside git); shipped records **Shipped tree:** <hash> in plan.md
 ```
 
 Backward transitions — always written to `plan.md`, never silent:
@@ -127,12 +127,13 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 
 | Command | Effect |
 | --- | --- |
-| `bash "@devflow/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md` or with Result FAIL |
+| `bash "@devflow/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md`, with Result FAIL, or with missing/mismatched `**Tree:**`; `shipped` records `**Shipped tree:** <hash>` in `plan.md` |
 | `bash "@devflow/scripts/devflow-state.sh" set task <status> [F]` | same for `task.md` (`task_status`) |
 | `… set plan <status> [F] --force` | user-confirmed backward reset outside **Legal transitions** (`devflow.resume` Step 2b, re-plan) |
 | `bash "@devflow/scripts/devflow-state.sh" mark-done <path> [F]` | File List entry `[pending]` → `[done]`, progress refreshed |
 | `bash "@devflow/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
 | `bash "@devflow/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
+| `bash "@devflow/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
 | `bash "@devflow/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.
@@ -233,6 +234,7 @@ Lifecycle:
 | Skipping a status ("implement + beautify in one go") | Each boundary writes its status — resume and hooks depend on it |
 | Editing `.devflow-state.json` or `**Status:**` by hand | `devflow-state.sh set`; state file is derived cache |
 | Setting `tested` with FAIL verdicts in `verification.md` | FAIL = not tested; fix or backprop first |
+| Editing code after verification/ship without re-running test+ship | Tree-bound verification (`**Tree:**`, `**Shipped tree:**`) refuses `tested`/`shipped` and blocks `devflow.pr` |
 | Committing `.checkpoint.json` | `devflow.pr` deletes it before staging; checkpoint is session context, not project history |
 | Treating a stale `.devflow-run.json` as active autonomy | Run mode dies with its session; resume asks before re-arming |
 | Writing handoff.md as a log dump | 4 sections, short — next session needs orientation, not transcript |

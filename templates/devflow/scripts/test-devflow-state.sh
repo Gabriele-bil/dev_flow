@@ -91,11 +91,30 @@ assert_equals "set: tested without verification.md refused" "$rc" "2"
 printf '# Verification\n\n**Result:** FAIL\n' > devflow/features/004_cart/verification.md
 st set plan tested >/dev/null; assert_equals "set: tested with FAIL verification refused" "$?" "2"
 printf '# Verification\n\n**Result:** PASS\n' > devflow/features/004_cart/verification.md
+out=$(st set plan tested); rc=$?
+assert_equals "set: tested with missing Tree refused" "$rc" "2"
+assert_contains "set: missing Tree explained" "$out" "missing **Tree:**"
+printf '# Verification\n\n**Tree:** deadbeef\n**Result:** PASS\n' > devflow/features/004_cart/verification.md
+out=$(st set plan tested); rc=$?
+assert_equals "set: tested with mismatching Tree refused" "$rc" "2"
+assert_contains "set: mismatching Tree explained" "$out" "was produced on tree deadbeef"
+TREE=$(bash "$SCRIPT_DIR/verify-stamp.sh" tree)
+printf '# Verification\n\n**Tree:** %s\n**Result:** PASS\n' "$TREE" > devflow/features/004_cart/verification.md
 out=$(st set plan tested)
 assert_contains "set: hotfix fast-track implemented → tested" "$out" "implemented → tested"
+out=$(st set plan shipped)
+assert_contains "set: tested → shipped with matching Tree" "$out" "tested → shipped"
+assert_equals "set: Shipped tree recorded in plan.md" "$(grep -m1 '^\*\*Shipped tree:\*\*' devflow/features/004_cart/plan.md)" "**Shipped tree:** $TREE"
+assert_contains "check-shipped: clean on unchanged tree" "$(st check-shipped)" "shipped tree: clean ($TREE)"
+mkdir -p src && printf 'export const x = 1;\n' > src/x.ts
+out=$(st check-shipped); rc=$?
+assert_equals "check-shipped: code change after ship refused (exit 2)" "$rc" "2"
+assert_contains "check-shipped: change explained" "$out" "code changed after the ship gate"
+rm -rf src
+assert_contains "check-shipped: clean again after revert" "$(st check-shipped)" "shipped tree: clean"
 st set plan ready >/dev/null; assert_equals "set: backward jump refused" "$?" "2"
 out=$(st set plan ready --force)
-assert_contains "set: --force allows user-confirmed reset" "$out" "tested → ready"
+assert_contains "set: --force allows user-confirmed reset" "$out" "shipped → ready"
 st set plan wip >/dev/null; assert_equals "set: unknown status refused" "$?" "2"
 out=$(st set task "done")
 assert_contains "set: task status" "$out" "task.md: clarified → done"
@@ -220,6 +239,17 @@ printf 'unrelated\n' > README.md && git add README.md && git commit -q -m docs
 assert_contains "drift: clean when only unrelated files change" "$(st drift 013)" "drift: clean ($SHA..HEAD)"
 printf 'export const b = 2;\n' > src/b.ts && git add src/b.ts && git commit -q -m edit_b
 assert_contains "drift: reports changed planned file" "$(st drift 013)" "drift: 1 planned file(s) changed since $SHA: src/b.ts"
+teardown
+
+# ── tree-bound verification outside git ──────────────────────────────────────
+T=$(mktemp -d)
+cd "$T" || exit 1
+feature 014_nongit clarified implemented
+printf '# Verification\n\n**Tree:** n/a\n**Result:** PASS\n' > devflow/features/014_nongit/verification.md
+assert_contains "nongit: tested succeeds with Tree n/a" "$(st set plan tested)" "implemented → tested"
+assert_contains "nongit: shipped succeeds with Tree n/a" "$(st set plan shipped)" "tested → shipped"
+assert_equals "nongit: Shipped tree is n/a" "$(grep -m1 '^\*\*Shipped tree:\*\*' devflow/features/014_nongit/plan.md)" "**Shipped tree:** n/a"
+assert_contains "nongit: check-shipped skips check" "$(st check-shipped)" "n/a (non-git)"
 teardown
 
 echo ""
