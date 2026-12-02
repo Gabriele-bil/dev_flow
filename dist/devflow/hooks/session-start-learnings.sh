@@ -109,23 +109,35 @@ if [ "$HAS_LOCAL" -eq 1 ]; then
   LOCAL_JSON=$(yq -o=json '.instincts // [] | map(.scope = (.scope // "local"))' "$INSTINCTS_FILE" 2>/dev/null || echo "[]")
 fi
 
-ENTRIES=$(
-  jq -rn --argjson shared "$SHARED_JSON" --argjson local "$LOCAL_JSON" \
+SELECTED_JSON=$(
+  jq -cn --argjson shared "$SHARED_JSON" --argjson local "$LOCAL_JSON" \
         --arg min "$MIN_CONFIDENCE" --arg max "$MAX_SHOW" '
     ($shared + $local)
     | group_by(.id) | map(.[0])
     | map(select((.confidence // 0) >= ($min | tonumber)))
     | sort_by(.confidence) | reverse
     | .[0:($max | tonumber)]
-    | .[]
+  ' 2>/dev/null
+) || SELECTED_JSON="[]"
+
+ENTRIES=$(
+  printf '%s' "$SELECTED_JSON" | jq -r '.[]
     | (if .contested then "⚠ " else "• " end)
       + "[" + (.confidence | tostring) + " " + (.domain // "general")
       + (if .scope == "team" then " 👥 team" else " 🏠 local" end)
       + "] " + .trigger + " → " + .action
-  ' 2>/dev/null
+      + (if (.id // "") != "" then " [instinct:" + .id + "]" else "" end)' 2>/dev/null
 ) || true
 
 [ -z "$ENTRIES" ] && exit 0
+
+INJECTED_IDS=$(printf '%s' "$SELECTED_JSON" | jq -c '[.[].id // empty]' 2>/dev/null || echo '[]')
+if [ "$INJECTED_IDS" != "[]" ] && [ -n "$INJECTED_IDS" ]; then
+  TS_METRIC=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+  ROW=$(jq -cn --arg ts "$TS_METRIC" --arg hook "session-start-learnings" --arg s "${DF_SESSION:-}" --argjson ids "$INJECTED_IDS" \
+    '{ts: $ts, hook: $hook, session: $s, ids: $ids} | with_entries(select(.value != ""))' 2>/dev/null) || true
+  [ -n "$ROW" ] && df_metric instincts "$ROW"
+fi
 
 df_context "🧠 Project instincts (confidence ≥ 0.4):
 

@@ -40,6 +40,7 @@ Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
 - The adapter’s analyze/typecheck command reports warnings or errors — resolve them first
 - The branch has not been rebased on an up-to-date base branch — rebase before pushing to avoid merge conflicts in the PR
 - The PR checklist items are not verifiable — do not open a PR with unresolved checklist items
+- Code changed after the ship gate (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` exits 2) — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)
 
 ## Input
 
@@ -77,7 +78,9 @@ Identify if the feature includes visual/UI changes:
 
 ## Step 2 - Commit
 
-Delete session files first — session context is never committed (`${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
+Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
+
+Delete session files first — session context never committed (`${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
 
 ```bash
 rm -f devflow/features/[NNN]_[feature-name]/.checkpoint.json devflow/features/[NNN]_[feature-name]/handoff.md
@@ -95,14 +98,7 @@ git commit -m "[type]: [short description of the feature]"
 - Unexpected paths (screenshots, `.env*`, build output, editor/OS files, anything outside the list above) → leave unstaged; list them in the Step 6 report.
 - Nothing staged → stop, report.
 
-Rules:
-
-- Message is lowercase, imperative mood, max 72 characters
-- No period at the end
-- Examples:
-  - `feat: add pet profile creation wizard`
-  - `fix: resolve auth redirect loop on cold start`
-  - `chore: add envied and build runner configuration`
+Rules: lowercase, imperative mood, max 72 chars, no trailing period (e.g. `feat: add pet profile creation wizard`, `fix: resolve auth redirect loop on cold start`, `chore: add envied and build runner configuration`).
 
 ---
 
@@ -111,6 +107,8 @@ Rules:
 Run **every command** in the adapter PR step file through the stamp — `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run lint -- …`, `run analyze -- …`, `run test -- <whole unit suite>`, `run build -- …` (monorepo: `--cwd <app dir>`, `@<app>` suffix). Checks already passed on this exact tree print `fresh … skipped`, so after `devflow.test`/`devflow.ship` usually only `build` runs. Independent checks run in parallel in one shell call — `bash vs run lint -- … & bash vs run analyze -- … & bash vs run build -- … & wait` (vs = the stamp script) — each prints its own result line. Any ✗ → stop, fix, re-run before Step 4. Keep the result lines: they are the evidence for the PR body checklist (Step 5).
 
 ## Step 4 - Push branch
+
+Confirm `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push:
 
 ```bash
 git push origin [type]/[NNN]_[feature-name]

@@ -32,6 +32,7 @@ Per finding, in order:
 - **`ship` mode:**
   1. Open cited `file:line` (±20 lines; packet diff first). Missing file or line → check whether code moved (`grep -n` named symbol) before judging.
   2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per `constitution.md`). Uncertain → **CONFIRMED**. Never downgrade severity.
+  3. Confirm or correct `Rework: implement | plan | spec` against `plan.md` File List and `task.md` ACs (`implement` = local fix within File List; `plan` = needs new files/contracts/slice order; `spec` = AC missing/wrong/untestable). Missing tag → assign it.
 - **`plan` / `task` mode:**
   1. Open cited source (`path:line`, `task.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, raw input, cited ADRs, or re-run cited lookup command) and verify the quote/claim exists and proves the point; hunt for contradicting evidence in the draft or codebase.
   2. Verdict:
@@ -45,8 +46,8 @@ Final message, nothing before or after:
 
 ```text
 VALIDATION: <N> confirmed · <M> discarded
-- #1 CONFIRMED                           # ship mode
-- #1 CONFIRMED (proven | suspected)        # plan / task mode
+- #1 CONFIRMED (rework: implement | plan | spec)   # ship mode
+- #1 CONFIRMED (proven | suspected)                # plan / task mode
 - #2 DISCARDED — <evidence, file:line, one phrase>
 ```
 

@@ -1,7 +1,7 @@
 ---
 name: learn
 description: Manage local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml) — log, search, list, check, prune, boost, or promote instincts (with optional Rigor check_cmd + ratchet_max) to team store and REGISTRY.md. Use when user asks to log a finding, search learnings, run rigor checks, manage instincts, or promote team patterns.
-argument-hint: "[log, search <query>, list, check, prune, boost <id>, promote <id>]"
+argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id>]"
 ---
 
 > **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
@@ -54,36 +54,24 @@ Grep `constitution.md`, `REGISTRY.md`, `.devflow-instincts.shared.yaml`, and `.d
 
 #### Step 1 — Collect information (if not provided)
 
-Ask:
+Ask (entry quality: reusable, specific with module/function names, conclusion-first, 1–3 sentences):
 
 1. Trigger: "When does this instinct fire?" (e.g. "when choosing a state management library")
-2. Action: "Action to take" (one imperative sentence; state concrete mechanism, never generic advice)
-3. Domain: file type or area (e.g. `flutter`, `typescript`, `devflow`, `general`)
-4. Confidence: 0.0–1.0 (default `0.75` for manual entries)
-5. Optional Rigor fields (when turning a repeated failure into a checkable rule): `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), and `ratchet_max` (integer cap; `0` = zero tolerance, `N` = existing count that can only fall).
+2. Action: "Action to take" (one imperative sentence; concrete mechanism, 1–3 sentences, never generic advice)
+3. Domain: file type or area (`flutter`, `typescript`, `devflow`, `general`)
+4. Confidence: 0.0–1.0 (default `0.75` manual; `0.5` auto-captured at feature close)
+5. Optional Rigor fields: `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), `ratchet_max` (integer cap; `0` = zero tolerance).
 
-#### Step 2 — Derive id from trigger
+#### Step 2 — Derive id and check dedup
 
-```bash
-TRIGGER="<TRIGGER>"
-ID=$(printf '%s' "$TRIGGER" | tr '[:upper:]' '[:lower:]' \
-  | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//' \
-  | cut -c1-50 | sed 's/-$//')
-```
+Compute `ID` from lowercase trigger (`s/[^a-z0-9]/-/g`, max 50 chars). Compare lowercase alphanumeric word tokens of `<TRIGGER>` against existing triggers in `.devflow-instincts.yaml` and `.devflow-instincts.shared.yaml`: when Jaccard token overlap ≥ `0.6`, **merge** into the existing entry (update action/evidence, keep max confidence) instead of creating a duplicate.
 
-#### Step 3 — Ensure local instincts file exists
+#### Step 3 — Ensure local store & write instinct
 
 ```bash
-if [ ! -f .devflow-instincts.yaml ]; then
-  printf '%s\n' "# DevFlow project instincts (local)" "instincts: []" > .devflow-instincts.yaml
-fi
-```
-
-#### Step 4 — Write instinct
-
-```bash
+[ -f .devflow-instincts.yaml ] || printf '%s\n' "# DevFlow project instincts (local)" "instincts: []" > .devflow-instincts.yaml
 TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-yq -i ".instincts += [{\"id\": \"$ID\", \"trigger\": \"<TRIGGER>\", \"confidence\": <CONFIDENCE>, \"domain\": \"<DOMAIN>\", \"scope\": \"local\", \"action\": \"<ACTION>\", \"evidence\": \"manual\", \"ts\": \"$TS\"}]" \
+yq -i ".instincts += [{\"id\": \"$ID\", \"trigger\": \"<TRIGGER>\", \"confidence\": <CONFIDENCE>, \"domain\": \"<DOMAIN>\", \"scope\": \"local\", \"action\": \"<ACTION>\", \"evidence\": \"<EVIDENCE|manual>\", \"ts\": \"$TS\"}]" \
   .devflow-instincts.yaml
 ```
 
@@ -206,6 +194,8 @@ AFTER=$(yq '.instincts | length' .devflow-instincts.yaml 2>/dev/null || echo 0)
 echo "Pruned $((BEFORE - AFTER)) local instincts. $AFTER remain."
 ```
 
+**`prune --stale`:** propose, without deleting, local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` (`ids[]`) and never cited (`[instinct:<id>]`) in `devflow/features/*/plan.md` (`## Deviations` / `## Decision flags`). List each candidate (`id`, `injected_count`, `confidence`, `trigger`) and ask before removing.
+
 ---
 
 ### Sub-command: boost
@@ -245,6 +235,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml` |
+| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`) |
 | Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

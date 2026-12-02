@@ -104,6 +104,16 @@ out=$(DEVFLOW_VERIFY_TIMEOUT=0 vs run test -- true); assert_contains "timeout: 0
 teardown
 
 setup
+out=$(vs run e2e --stall 1 -- sh -c 'echo "booting"; sleep 20'); rc=$?
+assert_equals "stall: exit 124" "$rc" "124"
+assert_contains "stall: STALLED line" "$out" "✗ e2e: STALLED"
+assert_equals "stall: stamped as stalled" "$(jq -r '.checks.e2e.status' .devflow-verify.json)" "stalled"
+out=$(vs run e2e --stall 2 -- sh -c 'echo 1; sleep 1; echo 2; sleep 1; echo 3')
+assert_contains "stall: active output keeps running and passes" "$out" "✓ e2e: pass"
+vs run lint --stall abc -- true >/dev/null; assert_equals "stall: non-numeric rejected (64)" "$?" "64"
+teardown
+
+setup
 vs run test:slice1 -- true >/dev/null; vs run test -- true >/dev/null
 echo b > app.txt
 vs run test:slice2 -- true >/dev/null

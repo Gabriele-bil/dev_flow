@@ -20,6 +20,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Write `task.md` / `plan.md` (task, clarify, plan steps) | — | ✅ |
 | Adapter format/analyze/codegen/test commands | ✅ | ✅ |
 | `plan.md` Status, `[done]`, `## Deviations`, `## Decision flags`; `.checkpoint.json`; state snippet | ✅ | ✅ |
+| `plan.md` `**Lessons:**` + ≤3 `auto:<feature>` instincts (`confidence: 0.5`) at `devflow.ship` Step 5 | `--until ship` | ✅ |
 | Switch/create feature branch per `devflow-task` / `devflow-implement` | ✅ | ✅ |
 | Beautify **certain** improvements (opinable → flag, never applied) | ✅ | ✅ |
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
@@ -37,7 +38,7 @@ Where a step would pause (ambiguity, conflict with code/registry, opinable impro
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
+Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
 
 ## Discrepancy classes
 
@@ -46,7 +47,7 @@ Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.ta
 | Constitution Gate Critical/Required (`devflow-plan` Step 0b) | Ambiguity / unspecified behavior |
 | `devflow-plan` Step 5b consistency check Critical | Step 5b Required / Nit (`auto`: waiver flag) |
 | `escalation-ladder.md` Level 4 (decompose needs approval → Level 5) and Level 5 block | Beautify opinable proposal |
-| `devflow.ship` Critical | Ship Required at loop cap — `run`: surface report; `auto`: exceptions flag → PR body |
+| `devflow.ship` confirmed Critical, or `Rework: plan \| spec` finding (budget: 1 `plan` rework/feature; 2nd blocks via `set plan blocked`) | Ship Required (`implement` target) at loop cap — `run`: surface report; `auto`: exceptions flag → PR body |
 | Step input contract fails | Idea vs codebase mismatch → `## Deviations` + flag |
 | Missing monorepo App; brainstorm-scale idea (`auto`) | |
 
@@ -71,7 +72,11 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
 | Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep the step's edits out of the project |
 
 - **Prompt** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>`. Wait for the subagent's final message before anything else.
-- **Result** — its `RESULT:` line. `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`); `stopped` / `failed` → stop the run and carry its `REPORT:` block into the final report.
+- **Result** — its `RESULT:` line:
+  - `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
+  - `human` → stop, disarm, and surface its `Action required:` line; same exit path as `stopped`, reported as a pending human decision rather than a failure.
+  - `stopped` / `failed` → stop the run, disarm, and carry its `REPORT:` block into the final report.
+  - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "@devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
 - **Stay in the orchestrator's context**: `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents) and `devflow.pr`.
 - **No subagent support** on the host → run the step skills inline, in order, and write `Mode: single context` in the final report.
 

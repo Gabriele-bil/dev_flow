@@ -1,7 +1,7 @@
 ---
 name: devflow-plan
-description: Transforms DevFlow task into file-oriented implementation plan. Use when user runs devflow.plan, creates planning artifact from task, or plan.md for feature.
-argument-hint: "[optional-task-path]"
+description: Transforms DevFlow task into file-oriented implementation plan or revises an existing plan from review findings (--revise). Use when user runs devflow.plan, creates plan.md, or revises a plan after review.
+argument-hint: "[optional-task-path] [--revise <findings>]"
 disable-model-invocation: true
 effort: high
 ---
@@ -10,11 +10,7 @@ effort: high
 
 ## Quick Start
 
-Run `/devflow.plan [optional task path]`.
-
-- If an argument is passed, use it as the `task.md` path
-- If no argument is passed, resolve feature with `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
-- Produce `plan.md` in the same feature directory
+Run `/devflow.plan [optional task path] [--revise <findings>]`. No path → `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask); writes or revises `plan.md` in same feature dir.
 
 ## Purpose
 
@@ -46,7 +42,7 @@ Order **File list** bottom-up per `constitution.md` and the adapter plan step fi
 
 - No `task.md` exists for the feature — run `devflow.task` first
 - The `task.md` is still in `draft` status with unresolved questions — finalize the task first
-- A `plan.md` already exists with status `ready` and no task subtasks have changed — re-run only if the plan needs updating
+- A `plan.md` already exists with status `ready` and no task subtasks have changed — re-run only with `--revise` or if the plan needs updating
 
 ## Input contract
 
@@ -60,7 +56,7 @@ If any item fails → stop, report which check failed, do not write `plan.md`.
 
 ## Input
 
-Path: `devflow/features/[NNN]_[feature-name]/task.md` — if no arg, resolve with `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature already has `plan.md` past `ready` → stop, report status; re-plan only on explicit argument.
+Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature past `ready` without `--revise` → stop, report status. With `--revise <findings>` (re-entry from `devflow.ship`): confirm reset with user when `plan.md` Status ∈ `implemented | beautified | tested | shipped`, then `bash "@devflow/scripts/devflow-state.sh" set plan ready [NNN]`.
 
 ## Workflow
 
@@ -177,7 +173,7 @@ Read by `devflow.implement` (routes `[ui]` batches to impeccable, else loads DES
 
 ### Step 5 - Write plan file
 
-Create `devflow/features/[NNN]_[feature-name]/plan.md` using the template in `references/plan-template.md`. After write (`**Status:** ready`): `bash "@devflow/scripts/devflow-state.sh" sync [NNN]` refreshes the state cache. Sections in order: Overview, Architecture decisions, Risks and mitigations, Open questions, Traceability, File List, Implementation checkpoints, Adapter-specific sections, Edge Cases & Error Handling, Pre-implement checklist.
+Create `devflow/features/[NNN]_[feature-name]/plan.md` using the template in `references/plan-template.md`. With `--revise`: update `plan.md` in place (amend **Architecture decisions**, **Traceability**, **File List** for findings), flip touched `[done]` File List entries back to `[pending]`, keep prior `## Deviations` and `## Decision flags` history, append dated revision entry to `## Deviations`, and set/increment `**Plan reworks:** N` in header (`verification.md` invalidated mechanically by tree hash). Run `bash "@devflow/scripts/devflow-state.sh" lint plan [NNN]` after writing — exit 2 blocks `ready` status (fix findings first); then `bash "@devflow/scripts/devflow-state.sh" sync [NNN]` refreshes state cache. Sections in order: Overview, Architecture decisions, Risks and mitigations, Open questions, Traceability, File List, Implementation checkpoints, Adapter-specific sections, Edge Cases & Error Handling, Pre-implement checklist.
 
 Header: copy `**App:**` from `task.md` verbatim when present (omit entire line in single-app repos — never invent); write `**Verified at:** <short-sha> (<YYYY-MM-DD>)[, dirty tree]` from `git rev-parse --short HEAD` (append `, dirty tree` when `git status --porcelain` is non-empty outside `devflow/`).
 

@@ -77,6 +77,7 @@ Write to `devflow/features/[NNN]_[feature-name]/verification.md`:
 
 **Feature:** [NNN]_[feature-name]
 **Date:** [YYYY-MM-DD]
+**Tree:** [<hash> from `verify-stamp.sh tree`, or `n/a` outside git]
 **Result:** PASS | FAIL   (FAIL if any AC verdict is FAIL)
 
 | # | Acceptance criterion | Files (Traceability) | Pinned Assertion (`file:line`) | L1 | L2 | L3 | L4a | L4b | Verdict |
@@ -95,7 +96,7 @@ Write to `devflow/features/[NNN]_[feature-name]/verification.md`:
 
 ## Gate rule
 
-`devflow.test` sets `plan.md` `**Status:** tested` only when tests pass AND `verification.md` **Result** is not FAIL. `devflow.ship` input contract requires `verification.md` present with zero FAIL verdicts.
+`devflow.test` sets `plan.md` `**Status:** tested` only when tests pass, `verification.md` **Result** is not FAIL, and `**Tree:**` matches current `verify-stamp.sh tree` (`n/a` outside git). `devflow.ship` input contract requires `verification.md` present with zero FAIL verdicts and matching `**Tree:**`.
 
 ## Anti-Patterns
 

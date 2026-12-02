@@ -200,6 +200,60 @@ assert_contains "text: features funnel" "$TEXT_OUT" "Feature Lifecycle & Funnel"
 assert_contains "text: feedback section" "$TEXT_OUT" "Workflow Feedback"
 teardown
 
+# T7: --retro <feature> deterministic score, detector hits, and candidate instincts
+setup
+mkdir -p .devflow-metrics devflow/features/012_auth
+cat > devflow/features/012_auth/plan.md <<'EOF'
+# Plan
+**Status:** pr-opened
+**Plan reworks:** 1
+EOF
+cat > devflow/features/012_auth/verification.md <<'EOF'
+# Verification
+**Result:** PASS
+| 1 | ac | PASS |
+EOF
+cat > .devflow-metrics/turns.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:00:00Z","session":"s1","step":"devflow.implement","feature":"012_auth","duration_sec":10,"input_tokens":100,"cache_read_tokens":400,"context_tokens":50000,"compactions":0}
+{"ts":"2026-05-01T10:02:00Z","session":"s2","step":"devflow.implement","feature":"012_auth","duration_sec":50,"input_tokens":100,"cache_read_tokens":400,"context_tokens":50000,"compactions":1}
+{"ts":"2026-05-01T10:05:00Z","session":"s2","step":"devflow.test","feature":"012_auth","duration_sec":10,"input_tokens":100,"cache_read_tokens":400,"context_tokens":40000,"compactions":0}
+JSONL
+cat > .devflow-metrics/tools.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:00:00Z","session":"s1","step":"devflow.implement","feature":"012_auth","tool":"Bash","is_error":true,"error_msg":"tsc fail"}
+{"ts":"2026-05-01T10:00:01Z","session":"s1","step":"devflow.implement","feature":"012_auth","tool":"Bash","is_error":true,"error_msg":"tsc fail"}
+{"ts":"2026-05-01T10:00:02Z","session":"s1","step":"devflow.implement","feature":"012_auth","tool":"Bash","is_error":false}
+{"ts":"2026-05-01T10:00:03Z","session":"s1","step":"devflow.implement","feature":"012_auth","tool":"Bash","is_error":false}
+JSONL
+cat > .devflow-metrics/features.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:00:00Z","feature":"012_auth","event":"status_change","from":"tested","to":"implementing"}
+{"ts":"2026-05-01T10:05:00Z","feature":"012_auth","event":"ship_bump","iteration":1}
+{"ts":"2026-05-01T10:10:00Z","feature":"012_auth","event":"complete","status":"pr-opened"}
+JSONL
+cat > .devflow-observe.jsonl <<'JSONL'
+{"event":"pre","tool":"Read","kind":"read","session":"s1","feature":"012_auth","read":"src/a.ts"}
+{"event":"pre","tool":"Read","kind":"read","session":"s1","feature":"012_auth","read":"src/a.ts"}
+{"event":"pre","tool":"Read","kind":"read","session":"s1","feature":"012_auth","read":"src/a.ts"}
+{"event":"pre","tool":"Read","kind":"read","session":"s1","feature":"012_auth","read":"src/a.ts"}
+{"event":"pre","tool":"Bash","kind":"shell","session":"s1","feature":"012_auth","cmd":"pnpm test"}
+JSONL
+cat > .devflow-learnings.jsonl <<'JSONL'
+{"type":"retry_loop","tool":"Bash","feature":"012_auth"}
+JSONL
+
+RETRO_JSON=$(bash "$METRICS_SH" --retro 012_auth --json)
+assert_equals "retro: feature field" "$(echo "$RETRO_JSON" | jq -r '.feature')" "012_auth"
+assert_equals "retro: control weight 25" "$(echo "$RETRO_JSON" | jq -r '.dimensions.control.weight')" "25"
+assert_equals "retro: delivery full 10 (PASS + pr-opened)" "$(echo "$RETRO_JSON" | jq -r '.dimensions.delivery.score')" "10"
+assert_equals "retro: detector hits capped at 5" "$(echo "$RETRO_JSON" | jq -r '(.detector_hits | length) <= 5')" "true"
+assert_equals "retro: tool_errors hit captured" "$(echo "$RETRO_JSON" | jq -r '[.detector_hits[] | select(.kind=="tool_errors")] | length > 0')" "true"
+assert_equals "retro: candidate instincts non-empty" "$(echo "$RETRO_JSON" | jq -r '(.candidate_instincts | length) > 0')" "true"
+RETRO_TEXT=$(bash "$METRICS_SH" --retro 012_auth)
+assert_contains "retro text: score header" "$RETRO_TEXT" "Run-Health Score:"
+assert_contains "retro text: breakdown" "$RETRO_TEXT" "Dimension Breakdown"
+assert_contains "retro text: top 5 hits" "$RETRO_TEXT" "Top 5 Detector Hits"
+assert_contains "retro text: candidate instincts" "$RETRO_TEXT" "Candidate instincts"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

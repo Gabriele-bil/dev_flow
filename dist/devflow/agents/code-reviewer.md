@@ -128,10 +128,10 @@ Use dev-flow taxonomy throughout the report:
 **Summary:** [1-2 sentences on change and overall quality]
 
 ### Critical Issues
-- `[file:line]` — [description + fix]
+- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
 
 ### Required
-- `[file:line]` — [description + fix]
+- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
 
 ### Nit / Optional / FYI
 - `[file:line]` — [description]
@@ -150,7 +150,7 @@ Use dev-flow taxonomy throughout the report:
 ## Rules
 
 1. Read task.md acceptance criteria before reviewing any code
-2. Every Critical and Required finding includes a specific fix
+2. Every Critical and Required finding includes a specific fix and `Rework: implement | plan | spec` (`implement` = local fix within existing File List; `plan` = needs files, contracts, or slice order missing from `plan.md` — shape-changing; `spec` = missing, wrong, or untestable acceptance criterion in `task.md`)
 3. Never approve with Critical issues open
 4. Praise specific good practices — not generic "looks good"
 5. Uncertainty → say so and suggest investigation; never guess

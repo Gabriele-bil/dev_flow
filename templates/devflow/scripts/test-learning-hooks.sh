@@ -153,6 +153,9 @@ YAML
 OUTPUT=$(bash "$HOOKS_DIR/session-start-learnings.sh" </dev/null)
 assert_str_contains "trigger text in output" "$OUTPUT" "state management"
 assert_str_contains "action text in output" "$OUTPUT" "Riverpod"
+assert_str_contains "instinct tag in output" "$OUTPUT" "[instinct:prefer-riverpod]"
+assert_file_exists "usage metric written to .devflow-metrics/instincts.jsonl" ".devflow-metrics/instincts.jsonl"
+assert_contains "usage metric includes injected id" ".devflow-metrics/instincts.jsonl" "prefer-riverpod"
 teardown
 
 # T6: migration — old JSONL converted to YAML, old file renamed

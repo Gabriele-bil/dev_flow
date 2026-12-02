@@ -102,6 +102,7 @@ Before auditing:
 - **Impact:** [what attacker can do]
 - **Proof of concept:** [how to exploit]
 - **Fix:** [specific recommendation with code if applicable]
+- **Rework:** `implement | plan | spec`
 
 #### [HIGH] [Title]
 ...
@@ -116,7 +117,7 @@ Before auditing:
 ## Rules
 
 1. Focus on exploitable issues — theoretical risks are Info at most
-2. Every Critical/High finding includes proof of concept and specific fix
+2. Every Critical/High finding includes proof of concept, specific fix, and `Rework: implement | plan | spec` (`implement` = local fix within File List; `plan` = needs new files, contracts, or slice order missing from `plan.md`; `spec` = missing, wrong, or untestable AC in `task.md`)
 3. Check OWASP Top 10 as minimum baseline
 4. Never suggest disabling security controls as a fix
 5. Acknowledge good security practices

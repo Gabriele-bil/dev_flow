@@ -61,11 +61,12 @@ Verify clean working tree: if any status or pipeline files (`plan.md`, `task.md`
 Disarm on every exit path: `bash "@devflow/scripts/devflow-state.sh" run disarm`. Then `bash "@devflow/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
 
 ```text
-🤖 devflow.auto [complete: idea → PR opened | stopped at <step>: <major discrepancy>]
+🤖 devflow.auto [complete: idea → PR opened | paused for human decision at <step>: <Action required> | stopped at <step>: <major discrepancy>]
 
 Branch:        [type]/[NNN]_[feature-name]   PR: [URL, when opened]
-Steps:         task · plan · implement · [beautify] · test · ship · pr  [✅/⏭/❌ each]
+Steps:         task · plan · implement · [beautify] · test · ship · pr  [✅/⏭/❌/⏸ each]
 [report lines, as printed]
+[Decision needed: <Action required> — continue with interactive command or devflow.resume, when paused for human]
 [Blocker + action required, when stopped — continue with devflow.resume or interactive commands]
 ```
 

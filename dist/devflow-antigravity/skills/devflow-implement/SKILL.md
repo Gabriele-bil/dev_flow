@@ -43,6 +43,7 @@ Before proceeding, verify:
 - [ ] `plan.md` **Status** ∈ `ready` | `implementing` (`implementing` = resume at first `[pending]` entry) — or any of `implemented` | `beautified` | `tested` | `shipped` **with** `--fix` (re-entry mode)
 - [ ] `plan.md` has a non-empty `## File List` section (at least one `###` file entry)
 - [ ] `plan.md` has a non-empty `## Traceability` table (every `task.md` subtask mapped to a file)
+- [ ] Plan structure clean: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" lint plan [NNN]` exits 0
 - [ ] Drift check (`bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" drift`): if planned files changed since `**Verified at:**`, re-verify only those entries (symbol present, contract unchanged) before editing — contradiction routes back to `devflow.plan` (interactive) or adds a `## Decision flags` entry / blocks (run mode per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`)
 
 If any item fails → stop, report which check failed, do not touch application code.
@@ -134,7 +135,7 @@ Each file must:
 - Use relative imports pointing to the nearest barrel file (or the import style mandated by `constitution.md`)
 - Be complete; do not leave placeholder comments such as `// TODO` or `// implement this`
 - **Trace to plan (scope fidelity):** every file and function traces to a **File List** or **Traceability** entry — build only what the acceptance criteria require. Urge to add a "while I'm here" improvement → log it via `devflow.learn`; do not write it
-- **Log deviations at settle time:** the moment a confined deviation from `plan.md` is settled, append `- \`[file]\`: [planned] → [actual] — [reason]` to `plan.md` `## Deviations` immediately (create heading on first entry); on resume, a logged deviation outranks the plan text it deviates from. Any **shape-changing** workaround (adds unplanned files/areas, alters a contract later slices/ACs rely on, delivers other than the 4-part brief, or abandons the prescribed approach) → stop immediately and escalate per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md` Level 4/5
+- **Log deviations at settle time:** the moment a confined deviation from `plan.md` is settled, append `- \`[file]\`: [planned] → [actual] — [reason]` to `plan.md` `## Deviations` immediately (create heading on first entry; cite `[instinct:<id>]` when an injected instinct changed the decision); on resume, a logged deviation outranks the plan text it deviates from. Any **shape-changing** workaround (adds unplanned files/areas, alters a contract later slices/ACs rely on, delivers other than the 4-part brief, or abandons the prescribed approach) → stop immediately and escalate per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md` Level 4/5
 - Satisfy **all implementation rules** in the adapter implement step file (responsive UI, localization, state architecture, accessibility, layout, contracts, data boundaries — load the referenced technology skills from the adapter table when touching those areas)
 
 #### Parallel leaf files (`[P]`)
