@@ -112,9 +112,18 @@ assert_equals "check-shipped: code change after ship refused (exit 2)" "$rc" "2"
 assert_contains "check-shipped: change explained" "$out" "code changed after the ship gate"
 rm -rf src
 assert_contains "check-shipped: clean again after revert" "$(st check-shipped)" "shipped tree: clean"
-st set plan ready >/dev/null; assert_equals "set: backward jump refused" "$?" "2"
-out=$(st set plan ready --force)
-assert_contains "set: --force allows user-confirmed reset" "$out" "shipped → ready"
+st set plan beautified >/dev/null; assert_equals "set: illegal backward jump refused" "$?" "2"
+out=$(st set plan ready)
+assert_contains "set: re-plan transition shipped → ready allowed" "$out" "shipped → ready"
+st set plan implementing >/dev/null && st set plan implemented >/dev/null
+assert_contains "set: re-plan transition implemented → ready allowed" "$(st set plan ready)" "implemented → ready"
+st set plan implementing >/dev/null && st set plan implemented >/dev/null && st set plan beautified >/dev/null
+assert_contains "set: re-plan transition beautified → ready allowed" "$(st set plan ready)" "beautified → ready"
+st set plan implementing >/dev/null && st set plan implemented >/dev/null && st set plan tested >/dev/null
+assert_contains "set: re-plan transition tested → ready allowed" "$(st set plan ready)" "tested → ready"
+out=$(st set plan beautified --force)
+assert_contains "set: --force allows user-confirmed reset" "$out" "ready → beautified"
+st set plan ready >/dev/null
 st set plan wip >/dev/null; assert_equals "set: unknown status refused" "$?" "2"
 out=$(st set task "done")
 assert_contains "set: task status" "$out" "task.md: clarified → done"

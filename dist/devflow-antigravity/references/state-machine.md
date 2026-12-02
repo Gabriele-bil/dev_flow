@@ -101,12 +101,14 @@ beautify declined, `quick` profile, hotfix fast-track: ready → implementing �
 any active status → blocked          (escalation ladder Level 5)
 blocked → <reset status> | ready  (devflow.resume Step 2b, user-confirmed plan.md reset)
 implemented | beautified | tested | shipped → implementing   (devflow.implement --fix re-entry)
+implemented | beautified | tested | shipped → ready          (devflow.plan --revise re-entry, user-confirmed)
 tested | shipped requires verification.md with zero FAIL verdicts and **Tree:** matching verify-stamp.sh tree (n/a outside git); shipped records **Shipped tree:** <hash> in plan.md
 ```
 
 Backward transitions — always written to `plan.md`, never silent:
 
 - `implemented`+ → `implementing` — `devflow.implement --fix` re-entry. Callers: `devflow.ship` fix loop (user chose fix, or run-mode grader loop), `devflow.backprop` Step 5 (user-confirmed). Re-entry then walks forward again: `implemented → beautified → tested` (`devflow.ship` fix loop: `implemented → tested`, beautify skipped) — `verification.md` always regenerated
+- `implemented`+ → `ready` — `devflow.plan --revise` re-entry (user-confirmed from `devflow.ship` `Rework: plan` finding). Touched `[done]` File List entries reset to `[pending]`; `## Deviations` history preserved; `**Plan reworks:**` incremented; `verification.md` invalidated mechanically by tree hash
 - `blocked` → reset status — `devflow.resume` Step 2b, user-confirmed (table below)
 
 ## Unblock reset table

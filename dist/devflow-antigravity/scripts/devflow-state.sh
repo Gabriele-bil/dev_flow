@@ -128,6 +128,7 @@ legal() {
     ">ready"|"ready>implementing"|"implementing>implemented"|"implemented>beautified") return 0 ;;
     "implemented>tested"|"beautified>tested"|"tested>shipped"|"shipped>pr-opened") return 0 ;;
     "implemented>implementing"|"beautified>implementing"|"tested>implementing"|"shipped>implementing") return 0 ;;
+    "implemented>ready"|"beautified>ready"|"tested>ready"|"shipped>ready") return 0 ;;
   esac
   return 1
 }

@@ -62,7 +62,7 @@ Wait for every dispatched report and the ratchet result.
 
 ### Step 3 - Synthesize
 
-Merge, dedupe (same `file:line` → one entry, list reviewers). Contradiction (one clears, other flags) → keep more severe verdict for gating, list it under **Reviewer Disagreements** — never drop the dissent.
+Merge, dedupe (same `file:line` → one entry, list reviewers; keep higher `Rework` target: `spec > plan > implement`). Contradiction (one clears, other flags) → keep more severe verdict for gating, list it under **Reviewer Disagreements** — never drop the dissent.
 
 ```markdown
 ## Ship Gate Report: [feature-name]
@@ -70,10 +70,10 @@ Merge, dedupe (same `file:line` → one entry, list reviewers). Contradiction (o
 ### Verdict: APPROVE | REQUEST CHANGES
 
 ### Critical Blockers
-- [agent] `[file:line]` — [description + fix]
+- [agent] `[file:line]` — [description + fix] · `Rework: [implement | plan | spec]`
 
 ### Required
-- [agent] `[file:line]` — [description + fix]
+- [agent] `[file:line]` — [description + fix] · `Rework: [implement | plan | spec]`
 
 ### Nit / Optional / FYI
 - [agent] `[file:line]` — [description]
@@ -95,14 +95,18 @@ Profile: [quick | standard | thorough] · Reviewed by: [agents dispatched]
 
 ### Step 3b - Validate blocking findings
 
-Any **Critical** or **Required** in the report → dispatch `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` once (Claude Code: Agent, `subagent_type: "devflow:finding-validator"`; Antigravity: `invoke_subagent`, subagent `finding-validator`) with the packet path and the numbered Critical + Required list. `DISCARDED` entries move to **Discarded by validator** with their evidence and stop gating; `CONFIRMED` stay. Re-compute the verdict. Nit/FYI never validated. Step 4b re-reviews validate their new blocking findings the same way.
+Any **Critical** or **Required** in the report → dispatch `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` once (Claude Code: Agent, `subagent_type: "devflow:finding-validator"`; Antigravity: `invoke_subagent`, subagent `finding-validator`) with the packet path and the numbered Critical + Required list. `DISCARDED` entries move to **Discarded by validator** with their evidence and stop gating; `CONFIRMED` stay with their confirmed/corrected `Rework: implement | plan | spec` target. Re-compute the verdict. Nit/FYI never validated. Step 4b re-reviews validate their new blocking findings the same way.
 
 ### Step 4 - Gate decision
 
-| Findings | Action |
+Route by the **highest** `Rework:` target among confirmed blocking findings (`spec > plan > implement`):
+
+| Confirmed target / findings | Action |
 | --- | --- |
-| Any **Critical** | Stop, present report — run mode never overrides. User asks fix → Step 4b (no cap) |
-| **Required**, no Critical | Interactive: ask "Fix before PR or proceed with documented exceptions?" — fix → Step 4b; proceed → exceptions into `plan.md` `## Decision flags`, Step 5 · Run mode: Step 4b, bounded |
+| Any **`spec`** | Stop, propose `devflow.backprop` (AC missing/wrong/untestable). Run mode: **Major discrepancy** → hard stop |
+| Any **`plan`** (no `spec`) | Stop (never patch locally), propose `devflow.plan --revise <findings>` (user-confirmed reset → `ready`). Run mode: **Major discrepancy** → hard stop; if `plan.md` `**Plan reworks:**` ≥ 1, second `plan` rework runs `set plan blocked` + stuck-report |
+| **`implement`** only — any **Critical** | Stop, present report — run mode never overrides. User asks fix → Step 4b (no cap) |
+| **`implement`** only — **Required**, no Critical | Interactive: ask "Fix before PR or proceed with documented exceptions?" — fix → Step 4b; proceed → exceptions into `plan.md` `## Decision flags`, Step 5 · Run mode: Step 4b, bounded |
 | Only Nit/FYI, or none | Step 5 |
 
 ### Step 4b - Fix loop
