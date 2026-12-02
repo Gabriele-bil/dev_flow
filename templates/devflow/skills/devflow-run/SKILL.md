@@ -75,7 +75,8 @@ Run each step from `--from` to `--until` in order, honoring each input contract.
 
 Chain rules:
 
-- Between steps: no user prompt. Keep each step's `RESULT:` line and `REPORT:` block for the Step 3 consolidated report; nothing else from the subagent enters this context.
+- Between steps: no user prompt. Keep each step's `RESULT:` line (`ok | stopped | failed | human`) and `REPORT:` block for the Step 3 consolidated report; nothing else from the subagent enters this context. Missing `RESULT:` line (truncated/max-turns) → check `devflow-state.sh status` per `@devflow/references/run-mode.md` and **never redispatch the same step automatically**.
+- `RESULT: human` → stop run, disarm, surface `Action required:` as a decision needed (not a failure).
 - Step input contract fails mid-chain → stop run (Step 3), report failed check; never force a step.
 - Failures inside a step follow `@devflow/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
 - Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff per `@devflow/references/state-machine.md` → **Handoff file**, stop run, tell user: restart + `devflow.resume`.
@@ -89,12 +90,13 @@ Never block on ambiguity while armed — defensible default + `plan.md` `## Deci
 Disarm on every exit path: `bash "@devflow/scripts/devflow-state.sh" run disarm`. Then `bash "@devflow/scripts/devflow-state.sh" report` — it computes the Feature, Files, Checks, Verification and Flags lines from `plan.md`, the verification stamps and `verification.md`; paste them as printed, never recount by hand. Report:
 
 ```text
-🤖 devflow.run complete: [from] → [last step executed]
+🤖 devflow.run [complete | paused for human decision | stopped]: [from] → [last step executed]
 
-Steps:         implement [✅/⏭/❌] · beautify [✅/⏭/❌] · test [✅/⏭/❌] [· ship [✅/❌]]
+Steps:         implement [✅/⏭/❌/⏸] · beautify [✅/⏭/❌/⏸] · test [✅/⏭/❌/⏸] [· ship [✅/❌/⏸]]
 [report lines, as printed]
 Pending:       [N] beautify proposals not applied (listed as flags)
-[Stopped at [step]: [failed check | stuck-report | handoff written], if not complete]
+[Decision needed at [step]: [Action required], when RESULT is human]
+[Stopped at [step]: [failed check | stuck-report | handoff written | missing RESULT], when stopped/failed]
 
 Next (human): devflow.ship — reviews code AND open flags
 ```

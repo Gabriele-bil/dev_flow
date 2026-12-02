@@ -71,7 +71,11 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
 | Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep the step's edits out of the project |
 
 - **Prompt** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>`. Wait for the subagent's final message before anything else.
-- **Result** — its `RESULT:` line. `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`); `stopped` / `failed` → stop the run and carry its `REPORT:` block into the final report.
+- **Result** — its `RESULT:` line:
+  - `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
+  - `human` → stop, disarm, and surface its `Action required:` line; same exit path as `stopped`, reported as a pending human decision rather than a failure.
+  - `stopped` / `failed` → stop the run, disarm, and carry its `REPORT:` block into the final report.
+  - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "@devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
 - **Stay in the orchestrator's context**: `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents) and `devflow.pr`.
 - **No subagent support** on the host → run the step skills inline, in order, and write `Mode: single context` in the final report.
 

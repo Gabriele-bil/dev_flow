@@ -33,12 +33,18 @@ The orchestrator's prompt gives: the skill file(s) to execute, in order (`Skills
 Final message, nothing before or after:
 
 ```text
-RESULT: <ok | stopped | failed> · status: <plan.md Status> · feature: <NNN_name> · <reason, one phrase>
+RESULT: <ok | stopped | failed | human> · status: <plan.md Status> · feature: <NNN_name> · <factual reason, one phrase>
+[Action required: <single human decision needed — only when RESULT is human>]
 REPORT:
 <each executed skill's notify block as written, at most 25 lines per skill; decisive failure lines when stopped or failed>
 ```
 
-`ok` = every named skill reached its exit status. `stopped` = contract failure, major discrepancy, handoff written, or escalation Level 5. `failed` = an error you could not attribute to the step's contract. In a group, the reason names the skill that stopped.
+`ok` = every named skill reached its exit status. `stopped` = contract failure, major discrepancy, handoff written, or escalation Level 5. `failed` = an error you could not attribute to the step's contract. `human` = the skill reached a decision only a person can take (include `Action required:`). In a group, the reason names the skill that stopped.
+
+Choose according to the real situation:
+- Do not use `failed` as rework.
+- Do not use `human` to cover a clear failure.
+- Reason must state the factual basis; do not substitute a report or final reply for the `RESULT:` line.
 
 ## Core Principles
 
