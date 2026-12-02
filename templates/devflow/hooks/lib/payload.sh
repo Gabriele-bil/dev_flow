@@ -263,7 +263,7 @@ df_estimate_cost() {
     *haiku*)  key="haiku" ;;
     *gemini*flash-lite*|*gemini*flash_lite*) key="gemini_flash_lite" ;;
     *gemini*flash*) key="gemini_flash" ;;
-    *gemini*pro*|*gemini*hydrogen*|*gemini*neon*) key="gemini_pro" ;;
+    *gemini*pro*|*gemini*hydrogen*|*gemini*neon*|*gemini*carbon*) key="gemini_pro" ;;
     *) printf 'null'; return 0 ;;
   esac
   local pricing='{

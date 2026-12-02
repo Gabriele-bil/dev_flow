@@ -280,23 +280,6 @@ mkdir -p "$AGY_DIR/rules"
 } > "$AGY_DIR/rules/devflow-orientation.md"
 ok "rules/devflow-orientation.md"
 
-# ── marketplace ───────────────────────────────────────────────────────────────
-step "Aggiornamento .antigravity-plugin/marketplace.json"
-MARKETPLACE="$ROOT_DIR/.antigravity-plugin/marketplace.json"
-if [ -f "$MARKETPLACE" ]; then
-  TMP="$(mktemp "${MARKETPLACE}.XXXXXX")"
-  if jq --arg name "$NAME" --arg src "./dist/$NAME-antigravity" --arg ver "$VERSION" --arg desc "$DESCRIPTION" \
-    '(.plugins[] | select(.name == $name)) |= (.source = $src | .version = $ver | .description = $desc)' \
-    "$MARKETPLACE" > "$TMP"; then
-    mv "$TMP" "$MARKETPLACE"
-    ok "marketplace.json: source → ./dist/$NAME-antigravity, version → $VERSION"
-  else
-    rm -f "$TMP"; fail "jq: aggiornamento marketplace.json fallito"
-  fi
-else
-  warn "marketplace.json non trovato — skip"
-fi
-
 if command -v agy >/dev/null 2>&1; then
   step "agy plugin validate --strict"
   agy plugin validate --strict "$AGY_DIR" || fail "agy plugin validate --strict fallito"
