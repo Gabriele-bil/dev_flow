@@ -386,6 +386,54 @@ if [[ -n "$AGY_PLUGIN_DIR" ]]; then
   fi
 fi
 
+# Antigravity CLI config & auth sanity (only when Antigravity is detected)
+if [[ "$DETECTED_CLIENT" == "Antigravity" || -d "$HOME/.gemini/antigravity-cli" ]] && command -v jq >/dev/null 2>&1; then
+  AGY_GLOBAL_CFG="$HOME/.gemini/config/config.json"
+  if [[ -f "$AGY_GLOBAL_CFG" ]]; then
+    if jq -e '.plugins.devflow.enabled == false' "$AGY_GLOBAL_CFG" >/dev/null 2>&1; then
+      PIPELINE_RESULTS+=("Antigravity Plugin|WARN|devflow is disabled in $AGY_GLOBAL_CFG")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Enable plugin: agy plugin enable devflow")
+    fi
+  fi
+
+  AGY_SETTINGS="$HOME/.gemini/antigravity-cli/settings.json"
+  if [[ -f "$AGY_SETTINGS" ]]; then
+    if ! jq -e '.' "$AGY_SETTINGS" >/dev/null 2>&1; then
+      PIPELINE_RESULTS+=("Antigravity Settings|FAIL|Invalid JSON in $AGY_SETTINGS — agy stops at Settings Error screen")
+      CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+      REMEDIATIONS+=("Fix JSON syntax in $AGY_SETTINGS")
+    else
+      AGY_PROVIDER=$(jq -r '.modelProvider // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ "$AGY_PROVIDER" == "gemini" && -z "${GEMINI_API_KEY:-}" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Auth|FAIL|modelProvider=gemini in settings.json but GEMINI_API_KEY is unset")
+        CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+        REMEDIATIONS+=("Export GEMINI_API_KEY or remove modelProvider from $AGY_SETTINGS")
+      elif [[ "$AGY_PROVIDER" != "gemini" && -n "${GEMINI_API_KEY:-}" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Auth|WARN|GEMINI_API_KEY is set without modelProvider=\"gemini\" in $AGY_SETTINGS (key ignored)")
+        WARNINGS=$((WARNINGS + 1))
+        REMEDIATIONS+=("To use API key auth, set \"modelProvider\": \"gemini\" in $AGY_SETTINGS")
+      fi
+      AGY_ART_POLICY=$(jq -r '.artifactReviewPolicy // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ "$AGY_ART_POLICY" == "always-proceed" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Artifacts|INFO|artifactReviewPolicy=always-proceed skips inline /artifact review pauses")
+      fi
+      AGY_DIS_SLASH=$(jq -r '.disableSlashCommands // false' "$AGY_SETTINGS" 2>/dev/null || echo false)
+      if [[ "$AGY_DIS_SLASH" == "true" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Headless|WARN|disableSlashCommands=true prevents /devflow-* expansion in -p mode")
+        WARNINGS=$((WARNINGS + 1))
+      fi
+      AGY_STATUSLINE=$(jq -r '.statusLine.command // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ -z "$AGY_STATUSLINE" && -n "$AGY_PLUGIN_DIR" ]]; then
+        PIPELINE_RESULTS+=("Antigravity StatusLine|INFO|Optional status bar helper available at $AGY_PLUGIN_DIR/scripts/agy-statusline.sh")
+      fi
+    fi
+  elif [[ -n "${GEMINI_API_KEY:-}" ]]; then
+    PIPELINE_RESULTS+=("Antigravity Auth|WARN|GEMINI_API_KEY is set without $AGY_SETTINGS (modelProvider=\"gemini\" required)")
+    WARNINGS=$((WARNINGS + 1))
+  fi
+fi
+
 # Instincts check
 INSTINCTS_FILE="$WORKSPACE_ROOT/.devflow-instincts.yaml"
 if [[ -f "$INSTINCTS_FILE" ]]; then

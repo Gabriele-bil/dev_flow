@@ -261,17 +261,20 @@ Skills are namespaced — use them as `/devflow:task`, `/devflow:plan`, etc.
 claude --plugin-dir ./dist/devflow
 ```
 
-### Install locally (Antigravity CLI / agy)
+### Install on Antigravity CLI (`agy`)
 
 ```bash
-# Validate the plugin files first
-agy plugin validate ./dist/devflow-antigravity
+# Validate the built plugin first (zero errors/warnings)
+agy plugin validate --strict ./dist/devflow-antigravity
 
-# Install the plugin locally
+# Install locally from a cloned repo
 agy plugin install ./dist/devflow-antigravity
+
+# Or install directly from GitHub (subfolder URL)
+agy plugin install https://github.com/Gabriele-bil/dev_flow/tree/main/dist/devflow-antigravity
 ```
 
-Check the hooks with `/hooks` inside `agy`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
+Inside `agy`, verify loaded components with `/hooks`, `/skills`, `/agents`, or `/plugin list` (CLI: `agy plugin list --json` and `agy agents`). You can also launch standalone review sessions directly with `agy --agent code-reviewer` or `agy --agent security-auditor`, or script structured headless checks via `agy -p ... --output-format json --json-schema ...`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
 
 More detail: [`templates/devflow/README.md`](templates/devflow/README.md).
 

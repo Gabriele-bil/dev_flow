@@ -48,10 +48,10 @@ Authoritative reference for Model Context Protocol (MCP) servers across DevFlow 
 
 Same server entries for both clients; only the file differs.
 
-| Client | Project scope | User scope |
-| :--- | :--- | :--- |
-| Claude Code | `.mcp.json` | `~/.claude.json` (`claude mcp add --scope user`) |
-| Antigravity | `.agents/mcp_config.json` | `~/.gemini/config/mcp_config.json` (legacy: `~/.gemini/antigravity/mcp_config.json`) |
+| Client | Project scope | User scope | CLI management |
+| :--- | :--- | :--- | :--- |
+| Claude Code | `.mcp.json` | `~/.claude.json` | `claude mcp add --scope user <name> ...` |
+| Antigravity | `.agents/mcp_config.json` | `~/.gemini/config/mcp_config.json` (legacy: `~/.gemini/antigravity/mcp_config.json`) | `agy mcp add` / `agy mcp list` / `agy mcp enable` |
 
 ```json
 {
