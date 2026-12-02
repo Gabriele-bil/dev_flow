@@ -239,8 +239,11 @@ install_antigravity() {
   if command -v agy >/dev/null 2>&1 && [ "$DRY_RUN" = false ]; then
     echo ""
     echo "  Running 'agy plugin validate' on installed target..."
-    agy plugin validate "$VALIDATION_TARGET" || warn "agy validation reported notices (see above)"
+    agy plugin validate --strict "$VALIDATION_TARGET" || warn "agy validation reported notices (see above)"
   fi
+  echo ""
+  echo "  Optional statusLine in ~/.gemini/antigravity-cli/settings.json:"
+  echo "    \"statusLine\": { \"type\": \"command\", \"command\": \"~/.gemini/config/plugins/devflow/scripts/agy-statusline.sh\", \"stack_with_default\": true }"
 }
 
 # ── Install / Configure: Claude Code ────────────────────────────────────────

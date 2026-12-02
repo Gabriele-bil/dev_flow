@@ -242,6 +242,14 @@ for FILE in "${SKILL_FILES[@]}"; do
       FILE_WARNINGS+=("style: SKILL.md is $LINES lines (>250) — extract detail to references/<file>.md")
     fi
 
+    # Byte-size check: Antigravity preloaded body cap is 24,000 bytes
+    BODY_BYTES=$(awk '/^---/{c++; if(c==2){p=1; next}} p{print}' "$FILE" | wc -c | tr -d ' ')
+    if [[ "$BODY_BYTES" -ge 24000 ]]; then
+      FILE_ERRORS+=("SKILL.md body is $BODY_BYTES bytes (>=24,000 byte Antigravity cap) — extract detail to references/")
+    elif [[ "$BODY_BYTES" -ge 22500 ]]; then
+      FILE_WARNINGS+=("style: SKILL.md body is $BODY_BYTES bytes (near 24,000 byte Antigravity cap)")
+    fi
+
     # Dead-reference check: every @devflow/<path> must resolve to a real file/dir
     while IFS= read -r REF; do
       [[ -z "$REF" ]] && continue

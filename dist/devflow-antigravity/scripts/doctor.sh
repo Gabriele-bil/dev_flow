@@ -369,14 +369,20 @@ if [[ -f "$WORKSPACE_ROOT/.gitignore" ]]; then
 fi
 
 # Antigravity plugin install: hooks are read only from <plugin>/hooks.json
-AGY_PLUGIN_DIR="$HOME/.gemini/antigravity-cli/plugins/devflow"
-if [[ -d "$AGY_PLUGIN_DIR" ]]; then
+AGY_PLUGIN_DIR=""
+for cand in "$HOME/.gemini/config/plugins/devflow" "$HOME/.gemini/antigravity-cli/plugins/devflow" "$WORKSPACE_ROOT/.agents/plugins/devflow"; do
+  if [[ -d "$cand" ]]; then
+    AGY_PLUGIN_DIR="$cand"
+    break
+  fi
+done
+if [[ -n "$AGY_PLUGIN_DIR" ]]; then
   if [[ -f "$AGY_PLUGIN_DIR/hooks.json" ]]; then
     PIPELINE_RESULTS+=("Antigravity Hooks|OK|$AGY_PLUGIN_DIR/hooks.json")
   else
     PIPELINE_RESULTS+=("Antigravity Hooks|WARN|No hooks.json at the plugin root — guards and telemetry inactive")
     WARNINGS=$((WARNINGS + 1))
-    REMEDIATIONS+=("Reinstall the plugin: agy plugin install <path-to>/dist/devflow")
+    REMEDIATIONS+=("Reinstall the plugin: agy plugin install <path-to>/dist/devflow-antigravity")
   fi
 fi
 
@@ -410,7 +416,12 @@ if [[ "$CONTEXT_MODE" == true ]]; then
     TOK=$(est_tokens_bytes "$BYTES")
     C_STAT="OK"
     C_NOTE="$BYTES bytes"
-    if [[ ( "$doc" == "CLAUDE.md" || "$doc" == "AGENTS.md" ) && $TOK -gt 2000 ]]; then
+    if [[ "$doc" == "AGENTS.md" && $BYTES -gt 24000 ]]; then
+      C_STAT="WARN"
+      C_NOTE="$BYTES bytes (>24,000 byte Antigravity cap)"
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Trim $doc ($BYTES > 24,000 bytes — Antigravity truncates single rule files over 24 KB)")
+    elif [[ ( "$doc" == "CLAUDE.md" || "$doc" == "AGENTS.md" ) && $TOK -gt 2000 ]]; then
       C_STAT="WARN"
       C_NOTE="$BYTES bytes (>2000 tok budget)"
       WARNINGS=$((WARNINGS + 1))

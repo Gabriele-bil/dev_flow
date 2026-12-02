@@ -51,7 +51,7 @@ Same server entries for both clients; only the file differs.
 | Client | Project scope | User scope |
 | :--- | :--- | :--- |
 | Claude Code | `.mcp.json` | `~/.claude.json` (`claude mcp add --scope user`) |
-| Antigravity | `.agents/mcp_config.json` | `~/.gemini/antigravity/mcp_config.json` |
+| Antigravity | `.agents/mcp_config.json` | `~/.gemini/config/mcp_config.json` (legacy: `~/.gemini/antigravity/mcp_config.json`) |
 
 ```json
 {

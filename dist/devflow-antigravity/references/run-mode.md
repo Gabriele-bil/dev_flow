@@ -68,7 +68,7 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
 | | Claude Code | Antigravity CLI |
 | --- | --- | --- |
 | Tool | Agent, `subagent_type: "devflow:step-runner"` | `invoke_subagent`, subagent `step-runner` |
-| Model | per-call `model` from `$HOME/.gemini/config/plugins/devflow/references/model-selection.md` → Decision Table (run/auto column) | session model |
+| Model | per-call `model` from `$HOME/.gemini/config/plugins/devflow/references/model-selection.md` → Decision Table (run/auto column) | `Model` from Decision Table mapped to agy tiers (`haiku` → `flash_lite`, `sonnet` → `inherit`, `opus` → `pro`) |
 | Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep the step's edits out of the project |
 
 - **Prompt** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>`. Wait for the subagent's final message before anything else.
