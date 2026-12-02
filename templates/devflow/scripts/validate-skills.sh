@@ -1,16 +1,81 @@
 #!/bin/bash
 # devflow skill validator
 # Checks all SKILL.md files for required structure.
-# Usage: bash scripts/validate-skills.sh [--strict]
+# Usage: bash scripts/validate-skills.sh [--strict] [--base <git-ref>]
 # Exit 0: all ok (or only warnings)
-# Exit 1: one or more SKILL.md missing required sections/frontmatter
+# Exit 1: one or more SKILL.md (or changed agent under --base) failed validation
 
 STRICT=false
-if [[ "$1" == "--strict" ]]; then
-  STRICT=true
+BASE_REF=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --strict) STRICT=true; shift ;;
+    --base)
+      if [[ -z "${2:-}" ]]; then
+        echo "ERROR: --base requires a git ref" >&2
+        exit 1
+      fi
+      BASE_REF="$2"; shift 2 ;;
+    *)
+      echo "ERROR: Unknown option: $1" >&2
+      exit 1 ;;
+  esac
+done
+
+if [[ -n "$BASE_REF" ]] && ! git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null 2>&1; then
+  echo "ERROR: --base ref '$BASE_REF' is not a valid git commit" >&2
+  exit 1
 fi
 
-PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+REPO_ROOT="$(git -C "$PLUGIN_ROOT" rev-parse --show-toplevel 2>/dev/null || echo "")"
+
+check_base_regression() {
+  local file="$1" rel="$2" is_agent="$3"
+  [[ -n "$BASE_REF" && -n "$REPO_ROOT" ]] || return 0
+  local repo_path="${file#"$REPO_ROOT"/}"
+  git -C "$REPO_ROOT" cat-file -e "$BASE_REF:$repo_path" 2>/dev/null || return 0
+  local old_content new_content old_body new_body
+  old_content=$(git -C "$REPO_ROOT" show "$BASE_REF:$repo_path" 2>/dev/null) || return 0
+  new_content=$(cat "$file")
+  [[ "$old_content" == "$new_content" ]] && return 0
+
+  old_body=$(printf '%s\n' "$old_content" | awk '/^---/{c++; if(c==2){body=1; next}} body{print}')
+  new_body=$(printf '%s\n' "$new_content" | awk '/^---/{c++; if(c==2){body=1; next}} body{print}')
+  local old_len=${#old_body} new_len=${#new_body}
+  if [[ $old_len -ge 200 && $new_len -lt $((old_len / 3)) ]]; then
+    FILE_ERRORS+=("regression vs $BASE_REF: body shrunk below 1/3 ($new_len < $((old_len / 3)) chars)")
+  fi
+
+  if printf '%s' "$old_content" | grep -qF '$ARGUMENTS' && ! printf '%s' "$new_content" | grep -qF '$ARGUMENTS'; then
+    FILE_ERRORS+=("regression vs $BASE_REF: lost \$ARGUMENTS placeholder")
+  fi
+
+  local ref ref_path
+  while IFS= read -r ref; do
+    ref=$(printf '%s' "$ref" | sed 's/[.,:;)]*$//')
+    [[ -z "$ref" ]] && continue
+    ref_path="${ref#@devflow/}"
+    [[ "$ref_path" == *"..."* ]] && continue
+    if [[ -e "$PLUGIN_ROOT/$ref_path" ]] && ! printf '%s' "$new_content" | grep -qF "$ref"; then
+      FILE_ERRORS+=("regression vs $BASE_REF: lost still-valid reference $ref")
+    fi
+  done < <(printf '%s\n' "$old_content" | grep -Eo '@devflow/[A-Za-z0-9/_.-]+' | sort -u)
+
+  local sec req_secs=()
+  if [[ "$is_agent" == "1" ]]; then
+    req_secs=("## Tool constraints" "## Core Principles" "## I/O Reference")
+  elif echo "$rel" | grep -q "^adapters/"; then
+    req_secs=("## Purpose" "## When NOT to Use" "## I/O Reference")
+  else
+    req_secs=("## Purpose" "## Core Principles" "## When NOT to Use" "## I/O Reference" "## Anti-Patterns")
+  fi
+  for sec in "${req_secs[@]}"; do
+    if printf '%s\n' "$old_content" | grep -qF "$sec" && ! printf '%s\n' "$new_content" | grep -qF "$sec"; then
+      FILE_ERRORS+=("regression vs $BASE_REF: dropped required section \"$sec\"")
+    fi
+  done
+}
 
 SKILL_FILES=()
 while IFS= read -r f; do
@@ -224,6 +289,9 @@ for FILE in "${SKILL_FILES[@]}"; do
     fi
   fi
 
+  # ── Base-ref regression check (--base <git-ref>) ─────────────────────────────
+  check_base_regression "$FILE" "$REL" "0"
+
   # ── Output for this file ─────────────────────────────────────────────────────
   if [[ ${#FILE_ERRORS[@]} -gt 0 ]]; then
     echo "✗ $REL"
@@ -245,6 +313,22 @@ for FILE in "${SKILL_FILES[@]}"; do
     OK=$((OK + 1))
   fi
 done
+
+# Also check changed agent files under --base <git-ref>
+if [[ -n "$BASE_REF" && -d "$PLUGIN_ROOT/agents" ]]; then
+  while IFS= read -r AFILE; do
+    AREL="${AFILE#"$PLUGIN_ROOT/"}"
+    FILE_ERRORS=()
+    check_base_regression "$AFILE" "$AREL" "1"
+    if [[ ${#FILE_ERRORS[@]} -gt 0 ]]; then
+      echo "✗ $AREL"
+      for ERR in "${FILE_ERRORS[@]}"; do
+        echo "    ERROR: $ERR"
+      done
+      ERRORS=$((ERRORS + 1))
+    fi
+  done < <(find "$PLUGIN_ROOT/agents" -name "*.md" | sort)
+fi
 
 echo ""
 echo "Results: $OK ok, $ERRORS error(s), $WARNINGS warning(s)"

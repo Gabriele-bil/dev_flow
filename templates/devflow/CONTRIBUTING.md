@@ -132,6 +132,13 @@ Keep: technical terms exact, file paths exact, commands exact, all verbs, negati
 - Update `## I/O Reference` if reads or writes change
 - New rationalization entry requires factual counter — not restatement of problem
 
+### Evidence-driven skill edits
+
+- Cite the `devflow.metrics` or `devflow.metrics --retro` evidence that motivates the change
+- Prefer the minimal invariant patch over a broad rewrite
+- Never generalise from one run, and never weaken a gate to make a metric look better
+- Check regressions against the base ref with `bash templates/devflow/scripts/validate-skills.sh --strict --base <git-ref>` (catches shrinks below ⅓, lost `@devflow/…` references or `$ARGUMENTS`, and dropped required sections)
+
 ## Adding Hooks
 
 Hook vs skill — see **Choosing a Mechanism** above. There are no command files: a skill is its own slash command (`/devflow:<step>` on Claude Code, `/devflow-<step>` on Antigravity); write `/devflow.<step>` in sources and the build translates it.
