@@ -221,13 +221,13 @@ DevFlow ships one build per host, generated from the same source: [`dist/devflow
 | User-only skills (`disable-model-invocation`: pr, hotfix, ship, auto, …) | ✅ run only on `/` | ✅ run only on `/` (honored by agy 1.4.9) |
 | Hidden steps (`user-invocable: false`: beautify, offered by implement) | ✅ not in the `/` menu | ⚠️ field stripped — still listed as `/devflow-beautify` |
 | Read-only skills (`disallowed-tools`: status, metrics, resume) | ✅ Write/Edit denied | ⚠️ field stripped — read-only by the skill's rules only |
-| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`tools` translated to agy's allowlist, verified on agy 1.4.10), host default model |
-| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ⚠️ every step-runner and reviewer on the session model — `devflow.auto` costs more; pick a mid-tier session model for unattended runs |
-| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, file-write tools) |
+| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`read_file`, `run_command`), subagent model tiers (`flash_lite` / `inherit` / `pro`), `mainAgent: false` for internal agents |
+| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ✅ subagent `Model` mapped to `flash_lite` / `inherit` / `pro`; main skills run on session model |
+| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, `write_file`, `edit_file`) |
 | Observe log, instincts, churn learning | ✅ | ✅ |
-| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (results in the agy log only) |
-| Token/cost metrics | ✅ tokens + cost | ✅ tokens (no price table for Gemini) |
-| Session-start orientation + instincts | ✅ injected as context | ⚠️ static `dist/devflow-antigravity/rules/devflow-orientation.md`; dynamic state not injected |
+| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (queued to `user_markdown` on next `PreInvocation` + agy log) |
+| Token/cost metrics | ✅ tokens + cost | ✅ tokens + relative Gemini cost estimate + thinking/slash commands |
+| Session-start orientation + instincts | ✅ injected as context | ✅ `SessionStart` `injectSteps` + `PreInvocation` flush + `dist/devflow-antigravity/rules/devflow-orientation.md` |
 | Pre-compaction state snapshot | ✅ | ❌ no PreCompact event |
 | Model-switch guard + audit | ✅ | ❌ no model-switch events |
 | Retry-loop detection on failed tools | ✅ (`PostToolUseFailure`) | ✅ (`error` field) |

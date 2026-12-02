@@ -67,7 +67,7 @@ On yes: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" ru
 
 ### Step 1 - Chain steps
 
-Run each step from `--from` to `--until` in order, honoring each input contract. Implement, beautify and test each run in their own `step-runner` subagent per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Step dispatch**:
+Run each step from `--from` to `--until` in order, honoring each input contract. Implement, beautify and test each run in their own `step-runner` subagent per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Step dispatch** (on Antigravity, mirror active steps live with `update_steps` when available):
 
 1. `devflow-implement` — full workflow
 2. `devflow-beautify` — **certain improvements** only; opinable proposals become decision flags, never applied. `quick` profile (`plan.md` `**Complexity:**`) → skipped (⏭), test follows implement

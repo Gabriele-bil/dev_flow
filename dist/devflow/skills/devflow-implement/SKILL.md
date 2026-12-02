@@ -103,7 +103,7 @@ Load only: plan (**File List** + decisions), `constitution.md`, `REGISTRY.md`, a
 
 **Ambiguity:** conflict with code/registry → surface options; do not pick silently. Unspecified behavior → find repo precedent; none found → ask; never invent product rules. **Run mode** (`.devflow-run.json` present): do not pause — default + `## Decision flags` entry per `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md` → **Decision flags**, continue; still never invent product rules.
 
-**Large File Lists (>5 files):** emit a 3–5 bullet inline plan aligned with **File List** order before editing.
+**Large File Lists (>5 files):** emit a 3–5 bullet inline plan aligned with **File List** order before editing. On Antigravity (`update_steps` available), publish slices/steps live and update each from `in_progress` to `done`.
 
 **Long sessions / session resume:** at each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff. A file written but not yet marked is re-checked, not rewritten, on resume. When resuming an interrupted session: run `devflow.resume` (first-class entry point — reads state, cross-checks markers, confirms position). Fallback without state: re-read `plan.md`, find the first `[pending]` entry, confirm resume position to the user before continuing. Never re-implement a `[done]` file unless explicitly asked.
 
@@ -142,7 +142,7 @@ Each file must:
 
 #### Parallel leaf files (`[P]`)
 
-After the contracts slice (`Slice 1`) is `[done]`, File List entries marked `[P]` in the same batch are independent leaves. Interactive session: dispatch them together, one subagent each — Claude Code: Agent (general-purpose; `model` from the entry's `[route:]` tier per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md`, default `sonnet`); Antigravity: `invoke_subagent` with `Workspace: 'inherit'`. Prompt = the entry's 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`), the files it may touch, the test command, and "reply `<path>: done` or `<path>: failed — <reason>`". Wait for all, run Step 6 checks once for the batch, retry a failed entry here. Run mode (this step is already a subagent, and subagents cannot dispatch subagents) or a host without subagents → implement `[P]` entries inline, in order.
+After the contracts slice (`Slice 1`) is `[done]`, File List entries marked `[P]` in the same batch are independent leaves. Interactive session: dispatch them together, one subagent each — Claude Code: Agent (general-purpose; `model` from the entry's `[route:]` tier per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md`, default `sonnet`); Antigravity: `invoke_subagent` with `Workspace: 'inherit'` and `Model` from `[route:]` (`light`→`flash_lite`, `strong`→`pro`, default `inherit`). Prompt = the entry's 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`), the files it may touch, the test command, and "reply `<path>: done` or `<path>: failed — <reason>`". Wait for all, run Step 6 checks once for the batch, retry a failed entry here. Run mode (this step is already a subagent, and subagents cannot dispatch subagents) or a host without subagents → implement `[P]` entries inline, in order.
 
 #### Build discipline (lazy ladder)
 

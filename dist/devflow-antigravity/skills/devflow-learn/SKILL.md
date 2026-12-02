@@ -16,6 +16,7 @@ Read, write, and maintain persistent instincts across local and team stores:
 - **Local instincts** (`.devflow-instincts.yaml`, gitignored): machine-specific learnings and auto-detected churn signals.
 - **Shared team instincts** (`.devflow-instincts.shared.yaml`, committed): shared architectural gotchas and conventions for the whole team.
 - **Conventions registry** (`REGISTRY.md`): human-readable architectural patterns and reusable components.
+- **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `REGISTRY.md`, and Rigor `check_cmd` ratchets.
 
 ## Core Principles
 

@@ -81,9 +81,10 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 ## Antigravity CLI (agy)
 
-- Build: `dist/devflow-antigravity/` in the DevFlow repo (manifest under .antigravity-plugin/, hooks in the root hooks.json)
+- Build: `dist/devflow-antigravity/` in the DevFlow repo (manifest under `.antigravity-plugin/`, hooks in the root `hooks.json`)
 - Local install: `agy plugin install /path/to/dev_flow/dist/devflow-antigravity`
-- Validate: `agy plugin validate /path/to/dev_flow/dist/devflow-antigravity`
+- Validate: `agy plugin validate --strict /path/to/dev_flow/dist/devflow-antigravity`
+- Optional TUI status bar: set `statusLine.command` in `~/.gemini/antigravity-cli/settings.json` to `~/.gemini/config/plugins/devflow/scripts/agy-statusline.sh` (`"stack_with_default": true`)
 
 ## Commands
 
