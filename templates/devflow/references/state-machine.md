@@ -136,6 +136,7 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 | `bash "@devflow/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
 | `bash "@devflow/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
 | `bash "@devflow/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
+| `bash "@devflow/scripts/devflow-state.sh" lint plan [F]` | deterministic `plan.md` structure lint (`**Status:**`, Traceability, File List markers/paths, placeholders, slice test targets); exits 2 with `file:line` findings |
 | `bash "@devflow/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.

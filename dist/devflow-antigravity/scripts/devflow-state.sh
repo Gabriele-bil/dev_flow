@@ -8,6 +8,8 @@
 #   devflow-state.sh status [F]           one line: statuses, next step, progress
 #   devflow-state.sh drift [F]            planned files modified in git since **Verified at:** sha
 #   devflow-state.sh check-shipped [F]    verify working tree matches **Shipped tree:** (exit 2 on change)
+#   devflow-state.sh lint plan [F] [--adapter A]
+#                                         deterministic plan.md structure lint (exit 2 on findings)
 #   devflow-state.sh report [F]           report lines for run/auto: files, checks,
 #                                         verification, decision flags — computed, not recalled
 #   devflow-state.sh set plan|task <status> [F] [--force]
@@ -437,6 +439,176 @@ cmd_check_shipped() {
   echo "shipped tree: clean ($stree)"
 }
 
+_resolve_adapter_for_plan() {
+  local plan="$1" cfg="devflow/config.md" app ad
+  [ -f "$cfg" ] || return 0
+  if grep -q '^## Apps' "$cfg"; then
+    app=$(_field "$plan" "App" | tr -d ' `')
+    [ -n "$app" ] || return 0
+    ad=$(awk -F'|' -v a="$app" '
+      /^## Apps/ { on=1; next }
+      on && /^## / { exit }
+      on && /^\|/ {
+        c1=$2; gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c1)
+        if (c1 == a) { c3=$4; gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c3); print c3; exit }
+      }' "$cfg")
+  else
+    ad=$(_field "$cfg" "Adapter" | tr -d ' `')
+  fi
+  case "$ad" in ""|"["*) return 0 ;; esac
+  printf '%s' "$ad"
+}
+
+_adapter_test_targets() {
+  local test_md="$SCRIPT_DIR/../adapters/$1/steps/test.md"
+  [ -f "$test_md" ] || return 0
+  awk '
+    /^```bash/ { on=1; next }
+    /^```/ { on=0; next }
+    on && !/^[[:space:]]*#/ && NF {
+      gsub(/^[[:space:]]+/, "")
+      n = split($0, w, /[[:space:]]+/)
+      if (n >= 3 && (w[2] == "run" || w[2] == "exec")) print w[1] " " w[2] " " w[3]
+      else if (n >= 2 && w[2] !~ /^-/) print w[1] " " w[2]
+      else print w[1]
+    }
+  ' "$test_md" | sort -u
+  grep -oiE '(^|[^[:alnum:]_])(playwright|maestro|vitest|jest)([^[:alnum:]_]|$)' "$test_md" 2>/dev/null | sed -E 's/^[^[:alnum:]]+//; s/[^[:alnum:]]+$//' | tr '[:upper:]' '[:lower:]' | sort -u || true
+}
+
+cmd_lint() {
+  local kind="$1" feat="" adapter=""
+  shift || die "usage: lint plan [feature] [--adapter stack]"
+  [ "$kind" = "plan" ] || die "usage: lint plan [feature] [--adapter stack]"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --adapter) adapter="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  need_feature "$feat"
+  local plan="$FDIR/plan.md"
+  [ -f "$plan" ] || die "$plan not found"
+  [ -n "$adapter" ] || adapter=$(_resolve_adapter_for_plan "$plan")
+  local targets=""
+  if [ -n "$adapter" ] && [ -f "$SCRIPT_DIR/../adapters/$adapter/steps/test.md" ]; then
+    targets=$(_adapter_test_targets "$adapter" | tr '[:upper:]' '[:lower:]' | paste -sd '|' -)
+  fi
+  local findings
+  findings=$(awk -v fname="$plan" -v adapter="$adapter" -v targets="$targets" '
+    BEGIN {
+      has_status = 0; has_trace = 0; has_fl = 0; fl_line = 1; fl_count = 0
+      sec = ""; in_comment = 0; in_fence = 0; cur_slice = 0; total_slices = 0
+      nt = split(targets, tarr, /\|/)
+    }
+    function add_err(ln, msg) { errs = errs fname ":" ln ": " msg "\n" }
+    {
+      line = $0
+      if (line ~ /^\*\*Status:\*\*/) has_status = 1
+      if (line ~ /^## /) {
+        sec = substr(line, 4); sub(/[[:space:]]*$/, "", sec)
+        if (sec == "Traceability") has_trace = 1
+        if (sec == "File List") { has_fl = 1; fl_line = NR }
+        if (sec != "File List") cur_slice = 0
+      }
+
+      clean = line
+      if (in_comment) {
+        if (index(clean, "-->") > 0) { sub(/.*-->/, "", clean); in_comment = 0 }
+        else clean = ""
+      }
+      while (match(clean, /<!--.*-->/)) {
+        clean = substr(clean, 1, RSTART - 1) substr(clean, RSTART + RLENGTH)
+      }
+      if (index(clean, "<!--") > 0) { sub(/<!--.*/, "", clean); in_comment = 1 }
+      if (clean ~ /^[[:space:]]*```/) { in_fence = !in_fence; clean = "" }
+
+      if (!in_fence && clean != "" && (sec == "Overview" || sec == "Architecture decisions" || sec == "Risks and mitigations" || sec == "Open questions" || sec == "Traceability" || sec == "File List" || sec == "Decision flags" || sec == "Implementation checkpoints" || sec == "Edge Cases & Error Handling")) {
+        if (clean ~ /(^|[^[:alnum:]_])(TODO|TBD|[Pp]laceholder)([^[:alnum:]_]|$)|\{\{/) {
+          add_err(NR, "placeholder or unresolved template marker in " sec)
+        }
+      }
+
+      if (sec == "File List") {
+        if (line ~ /^\*\*Slice[[:space:]]+/) {
+          total_slices++
+          cur_slice = total_slices
+          slice_line[cur_slice] = NR
+          slice_text[cur_slice] = ""
+        }
+        if (cur_slice > 0) slice_text[cur_slice] = slice_text[cur_slice] "\n" tolower(line)
+        if (line ~ /^###/) {
+          fl_count++
+          if (match(line, /`[^`]+`/)) {
+            p = substr(line, RSTART + 1, RLENGTH - 2)
+            fl_paths[p] = 1
+          } else {
+            add_err(NR, "File List entry missing backticked path")
+          }
+          if (index(line, "[pending]") == 0 && index(line, "[done]") == 0) {
+            add_err(NR, "File List entry missing [pending] or [done] marker")
+          }
+        }
+      }
+
+      if (sec == "Implementation checkpoints") {
+        ckpt_text = ckpt_text "\n" tolower(line)
+      }
+
+      if (sec == "Traceability" && line ~ /^\|/) {
+        if (line ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) next
+        if (line ~ /Use Case|Subtask|Acceptance criteria|File\(s\)/) next
+        if (index(line, "[wont]") > 0 || index(line, "[retired]") > 0) next
+        tr_rows++
+        tr_line[tr_rows] = NR
+        nc = split(line, cols, /\|/)
+        cell = (nc >= 2 && cols[nc] ~ /^[[:space:]]*$/) ? cols[nc - 1] : cols[nc]
+        tr_cell[tr_rows] = cell
+      }
+    }
+    END {
+      if (!has_status) add_err(1, "missing required **Status:** field")
+      if (!has_trace) add_err(1, "missing required ## Traceability heading")
+      if (!has_fl) add_err(1, "missing required ## File List heading")
+      if (has_fl && fl_count == 0) add_err(fl_line, "## File List has no ### entries")
+      for (i = 1; i <= tr_rows; i++) {
+        matched = 0
+        for (p in fl_paths) {
+          if (index(tr_cell[i], p) > 0) { matched = 1; break }
+        }
+        if (!matched) add_err(tr_line[i], "Traceability row maps to no File List path")
+      }
+      if (targets != "" && total_slices > 0) {
+        for (s = 1; s <= total_slices; s++) {
+          ok_t = 0
+          for (k = 1; k <= nt; k++) {
+            if (tarr[k] != "" && index(slice_text[s], tarr[k]) > 0) { ok_t = 1; break }
+          }
+          if (!ok_t && ckpt_text != "") {
+            # Also check checkpoint lines mentioning "slice <s>"
+            nck = split(ckpt_text, ck_lines, "\n")
+            for (ci = 1; ci <= nck; ci++) {
+              if (index(ck_lines[ci], "slice " s) > 0) {
+                for (k = 1; k <= nt; k++) {
+                  if (tarr[k] != "" && index(ck_lines[ci], tarr[k]) > 0) { ok_t = 1; break }
+                }
+              }
+              if (ok_t) break
+            }
+          }
+          if (!ok_t) add_err(slice_line[s], "Slice " s " names no verification target from adapters/" adapter "/steps/test.md")
+        }
+      }
+      printf "%s", errs
+    }
+  ' "$plan")
+  if [ -n "$findings" ]; then
+    printf '%s\n' "$findings"
+    exit 2
+  fi
+  echo "lint: ok ($plan)"
+}
+
 cmd_report() {
   need_feature "$1"
   local plan="$FDIR/plan.md" ver="$FDIR/verification.md" stamps total ok
@@ -543,6 +715,7 @@ case "$1" in
   status) need_feature "$2"; status_line ;;
   drift) cmd_drift "$2" ;;
   check-shipped) cmd_check_shipped "$2" ;;
+  lint) shift; cmd_lint "$@" ;;
   report) cmd_report "$2" ;;
   base) base_branch ;;
   branch) cmd_branch "$2" ;;

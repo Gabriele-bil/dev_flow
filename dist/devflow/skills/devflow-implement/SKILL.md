@@ -45,6 +45,7 @@ Before proceeding, verify:
 - [ ] `plan.md` **Status** ∈ `ready` | `implementing` (`implementing` = resume at first `[pending]` entry) — or any of `implemented` | `beautified` | `tested` | `shipped` **with** `--fix` (re-entry mode)
 - [ ] `plan.md` has a non-empty `## File List` section (at least one `###` file entry)
 - [ ] `plan.md` has a non-empty `## Traceability` table (every `task.md` subtask mapped to a file)
+- [ ] Plan structure clean: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` exits 0
 - [ ] Drift check (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" drift`): if planned files changed since `**Verified at:**`, re-verify only those entries (symbol present, contract unchanged) before editing — contradiction routes back to `devflow.plan` (interactive) or adds a `## Decision flags` entry / blocks (run mode per `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`)
 
 If any item fails → stop, report which check failed, do not touch application code.

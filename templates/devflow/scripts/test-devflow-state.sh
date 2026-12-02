@@ -261,6 +261,58 @@ assert_equals "nongit: Shipped tree is n/a" "$(grep -m1 '^\*\*Shipped tree:\*\*'
 assert_contains "nongit: check-shipped skips check" "$(st check-shipped)" "n/a (non-git)"
 teardown
 
+# ── lint plan ────────────────────────────────────────────────────────────────
+setup
+mkdir -p devflow
+printf '**Adapter:** nextjs\n' > devflow/config.md
+mkdir -p devflow/features/015_lint
+cat > devflow/features/015_lint/task.md <<'EOF'
+# Task
+**Status:** draft
+**Branch:** feat/015_lint
+EOF
+cat > devflow/features/015_lint/plan.md <<'EOF'
+# Plan
+**Status:** ready
+
+## Overview
+Adds login form.
+
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/login.tsx` |
+
+## File List
+**Slice 1 — Login** (deps: none)
+### 001. `src/login.tsx` - create [pending]
+- **Test:** `src/login.test.tsx` — pnpm test src/login.test.tsx
+EOF
+assert_contains "lint: valid plan passes" "$(st lint plan 015)" "lint: ok"
+
+cat > devflow/features/015_lint/plan.md <<'EOF'
+# Plan
+## Overview
+TBD details with {{slot}}.
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/missing.tsx` |
+## File List
+**Slice 1 — Broken** (deps: none)
+### 001. no_backticks - create
+- **Test:** manual check only
+EOF
+out=$(st lint plan 015); rc=$?
+assert_equals "lint: invalid plan exits 2" "$rc" "2"
+assert_contains "lint: catches missing Status" "$out" "missing required **Status:**"
+assert_contains "lint: catches placeholder" "$out" "placeholder or unresolved template marker"
+assert_contains "lint: catches missing backticks" "$out" "missing backticked path"
+assert_contains "lint: catches missing marker" "$out" "missing [pending] or [done] marker"
+assert_contains "lint: catches unmapped Traceability row" "$out" "Traceability row maps to no File List path"
+assert_contains "lint: catches missing slice verification target" "$out" "Slice 1 names no verification target"
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
