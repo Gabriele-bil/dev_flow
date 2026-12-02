@@ -71,12 +71,13 @@ Stop and ask before writing task if:
 - Idea overlaps with existing feature in `docs/product.md`
 - Bug (`fix`) could not be reproduced locally — ask where it occurred (environment, data, version); never assume fixed or touch shared/external state without asking
 
-Structured elicitation rules:
+Structured elicitation rules — sort every behavior-changing unknown into three buckets before asking:
 
-- Max 5 questions; independent ones batched in one call (1–4), dependent ones after the answer they depend on
-- **High-stakes filter:** ask ONLY when the answer changes user-visible behavior, scope, safety, or data/cost boundaries. If a sensible, cheap-to-reverse default exists, record it in `## Assumptions & Risks` instead of asking
+- **`evidence-resolved`:** search repo first (`docs/product.md`, `constitution.md`, `REGISTRY.md`, code) — never make user re-investigate repository facts; record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
+- **`safe-default`:** sensible, cheap-to-reverse default exists — record in `## Assumptions & Risks` (`[safe-default] ...`) instead of asking
+- **`user-decision`:** changes user-visible behavior, scope, safety, or data/cost boundaries with no repo evidence or safe default — batch independent questions in one call (max 3 per round; dependent ones after answer)
 - Use **`ask_question`**: offer 2–4 options with first option marked `(Recommended)` and a 1-sentence rationale; fallback to chat prompt if tool unavailable
-- Skip entirely if idea is already clear enough
+- Skip entirely if all unknowns resolve via `evidence-resolved` or `safe-default`
 - Full protocol `references/interactive-interview.md` — read only when a question fits none of these rules
 
 **Run mode** (`.devflow-run.json` present): do not stop — pick defensible default (repo precedent > `docs/product.md` > conservative reading), record each as bullet in `task.md` **`## Assumptions & Risks`**; never leave raw `[NEEDS CLARIFICATION]` marker. Missing **App** on monorepo still hard-stops.
