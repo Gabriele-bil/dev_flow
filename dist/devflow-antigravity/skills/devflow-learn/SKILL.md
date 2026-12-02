@@ -1,7 +1,7 @@
 ---
 name: devflow-learn
 description: Manage local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml) — log, search, list, check, prune, boost, or promote instincts (with optional Rigor check_cmd + ratchet_max) to team store and REGISTRY.md. Use when user asks to log a finding, search learnings, run rigor checks, manage instincts, or promote team patterns.
-argument-hint: "[log, search <query>, list, check, prune, boost <id>, promote <id>]"
+argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id>]"
 ---
 
 
@@ -193,6 +193,8 @@ AFTER=$(yq '.instincts | length' .devflow-instincts.yaml 2>/dev/null || echo 0)
 echo "Pruned $((BEFORE - AFTER)) local instincts. $AFTER remain."
 ```
 
+**`prune --stale`:** propose, without deleting, local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` (`ids[]`) and never cited (`[instinct:<id>]`) in `devflow/features/*/plan.md` (`## Deviations` / `## Decision flags`). List each candidate (`id`, `injected_count`, `confidence`, `trigger`) and ask before removing.
+
 ---
 
 ### Sub-command: boost
@@ -232,6 +234,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml` |
+| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`) |
 | Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

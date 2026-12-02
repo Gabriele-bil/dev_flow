@@ -38,7 +38,7 @@ Where a step would pause (ambiguity, conflict with code/registry, opinable impro
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
+Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
 
 ## Discrepancy classes
 

@@ -106,6 +106,12 @@ EOF
   echo "$out" | grep -qF "always type function returns explicitly" \
     && assert "new session sends it again" pass \
     || assert "new session sends it again (output: '$out')" fail
+  echo "$out" | grep -qF "[instinct:ts-strict]" \
+    && assert "post-edit output includes [instinct:<id>] tag" pass \
+    || assert "post-edit output includes [instinct:<id>] tag (output: '$out')" fail
+  [ -f "$TMPDIR/.devflow-metrics/instincts.jsonl" ] && grep -qF '"ts-strict"' "$TMPDIR/.devflow-metrics/instincts.jsonl" \
+    && assert "post-edit appends injected instinct id to .devflow-metrics/instincts.jsonl" pass \
+    || assert "post-edit appends injected instinct id to .devflow-metrics/instincts.jsonl" fail
 
   echo "--- T7: churn stubs on devflow/features artefacts are never surfaced ---"
   cat >> "$TMPDIR/.devflow-instincts.yaml" <<'EOF'

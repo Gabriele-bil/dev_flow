@@ -44,7 +44,7 @@ case "$FILE_PATH" in *devflow*)  DOMAIN="devflow"    ;; esac
 BASENAME="$(basename "$FILE_PATH")"
 
 instinct_filter() {
-  jq -r --arg domain "$DOMAIN" --arg file "$FILE_PATH" --arg base "$BASENAME" \
+  jq -c --arg domain "$DOMAIN" --arg file "$FILE_PATH" --arg base "$BASENAME" \
     --argjson min "$MIN_CONFIDENCE" --argjson max "$MAX_SHOW" '
     map(select((.confidence // 0) >= $min))
     # churn stubs on pipeline artefacts (distilled before they were skipped) are noise
@@ -54,29 +54,40 @@ instinct_filter() {
         or ((.trigger // "") == ("when editing " + $file))
         or ((.trigger // "") | contains($base))))
     | sort_by(.confidence) | reverse | .[0:$max]
-    | .[]
-    | "• [" + (.confidence | tostring) + " " + (.domain // "general") + "] " + (.trigger // "") + " → " + (.action // "")'
+    | map({
+        id: (.id // ""),
+        line: ("• [" + (.confidence | tostring) + " " + (.domain // "general") + "] " + (.trigger // "") + " → " + (.action // "")
+          + (if (.id // "") != "" then " [instinct:" + .id + "]" else "" end))
+      })'
 }
 
 # YAML → JSON once (yq), then filter in jq with values passed as --arg, so
 # file names like "[id].tsx" or quotes can't break the expression.
-ENTRIES=$(
+CANDIDATES=$(
   yq -o=json '.instincts // []' "$INSTINCTS_FILE" 2>/dev/null | instinct_filter
-) || true
+) || CANDIDATES="[]"
 
-[[ -z "$ENTRIES" ]] && exit 0
+[[ "$CANDIDATES" == "[]" || -z "$CANDIDATES" ]] && exit 0
 
 OBS_STATE="${DEVFLOW_OBSERVE_STATE_FILE:-$WORKSPACE_ROOT/.devflow-observe-state.json}"
 SENT='[]'
 [[ -s "$OBS_STATE" ]] && SENT=$(jq -c --arg s "$DF_SESSION" \
   'if (.instincts_sent.session // "") == $s then (.instincts_sent.lines // []) else [] end' "$OBS_STATE" 2>/dev/null || echo '[]')
-NEW=$(printf '%s\n' "$ENTRIES" | jq -R -s -c --argjson sent "${SENT:-[]}" 'split("\n") | map(select(length > 0)) - $sent')
-[[ "$NEW" == "[]" || -z "$NEW" ]] && exit 0
+NEW_OBJS=$(printf '%s' "$CANDIDATES" | jq -c --argjson sent "${SENT:-[]}" 'map(select(.line as $l | ($sent | index($l)) == null))')
+[[ "$NEW_OBJS" == "[]" || -z "$NEW_OBJS" ]] && exit 0
+NEW=$(printf '%s' "$NEW_OBJS" | jq -c '[.[].line]')
 df_json_update "$OBS_STATE" '
   .instincts_sent = {session: $s,
     lines: ((if (.instincts_sent.session // "") == $s then (.instincts_sent.lines // []) else [] end) + $new | unique)}' \
   --arg s "$DF_SESSION" --argjson new "$NEW"
 df_gitignore ".devflow-observe-state.json"
+INJECTED_IDS=$(printf '%s' "$NEW_OBJS" | jq -c '[.[].id | select(. != "")]')
+if [[ "$INJECTED_IDS" != "[]" && -n "$INJECTED_IDS" ]]; then
+  TS_METRIC=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+  ROW=$(jq -cn --arg ts "$TS_METRIC" --arg hook "post-edit-instinct-context" --arg s "${DF_SESSION:-}" --argjson ids "$INJECTED_IDS" \
+    '{ts: $ts, hook: $hook, session: $s, ids: $ids} | with_entries(select(.value != ""))' 2>/dev/null) || true
+  [[ -n "$ROW" ]] && df_metric instincts "$ROW"
+fi
 ENTRIES=$(printf '%s' "$NEW" | jq -r '.[]')
 
 CONTEXT="🧠 Instincts relevant to $BASENAME:

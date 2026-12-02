@@ -28,6 +28,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `model-switch.jsonl` | `post-model-switch.sh` | model switch |
 | `features.jsonl` | `post-task-create.sh`, `devflow-state.sh` | feature lifecycle (start, complete, diff & LOC stats) |
 | `feedback.jsonl` | `devflow-state.sh feedback` (devflow.pr) | workflow feedback note |
+| `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
 Common fields: `ts` (UTC ISO-8601), `session`, `host` (`claude` / `antigravity`), `feature`, `command` (devflow command the turn belongs to: from the typed `/devflow.<step>`, the Skill tool loading `devflow-<step>`, or the artefact being written; last resort the state's `next_step`), `step` and `next_step`. In `turns`, `timings`, `tools` and `subagents` rows `step` is `devflow.<command>` — the step that ran — and `next_step` is the `.devflow-state.json` pointer (the pipeline's next step, one ahead at every transition). In every other file `step` is still that pointer. Rows written by plugin 2.2.0 or earlier carry the pointer in `step`.
@@ -49,6 +50,10 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### feedback.jsonl
 
 `feature`, `feedback` (user experience rating or note logged via `devflow-state.sh feedback`).
+
+### instincts.jsonl
+
+`ts`, `hook` (`session-start-learnings` | `post-edit-instinct-context`), `session`, `ids` (array of injected instinct IDs). Used by `devflow.learn prune --stale`.
 
 ### context.jsonl
 
