@@ -94,14 +94,31 @@ out=$(fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/tsconfig.json"|'
 printf '%s' "$out" | jq -e '.decision == "deny"' >/dev/null 2>&1 \
   && assert "Antigravity: captured write_file on tsconfig.json denied" pass || assert "Antigravity tsconfig deny ($out)" fail
 
+echo "--- T3b: Antigravity SessionStart injectSteps + PreInvocation flush ---"
+out=$(fixture antigravity/session-start.json | (cd /tmp && DEVFLOW_EVENT=SessionStart bash "$HOOKS_DIR/session-start.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("dev-flow")' >/dev/null 2>&1 \
+  && assert "Antigravity SessionStart emits injectSteps.systemMessage" pass \
+  || assert "Antigravity SessionStart injectSteps ($out)" fail
+mkdir -p "$WS/devflow/features/001_demo"
+printf '**Status:** implementing\n' > "$WS/devflow/features/001_demo/plan.md"
+fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/unlisted.ts"|' | (cd /tmp && DEVFLOW_EVENT=PreToolUse bash "$HOOKS_DIR/pre-scope-guard.sh") >/dev/null
+out=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("Scope Guard")' >/dev/null 2>&1 \
+  && assert "Antigravity PreInvocation flushes queued PreToolUse context" pass \
+  || assert "Antigravity PreInvocation flush ($out)" fail
+out2=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+[ -z "$out2" ] \
+  && assert "Antigravity PreInvocation clears queue after flush" pass \
+  || assert "Antigravity PreInvocation queue not cleared ($out2)" fail
+
 echo "--- T4: every hook × every fixture: exit 0, no echo, JSON or nothing ---"
 HOOK_ARGS=(
   "session-start.sh" "session-start-learnings.sh" "pre-config-protect.sh" "pre-scope-guard.sh"
-  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "observe.sh pre"
-  "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh" "post-edit-accumulate.sh"
-  "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh" "pre-model-switch.sh"
-  "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh" "stop-debug-check.sh"
-  "stop-learn-distill.sh" "stop-metrics.sh"
+  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "pre-invocation.sh"
+  "observe.sh pre" "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh"
+  "post-edit-accumulate.sh" "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh"
+  "pre-model-switch.sh" "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh"
+  "stop-debug-check.sh" "stop-learn-distill.sh" "stop-metrics.sh"
 )
 SMOKE_FAIL=""
 for fx in "$FIX"/claude/*.json "$FIX"/antigravity/*.json; do

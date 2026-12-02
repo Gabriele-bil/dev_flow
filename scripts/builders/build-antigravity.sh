@@ -110,6 +110,12 @@ if ! jq --arg name "$NAME" '
         then {matcher: $m, hooks: [$h]}
         else $h end
     ])
+  | . + {
+      PreInvocation: [
+        {command: "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreInvocation bash \"hooks/pre-invocation.sh\"", timeout: 5},
+        {command: "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreInvocation bash \"hooks/metrics-collect.sh\" prompt", timeout: 10}
+      ]
+    }
   | {($name): .}
 ' "$DIST_DIR/hooks/hooks.json" > "$AGY_DIR/hooks.json"; then
   fail "jq: traduzione hooks.json fallita"

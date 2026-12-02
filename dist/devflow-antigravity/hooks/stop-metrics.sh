@@ -153,13 +153,17 @@ if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ] && [ "$LOG_FILE" != "off" ]; the
              side: (.isSidechain // false), model: (.message.model // "")}) ) as $cc
     | ( [ .[] | select(.type == "PLANNER_RESPONSE" and (.input_tokens != null or .output_tokens != null)) ]
       | map({in: (.input_tokens // 0), out: (.output_tokens // 0), cw: 0,
-             cr: (.cache_read_tokens // 0), think: 0, web: 0, side: false, model: $agy_model}) ) as $agy
+             cr: (.cache_read_tokens // 0),
+             think: (if (.thinking | type) == "string" and (.thinking | length) > 0 then ((.thinking | length) / 4 | ceil) else 0 end),
+             web: 0, side: false, model: (.model // $agy_model // "")}) ) as $agy
     | ($cc + $agy) as $m
     | ( [ .[] | select(.type == "assistant") | (.message.content // [])[]? | select(type == "object" and .type == "tool_use") ]
         | unique_by(.id // tostring) ) as $tu
     | ( [ .[] | select(.type == "PLANNER_RESPONSE") | (.tool_calls // [])[]? | {name: (.name // "")} ] ) as $agy_tu
     | ( [ .[] | select(.type == "user") | .message.content | if type == "string" then . else ([.[]? | .text? // empty] | join(" ")) end
-          | [scan("<command-name>/?([^<]+)</command-name>") | .[0]] | .[] ] ) as $slash
+          | [scan("<command-name>/?([^<]+)</command-name>") | .[0]] | .[] ]
+        + [ .[] | select(.type == "USER_INPUT" and (.content | type) == "string") | .content
+          | capture("^/(?<cmd>[A-Za-z0-9_:-]+)")? | .cmd ] ) as $slash
     | ( [ .[] | (.timestamp // .created_at // empty) | strings | ms | numbers ] ) as $times
     | {
         input:  ($m | map(.in) | add // 0),
@@ -291,7 +295,7 @@ fi
 # (last_command survives so pre-model-switch.sh knows which step ran last)
 [ -f "$OBS_STATE" ] && df_json_update "$OBS_STATE" \
   '(if (.active_command // "") != "" then .last_command = .active_command else . end)
-   | del(.turn_started_at, .turn_started_epoch, .active_command, .prompt_started_ms)'
+   | del(.turn_started_at, .turn_started_epoch, .active_command, .prompt_started_ms, .last_agy_prompt_sig)'
 
 # Auto-sync DevFlow Board if already initialized in workspace
 if [ -f "$WORKSPACE_ROOT/devflow/board/index.html" ]; then

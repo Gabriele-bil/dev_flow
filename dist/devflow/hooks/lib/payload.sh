@@ -56,7 +56,7 @@ df_read_input() {
         @sh "DF_CALL_ID=\(.tool_use_id // (if .stepIdx != null then "\(.conversationId // "")-\(.stepIdx)" else "" end))",
         @sh "DF_AGENT_TYPE=\(.agent_type // "")",
         @sh "DF_SKILL=\($i.skill // "")",
-        @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // "")",
+        @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // $i.TypeName // ($i.Subagents[0]?.TypeName // ""))",
         @sh "DF_RESPONSE_CHARS=\(.tool_response // .toolCall.output // null | if . == null then 0 elif type == "string" then length else tojson | length end)"
     ' 2>/dev/null)" || true
   else
@@ -261,13 +261,19 @@ df_estimate_cost() {
     *opus*)   key="opus" ;;
     *sonnet*) key="sonnet" ;;
     *haiku*)  key="haiku" ;;
+    *gemini*flash-lite*|*gemini*flash_lite*) key="gemini_flash_lite" ;;
+    *gemini*flash*) key="gemini_flash" ;;
+    *gemini*pro*|*gemini*hydrogen*|*gemini*neon*) key="gemini_pro" ;;
     *) printf 'null'; return 0 ;;
   esac
   local pricing='{
     "fable":  {"in": 10,  "out": 50,  "cache_write": 12.5,  "cache_read": 0.25},
     "opus":   {"in": 4,   "out": 20,  "cache_write": 5,     "cache_read": 0.2},
     "sonnet": {"in": 2,   "out": 10,  "cache_write": 2.5,   "cache_read": 0.2},
-    "haiku":  {"in": 0.1, "out": 0.5, "cache_write": 0.125, "cache_read": 0.01}
+    "haiku":  {"in": 0.1, "out": 0.5, "cache_write": 0.125, "cache_read": 0.01},
+    "gemini_pro":        {"in": 1.25, "out": 10,   "cache_write": 1.25, "cache_read": 0.3125},
+    "gemini_flash":      {"in": 0.3,  "out": 2.5,  "cache_write": 0.3,  "cache_read": 0.075},
+    "gemini_flash_lite": {"in": 0.1,  "out": 0.4,  "cache_write": 0.1,  "cache_read": 0.025}
   }'
   cost=$(jq -n --argjson p "${DEVFLOW_PRICING_JSON:-$pricing}" --arg k "$key" \
     --argjson i "${2:-0}" --argjson o "${3:-0}" --argjson cw "${4:-0}" --argjson cr "${5:-0}" \

@@ -146,14 +146,20 @@ C=$(jq -r '.estimated_cost_usd' "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
   || assert "T7: 1M cache-read tokens on Opus 5.5 cost 0.20 USD (got $C)" fail
 rm -rf "$d"
 
-# ── T8: Antigravity transcript (PLANNER_RESPONSE token fields) ──────────────
+# ── T8: Antigravity transcript (PLANNER_RESPONSE + USER_INPUT + thinking + Gemini cost) ──
 d=$(tmpdir)
-printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","input_tokens":6884,"cache_read_tokens":0,"output_tokens":582}' > "$d/transcript_full.jsonl"
-run_hook "$d" "{\"conversationId\":\"c1\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/transcript_full.jsonl\",\"modelName\":\"gemini-3.8-flash-high\"}"
-IN=$(jq -r '.input_tokens' "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+printf '%s\n' '{"type":"USER_INPUT","content":"/devflow-plan add auth"}' > "$d/transcript_full.jsonl"
+printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","model":"gemini-4-hydrogen-high","input_tokens":6884,"cache_read_tokens":0,"output_tokens":582,"thinking":"reasoning text here"}' >> "$d/transcript_full.jsonl"
+run_hook "$d" "{\"conversationId\":\"c1\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/transcript_full.jsonl\",\"modelName\":\"gemini-4-hydrogen-high\"}"
+ROW=$(cat "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+IN=$(jq -r '.input_tokens' <<<"$ROW" 2>/dev/null)
 [ "$IN" = "6884" ] \
   && assert "T8: Antigravity tokens recorded" pass \
   || assert "T8: Antigravity tokens recorded (got $IN)" fail
+[ "$(jq -r '.command' <<<"$ROW")" = "plan" ] && [ "$(jq -r '.thinking_tokens > 0' <<<"$ROW")" = "true" ] \
+  && [ "$(jq -r '.estimated_cost_usd | type' <<<"$ROW")" = "number" ] \
+  && assert "T8b: Antigravity USER_INPUT command, thinking tokens, Gemini cost" pass \
+  || assert "T8b: Antigravity fields (got $ROW)" fail
 rm -rf "$d"
 
 # ── T9: context, thinking, tool mix, skills and slash commands per turn ─────
