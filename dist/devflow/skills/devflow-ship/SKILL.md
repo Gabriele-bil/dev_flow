@@ -44,7 +44,7 @@ Stop and report the failed check if any item is unmet.
 | --- | --- |
 | `quick` | `code-reviewer` (all seven axes, security included) |
 | `standard` | `code-reviewer` · `security-auditor` |
-| `thorough` | `code-reviewer` · `security-auditor` — both with `model: opus` (Claude Code only; `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md`) |
+| `thorough` | `code-reviewer` · `security-auditor` — both with `model: opus` (Claude Code) or `Model: 'pro'` (Antigravity); `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md` |
 
 Build the packet once, then dispatch the roster **simultaneously**:
 

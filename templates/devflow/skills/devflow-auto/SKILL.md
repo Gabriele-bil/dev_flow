@@ -48,7 +48,7 @@ Arm immediately (no confirmation): `bash "@devflow/scripts/devflow-state.sh" run
 
 ### Step 1 - Chain
 
-Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `@devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`); ship and pr run here.
+Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `@devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`; on Antigravity, track stages live with `update_steps` when available); ship and pr run here.
 
 1. `devflow-task` (arguments: the idea text, `--app`) → `devflow-plan` — **one** step-runner (group `task → plan`, feature `none yet`; the runner sets `run feature` after task). Plan Step 5b consistency check always runs: Critical → stop; Required → plan fix or waiver flag. Feature for the next dispatch = the `feature:` field of its `RESULT:` line.
 2. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: implement → (beautify, only with `--beautify`) → test (incl. Step 6b) dispatched, then `@devflow/skills/devflow-ship/SKILL.md` here.

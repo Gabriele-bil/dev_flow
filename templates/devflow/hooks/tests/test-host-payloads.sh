@@ -78,6 +78,15 @@ p=$(parse antigravity/post-tool-read.json DEVFLOW_EVENT=PostToolUse)
 [ "$(field "$p" tool)" = "read" ] && [ "$(field "$p" err)" = "false" ] \
   && assert "agy captured read_file post: error \"\" → false" pass || assert "agy captured read_file post ($p)" fail
 
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "other" ] && [ "$(field "$p" mcp)" = "context7" ] \
+  && assert "agy lazy call_mcp_tool: ServerName → DF_MCP_SERVER" pass || assert "agy lazy call_mcp_tool ($p)" fail
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"mcp_playwright_browser_navigate","args":{}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" mcp)" = "playwright" ] \
+  && assert "agy eager mcp_<server>_<tool> → DF_MCP_SERVER" pass || assert "agy eager mcp ($p)" fail
+
 echo "--- T3: guards deny in each host's format ---"
 out=$(fixture claude/pre-bash.json | bash "$HOOKS_DIR/pre-bash-destructive-guard.sh")
 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
@@ -94,14 +103,31 @@ out=$(fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/tsconfig.json"|'
 printf '%s' "$out" | jq -e '.decision == "deny"' >/dev/null 2>&1 \
   && assert "Antigravity: captured write_file on tsconfig.json denied" pass || assert "Antigravity tsconfig deny ($out)" fail
 
+echo "--- T3b: Antigravity SessionStart injectSteps + PreInvocation flush ---"
+out=$(fixture antigravity/session-start.json | (cd /tmp && DEVFLOW_EVENT=SessionStart bash "$HOOKS_DIR/session-start.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("dev-flow")' >/dev/null 2>&1 \
+  && assert "Antigravity SessionStart emits injectSteps.systemMessage" pass \
+  || assert "Antigravity SessionStart injectSteps ($out)" fail
+mkdir -p "$WS/devflow/features/001_demo"
+printf '**Status:** implementing\n' > "$WS/devflow/features/001_demo/plan.md"
+fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/unlisted.ts"|' | (cd /tmp && DEVFLOW_EVENT=PreToolUse bash "$HOOKS_DIR/pre-scope-guard.sh") >/dev/null
+out=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("Scope Guard")' >/dev/null 2>&1 \
+  && assert "Antigravity PreInvocation flushes queued PreToolUse context" pass \
+  || assert "Antigravity PreInvocation flush ($out)" fail
+out2=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+[ -z "$out2" ] \
+  && assert "Antigravity PreInvocation clears queue after flush" pass \
+  || assert "Antigravity PreInvocation queue not cleared ($out2)" fail
+
 echo "--- T4: every hook × every fixture: exit 0, no echo, JSON or nothing ---"
 HOOK_ARGS=(
   "session-start.sh" "session-start-learnings.sh" "pre-config-protect.sh" "pre-scope-guard.sh"
-  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "observe.sh pre"
-  "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh" "post-edit-accumulate.sh"
-  "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh" "pre-model-switch.sh"
-  "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh" "stop-debug-check.sh"
-  "stop-learn-distill.sh" "stop-metrics.sh"
+  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "pre-invocation.sh"
+  "observe.sh pre" "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh"
+  "post-edit-accumulate.sh" "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh"
+  "pre-model-switch.sh" "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh"
+  "stop-debug-check.sh" "stop-learn-distill.sh" "stop-metrics.sh"
 )
 SMOKE_FAIL=""
 for fx in "$FIX"/claude/*.json "$FIX"/antigravity/*.json; do

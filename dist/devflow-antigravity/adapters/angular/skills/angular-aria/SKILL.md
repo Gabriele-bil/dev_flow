@@ -58,6 +58,6 @@ Widget choice table, Combobox + CDK Overlay shape, form wrapper, testing: [refer
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active component/template files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active component/template files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored accessible widget components, styles, harness tests |
 | Invoked by | `devflow.implement`, `devflow.beautify`                           |

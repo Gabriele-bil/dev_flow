@@ -17,6 +17,7 @@ Read, write, and maintain persistent instincts across local and team stores:
 - **Local instincts** (`.devflow-instincts.yaml`, gitignored): machine-specific learnings and auto-detected churn signals.
 - **Shared team instincts** (`.devflow-instincts.shared.yaml`, committed): shared architectural gotchas and conventions for the whole team.
 - **Conventions registry** (`REGISTRY.md`): human-readable architectural patterns and reusable components.
+- **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `REGISTRY.md`, and Rigor `check_cmd` ratchets.
 
 ## Core Principles
 
@@ -181,6 +182,8 @@ Append entry under `## Conventions & Patterns`:
 
 Confirm: "✅ Promoted instinct `<ID>` to `.devflow-instincts.shared.yaml` (scope: team). Commit this file to git."
 
+**Optional `--rule` (Antigravity glob rule):** when a promoted domain instinct targets specific file types, also write `.agents/rules/<ID>.md` with `trigger: glob`, a **comma-separated string** for `globs` (never a YAML array — e.g. `globs: "**/*.dart, lib/**/*.dart"`), `description`, and `<ACTION>`.
+
 ---
 
 ### Sub-command: prune
@@ -236,5 +239,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md`, `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

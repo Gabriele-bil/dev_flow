@@ -71,7 +71,7 @@ Every skill/command needing "the active feature" without explicit argument uses 
 
 Resolved feature must still pass the calling skill's input contract (e.g. `devflow.implement` needs `plan.md` Status `ready`/`implementing`). Contract fails → stop, report feature + status, suggest the step it needs — never hop silently to another feature. Status always read from `plan.md` (then `task.md`), never from the state file.
 
-Script form (steps 1–3): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve [argument]` — prints `NNN_name`; exit 1 → step 4.
+Script form (steps 1–3): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve [argument]` — prints `NNN_name`; exit 1 → step 4.
 
 ## task.md statuses
 
@@ -118,7 +118,7 @@ Used by `devflow.resume` Step 2b for `blocked`, an invalid status, or `implement
 | Blocked during | Reset `plan.md` Status to | Resume step |
 | --- | --- | --- |
 | `devflow.implement` | `implementing` (`ready` when no `[done]` yet) | `devflow.implement` |
-| beautify step | `implemented` | `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-beautify/SKILL.md` (re-offered, user may decline → `devflow.test`) |
+| beautify step | `implemented` | `$HOME/.gemini/config/plugins/devflow/skills/devflow-beautify/SKILL.md` (re-offered, user may decline → `devflow.test`) |
 | `devflow.test` | `beautified` (`implemented` when beautify was skipped) | `devflow.test` |
 | `devflow.ship` | `tested` | `devflow.ship` |
 | unknown | `[pending]` left → `implementing`; all `[done]` → `implemented` | per status table |
@@ -129,15 +129,15 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 
 | Command | Effect |
 | --- | --- |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md`, with Result FAIL, or with missing/mismatched `**Tree:**`; `shipped` records `**Shipped tree:** <hash>` in `plan.md` |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set task <status> [F]` | same for `task.md` (`task_status`) |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md`, with Result FAIL, or with missing/mismatched `**Tree:**`; `shipped` records `**Shipped tree:** <hash>` in `plan.md` |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set task <status> [F]` | same for `task.md` (`task_status`) |
 | `… set plan <status> [F] --force` | user-confirmed backward reset outside **Legal transitions** (`devflow.resume` Step 2b, re-plan) |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" mark-done <path> [F]` | File List entry `[pending]` → `[done]`, progress refreshed |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" lint plan [F]` | deterministic `plan.md` structure lint (`**Status:**`, Traceability, File List markers/paths, placeholders, slice test targets); exits 2 with `file:line` findings |
-| `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" mark-done <path> [F]` | File List entry `[pending]` → `[done]`, progress refreshed |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" lint plan [F]` | deterministic `plan.md` structure lint (`**Status:**`, Traceability, File List markers/paths, placeholders, slice test targets); exits 2 with `file:line` findings |
+| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.
 
@@ -165,11 +165,11 @@ Lifecycle:
 - Deleted by `devflow.pr` before staging (Step 2) — never committed
 - Atomic rewrite: write `.checkpoint.json.tmp` → `mv`
 
-Write it with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" checkpoint [F] --step <step> --slice "<slice>" --decision "<d>" --constraint "<c>" --error "<error tried>"` (each array flag repeatable). Arrays are appended, never replaced; `step`/`slice` only when passed. Skipped when `jq` is missing.
+Write it with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" checkpoint [F] --step <step> --slice "<slice>" --decision "<d>" --constraint "<c>" --error "<error tried>"` (each array flag repeatable). Arrays are appended, never replaced; `step`/`slice` only when passed. Skipped when `jq` is missing.
 
 ## Run marker (autonomous mode)
 
-`.devflow-run.json` at project root — presence switches pipeline skills to **run mode**: behavior contract (autonomy policy, decision flags, discrepancy classes, disarm) in `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`. This section owns the file schema only.
+`.devflow-run.json` at project root — presence switches pipeline skills to **run mode**: behavior contract (autonomy policy, decision flags, discrepancy classes, disarm) in `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`. This section owns the file schema only.
 
 Shared by two orchestrators, distinguished by `from`/`until` vocabulary:
 

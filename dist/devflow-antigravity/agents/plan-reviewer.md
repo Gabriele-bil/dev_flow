@@ -1,6 +1,8 @@
 ---
 subagent: true
-tools: [view_file, grep_search, find_by_name, list_dir, run_command]
+mainAgent: false
+model: inherit
+tools: [read_file, run_command]
 name: plan-reviewer
 description: Engineering-lead critique of a draft plan.md or multi-PR blueprint before it is written — checks the design against the real codebase, reuse, contracts-first slicing, dependencies, risks, readiness and over-engineering, and returns severity-ranked issues without editing anything. Use only when devflow.plan or devflow.blueprint dispatches its review gate.
 ---

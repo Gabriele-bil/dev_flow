@@ -70,6 +70,6 @@ CanDeactivate, resolver errors, outlets, router events, render modes, view trans
 
 |            |                                                                  |
 | ---------- | ---------------------------------------------------------------- |
-| Reads      | Active route/guard/resolver files, `app.routes.server.ts`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active route/guard/resolver files, `app.routes.server.ts`, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored route config, guard, resolver, server route, navigation files |
 | Invoked by | `devflow.implement`, `devflow.beautify`                          |

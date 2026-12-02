@@ -87,7 +87,18 @@ case "$EVENT" in
     ;;
 
   prompt)
-    PROMPT=$(field '.prompt')
+    PROMPT=$(field '.prompt // .lastUserInput')
+    if [ "$DF_HOST" = "antigravity" ]; then
+      INV_NUM=$(field '.invocationNum')
+      [[ "$INV_NUM" =~ ^[0-9]+$ ]] || INV_NUM=0
+      TURN_SIG="${DF_SESSION}:$(printf '%s' "$PROMPT" | head -c 160)"
+      PREV_SIG=""
+      [ -f "$OBS_STATE" ] && PREV_SIG=$(jq -r '.last_agy_prompt_sig // empty' "$OBS_STATE" 2>/dev/null) || true
+      if [ "$INV_NUM" -gt 0 ] && [ "$TURN_SIG" = "$PREV_SIG" ]; then
+        exit 0
+      fi
+      df_json_update "$OBS_STATE" '.last_agy_prompt_sig = $sig' --arg sig "$TURN_SIG"
+    fi
     SLASH=""
     case "$PROMPT" in /*) SLASH=$(printf '%s' "$PROMPT" | head -1 | awk '{print $1}' | cut -c2-80) ;; esac
     DEVFLOW_CMD=""

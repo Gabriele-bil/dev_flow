@@ -59,7 +59,7 @@ Identify flags from user invocation:
 Run the standalone telemetry aggregator:
 
 ```bash
-bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh" $ARGUMENTS
+bash "$HOME/.gemini/config/plugins/devflow/scripts/metrics.sh" $ARGUMENTS
 ```
 
 ### Step 3 — Interpret key indicators
@@ -92,5 +92,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `.devflow-metrics/` (`turns`, `timings`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `model-switch` `.jsonl`), `.devflow-observe.jsonl`, `.devflow-learnings.jsonl`, `.devflow-test-summary.json` |
-| Executes | `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh` |
+| Executes | `$HOME/.gemini/config/plugins/devflow/scripts/metrics.sh` |
 | Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md` |

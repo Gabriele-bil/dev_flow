@@ -28,9 +28,9 @@ jobs:
 
       - name: Check dist/ is in sync
         run: |
-          if [ -n "$(git status --porcelain -- dist/ .claude-plugin/ .antigravity-plugin/)" ]; then
+          if [ -n "$(git status --porcelain -- dist/ .claude-plugin/)" ]; then
             echo "::error::dist/ o marketplace.json out of sync. Esegui 'bash scripts/build-plugin.sh' localmente e committa il risultato."
-            git status --short -- dist/ .claude-plugin/ .antigravity-plugin/
+            git status --short -- dist/ .claude-plugin/
             exit 1
           fi
           echo "✓ dist/ in sync con templates/"

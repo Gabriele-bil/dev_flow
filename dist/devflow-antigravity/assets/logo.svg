@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DevFlow logo">
+  <defs>
+    <linearGradient id="df-grad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="100" height="100" rx="22" fill="url(#df-grad)"/>
+  <path d="M38 44h28c14 0 24 8.5 24 20s-10 20-24 20H38V44zm14 12v16h13c6.5 0 11-3.4 11-8s-4.5-8-11-8H52z" fill="#FFFFFF"/>
+  <circle cx="90" cy="40" r="6" fill="#38BDF8"/>
+</svg>

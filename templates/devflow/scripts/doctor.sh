@@ -369,14 +369,68 @@ if [[ -f "$WORKSPACE_ROOT/.gitignore" ]]; then
 fi
 
 # Antigravity plugin install: hooks are read only from <plugin>/hooks.json
-AGY_PLUGIN_DIR="$HOME/.gemini/antigravity-cli/plugins/devflow"
-if [[ -d "$AGY_PLUGIN_DIR" ]]; then
+AGY_PLUGIN_DIR=""
+for cand in "$HOME/.gemini/config/plugins/devflow" "$HOME/.gemini/antigravity-cli/plugins/devflow" "$WORKSPACE_ROOT/.agents/plugins/devflow"; do
+  if [[ -d "$cand" ]]; then
+    AGY_PLUGIN_DIR="$cand"
+    break
+  fi
+done
+if [[ -n "$AGY_PLUGIN_DIR" ]]; then
   if [[ -f "$AGY_PLUGIN_DIR/hooks.json" ]]; then
     PIPELINE_RESULTS+=("Antigravity Hooks|OK|$AGY_PLUGIN_DIR/hooks.json")
   else
     PIPELINE_RESULTS+=("Antigravity Hooks|WARN|No hooks.json at the plugin root — guards and telemetry inactive")
     WARNINGS=$((WARNINGS + 1))
-    REMEDIATIONS+=("Reinstall the plugin: agy plugin install <path-to>/dist/devflow")
+    REMEDIATIONS+=("Reinstall the plugin: agy plugin install <path-to>/dist/devflow-antigravity")
+  fi
+fi
+
+# Antigravity CLI config & auth sanity (only when Antigravity is detected)
+if [[ "$DETECTED_CLIENT" == "Antigravity" || -d "$HOME/.gemini/antigravity-cli" ]] && command -v jq >/dev/null 2>&1; then
+  AGY_GLOBAL_CFG="$HOME/.gemini/config/config.json"
+  if [[ -f "$AGY_GLOBAL_CFG" ]]; then
+    if jq -e '.plugins.devflow.enabled == false' "$AGY_GLOBAL_CFG" >/dev/null 2>&1; then
+      PIPELINE_RESULTS+=("Antigravity Plugin|WARN|devflow is disabled in $AGY_GLOBAL_CFG")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Enable plugin: agy plugin enable devflow")
+    fi
+  fi
+
+  AGY_SETTINGS="$HOME/.gemini/antigravity-cli/settings.json"
+  if [[ -f "$AGY_SETTINGS" ]]; then
+    if ! jq -e '.' "$AGY_SETTINGS" >/dev/null 2>&1; then
+      PIPELINE_RESULTS+=("Antigravity Settings|FAIL|Invalid JSON in $AGY_SETTINGS — agy stops at Settings Error screen")
+      CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+      REMEDIATIONS+=("Fix JSON syntax in $AGY_SETTINGS")
+    else
+      AGY_PROVIDER=$(jq -r '.modelProvider // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ "$AGY_PROVIDER" == "gemini" && -z "${GEMINI_API_KEY:-}" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Auth|FAIL|modelProvider=gemini in settings.json but GEMINI_API_KEY is unset")
+        CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+        REMEDIATIONS+=("Export GEMINI_API_KEY or remove modelProvider from $AGY_SETTINGS")
+      elif [[ "$AGY_PROVIDER" != "gemini" && -n "${GEMINI_API_KEY:-}" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Auth|WARN|GEMINI_API_KEY is set without modelProvider=\"gemini\" in $AGY_SETTINGS (key ignored)")
+        WARNINGS=$((WARNINGS + 1))
+        REMEDIATIONS+=("To use API key auth, set \"modelProvider\": \"gemini\" in $AGY_SETTINGS")
+      fi
+      AGY_ART_POLICY=$(jq -r '.artifactReviewPolicy // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ "$AGY_ART_POLICY" == "always-proceed" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Artifacts|INFO|artifactReviewPolicy=always-proceed skips inline /artifact review pauses")
+      fi
+      AGY_DIS_SLASH=$(jq -r '.disableSlashCommands // false' "$AGY_SETTINGS" 2>/dev/null || echo false)
+      if [[ "$AGY_DIS_SLASH" == "true" ]]; then
+        PIPELINE_RESULTS+=("Antigravity Headless|WARN|disableSlashCommands=true prevents /devflow-* expansion in -p mode")
+        WARNINGS=$((WARNINGS + 1))
+      fi
+      AGY_STATUSLINE=$(jq -r '.statusLine.command // empty' "$AGY_SETTINGS" 2>/dev/null || true)
+      if [[ -z "$AGY_STATUSLINE" && -n "$AGY_PLUGIN_DIR" ]]; then
+        PIPELINE_RESULTS+=("Antigravity StatusLine|INFO|Optional status bar helper available at $AGY_PLUGIN_DIR/scripts/agy-statusline.sh")
+      fi
+    fi
+  elif [[ -n "${GEMINI_API_KEY:-}" ]]; then
+    PIPELINE_RESULTS+=("Antigravity Auth|WARN|GEMINI_API_KEY is set without $AGY_SETTINGS (modelProvider=\"gemini\" required)")
+    WARNINGS=$((WARNINGS + 1))
   fi
 fi
 
@@ -410,7 +464,12 @@ if [[ "$CONTEXT_MODE" == true ]]; then
     TOK=$(est_tokens_bytes "$BYTES")
     C_STAT="OK"
     C_NOTE="$BYTES bytes"
-    if [[ ( "$doc" == "CLAUDE.md" || "$doc" == "AGENTS.md" ) && $TOK -gt 2000 ]]; then
+    if [[ "$doc" == "AGENTS.md" && $BYTES -gt 24000 ]]; then
+      C_STAT="WARN"
+      C_NOTE="$BYTES bytes (>24,000 byte Antigravity cap)"
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Trim $doc ($BYTES > 24,000 bytes — Antigravity truncates single rule files over 24 KB)")
+    elif [[ ( "$doc" == "CLAUDE.md" || "$doc" == "AGENTS.md" ) && $TOK -gt 2000 ]]; then
       C_STAT="WARN"
       C_NOTE="$BYTES bytes (>2000 tok budget)"
       WARNINGS=$((WARNINGS + 1))
@@ -423,34 +482,80 @@ if [[ "$CONTEXT_MODE" == true ]]; then
     fi
     record_ctx "$doc" "$C_STAT" "$TOK" "$C_NOTE"
   done
-  # 2. Core skill frontmatter descriptions
+  # Helper: YAML frontmatter bytes + path (when present) or full file bytes for rules
+  agy_frontmatter_bytes() {
+    local f="$1" b
+    b=$(awk 'NR==1 && $0=="---"{fm=1; next} fm && $0=="---"{exit} fm{print}' "$f" 2>/dev/null | wc -c | tr -d ' ')
+    echo $(( b + ${#f} ))
+  }
+  # 2. Core skill frontmatter / descriptions
   CORE_DESC_BYTES=0
   CORE_SKILL_COUNT=0
   for sf in "$PLUGIN_ROOT"/skills/*/SKILL.md; do
     [[ -f "$sf" ]] || continue
     CORE_SKILL_COUNT=$((CORE_SKILL_COUNT + 1))
-    DB=$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$sf" | wc -c | tr -d ' ')
+    if [[ "$DETECTED_CLIENT" == "Antigravity" ]]; then
+      DB=$(agy_frontmatter_bytes "$sf")
+    else
+      DB=$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$sf" | wc -c | tr -d ' ')
+    fi
     CORE_DESC_BYTES=$((CORE_DESC_BYTES + DB))
   done
-  record_ctx "Core skill descriptions ($CORE_SKILL_COUNT)" "OK" "$(est_tokens_bytes "$CORE_DESC_BYTES")" "$CORE_DESC_BYTES bytes"
-  # 3. Active adapter + common skill descriptions
+  CORE_SKILLS_TOK=$(est_tokens_bytes "$CORE_DESC_BYTES")
+  record_ctx "Core skill descriptions ($CORE_SKILL_COUNT)" "OK" "$CORE_SKILLS_TOK" "$CORE_DESC_BYTES bytes"
+  # 3. Active adapter + common skill descriptions (not scanned at startup on Antigravity)
   ADAPTER_DESC_BYTES=0
   ADAPTER_SKILL_COUNT=0
-  for sf in "$PLUGIN_ROOT"/adapters/common/skills/*/SKILL.md; do
-    [[ -f "$sf" ]] || continue
-    ADAPTER_SKILL_COUNT=$((ADAPTER_SKILL_COUNT + 1))
-    DB=$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$sf" | wc -c | tr -d ' ')
-    ADAPTER_DESC_BYTES=$((ADAPTER_DESC_BYTES + DB))
-  done
-  if [[ "$DETECTED_ADAPTER" != "unknown" && -d "$PLUGIN_ROOT/adapters/$DETECTED_ADAPTER/skills" ]]; then
-    for sf in "$PLUGIN_ROOT/adapters/$DETECTED_ADAPTER"/skills/*/SKILL.md; do
+  if [[ "$DETECTED_CLIENT" == "Antigravity" ]]; then
+    record_ctx "Adapter+common skills" "OK" "0" "not loaded at startup (outside 1-level skills/ scan)"
+  else
+    for sf in "$PLUGIN_ROOT"/adapters/common/skills/*/SKILL.md; do
       [[ -f "$sf" ]] || continue
       ADAPTER_SKILL_COUNT=$((ADAPTER_SKILL_COUNT + 1))
       DB=$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$sf" | wc -c | tr -d ' ')
       ADAPTER_DESC_BYTES=$((ADAPTER_DESC_BYTES + DB))
     done
+    if [[ "$DETECTED_ADAPTER" != "unknown" && -d "$PLUGIN_ROOT/adapters/$DETECTED_ADAPTER/skills" ]]; then
+      for sf in "$PLUGIN_ROOT/adapters/$DETECTED_ADAPTER"/skills/*/SKILL.md; do
+        [[ -f "$sf" ]] || continue
+        ADAPTER_SKILL_COUNT=$((ADAPTER_SKILL_COUNT + 1))
+        DB=$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$sf" | wc -c | tr -d ' ')
+        ADAPTER_DESC_BYTES=$((ADAPTER_DESC_BYTES + DB))
+      done
+    fi
+    record_ctx "Adapter+common skill descriptions ($ADAPTER_SKILL_COUNT)" "OK" "$(est_tokens_bytes "$ADAPTER_DESC_BYTES")" "$ADAPTER_DESC_BYTES bytes"
   fi
-  record_ctx "Adapter+common skill descriptions ($ADAPTER_SKILL_COUNT)" "OK" "$(est_tokens_bytes "$ADAPTER_DESC_BYTES")" "$ADAPTER_DESC_BYTES bytes"
+  # 3b. Antigravity bundled/workspace agents and rules
+  AGY_AGENTS_TOK=0
+  AGY_RULES_TOK=0
+  if [[ "$DETECTED_CLIENT" == "Antigravity" ]]; then
+    AGY_AGENT_BYTES=0
+    AGY_AGENT_COUNT=0
+    for af in "$PLUGIN_ROOT"/agents/*.md "$WORKSPACE_ROOT"/.agents/agents/*.md; do
+      [[ -f "$af" ]] || continue
+      AGY_AGENT_COUNT=$((AGY_AGENT_COUNT + 1))
+      AB=$(agy_frontmatter_bytes "$af")
+      AGY_AGENT_BYTES=$((AGY_AGENT_BYTES + AB))
+    done
+    AGY_AGENTS_TOK=$(est_tokens_bytes "$AGY_AGENT_BYTES")
+    record_ctx "Agent frontmatter ($AGY_AGENT_COUNT)" "OK" "$AGY_AGENTS_TOK" "$AGY_AGENT_BYTES bytes"
+
+    AGY_RULE_BYTES=0
+    AGY_RULE_COUNT=0
+    for rf in "$PLUGIN_ROOT"/rules/*.md "$WORKSPACE_ROOT"/.agents/rules/*.md; do
+      [[ -f "$rf" ]] || continue
+      AGY_RULE_COUNT=$((AGY_RULE_COUNT + 1))
+      R_TRIG=$(awk 'NR==1 && $0=="---"{fm=1; next} fm && $0=="---"{exit} fm && /^trigger:/{sub(/^trigger:[[:space:]]*/,""); print; exit}' "$rf" 2>/dev/null)
+      if [[ -z "$R_TRIG" || "$R_TRIG" == "always_on" ]]; then
+        RB=$(wc -c < "$rf" | tr -d ' ')
+      else
+        RB=$(agy_frontmatter_bytes "$rf")
+      fi
+      AGY_RULE_BYTES=$((AGY_RULE_BYTES + RB))
+    done
+    AGY_RULES_TOK=$(est_tokens_bytes "$AGY_RULE_BYTES")
+    record_ctx "Plugin & workspace rules ($AGY_RULE_COUNT)" "OK" "$AGY_RULES_TOK" "$AGY_RULE_BYTES bytes"
+  fi
   # 4. Project instincts (local + shared)
   INST_BYTES=0
   INST_TOTAL=0
@@ -473,10 +578,31 @@ if [[ "$CONTEXT_MODE" == true ]]; then
     fi
     record_ctx "Project instincts" "$ISTAT" "$ITOK" "$INOTE"
   fi
-  # 5. Configured MCP server schema overhead heuristic (~400 tok/server)
+  # 5. Configured MCP server schema overhead
   MCP_COUNT=${#UNIQUE_MCPS[@]}
-  MCP_TOK=$((MCP_COUNT * 400))
-  record_ctx "Configured MCP schemas ($MCP_COUNT)" "OK" "$MCP_TOK" "~400 tok/server heuristic"
+  if [[ "$DETECTED_CLIENT" == "Antigravity" ]]; then
+    EAGER_TOOLS=0
+    if command -v jq >/dev/null 2>&1; then
+      for CFG in "${MCP_CONFIG_PATHS[@]}"; do
+        [[ -f "$CFG" && "$CFG" != *".mcp.json" && "$CFG" != *".claude.json" ]] || continue
+        EC=$(jq '[.mcpServers // {} | to_entries[] | (.value.tools // {}) | to_entries[] | select(.value.eager == true)] | length' "$CFG" 2>/dev/null || echo 0)
+        EAGER_TOOLS=$((EAGER_TOOLS + EC))
+      done
+    fi
+    MCP_TOK=$((EAGER_TOOLS * 150))
+    record_ctx "Configured MCP schemas ($MCP_COUNT)" "OK" "$MCP_TOK" "$EAGER_TOOLS eager tool(s); remaining servers lazy via call_mcp_tool"
+    AGY_CUST_TOK=$((CORE_SKILLS_TOK + AGY_AGENTS_TOK + AGY_RULES_TOK + MCP_TOK))
+    if [[ $AGY_CUST_TOK -gt 20000 ]]; then
+      PIPELINE_RESULTS+=("Antigravity Customization Cap|WARN|~$AGY_CUST_TOK / 20000 est. tokens (skills + agents + rules + eager MCP)")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Trim Antigravity startup customizations (~$AGY_CUST_TOK > 20,000 est. tokens): shorten descriptions or remove eager MCP flags")
+    else
+      PIPELINE_RESULTS+=("Antigravity Customization Cap|OK|~$AGY_CUST_TOK / 20000 est. tokens (skills + agents + rules + eager MCP)")
+    fi
+  else
+    MCP_TOK=$((MCP_COUNT * 400))
+    record_ctx "Configured MCP schemas ($MCP_COUNT)" "OK" "$MCP_TOK" "~400 tok/server heuristic"
+  fi
 fi
 
 # Overall Verdict

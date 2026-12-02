@@ -48,10 +48,10 @@ Authoritative reference for Model Context Protocol (MCP) servers across DevFlow 
 
 Same server entries for both clients; only the file differs.
 
-| Client | Project scope | User scope |
-| :--- | :--- | :--- |
-| Claude Code | `.mcp.json` | `~/.claude.json` (`claude mcp add --scope user`) |
-| Antigravity | `.agents/mcp_config.json` | `~/.gemini/antigravity/mcp_config.json` |
+| Client | Project scope | User scope | CLI management |
+| :--- | :--- | :--- | :--- |
+| Claude Code | `.mcp.json` | `~/.claude.json` | `claude mcp add --scope user <name> ...` |
+| Antigravity | `.agents/mcp_config.json` | `~/.gemini/config/mcp_config.json` (legacy: `~/.gemini/antigravity/mcp_config.json`) | `agy mcp add` / `agy mcp list` / `agy mcp enable` |
 
 ```json
 {
@@ -89,6 +89,34 @@ Same server entries for both clients; only the file differs.
 ```
 
 Remote servers: Claude Code takes `"type": "http", "url": "<url>"`; Antigravity takes `"serverUrl": "<url>"`. `openapi`: the spec path follows `SwaggerModule.setup('<path>', …)` → `/<path>-json`; with the dev server down, point `OPENAPI_SPEC_PATH` at an exported `openapi.json` instead.
+
+### Antigravity MCP tuning (`enabledTools`, `eager`, `timeoutSeconds`)
+
+Antigravity lazy-loads MCP tools behind `call_mcp_tool` by default and supports three per-server controls inside `.agents/mcp_config.json` / `~/.gemini/config/mcp_config.json`:
+
+- **`enabledTools`**: allowlist of exposed tool names (hides unused tools from the agent and trims `code-review-graph`, `playwright`, or `supabase` noise).
+- **`tools.<toolName>.eager`**: set `"eager": true` only on a few high-frequency tools to register `mcp_<server>_<tool>` schemas upfront (costs context budget against the 20,000-token customization cap).
+- **`timeoutSeconds`**: per-call timeout (default `180`s, connect `300`s); raise when slow browser E2E or remote DB introspection exceeds 3 minutes.
+
+```json
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "code-review-graph",
+      "args": ["serve"],
+      "enabledTools": ["get_minimal_context_tool", "query_graph_tool", "get_impact_radius_tool", "get_review_context_tool"],
+      "tools": {
+        "query_graph_tool": { "eager": true }
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "timeoutSeconds": 240
+    }
+  }
+}
+```
 
 ### code-review-graph setup (Claude Code + Antigravity)
 

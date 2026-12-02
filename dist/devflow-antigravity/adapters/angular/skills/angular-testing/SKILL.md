@@ -52,6 +52,6 @@ Harnesses, router guard tests, store tests, E2E conventions: [references/testing
 
 |            |                                                                |
 | ---------- | -------------------------------------------------------------- |
-| Reads      | Active spec/test files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active spec/test files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored Vitest + TestBed spec files                  |
 | Invoked by | `devflow.implement`, `devflow.test`                            |

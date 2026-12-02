@@ -45,7 +45,7 @@ Before proceeding, verify:
 
 ### Step 2 — Multi-axis problem analysis
 
-Analyze the problem across six core architectural axes defined in `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-discover/references/discovery-axes.md`:
+Analyze the problem across six core architectural axes defined in `$HOME/.gemini/config/plugins/devflow/skills/devflow-discover/references/discovery-axes.md`:
 
 1. **Scope & Boundaries:** Core problem, primary actors, key user flows, edge cases, out-of-scope boundaries.
 2. **Scale & Performance:** Concurrency, throughput, read/write ratio, latency budgets, real-time vs batch.
@@ -94,7 +94,7 @@ Generate 2–3 distinct, viable architectural options grounded in the confirmed 
    - Check `docs/adr/ADR-*.md`. Find highest 3-digit prefix (`NNN`).
    - If none exist, start with `001`. Next is `max + 1` zero-padded.
 2. Create directory `docs/adr/` if missing.
-3. Write `docs/adr/ADR-[NNN]-[title-slug].md` using template from `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-discover/references/adr-template.md`.
+3. Write `docs/adr/ADR-[NNN]-[title-slug].md` using template from `$HOME/.gemini/config/plugins/devflow/skills/devflow-discover/references/adr-template.md`.
    - Record Multi-Axis Context Analysis, Decision Drivers, Considered Options (all 2–3), Decision Outcome, Consequences, Blueprint diagram, and Next Steps.
 4. Update or create `docs/adr/README.md` index table with columns: `ADR | Title | Status | Date | Scope`.
 
@@ -120,7 +120,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `devflow/config.md`, existing code modules |
-| Reads (references) | `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-discover/references/discovery-axes.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-discover/references/adr-template.md` |
+| Reads (references) | `$HOME/.gemini/config/plugins/devflow/skills/devflow-discover/references/discovery-axes.md`, `$HOME/.gemini/config/plugins/devflow/skills/devflow-discover/references/adr-template.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Writes | `docs/adr/ADR-[NNN]-[title-slug].md`, `docs/adr/README.md` |
 | Leads to | `devflow.setup` (greenfield app) or `devflow.task` (feature) |

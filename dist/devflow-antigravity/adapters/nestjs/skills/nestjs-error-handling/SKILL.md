@@ -29,5 +29,5 @@ Project rules for throwing, mapping and logging errors so every response has one
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/error-handling-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/error-handling-patterns.md` |
 | Related | `nestjs-api-design` (consumer-facing error contract), `nestjs-architecture` (`nestjs-cls`) |

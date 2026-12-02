@@ -88,6 +88,16 @@ fixture "$d" antigravity/post-tool-read.json | run "$d" observe.sh post
 ROW=$(last "$d" tools)
 check "T5: Antigravity tool row with host and duration" \
   '[ "$(jq -r ".host + \"|\" + (.duration_ms | type)" <<<"$ROW")" = "antigravity|number" ]'
+jq -cn --arg ws "$d" '{conversationId:"c1", workspacePaths:[$ws], stepIdx:9, toolCall:{name:"call_mcp_tool", args:{ServerName:"context7", ToolName:"query-docs"}}, error:""}' \
+  | DEVFLOW_EVENT=PostToolUse run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T5b: Antigravity lazy call_mcp_tool sets mcp_server" \
+  '[ "$(jq -r ".host + \"|\" + .mcp_server" <<<"$ROW")" = "antigravity|context7" ]'
+jq -cn --arg ws "$d" '{conversationId:"c1", workspacePaths:[$ws], stepIdx:10, toolCall:{name:"mcp_playwright_snapshot", args:{}}, error:""}' \
+  | DEVFLOW_EVENT=PostToolUse run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T5c: Antigravity eager mcp tool sets mcp_server" \
+  '[ "$(jq -r ".host + \"|\" + .mcp_server" <<<"$ROW")" = "antigravity|playwright" ]'
 rm -rf "$d"
 
 # ── T6: subagent tokens, duration and cost from its own transcript ──────────

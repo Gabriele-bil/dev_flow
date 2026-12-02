@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Quick Start
 
-Run `/devflow-plan [optional task path] [--revise <findings>]`. No path → `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask); writes or revises `plan.md` in same feature dir.
+Run `/devflow-plan [optional task path] [--revise <findings>]`. No path → `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask); writes or revises `plan.md` in same feature dir.
 
 ## Purpose
 
@@ -56,15 +56,15 @@ If any item fails → stop, report which check failed, do not write `plan.md`.
 
 ## Input
 
-Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature past `ready` without `--revise` → stop, report status. With `--revise <findings>` (re-entry from `devflow.ship`): confirm reset with user when `plan.md` Status ∈ `implemented | beautified | tested | shipped`, then `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan ready [NNN]`.
+Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature past `ready` without `--revise` → stop, report status. With `--revise <findings>` (re-entry from `devflow.ship`): confirm reset with user when `plan.md` Status ∈ `implemented | beautified | tested | shipped`, then `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan ready [NNN]`.
 
 ## Workflow
 
 ### Step 0 - Resolve adapter + app
 
 1. Note `task.md`'s `**App:**` field if present (monorepo repos only).
-2. Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`. `task.md` monorepo but missing `**App:**` → hard stop, ask user.
-3. Read `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP) plus `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/steps/plan.md` (plan extra sections, dependency ordering, localization).
+2. Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`. `task.md` monorepo but missing `**App:**` → hard stop, ask user.
+3. Read `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP) plus `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/plan.md` (plan extra sections, dependency ordering, localization).
 
 ### Step 0b - Constitution Gate
 
@@ -92,12 +92,12 @@ Always read:
 
 - `constitution.md` (architecture rules, conventions, stack)
 - `REGISTRY.md` (existing patterns and shared utilities)
-- `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` (clean code, SOLID rules)
+- `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` (clean code, SOLID rules)
 - `docs/adr/` (if present) — inspect referenced ADRs or `docs/adr/README.md` to ensure planned architecture respects accepted decisions
 
-Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
+Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `$HOME/.gemini/config/plugins/devflow/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
 
-**Exploration (planning research):** structural questions about existing code (who calls X, where is Y, blast radius) → index-first per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index does not cover.
+**Exploration (planning research):** structural questions about existing code (who calls X, where is Y, blast radius) → index-first per `$HOME/.gemini/config/plugins/devflow/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index does not cover.
 
 ### Step 2 - MCP usage
 
@@ -135,7 +135,7 @@ Analyze:
 
 Verify **File list** order per Dependency ordering. **Contracts First:** migrations and shared contracts (types, schemas, state interfaces shared by ≥2 slices or `[P]` files) MUST sit in the first blocking slice (`deps: none`) before consumers; shared components before consumers. Never copy contracts across parallel slices. Never plan or cite `task.md` rows marked `[wont]` or `[retired]`. **Entry `001` is never discovery work** (for `fix/` features, `001` is the fail-first regression test).
 
-**Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `references/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/plan-anti-patterns.md`).
+**Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `references/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `$HOME/.gemini/config/plugins/devflow/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/plan-anti-patterns.md`).
 
 ### Step 4c - Data model extraction
 
@@ -150,11 +150,11 @@ If not triggered: skip.
 
 ### Step 4d - Complexity score
 
-Score feature per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md`: 5 signals (files touched, task type, judgment, cross-component surface, novelty), each 0–4, sum 0–20 → profile (`0–6 quick`, `7–13 standard`, `14–20 thorough`). Apply profile floor: auth/payments/security boundaries/migrations/user-input handling → minimum `standard`. Record in `plan.md` frontmatter: `**Complexity:** N (profile)`. Read by `devflow.beautify`, `devflow.test`, `devflow.ship` to scale rigor.
+Score feature per `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md`: 5 signals (files touched, task type, judgment, cross-component surface, novelty), each 0–4, sum 0–20 → profile (`0–6 quick`, `7–13 standard`, `14–20 thorough`). Apply profile floor: auth/payments/security boundaries/migrations/user-input handling → minimum `standard`. Record in `plan.md` frontmatter: `**Complexity:** N (profile)`. Read by `devflow.beautify`, `devflow.test`, `devflow.ship` to scale rigor.
 
 ### Step 4e - Design system detection (conditional)
 
-**Trigger:** feature has UI files AND (`DESIGN.md` (or `docs/design.md`) exists in consumer root OR impeccable design skill available per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/design-skill.md` → **Availability**).
+**Trigger:** feature has UI files AND (`DESIGN.md` (or `docs/design.md`) exists in consumer root OR impeccable design skill available per `$HOME/.gemini/config/plugins/devflow/references/design-skill.md` → **Availability**).
 
 If triggered:
 
@@ -167,13 +167,13 @@ Read by `devflow.implement` (routes `[ui]` batches to impeccable, else loads DES
 
 **Trigger:** Step 4d profile `standard` or `thorough`, not run mode. `quick` → skip. Run mode (`.devflow-run.json` present) → skip: plan runs inside a step-runner, which cannot dispatch subagents; Step 5b covers it.
 
-1. Dispatch `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with: mode `plan`, full draft `plan.md` inline, `task.md` path, Complexity profile.
-2. `LGTM` → Step 5. Any `critical` / `major` → challenge pass: dispatch `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/finding-validator.md` (mode `plan`, draft + numbered `critical`/`major` list). `DISCARDED` → drop and list in Step 6 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (`ask_question`). `minor` → fix inline, no re-dispatch.
+1. Dispatch `$HOME/.gemini/config/plugins/devflow/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with: mode `plan`, full draft `plan.md` inline, `task.md` path, Complexity profile.
+2. `LGTM` → Step 5. Any `critical` / `major` → challenge pass: dispatch `$HOME/.gemini/config/plugins/devflow/agents/finding-validator.md` (mode `plan`, draft + numbered `critical`/`major` list). `DISCARDED` → drop and list in Step 6 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (`ask_question`). `minor` → fix inline, no re-dispatch.
 3. Max two rounds. If draft changed for a confirmed finding, re-dispatch `plan-reviewer` with the new draft only (never earlier findings; a re-raised finding matching a discarded one keeps its outcome unless it cites new evidence). Critical/major left after round two → record under **Open questions**, ask user before Step 5.
 
 ### Step 5 - Write plan file
 
-Create `devflow/features/[NNN]_[feature-name]/plan.md` using the template in `references/plan-template.md`. With `--revise`: update `plan.md` in place (amend **Architecture decisions**, **Traceability**, **File List** for findings), flip touched `[done]` File List entries back to `[pending]`, keep prior `## Deviations` and `## Decision flags` history, append dated revision entry to `## Deviations`, and set/increment `**Plan reworks:** N` in header (`verification.md` invalidated mechanically by tree hash). Run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" lint plan [NNN]` after writing — exit 2 blocks `ready` status (fix findings first); then `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" sync [NNN]` refreshes state cache. Sections in order: Overview, Architecture decisions, Risks and mitigations, Open questions, Traceability, File List, Implementation checkpoints, Adapter-specific sections, Edge Cases & Error Handling, Pre-implement checklist.
+Create `devflow/features/[NNN]_[feature-name]/plan.md` using the template in `references/plan-template.md`. With `--revise`: update `plan.md` in place (amend **Architecture decisions**, **Traceability**, **File List** for findings), flip touched `[done]` File List entries back to `[pending]`, keep prior `## Deviations` and `## Decision flags` history, append dated revision entry to `## Deviations`, and set/increment `**Plan reworks:** N` in header (`verification.md` invalidated mechanically by tree hash). Run `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" lint plan [NNN]` after writing — exit 2 blocks `ready` status (fix findings first); then `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync [NNN]` refreshes state cache. Sections in order: Overview, Architecture decisions, Risks and mitigations, Open questions, Traceability, File List, Implementation checkpoints, Adapter-specific sections, Edge Cases & Error Handling, Pre-implement checklist.
 
 Header: copy `**App:**` from `task.md` verbatim when present (omit entire line in single-app repos — never invent); write `**Verified at:** <short-sha> (<YYYY-MM-DD>)[, dirty tree]` from `git rev-parse --short HEAD` (append `, dirty tree` when `git status --porcelain` is non-empty outside `devflow/`).
 
@@ -181,8 +181,9 @@ Format rules:
 
 - Adapter-specific sections: follow adapter plan step file layout exactly.
 - Language: English (all docs). Compression: caveman-compress (drop filler, keep precision).
+- Antigravity (interactive mode): optionally mirror a concise plan summary into the artifact directory with `ArtifactMetadata` (`UserFacing: true`, `RequestFeedback: true`) for `/artifact` review.
 
-**Run mode** (`.devflow-run.json` present, contract `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`): a genuine **Open questions** entry (plan-level ambiguity, not a constitution violation) does not escalate — default + `## Decision flags` entry per its **Decision flags**; keep Status `ready`. Constitution Gate Critical/Required violations above are the one exception — those stop regardless of mode.
+**Run mode** (`.devflow-run.json` present, contract `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`): a genuine **Open questions** entry (plan-level ambiguity, not a constitution violation) does not escalate — default + `## Decision flags` entry per its **Decision flags**; keep Status `ready`. Constitution Gate Critical/Required violations above are the one exception — those stop regardless of mode.
 
 ### Step 5b - Consistency check (optional)
 
@@ -226,16 +227,16 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md` |
-| Reads | `constitution.md`, `REGISTRY.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` |
-| Reads (adapter) | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/plan.md`; technology skills per ADAPTER table |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md` (Step 4d — score + profile) |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/token-economy.md` (Step 1 — index-first exploration) |
-| Reads (conditional) | `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-plan/references/plan-anti-patterns.md` (when unsure / retry); `references/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b) |
-| Runs | `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh` (`resolve`, `sync`) |
+| Reads | `constitution.md`, `REGISTRY.md`, `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` |
+| Reads (adapter) | `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/plan.md`; technology skills per ADAPTER table |
+| Reads | `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md` (Step 4d — score + profile) |
+| Reads | `$HOME/.gemini/config/plugins/devflow/references/token-economy.md` (Step 1 — index-first exploration) |
+| Reads (conditional) | `$HOME/.gemini/config/plugins/devflow/skills/devflow-plan/references/plan-anti-patterns.md` (when unsure / retry); `references/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b) |
+| Runs | `$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh` (`resolve`, `sync`) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
-| Reads (conditional) | `docs/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/design-skill.md` (Step 4e — design source + UI tagging) |
+| Reads (conditional) | `docs/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`) |
+| Reads (conditional) | `DESIGN.md` / `docs/design.md`, `$HOME/.gemini/config/plugins/devflow/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |
 | Next step | `devflow.implement` |

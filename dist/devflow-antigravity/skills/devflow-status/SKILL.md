@@ -29,18 +29,18 @@ Emit compact status dashboard. Answers "where am I in the pipeline?" — no step
 
 ### Step 0 — Mode
 
-`$ARGUMENTS` contains `--json` → skip Steps 1–3, run the emitter snippet from `$HOME/.gemini/antigravity-cli/plugins/devflow/references/status-schema.md` verbatim with `DEVFLOW_STATE="$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh"` exported, output only the resulting JSON object (no prose, no dashboard), report its exit code (0 = healthy, 1 = no pipeline, 2 = inconsistent state). Otherwise continue below.
+`$ARGUMENTS` contains `--json` → skip Steps 1–3, run the emitter snippet from `$HOME/.gemini/config/plugins/devflow/references/status-schema.md` verbatim with `DEVFLOW_STATE="$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh"` exported, output only the resulting JSON object (no prose, no dashboard), report its exit code (0 = healthy, 1 = no pipeline, 2 = inconsistent state). Otherwise continue below.
 
 ### Step 1 — Read pipeline state
 
 Order (plan.md authoritative, state file = derived cache):
 
 1. `devflow/config.md` — absent → Case C. Active adapter (single-app) or `## Apps` table (monorepo)
-2. Active feature — resolve with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
+2. Active feature — resolve with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 3. Resolved feature's `plan.md` — `**Status:**`, `**App:**`, File List `[done]`/`[pending]` progress; no `plan.md` → `task.md` `**Status:**` (next step `devflow.plan`, or `devflow.task` when `[NEEDS CLARIFICATION]` markers open)
 4. `.devflow-state.json` — drift check only: its `plan_status` ≠ `plan.md` Status → add `Drift:` line (plan.md wins; `devflow.resume` resyncs)
 
-Status semantics and next-step mapping: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` (authoritative). Adapter/app resolution: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`.
+Status semantics and next-step mapping: `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` (authoritative). Adapter/app resolution: `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`.
 
 ### Step 2 — List active features
 
@@ -126,8 +126,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-state.json`, `devflow/config.md`, `devflow/features/*/plan.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/status-schema.md` (`--json` mode) |
+| Reads | `.devflow-state.json`, `devflow/config.md`, `devflow/features/*/plan.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/references/state-machine.md`, `$HOME/.gemini/config/plugins/devflow/references/status-schema.md` (`--json` mode) |
 | Reads (optional) | `.devflow-metrics/` — existence only (Metrics pointer line) |
 | Reads (optional) | `.devflow-learnings.jsonl`, `.devflow-instincts.yaml` — auto-detected/contested learnings count (Learnings line) |
 | Writes | nothing |
-| Related | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/orientation.md` (full routing tree), `devflow-resume` (session re-entry), `devflow-resume` also repairs blocked/corrupted state, `devflow-learn` (full learnings detail), `devflow-metrics` (savings, cost, pass@1) |
+| Related | `$HOME/.gemini/config/plugins/devflow/references/orientation.md` (full routing tree), `devflow-resume` (session re-entry), `devflow-resume` also repairs blocked/corrupted state, `devflow-learn` (full learnings detail), `devflow-metrics` (savings, cost, pass@1) |

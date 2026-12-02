@@ -67,7 +67,7 @@ if [ "$EVENT" = "pre" ]; then
 
   NOW_EPOCH=$(date +%s 2>/dev/null || echo 0)
   INFERRED_CMD=""
-  if echo "$FILE_PATH" | grep -qE 'skills/devflow-(task|plan|implement|beautify|test|ship|pr|hotfix)/SKILL\.md'; then
+  if echo "$FILE_PATH" | grep -qE 'skills/devflow-([a-z]+)/SKILL\.md'; then
     INFERRED_CMD=$(echo "$FILE_PATH" | sed -E 's|.*skills/devflow-([a-z]+)/SKILL\.md.*|\1|')
   elif echo "$FILE_PATH" | grep -qE 'devflow/features/[0-9]{3}_[^/]+/task\.md$' && [ "$KIND" != "read" ]; then
     INFERRED_CMD="task"
@@ -145,8 +145,7 @@ elif [ "$EVENT" = "post" ]; then
       [[ "$START_MS" =~ ^[0-9]+$ ]] && [[ "$NOW_MS" =~ ^[0-9]+$ ]] && [ "$NOW_MS" -ge "$START_MS" ] \
         && DUR_MS=$(( NOW_MS - START_MS ))
     fi
-    MCP_SERVER=""
-    case "$TOOL" in mcp__*) MCP_SERVER=$(printf '%s' "$TOOL" | awk -F'__' '{print $2}') ;; esac
+    MCP_SERVER="${DF_MCP_SERVER:-}"
     ERR_CAT=""
     ERR_MSG=""
     EXIT_CODE="${DF_EXIT_CODE:-}"

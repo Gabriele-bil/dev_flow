@@ -14,13 +14,13 @@ Automatic, no question — UI adapter chosen = consent. Once per repo (monorepo:
 
 | Route | When | Command (repo root) |
 | --- | --- | --- |
-| npx | `node` on PATH | `npx -y impeccable install --yes --providers=<claude\|antigravity> --scope=project` → `.claude/skills/impeccable/` or `.agent/skills/impeccable/` |
+| npx | `node` on PATH | `npx -y impeccable install --yes --providers=<claude\|antigravity> --scope=project` → `.claude/skills/impeccable/` or `.agents/skills/impeccable/` |
 | plugin CLI | Claude Code, no `node` | `claude plugin marketplace add pbakaus/impeccable --scope project` then `claude plugin install impeccable@impeccable --scope project` → `.claude/settings.json` |
 | none | Antigravity, no `node` | No install — hint `npx impeccable install` in notify block |
 
 - Provider = current host (`claude` on Claude Code, `antigravity` on Antigravity). Design hook kept (impeccable default; Claude Code only)
 - Exit ≠ 0 → no retry loop: report command + decisive error line, continue setup (DESIGN.md-only fallback)
-- Success → notify block lists: files to commit (`.claude/skills/impeccable/` / `.agent/skills/impeccable/` or `.claude/settings.json`), `.impeccable/` runtime entries per impeccable README `.gitignore` block, telemetry opt-out (`npx impeccable telemetry off` or `DO_NOT_TRACK=1`)
+- Success → notify block lists: files to commit (`.claude/skills/impeccable/` / `.agents/skills/impeccable/` or `.claude/settings.json`), `.impeccable/` runtime entries per impeccable README `.gitignore` block, telemetry opt-out (`npx impeccable telemetry off` or `DO_NOT_TRACK=1`)
 - Skill not listed in current session after install (host loads skills at start; plugin route needs `/reload-plugins`) → do not invoke it; notify: `/reload-plugins` or restart, then `/impeccable init` + `/impeccable document`
 
 ## Context files (impeccable-owned)
@@ -61,6 +61,6 @@ Ownership split:
 
 impeccable `init` / `document` / `shape` ask questions — no answer channel exists. Therefore:
 
-- `PRODUCT.md` missing → skip impeccable (impeccable would route through interactive `init`); use `DESIGN.md` fallback; log `## Decision flags` entry `design-skill: skipped — PRODUCT.md missing` per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`
+- `PRODUCT.md` missing → skip impeccable (impeccable would route through interactive `init`); use `DESIGN.md` fallback; log `## Decision flags` entry `design-skill: skipped — PRODUCT.md missing` per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`
 - `PRODUCT.md` present → invoke with brief; any impeccable question → answer from `plan.md` / `task.md` / `PRODUCT.md`; no answer there → most conservative option (reuse existing pattern) + Decision flags entry
 - Never run `init`, `document`, `shape`, `live`, `generate`

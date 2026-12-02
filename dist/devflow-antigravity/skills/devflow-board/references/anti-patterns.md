@@ -13,7 +13,7 @@
 
 | Thought | Reality |
 | --- | --- |
-| "Write a custom HTML dashboard tailored to this repo's stack" | Forbidden. Every project must use the exact `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-board/assets/board-template.html` via `board.sh` |
+| "Write a custom HTML dashboard tailored to this repo's stack" | Forbidden. Every project must use the exact `$HOME/.gemini/config/plugins/devflow/skills/devflow-board/assets/board-template.html` via `board.sh` |
 | "Add drag-and-drop card moving or checkbox toggling in the browser" | Board is strictly static and read-only; state changes happen exclusively through DevFlow pipeline commands |
 | "Recreate `devflow/board/index.html` from scratch on every hook event" | Once initialized, hooks run `board.sh --sync --quiet` to update only `board-data.js` |
 | "Require npm/vite/webpack in the consumer project to build the board" | Zero consumer build dependencies allowed; `index.html` + `board-data.js` run directly on `file://` or static HTTP |

@@ -28,10 +28,10 @@ Pre-merge gate. Dispatch 1–2 review agents in parallel per depth profile → o
 Stop and report the failed check if any item is unmet.
 
 - [ ] `task.md`, `plan.md` exist in `devflow/features/[NNN]_[feature-name]/`; `plan.md` **Status** == `tested`
-- [ ] Tests still valid: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" check 'test*'` — stale or failing → code changed after `devflow.test`; stop, route `devflow.test`
+- [ ] Tests still valid: `bash "$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh" check 'test*'` — stale or failing → code changed after `devflow.test`; stop, route `devflow.test`
 - [ ] `verification.md` present with zero FAIL verdicts and `**Tree:**` matching current `verify-stamp.sh tree`
-- [ ] Analyze clean: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` (fresh since `devflow.test` → skipped)
-- [ ] Depth profile from `plan.md` `**Complexity:**` per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md` (missing → `standard`)
+- [ ] Analyze clean: `bash "$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` (fresh since `devflow.test` → skipped)
+- [ ] Depth profile from `plan.md` `**Complexity:**` per `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md` (missing → `standard`)
 - [ ] **Rigor ratchet (conditional):** `.devflow-instincts.shared.yaml` has `check_cmd` entries → start `devflow.learn check` in background, collect in Step 2; check over `ratchet_max` (or non-zero exit without ratchet) = **Required** finding
 
 ## Workflow
@@ -42,17 +42,17 @@ Stop and report the failed check if any item is unmet.
 | --- | --- |
 | `quick` | `code-reviewer` (all seven axes, security included) |
 | `standard` | `code-reviewer` · `security-auditor` |
-| `thorough` | `code-reviewer` · `security-auditor` — both with `model: opus` (Claude Code only; `$HOME/.gemini/antigravity-cli/plugins/devflow/references/model-selection.md`) |
+| `thorough` | `code-reviewer` · `security-auditor` — both with `model: opus` (Claude Code) or `Model: 'pro'` (Antigravity); `$HOME/.gemini/config/plugins/devflow/references/model-selection.md` |
 
 Build the packet once, then dispatch the roster **simultaneously**:
 
 ```bash
-bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/review-packet.sh" [NNN] --profile <profile> --roster "<agent names>"
+bash "$HOME/.gemini/config/plugins/devflow/scripts/review-packet.sh" [NNN] --profile <profile> --roster "<agent names>"
 ```
 
-Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`constitution.md`), adapter + app working directory (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `$HOME/.gemini/antigravity-cli/plugins/devflow/references/token-economy.md` output rules.
+Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`constitution.md`), adapter + app working directory (`$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `$HOME/.gemini/config/plugins/devflow/references/token-economy.md` output rules.
 
-Agents: `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/code-reviewer.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/security-auditor.md`. Read-only — a report claiming edits is invalid; discard, re-dispatch.
+Agents: `$HOME/.gemini/config/plugins/devflow/agents/code-reviewer.md`, `$HOME/.gemini/config/plugins/devflow/agents/security-auditor.md`. Read-only — a report claiming edits is invalid; discard, re-dispatch.
 
 ### Step 2 - Collect
 
@@ -93,7 +93,7 @@ Profile: [quick | standard | thorough] · Reviewed by: [agents dispatched]
 
 ### Step 3b - Validate blocking findings
 
-Any **Critical** or **Required** in the report → dispatch `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/finding-validator.md` once (Claude Code: Agent, `subagent_type: "devflow:finding-validator"`; Antigravity: `invoke_subagent`, subagent `finding-validator`) with the packet path and the numbered Critical + Required list. `DISCARDED` entries move to **Discarded by validator** with their evidence and stop gating; `CONFIRMED` stay with their confirmed/corrected `Rework: implement | plan | spec` target. Re-compute the verdict. Nit/FYI never validated. Step 4b re-reviews validate their new blocking findings the same way.
+Any **Critical** or **Required** in the report → dispatch `$HOME/.gemini/config/plugins/devflow/agents/finding-validator.md` once (Claude Code: Agent, `subagent_type: "devflow:finding-validator"`; Antigravity: `invoke_subagent`, subagent `finding-validator`) with the packet path and the numbered Critical + Required list. `DISCARDED` entries move to **Discarded by validator** with their evidence and stop gating; `CONFIRMED` stay with their confirmed/corrected `Rework: implement | plan | spec` target. Re-compute the verdict. Nit/FYI never validated. Step 4b re-reviews validate their new blocking findings the same way.
 
 ### Step 4 - Gate decision
 
@@ -111,27 +111,27 @@ Route by the **highest** `Rework:` target among confirmed blocking findings (`sp
 
 Code edit after `devflow.test` invalidates `verification.md` — never patch inline and jump to Step 5.
 
-Run mode only (Required-only verdicts; Critical never loops autonomously): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run bump` — exit 3 = cap reached → under `devflow.run`: present report, return control; under `devflow.auto`: remaining Required → `## Decision flags` as documented exceptions, Step 5.
+Run mode only (Required-only verdicts; Critical never loops autonomously): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run bump` — exit 3 = cap reached → under `devflow.run`: present report, return control; under `devflow.auto`: remaining Required → `## Decision flags` as documented exceptions, Step 5.
 
-Each iteration (run mode: steps 1–2 in **one** `step-runner` subagent — group `implement --fix` → `test --changed`, per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md` → **Step dispatch**; interactive: execute here):
+Each iteration (run mode: steps 1–2 in **one** `step-runner` subagent — group `implement --fix` → `test --changed`, per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Step dispatch**; interactive: execute here):
 
-1. `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-implement/SKILL.md` `--fix <findings>` (confirmed findings only, `file:line` + description) — `tested` → `implementing` → `implemented`.
-2. `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-test/SKILL.md` `--changed <files the fix touched>` (`thorough`: no `--changed`) — `implemented` → `tested` only with zero FAIL. Fails → stop loop, present report + failure (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md`); never set `shipped`.
+1. `$HOME/.gemini/config/plugins/devflow/skills/devflow-implement/SKILL.md` `--fix <findings>` (confirmed findings only, `file:line` + description) — `tested` → `implementing` → `implemented`.
+2. `$HOME/.gemini/config/plugins/devflow/skills/devflow-test/SKILL.md` `--changed <files the fix touched>` (`thorough`: no `--changed`) — `implemented` → `tested` only with zero FAIL. Fails → stop loop, present report + failure (`$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md`); never set `shipped`.
 3. Re-review the delta — packet built with `--since <previous tree>`, roster = `code-reviewer` + every agent whose confirmed findings this iteration fixed (`thorough`: full packet, same roster as Step 1) → Steps 2–4 (Step 3b on new blocking findings). Critical on any iteration → hard stop regardless of budget.
 
 ### Step 5 - Lessons decision & route to devflow.pr
 
 Before transitioning to `shipped`, record the feature's knowledge decision (`run | skip — <reason>`, never decided by size):
-- Inputs: `plan.md` `## Deviations` + `## Decision flags`, `[discarded]` approaches, ladder stuck-reports, Step 3b `finding-validator` discards, and `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh" --retro [NNN]_[feature-name]` **Candidate instincts** (when telemetry exists).
+- Inputs: `plan.md` `## Deviations` + `## Decision flags`, `[discarded]` approaches, ladder stuck-reports, Step 3b `finding-validator` discards, and `bash "$HOME/.gemini/config/plugins/devflow/scripts/metrics.sh" --retro [NNN]_[feature-name]` **Candidate instincts** (when telemetry exists).
 - **`run`** when there is: a new reusable module/interface constraint, surprising failure mode or diagnostic method, compatibility/data/security/ops pitfall, or reusable verification/recovery/rollback technique.
 - **`skip`** when there is: only a change list or routine test result, a one-off process detail, or something already documented.
-- Write `**Lessons:** run|skip — <reason>` into `plan.md`. On `run`: execute `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-learn/SKILL.md` `log` (Step 0 discoverability diagnosis first) for ≤3 instincts — interactive: user approves each; run mode: `confidence: 0.5`, `evidence: auto:<feature>`. Promote durable reusable patterns to `REGISTRY.md` via `devflow.learn promote`.
+- Write `**Lessons:** run|skip — <reason>` into `plan.md`. On `run`: execute `$HOME/.gemini/config/plugins/devflow/skills/devflow-learn/SKILL.md` `log` (Step 0 discoverability diagnosis first) for ≤3 instincts — interactive: user approves each; run mode: `confidence: 0.5`, `evidence: auto:<feature>`. Promote durable reusable patterns to `REGISTRY.md` via `devflow.learn promote`.
 
-Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
+Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
 
 - `.devflow-run.json` with `until: "ship"` / `orchestrator: "devflow.run"` → present report, stop; PR stays human.
-- `.devflow-run.json` with `until: "pr"` / `orchestrator: "devflow.auto"` → execute `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-pr/SKILL.md`.
-- Interactive → `✅ Ship gate passed. Routing to devflow.pr.` → execute `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-pr/SKILL.md` exactly.
+- `.devflow-run.json` with `until: "pr"` / `orchestrator: "devflow.auto"` → execute `$HOME/.gemini/config/plugins/devflow/skills/devflow-pr/SKILL.md`.
+- Interactive → `✅ Ship gate passed. Routing to devflow.pr.` → execute `$HOME/.gemini/config/plugins/devflow/skills/devflow-pr/SKILL.md` exactly.
 
 ## Anti-Patterns
 
@@ -146,9 +146,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`), `verification.md` in `devflow/features/[NNN]_[feature-name]/`; `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/token-economy.md` |
+| Reads | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`), `verification.md` in `devflow/features/[NNN]_[feature-name]/`; `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/references/token-economy.md` |
 | Reads (conditional) | `.devflow-run.json` (`until`/`orchestrator`, grader budget); `references/anti-patterns.md` |
-| Runs | `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh --retro` (Step 5 Lessons) |
+| Runs | `$HOME/.gemini/config/plugins/devflow/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `$HOME/.gemini/config/plugins/devflow/scripts/metrics.sh --retro` (Step 5 Lessons) |
 | Dispatches | `code-reviewer` (+ `security-auditor` on `standard`/`thorough`), parallel; `finding-validator` on Critical/Required (Step 3b); Step 4b chains `devflow.implement --fix` → `devflow.test` (run mode: one step-runner) |
 | Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `REGISTRY.md` (Step 5 `run`) |
 | Routes to | `devflow-pr` on gate pass |

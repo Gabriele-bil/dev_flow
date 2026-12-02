@@ -181,6 +181,7 @@ Format rules:
 
 - Adapter-specific sections: follow adapter plan step file layout exactly.
 - Language: English (all docs). Compression: caveman-compress (drop filler, keep precision).
+- Antigravity (interactive mode): optionally mirror a concise plan summary into the artifact directory with `ArtifactMetadata` (`UserFacing: true`, `RequestFeedback: true`) for `/artifact` review.
 
 **Run mode** (`.devflow-run.json` present, contract `@devflow/references/run-mode.md`): a genuine **Open questions** entry (plan-level ambiguity, not a constitution violation) does not escalate — default + `## Decision flags` entry per its **Decision flags**; keep Status `ready`. Constitution Gate Critical/Required violations above are the one exception — those stop regardless of mode.
 

@@ -48,7 +48,7 @@ Level-4 goal-backward verification targets (`devflow.test` Step 6b):
 pnpm run e2e -- --grep "[feature-name]"
 ```
 
-When running in an agentic environment with browser tools (e.g. `browser_subagent`):
+When running in an agentic environment with browser tools (e.g. Playwright MCP or Chrome DevTools MCP):
 
 1. Start or verify dev server is running (`pnpm start` / `ng serve`).
 2. Navigate to feature route; verify component mounts without runtime console errors.

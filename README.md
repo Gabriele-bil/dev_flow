@@ -221,13 +221,13 @@ DevFlow ships one build per host, generated from the same source: [`dist/devflow
 | User-only skills (`disable-model-invocation`: pr, hotfix, ship, auto, …) | ✅ run only on `/` | ✅ run only on `/` (honored by agy 1.4.9) |
 | Hidden steps (`user-invocable: false`: beautify, offered by implement) | ✅ not in the `/` menu | ⚠️ field stripped — still listed as `/devflow-beautify` |
 | Read-only skills (`disallowed-tools`: status, metrics, resume) | ✅ Write/Edit denied | ⚠️ field stripped — read-only by the skill's rules only |
-| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`tools` translated to agy's allowlist, verified on agy 1.4.10), host default model |
-| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ⚠️ every step-runner and reviewer on the session model — `devflow.auto` costs more; pick a mid-tier session model for unattended runs |
-| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, file-write tools) |
+| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`read_file`, `run_command`), subagent model tiers (`flash_lite` / `inherit` / `pro`), `mainAgent: false` for internal agents |
+| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ✅ subagent `Model` mapped to `flash_lite` / `inherit` / `pro`; main skills run on session model |
+| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, `write_file`, `edit_file`) |
 | Observe log, instincts, churn learning | ✅ | ✅ |
-| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (results in the agy log only) |
-| Token/cost metrics | ✅ tokens + cost | ✅ tokens (no price table for Gemini) |
-| Session-start orientation + instincts | ✅ injected as context | ⚠️ static `dist/devflow-antigravity/rules/devflow-orientation.md`; dynamic state not injected |
+| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (queued to `user_markdown` on next `PreInvocation` + agy log) |
+| Token/cost metrics | ✅ tokens + cost | ✅ tokens + relative Gemini cost estimate + thinking/slash commands |
+| Session-start orientation + instincts | ✅ injected as context | ✅ `SessionStart` `injectSteps` + `PreInvocation` flush + `dist/devflow-antigravity/rules/devflow-orientation.md` |
 | Pre-compaction state snapshot | ✅ | ❌ no PreCompact event |
 | Model-switch guard + audit | ✅ | ❌ no model-switch events |
 | Retry-loop detection on failed tools | ✅ (`PostToolUseFailure`) | ✅ (`error` field) |
@@ -261,17 +261,20 @@ Skills are namespaced — use them as `/devflow:task`, `/devflow:plan`, etc.
 claude --plugin-dir ./dist/devflow
 ```
 
-### Install locally (Antigravity CLI / agy)
+### Install on Antigravity CLI (`agy`)
 
 ```bash
-# Validate the plugin files first
-agy plugin validate ./dist/devflow-antigravity
+# Validate the built plugin first (zero errors/warnings)
+agy plugin validate --strict ./dist/devflow-antigravity
 
-# Install the plugin locally
+# Install locally from a cloned repo
 agy plugin install ./dist/devflow-antigravity
+
+# Or install directly from GitHub (subfolder URL)
+agy plugin install https://github.com/Gabriele-bil/dev_flow/tree/main/dist/devflow-antigravity
 ```
 
-Check the hooks with `/hooks` inside `agy`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
+Inside `agy`, verify loaded components with `/hooks`, `/skills`, `/agents`, or `/plugin list` (CLI: `agy plugin list --json` and `agy agents`). You can also launch standalone review sessions directly with `agy --agent code-reviewer` or `agy --agent security-auditor`, or script structured headless checks via `agy -p ... --output-format json --json-schema ...`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
 
 More detail: [`templates/devflow/README.md`](templates/devflow/README.md).
 
