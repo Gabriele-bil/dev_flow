@@ -7,7 +7,7 @@
 # Schema of every file: skills/devflow-metrics/references/telemetry-schema.md
 #
 # Usage:
-#   bash metrics.sh [--json] [--feature <name>] [--since <YYYY-MM-DD>]
+#   bash metrics.sh [--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>]
 #
 # Reads DEVFLOW_METRICS_DIR (default .devflow-metrics); pre-2.1 root-level logs
 # (.devflow-metrics.jsonl, .devflow-filter-stats.jsonl) are read when the folder
@@ -22,6 +22,8 @@ set -euo pipefail
 FORMAT="text"
 FEATURE_FILTER=""
 SINCE=""
+RETRO_MODE=0
+RETRO_FEATURE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -37,6 +39,15 @@ while [[ $# -gt 0 ]]; do
       FEATURE_FILTER="$2"
       shift 2
       ;;
+    --retro)
+      RETRO_MODE=1
+      if [[ -n "${2:-}" && "${2:-}" != -* ]]; then
+        RETRO_FEATURE="$2"
+        shift 2
+      else
+        shift
+      fi
+      ;;
     --since)
       if [[ -z "${2:-}" ]]; then
         echo "ERROR: --since requires a date (YYYY-MM-DD)" >&2
@@ -46,7 +57,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --help|-h)
-      echo "Usage: bash metrics.sh [--json] [--feature <name>] [--since <YYYY-MM-DD>]"
+      echo "Usage: bash metrics.sh [--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>]"
       exit 0
       ;;
     *)
@@ -55,6 +66,15 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [ "$RETRO_MODE" -eq 1 ]; then
+  [ -n "$RETRO_FEATURE" ] || RETRO_FEATURE="$FEATURE_FILTER"
+  if [ -z "$RETRO_FEATURE" ]; then
+    echo "ERROR: --retro requires a feature name" >&2
+    exit 1
+  fi
+  FEATURE_FILTER="$RETRO_FEATURE"
+fi
 
 command -v jq >/dev/null 2>&1 || { echo "ERROR: jq is required" >&2; exit 1; }
 
@@ -99,6 +119,235 @@ read_log "$METRICS_DIR/prompts.jsonl" feature > "$ROWS/prompts.json"
 read_log "$METRICS_DIR/subagents.jsonl" feature > "$ROWS/subagents.json"
 read_log "$METRICS_DIR/features.jsonl" feature > "$ROWS/features.json"
 read_log "$METRICS_DIR/feedback.jsonl" feature > "$ROWS/feedback.json"
+
+# ── 1b. Per-feature Retro (--retro <feature>) ────────────────────────────────
+if [ "$RETRO_MODE" -eq 1 ]; then
+  read_log "$OBSERVE_LOG_FILE" feature > "$ROWS/observe.json"
+  read_log "$LEARNINGS_FILE" feature > "$ROWS/learnings.json"
+
+  FEAT_DIR=""
+  if [ -d "devflow/features/$RETRO_FEATURE" ]; then
+    FEAT_DIR="devflow/features/$RETRO_FEATURE"
+  elif [ -d "devflow/features" ]; then
+    FEAT_DIR=$(find "devflow/features" -maxdepth 1 -type d -name "${RETRO_FEATURE}_*" 2>/dev/null | sort | head -1 || true)
+  fi
+
+  PLAN_STATUS=""
+  PLAN_REWORKS=0
+  VER_PASS=0
+  VER_PARTIAL=0
+  VER_FAIL=0
+  VER_RESULT=""
+  HAS_VER=0
+  ERR_TRIED=0
+  RUN_BUMPS=0
+
+  if [ -n "$FEAT_DIR" ] && [ -f "$FEAT_DIR/plan.md" ]; then
+    PLAN_STATUS=$(grep -m1 '^\*\*Status:\*\*' "$FEAT_DIR/plan.md" 2>/dev/null | sed 's/^\*\*Status:\*\*[[:space:]]*//; s/[[:space:]]*$//' | tr -d '\r' || true)
+    PLAN_REWORKS=$(grep -m1 '^\*\*Plan reworks:\*\*' "$FEAT_DIR/plan.md" 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
+    PLAN_REWORKS="${PLAN_REWORKS:-0}"
+  fi
+  if [ -n "$FEAT_DIR" ] && [ -f "$FEAT_DIR/verification.md" ]; then
+    HAS_VER=1
+    VER_RESULT=$(grep -m1 '^\*\*Result:\*\*' "$FEAT_DIR/verification.md" 2>/dev/null | sed 's/^\*\*Result:\*\*[[:space:]]*//; s/[[:space:]]*$//' | awk '{print $1}' | tr -d '\r' || true)
+    VER_PASS=$(grep -cE '\|[[:space:]]*PASS[[:space:]]*\|[[:space:]]*$' "$FEAT_DIR/verification.md" 2>/dev/null || true)
+    VER_PARTIAL=$(grep -cE '\|[[:space:]]*PARTIAL[[:space:]]*\|[[:space:]]*$' "$FEAT_DIR/verification.md" 2>/dev/null || true)
+    VER_FAIL=$(grep -cE '\|[[:space:]]*FAIL[[:space:]]*\|[[:space:]]*$' "$FEAT_DIR/verification.md" 2>/dev/null || true)
+  fi
+  if [ -n "$FEAT_DIR" ] && [ -f "$FEAT_DIR/.checkpoint.json" ]; then
+    ERR_TRIED=$(jq -r '(.errors_tried // []) | length' "$FEAT_DIR/.checkpoint.json" 2>/dev/null || echo 0)
+  fi
+  if [ -f ".devflow-run.json" ]; then
+    RUN_BUMPS=$(jq -r --arg f "$RETRO_FEATURE" 'if .feature == $f then (.ship_grader_iteration_count // 0) else 0 end' ".devflow-run.json" 2>/dev/null || echo 0)
+  fi
+
+  RETRO_JSON=$(jq -n \
+    --arg feature "$RETRO_FEATURE" \
+    --arg plan_status "$PLAN_STATUS" \
+    --argjson plan_reworks "${PLAN_REWORKS:-0}" \
+    --argjson has_ver "${HAS_VER:-0}" \
+    --arg ver_result "$VER_RESULT" \
+    --argjson ver_pass "${VER_PASS:-0}" \
+    --argjson ver_partial "${VER_PARTIAL:-0}" \
+    --argjson ver_fail "${VER_FAIL:-0}" \
+    --argjson err_tried "${ERR_TRIED:-0}" \
+    --argjson run_bumps "${RUN_BUMPS:-0}" \
+    --slurpfile turns "$ROWS/turns.json" \
+    --slurpfile tools "$ROWS/tools.json" \
+    --slurpfile features "$ROWS/features.json" \
+    --slurpfile sessions "$ROWS/sessions.json" \
+    --slurpfile observe "$ROWS/observe.json" \
+    --slurpfile learnings "$ROWS/learnings.json" '
+    def clamp($lo; $hi): if . < $lo then $lo elif . > $hi then $hi else . end;
+    def r1: (. * 10 | round) / 10;
+    ($turns[0]) as $turns | ($tools[0]) as $tools | ($features[0]) as $feats |
+    ($sessions[0]) as $sess | ($observe[0]) as $obs | ($learnings[0]) as $learn |
+
+    ([$feats[] | select(.event == "ship_bump")] | length) as $bump_evts |
+    ([$bump_evts, $run_bumps] | max) as $ship_bumps |
+    ([$feats[] | select(.to == "blocked" or .status == "blocked")] | length) as $blocked |
+    ([$feats[] | select(.event == "status_change" and ((.from == "implemented" or .from == "beautified" or .from == "tested" or .from == "shipped") and (.to == "implementing" or .to == "ready")))] | length) as $backward |
+
+    ([$turns[] | .session // empty] + [$tools[] | .session // empty] | unique) as $feat_sessions |
+
+    # Repeated steps (step appearing in >1 distinct session in turns/tools)
+    ((if ($turns | length) > 0 then $turns else $tools end)
+      | map(select((.step // .command // "") != "") | {step: (.step // ("devflow." + .command)), session: (.session // "s0")})
+      | group_by(.step)
+      | map({kind: "repeated_step", step: .[0].step, tool: "—", count: (map(.session) | unique | length)})
+      | map(select(.count > 1))) as $rep_steps |
+
+    # Tool failures + bursts per (step, tool)
+    (if ($tools | length) > 0 then $tools
+     else [$obs[] | select(.event == "post") | {step: (.step // "unknown"), tool: (.tool // "unknown"), is_error: (.is_error // false), error_msg: (.error_msg // "")}]
+     end) as $t_events |
+
+    ([$t_events[] | select(.is_error == true)]
+      | group_by([(.step // (if (.command // "") != "" then "devflow." + .command else "unknown" end)), (.tool // "unknown")])
+      | map({kind: "tool_errors", step: (.[0].step // (if (.[0].command // "") != "" then "devflow." + .[0].command else "unknown" end)), tool: (.[0].tool // "unknown"), count: length})) as $err_hits |
+
+    ($t_events
+      | group_by([(.step // (if (.command // "") != "" then "devflow." + .command else "unknown" end)), (.tool // "unknown")])
+      | map({kind: "tool_burst", step: (.[0].step // (if (.[0].command // "") != "" then "devflow." + .[0].command else "unknown" end)), tool: (.[0].tool // "unknown"), count: length})
+      | map(select(.count >= 3))) as $burst_hits |
+
+    ($err_hits + $rep_steps + $burst_hits | sort_by(-.count, .kind) | .[0:5]) as $top_hits |
+
+    # Tools signals
+    ([$learn[] | select(.type == "retry_loop")] | length) as $retry_loops |
+    ([$obs[] | select(.event == "pre" and (.read // "") != "")]) as $reads |
+    (($reads | length) - ($reads | map([.session, .read]) | unique | length)) as $dup_reads |
+    ($t_events | length) as $t_total |
+    ([$t_events[] | select(.is_error == true)] | length) as $t_err |
+    (if $t_total > 0 then (($t_err * 100 / $t_total) | r1) else 0 end) as $err_pct |
+
+    # Latency signals (per-step total duration p90 vs median)
+    ($turns | map(select((.duration_sec // 0) > 0))
+      | group_by(.step // (if (.command // "") != "" then "devflow." + .command else "unknown" end))
+      | map(map(.duration_sec // 0) | add) | sort) as $step_durs |
+    (if ($step_durs | length) >= 2 then
+       ($step_durs[($step_durs | length / 2 | floor)]) as $med |
+       ($step_durs[((($step_durs | length) - 1) * 0.9 | floor)]) as $p90 |
+       (if $med > 0 then (($p90 / $med) | r1) else 1 end)
+     else 1 end) as $lat_ratio |
+
+    # Tokens signals
+    ([$turns[] | .compactions // 0] | add // 0) as $turn_comp |
+    ([$sess[] | select(.event == "compact" and (.session as $s | ($feat_sessions | index($s)) != null))] | length) as $sess_comp |
+    ([$turn_comp, $sess_comp] | max) as $compactions |
+    ([$turns[] | .context_tokens // empty]) as $ctx_list |
+    (if ($ctx_list | length) > 0 then (($ctx_list | add) / ($ctx_list | length) | floor) else 0 end) as $avg_ctx |
+    ([$turns[] | .input_tokens // 0] | add // 0) as $in_t |
+    ([$turns[] | .cache_creation_tokens // 0] | add // 0) as $cc_t |
+    ([$turns[] | .cache_read_tokens // 0] | add // 0) as $cr_t |
+    ($in_t + $cc_t + $cr_t) as $prompt_t |
+    (if $prompt_t > 0 then (($cr_t * 100 / $prompt_t) | r1) else 0 end) as $cache_pct |
+
+    # Recovery signals
+    ([$t_events[] | select(.is_error == true and (.error_msg // "") != "")] | group_by(.error_msg) | map(select(length >= 2)) | length) as $ident_err |
+    ($ident_err + $err_tried) as $recovery_rounds |
+    ([$obs[] | select(.event == "pre" and .kind == "shell" and ((.cmd // "") | test("verify-stamp") | not)
+      and ((.cmd // "") | test("(^|[;&|[:space:]])((pnpm|npm|yarn|bun)( [^;&|]*)? (run )?(test|t|lint|typecheck|build|format|e2e)([:[:space:]]|$)|(npx|bunx) (tsc|eslint|prettier|jest|vitest|playwright test)|flutter (test|analyze)|dart analyze)")))] | length) as $unstamped |
+
+    # Delivery signals
+    ([$feats[] | select(.event == "complete" or .to == "pr-opened")] | length) as $pr_events |
+    (if $has_ver == 1 then
+       (if $ver_fail > 0 or $ver_result == "FAIL" then 0
+        elif $ver_partial > 0 and $ver_pass == 0 then 3
+        elif $ver_partial > 0 then 4
+        else 5 end)
+     elif $pr_events > 0 then 5
+     else 2 end) as $ver_pts |
+    (if $plan_status == "pr-opened" or $pr_events > 0 then 5
+     elif $plan_status == "shipped" or $plan_status == "tested" then 3
+     else 0 end) as $pr_pts |
+
+    # Dimension scores
+    ((25 - ($blocked * 5 + $backward * 4 + ($ship_bumps + $plan_reworks) * 3 + ($rep_steps | length) * 2)) | clamp(0; 25)) as $s_control |
+    ((20 - ($retry_loops * 4 + (($dup_reads / 3) | floor | clamp(0; 6)) + (($err_pct * 0.4) | round | clamp(0; 10)))) | clamp(0; 20)) as $s_tools |
+    ((20 - (if $lat_ratio > 2.0 then ((($lat_ratio - 2.0) * 4) | floor) else 0 end)) | clamp(0; 20)) as $s_latency |
+    ((15 - ($compactions * 4 + (if $avg_ctx > 120000 then 3 elif $avg_ctx > 80000 then 1 else 0 end) + (if $prompt_t > 0 and $cache_pct < 30 then 3 else 0 end))) | clamp(0; 15)) as $s_tokens |
+    ((10 - ($recovery_rounds * 3 + (($unstamped * 2) | clamp(0; 6)))) | clamp(0; 10)) as $s_recovery |
+    (($ver_pts + $pr_pts) | clamp(0; 10)) as $s_delivery |
+    ($s_control + $s_tools + $s_latency + $s_tokens + $s_recovery + $s_delivery) as $total |
+
+    # Candidate instincts
+    ([
+      (if ($err_hits | length) > 0 then "At \($err_hits[0].step), \($err_hits[0].tool) failed \($err_hits[0].count)x — add pre-check or guard before invoking" else empty end),
+      (if $retry_loops > 0 then "\($retry_loops) retry loop(s) detected — inspect root cause before retrying same tool" else empty end),
+      (if $dup_reads >= 3 then "Re-read same file \($dup_reads)x — rely on index/checkpoint instead of repeated reads" else empty end),
+      (if $unstamped > 0 then "\($unstamped) check(s) run outside verify-stamp.sh — route lint/analyze/test/build through verify-stamp.sh" else empty end),
+      (if ($backward + $plan_reworks + $ship_bumps) > 0 then "\($backward + $plan_reworks + $ship_bumps) rework/backward event(s) — tighten plan/verification contract before implement" else empty end),
+      (if $compactions > 0 then "\($compactions) compaction(s) — split slices or hand off earlier" else empty end)
+    ]) as $candidates |
+
+    {
+      feature: $feature,
+      score: $total,
+      dimensions: {
+        control:  {score: $s_control,  weight: 25, signals: {ship_bumps: $ship_bumps, plan_reworks: $plan_reworks, blocked: $blocked, backward_transitions: $backward, repeated_steps: ($rep_steps | length)}},
+        tools:    {score: $s_tools,    weight: 20, signals: {retry_loops: $retry_loops, duplicate_reads: $dup_reads, error_pct: $err_pct, total_calls: $t_total, failed_calls: $t_err}},
+        latency:  {score: $s_latency,  weight: 20, signals: {p90_to_median_ratio: $lat_ratio}},
+        tokens:   {score: $s_tokens,   weight: 15, signals: {avg_context_tokens: $avg_ctx, compactions: $compactions, cache_hit_pct: $cache_pct}},
+        recovery: {score: $s_recovery, weight: 10, signals: {identical_error_rounds: $recovery_rounds, unstamped_checks: $unstamped}},
+        delivery: {score: $s_delivery, weight: 10, signals: {plan_status: (if $plan_status != "" then $plan_status else null end), verification_pass: $ver_pass, verification_partial: $ver_partial, verification_fail: $ver_fail, pr_opened: ($pr_events > 0 or $plan_status == "pr-opened")}}
+      },
+      detector_hits: $top_hits,
+      candidate_instincts: $candidates
+    }')
+
+  if [ "$FORMAT" = "json" ]; then
+    printf '%s\n' "$RETRO_JSON"
+    exit 0
+  fi
+
+  rq() { printf '%s' "$RETRO_JSON" | jq -r "$1"; }
+  echo "========================================================================"
+  echo "                 🔍 DevFlow Feature Retro: $RETRO_FEATURE"
+  echo "========================================================================"
+  printf '  Run-Health Score:    %s / 100\n\n' "$(rq '.score')"
+  echo "📊 Dimension Breakdown"
+  echo "────────────────────────────────────────────────────────────────────────"
+  printf '  control   %2s/25  · bumps:%s reworks:%s blocked:%s backward:%s\n' \
+    "$(rq '.dimensions.control.score')" "$(rq '.dimensions.control.signals.ship_bumps')" \
+    "$(rq '.dimensions.control.signals.plan_reworks')" "$(rq '.dimensions.control.signals.blocked')" \
+    "$(rq '.dimensions.control.signals.backward_transitions')"
+  printf '  tools     %2s/20  · retries:%s dup_reads:%s err:%s%%\n' \
+    "$(rq '.dimensions.tools.score')" "$(rq '.dimensions.tools.signals.retry_loops')" \
+    "$(rq '.dimensions.tools.signals.duplicate_reads')" "$(rq '.dimensions.tools.signals.error_pct')"
+  printf '  latency   %2s/20  · p90/median:%sx\n' \
+    "$(rq '.dimensions.latency.score')" "$(rq '.dimensions.latency.signals.p90_to_median_ratio')"
+  printf '  tokens    %2s/15  · avg_ctx:%s compactions:%s cache:%s%%\n' \
+    "$(rq '.dimensions.tokens.score')" "$(rq '.dimensions.tokens.signals.avg_context_tokens')" \
+    "$(rq '.dimensions.tokens.signals.compactions')" "$(rq '.dimensions.tokens.signals.cache_hit_pct')"
+  printf '  recovery  %2s/10  · identical_err_rounds:%s unstamped:%s\n' \
+    "$(rq '.dimensions.recovery.score')" "$(rq '.dimensions.recovery.signals.identical_error_rounds')" \
+    "$(rq '.dimensions.recovery.signals.unstamped_checks')"
+  printf '  delivery  %2s/10  · status:%s pass:%s partial:%s fail:%s\n' \
+    "$(rq '.dimensions.delivery.score')" "$(rq '.dimensions.delivery.signals.plan_status // "unknown"')" \
+    "$(rq '.dimensions.delivery.signals.verification_pass')" "$(rq '.dimensions.delivery.signals.verification_partial')" \
+    "$(rq '.dimensions.delivery.signals.verification_fail')"
+
+  echo ""
+  echo "🔎 Top 5 Detector Hits"
+  echo "────────────────────────────────────────────────────────────────────────"
+  if [ "$(rq '.detector_hits | length')" -eq 0 ]; then
+    echo "  none"
+  else
+    rq '.detector_hits[] | "  • [" + .kind + "] " + .step + " · " + .tool + " (" + (.count | tostring) + ")"'
+  fi
+
+  echo ""
+  echo "💡 Candidate instincts"
+  echo "────────────────────────────────────────────────────────────────────────"
+  if [ "$(rq '.candidate_instincts | length')" -eq 0 ]; then
+    echo "  none — clean run"
+  else
+    rq '.candidate_instincts[] | "  - " + .'
+  fi
+  echo "========================================================================"
+  exit 0
+fi
 
 
 # ── 1. Filter Savings Telemetry (filter-stats.jsonl) ─────────────────────────

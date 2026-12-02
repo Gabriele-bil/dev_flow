@@ -44,7 +44,7 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 
 ### features.jsonl
 
-`feature`, `event` (`start`, `complete`, `status_change`), `status` (`started`, `pr-opened`, `done`, `blocked`), `branch`, `planned_files`, `touched_files`, `loc_added`, `loc_deleted`, `loc_test_added`.
+`feature`, `event` (`start`, `complete`, `status_change`, `ship_bump`), `status` (`started`, `pr-opened`, `done`, `blocked`), `from`, `to`, `iteration`, `branch`, `planned_files`, `touched_files`, `loc_added`, `loc_deleted`, `loc_test_added`.
 
 ### feedback.jsonl
 

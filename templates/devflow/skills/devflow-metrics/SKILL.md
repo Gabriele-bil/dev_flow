@@ -1,7 +1,7 @@
 ---
 name: devflow-metrics
 description: Display the local telemetry dashboard — token savings, estimated cost per feature, command durations (which pipeline step takes longest), context-window use and compactions, context injected by devflow hooks, tool/skill/subagent usage, pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing, plugin usage, or running devflow.metrics.
-argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>]"
+argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>]"
 disallowed-tools: Write, Edit, NotebookEdit
 ---
 
@@ -52,6 +52,7 @@ Identify flags from user invocation:
 - `--json`: emit raw structured JSON payload (for CI, script consumers, or comparing plugin versions)
 - `--feature <name>`: isolate metrics and turn breakdowns to a single feature
 - `--since <YYYY-MM-DD>`: only rows from that date on (before/after a skill change)
+- `--retro <feature>`: deterministic per-feature run-health score (0–100 across 6 weighted dimensions), top 5 detector hits, and **Candidate instincts** (feeds `devflow.pr` / `devflow.ship` Lessons step; combine with `--json` for machine output)
 
 ### Step 2 — Execute metrics script
 

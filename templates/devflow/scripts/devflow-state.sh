@@ -692,10 +692,15 @@ cmd_run() {
       ;;
     bump)
       [ -f "$RUN_FILE" ] || die "no run marker"
-      local cap count
+      local cap count rfeat
       cap=$(jq -r '.ship_grader_iterations // 2' "$RUN_FILE"); count=$(jq -r '.ship_grader_iteration_count // 0' "$RUN_FILE")
       if [ "$count" -ge "$cap" ]; then echo "grader cap reached: $count/$cap"; exit 3; fi
       df_json_update "$RUN_FILE" '.ship_grader_iteration_count = ((.ship_grader_iteration_count // 0) + 1)'
+      rfeat=$(jq -r '.feature // empty' "$RUN_FILE" 2>/dev/null)
+      if [ -n "$rfeat" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric features "$(jq -cn --arg ts "$(now)" --arg f "$rfeat" --argjson it "$((count + 1))" \
+          '{ts: $ts, feature: $f, event: "ship_bump", iteration: $it}')"
+      fi
       echo "grader iteration $((count + 1))/$cap"
       ;;
     status)
