@@ -50,7 +50,7 @@ Machine-readable pipeline status for CI and scripts. `devflow.status --json` run
 
 ## Emitter snippet
 
-Run by `devflow.status` Step 3-JSON. Requires `jq`. `$1` = optional explicit feature; `$DEVFLOW_STATE` = the `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh` path.
+Run by `devflow.status` Step 3-JSON. Requires `jq`. `$1` = optional explicit feature; `$DEVFLOW_STATE` = the `$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh` path.
 
 ```bash
 #!/bin/bash

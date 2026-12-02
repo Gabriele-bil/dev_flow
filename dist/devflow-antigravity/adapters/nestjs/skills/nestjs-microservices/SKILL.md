@@ -31,5 +31,5 @@ Project rules for work that leaves the HTTP request: inter-service messages, bac
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/microservices-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/microservices-patterns.md` |
 | Related | `nestjs-performance` (graceful shutdown), `nestjs-error-handling` (handler errors), `nestjs-architecture` (in-process events) |

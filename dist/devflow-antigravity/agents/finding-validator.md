@@ -1,6 +1,8 @@
 ---
 subagent: true
-tools: [view_file, grep_search, find_by_name, list_dir, run_command]
+mainAgent: false
+model: inherit
+tools: [read_file, run_command]
 name: finding-validator
 description: Re-checks blocking review findings from devflow.ship, devflow.plan, or devflow.task against the cited file, line, or source document, discarding unsupported findings and classifying confirmed plan/task findings as proven or suspected. Use when devflow.ship, devflow.plan, or devflow.task has blocking review findings.
 ---

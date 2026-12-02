@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 Not a slash command — entered from `devflow.implement` Step 8 (user accepts the beautify offer) or chained by `devflow.run` / `devflow.auto`.
 
-- Caller passes the `plan.md` path; none → resolve feature with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
+- Caller passes the `plan.md` path; none → resolve feature with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 
 ## Purpose
 
@@ -35,19 +35,19 @@ Before proceeding, verify:
 
 - [ ] `devflow.implement` has run and its summary lists at least one file created/modified
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
-- [ ] Analyze clean: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while implement's stamp is fresh)
+- [ ] Analyze clean: `bash "$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while implement's stamp is fresh)
 
 If any item fails → stop, report which check failed, do not apply changes.
 
 ## Input
 
-Files from `devflow.implement` summary + `devflow/features/[NNN]_[feature-name]/plan.md` — if no arg, resolve feature with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask). Summary unavailable (new session) → `plan.md` File List `[done]` entries are the scope.
+Files from `devflow.implement` summary + `devflow/features/[NNN]_[feature-name]/plan.md` — if no arg, resolve feature with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask). Summary unavailable (new session) → `plan.md` File List `[done]` entries are the scope.
 
 ## Workflow
 
 ### Step 0 - Resolve adapter
 
-Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/steps/beautify.md`. Use the beautify step file's commands and stack-specific review axes (monorepo: run commands from the resolved app's working directory).
+Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/beautify.md`. Use the beautify step file's commands and stack-specific review axes (monorepo: run commands from the resolved app's working directory).
 
 ### Step 1 - Read docs
 
@@ -85,7 +85,7 @@ Axes: readability/simplification · conventions (naming, imports, layering per `
 
 **UI consistency source:** `DESIGN.md` (or `docs/design.md`) present in project root → axis checks token compliance (palette, typography, spacing) against it instead of generic guidelines; hardcoded value with a DESIGN.md token equivalent = Required finding. Absent → generic guidelines, zero behavior change.
 
-**Depth profile:** read `**Complexity:**` from `plan.md` (per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md`; missing → `standard`). `quick` → beautify does not run (When NOT to Use). `standard` / `thorough` → all 5 axes.
+**Depth profile:** read `**Complexity:**` from `plan.md` (per `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md`; missing → `standard`). `quick` → beautify does not run (When NOT to Use). `standard` / `thorough` → all 5 axes.
 
 Full per-axis checklist: `references/analysis-axes.md`.
 
@@ -117,7 +117,7 @@ Apply directly without asking:
 
 #### Opinable improvements
 
-**Run mode** (`.devflow-run.json` present): no approval channel exists — do not propose, do not apply. Log each opinable candidate as an entry in `plan.md` `## Decision flags` per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md` → **Decision flags** (decision: "not applied"), continue. Interactive mode below.
+**Run mode** (`.devflow-run.json` present): no approval channel exists — do not propose, do not apply. Log each opinable candidate as an entry in `plan.md` `## Decision flags` per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Decision flags** (decision: "not applied"), continue. Interactive mode below.
 
 Propose before applying:
 
@@ -139,15 +139,15 @@ After edits, check **only** implement-touched files for unused imports, unreacha
 
 ### Step 5 - Run commands
 
-After all approved and certain changes are applied, run the **format**, **analyze/typecheck**, and conditional **codegen** commands from the adapter beautify step file, in the order specified there, each as `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" run <format|analyze|codegen> -- <cmd>` (monorepo: `--cwd <app dir>`, `@<app>` suffix).
+After all approved and certain changes are applied, run the **format**, **analyze/typecheck**, and conditional **codegen** commands from the adapter beautify step file, in the order specified there, each as `bash "$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh" run <format|analyze|codegen> -- <cmd>` (monorepo: `--cwd <app dir>`, `@<app>` suffix).
 
-On error: resolve autonomously; max 3 attempts; then escalate per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md` (debug mode → re-approach → block).
+On error: resolve autonomously; max 3 attempts; then escalate per `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md` (debug mode → re-approach → block).
 
 ### Step 6 - Notify user
 
-`bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan beautified`.
+`bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan beautified`.
 
-**Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`).
+**Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`$HOME/.gemini/config/plugins/devflow/references/run-mode.md`).
 
 Respond with:
 
@@ -209,10 +209,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | files from `devflow.implement` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
 | Reads | `constitution.md`, `REGISTRY.md` |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md` (failure handling), `$HOME/.gemini/antigravity-cli/plugins/devflow/references/complexity-scoring.md` (depth profile) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Reads | `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md` (failure handling), `$HOME/.gemini/config/plugins/devflow/references/complexity-scoring.md` (depth profile) |
+| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
 | Writes | improvements to existing files only (no new files) |
 | Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates) |
 | Next step | `devflow.test` |
-| Reads (adapter) | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/beautify.md` |
+| Reads (adapter) | `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/beautify.md` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

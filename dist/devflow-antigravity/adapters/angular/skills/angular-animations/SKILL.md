@@ -55,6 +55,6 @@ Toggle a class from a signal (`[class.open]="isOpen()"`) and let CSS `transition
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active component/template/style files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active component/template/style files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or migrated enter/leave animations, CSS keyframes/transitions, animation event handlers |
 | Invoked by | `devflow.implement`, `devflow.beautify`                          |

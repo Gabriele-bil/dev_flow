@@ -7,7 +7,7 @@ description: Zustand 5 stores in Next.js — naming, selectors with useShallow, 
 
 ## Purpose
 
-Next.js-specific Zustand rules. Scope decision (local vs lifted vs global) and cross-stack mental model: `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md` — read it first when introducing a new store. Middleware examples: `references/state-patterns.md`.
+Next.js-specific Zustand rules. Scope decision (local vs lifted vs global) and cross-stack mental model: `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md` — read it first when introducing a new store. Middleware examples: `references/state-patterns.md`.
 
 ## When NOT to Use
 
@@ -52,6 +52,6 @@ Use real stores. Reset in `beforeEach` with `useXStore.setState(useXStore.getIni
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`**/store.ts`, `**/*Store.ts`, `**/use*Store.ts`, `lib/stores/**`) |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md`, `references/state-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md`, `references/state-patterns.md` |
 | Writes | Zustand stores and their tests |
 | Related | `nextjs-components`, `nextjs-server`, `nextjs-testing` |

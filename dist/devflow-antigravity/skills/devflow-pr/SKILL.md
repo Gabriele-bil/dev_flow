@@ -20,12 +20,12 @@ Commit all changes, push feature branch, open PR to the repo's default branch. F
 
 ## Step 0 - Resolve adapter and base branch
 
-Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/steps/pr.md`. Use the PR step file for pre-push verification commands, expected success output, and checklist items that must appear in the PR body (monorepo: run verification commands from the resolved app's working directory).
+Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/pr.md`. Use the PR step file for pre-push verification commands, expected success output, and checklist items that must appear in the PR body (monorepo: run verification commands from the resolved app's working directory).
 
 Resolve the base branch instead of assuming `main` — repos also use `master`, `develop`, or `next` as their default:
 
 ```bash
-BASE_BRANCH="$(bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" base)"   # origin/HEAD, else main|master|develop|next, else main
+BASE_BRANCH="$(bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" base)"   # origin/HEAD, else main|master|develop|next, else main
 ```
 
 Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
@@ -38,7 +38,7 @@ Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
 - The adapter’s analyze/typecheck command reports warnings or errors — resolve them first
 - The branch has not been rebased on an up-to-date base branch — rebase before pushing to avoid merge conflicts in the PR
 - The PR checklist items are not verifiable — do not open a PR with unresolved checklist items
-- Code changed after the ship gate (`bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" check-shipped` exits 2) — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)
+- Code changed after the ship gate (`bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" check-shipped` exits 2) — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)
 
 ## Input
 
@@ -76,9 +76,9 @@ Identify if the feature includes visual/UI changes:
 
 ## Step 2 - Commit
 
-Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
+Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
 
-Delete session files first — session context never committed (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
+Delete session files first — session context never committed (`$HOME/.gemini/config/plugins/devflow/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
 
 ```bash
 rm -f devflow/features/[NNN]_[feature-name]/.checkpoint.json devflow/features/[NNN]_[feature-name]/handoff.md
@@ -102,11 +102,11 @@ Rules: lowercase, imperative mood, max 72 chars, no trailing period (e.g. `feat:
 
 ## Step 3 - Pre-push verification
 
-Run **every command** in the adapter PR step file through the stamp — `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" run lint -- …`, `run analyze -- …`, `run test -- <whole unit suite>`, `run build -- …` (monorepo: `--cwd <app dir>`, `@<app>` suffix). Checks already passed on this exact tree print `fresh … skipped`, so after `devflow.test`/`devflow.ship` usually only `build` runs. Independent checks run in parallel in one shell call — `bash vs run lint -- … & bash vs run analyze -- … & bash vs run build -- … & wait` (vs = the stamp script) — each prints its own result line. Any ✗ → stop, fix, re-run before Step 4. Keep the result lines: they are the evidence for the PR body checklist (Step 5).
+Run **every command** in the adapter PR step file through the stamp — `bash "$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh" run lint -- …`, `run analyze -- …`, `run test -- <whole unit suite>`, `run build -- …` (monorepo: `--cwd <app dir>`, `@<app>` suffix). Checks already passed on this exact tree print `fresh … skipped`, so after `devflow.test`/`devflow.ship` usually only `build` runs. Independent checks run in parallel in one shell call — `bash vs run lint -- … & bash vs run analyze -- … & bash vs run build -- … & wait` (vs = the stamp script) — each prints its own result line. Any ✗ → stop, fix, re-run before Step 4. Keep the result lines: they are the evidence for the PR body checklist (Step 5).
 
 ## Step 4 - Push branch
 
-Confirm `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push:
+Confirm `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push:
 
 ```bash
 git push origin [type]/[NNN]_[feature-name]
@@ -165,7 +165,7 @@ and how it fits into the product.]
 [List any discrepancies between idea/spec and implementation, defensible defaults picked, decision flags from plan.md ## Decision flags, assumptions from task.md ## Notes, and non-critical exceptions documented during review.]
 
 ## Testing
-[What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" report` → its Verification line.]
+[What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" report` → its Verification line.]
 
 ## Checklist
 [Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file. Bullet not verifiable or not satisfied → do not open the PR (see When NOT to Use).]
@@ -183,9 +183,9 @@ After successful `gh pr create`:
 
 1. Update terminal statuses:
    ```bash
-   F=$(bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve) \
-     && bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan pr-opened "$F" \
-     && bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set task done "$F"
+   F=$(bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve) \
+     && bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan pr-opened "$F" \
+     && bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set task done "$F"
    ```
    Resolve once and pass the feature to both calls: after `pr-opened` the feature is terminal, so a bare `set task done` would resolve to another open feature.
 
@@ -218,7 +218,7 @@ After successful `gh pr create`:
    ```
    If the user replies with feedback, record it:
    ```bash
-   bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" feedback [NNN]_[feature-name] "<feedback text>"
+   bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" feedback [NNN]_[feature-name] "<feedback text>"
    ```
 
 ---
@@ -237,7 +237,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `git add -- <expected paths>` · `git commit` · `git push` · `gh pr create --body-file` · status commit & push (`git add` / `git commit` / `git push`) |
 | Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |

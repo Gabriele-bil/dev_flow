@@ -86,7 +86,7 @@ execution. Prefer slice orderings whose first slice leaves the app exercisable b
 
 **Fail-first regression rule (`fix/` features):** When the feature branch type is `fix/`, `### 001.` MUST be the regression test. Its `Test` bullet must specify running the test before any production fix and observing it fail **on its assertion** (a compile, import, or fixture error is not a failure seen), recording the failure line; a test that cannot fail on its assertion blocks before any fix.
 
-**Subtask model routing (`[route: light | mid | strong]`, optional):** Tag slices or individual file entries with the cheapest model tier capable of building them (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/model-selection.md`). Entries tagged `[route: light]` MUST include all 4 brief lines below (`Change`, `Contract`, `Test`, `Out of scope`); omit `[route: ...]` to use the default step model.
+**Subtask model routing (`[route: light | mid | strong]`, optional):** Tag slices or individual file entries with the cheapest model tier capable of building them (`$HOME/.gemini/config/plugins/devflow/references/model-selection.md`). Entries tagged `[route: light]` MUST include all 4 brief lines below (`Change`, `Contract`, `Test`, `Out of scope`); omit `[route: ...]` to use the default step model.
 
 **4-Part File Brief (recommended for `standard`/`thorough` and mandatory for `[route: light]`):**
 Under each `### [NNN].` heading, write four compact bullets so a cold agent can implement and verify the file without guessing:
@@ -152,7 +152,7 @@ After **Implementation checkpoints**, append **every extra plan section** requir
 
 <!-- Sections below are appended later by pipeline skills — never written by devflow.plan:
 ## Deviations        — devflow.implement Step 7b / escalation Level 3: `[file]`: [planned] → [actual] — [reason]
-## Decision flags    — run mode only, format per $HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md
+## Decision flags    — run mode only, format per $HOME/.gemini/config/plugins/devflow/references/run-mode.md
 -->
 ```
 

@@ -34,5 +34,5 @@ Project rules for the security baseline of a NestJS 12 app: bootstrap hardening,
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md` |
 | Related | `nestjs-api-design` (response DTOs, pipes), `nestjs-error-handling` (auth failure shape), `nestjs-performance` (`main.ts` shutdown) |

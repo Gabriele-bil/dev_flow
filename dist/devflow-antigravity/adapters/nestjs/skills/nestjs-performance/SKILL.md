@@ -29,5 +29,5 @@ Project rules for boot, cache and shutdown behavior. Query shape and indexes bel
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/performance-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/performance-patterns.md` |
 | Related | `nestjs-database` (queries, indexes), `nestjs-microservices` (health checks), `nestjs-security` (`main.ts` order) |

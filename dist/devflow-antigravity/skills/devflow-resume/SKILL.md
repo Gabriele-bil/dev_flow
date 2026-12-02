@@ -7,7 +7,7 @@ argument-hint: "[optional-feature]"
 
 # Skill: devflow.resume
 
-**Arguments:** `$ARGUMENTS` — empty → resume the feature resolved with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve`.
+**Arguments:** `$ARGUMENTS` — empty → resume the feature resolved with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve`.
 
 First-class session re-entry. Reads state, validates it against files, routes to the correct pipeline step — no re-deriving from scratch, no re-implementing `[done]` work.
 
@@ -27,7 +27,7 @@ Resume an interrupted or blocked pipeline at the exact position it stopped. Sing
 
 ## Input contract
 
-- [ ] `devflow/config.md` exists (adapter known; monorepo: `plan.md`'s App resolves in the `## Apps` table — see `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`)
+- [ ] `devflow/config.md` exists (adapter known; monorepo: `plan.md`'s App resolves in the `## Apps` table — see `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`)
 - [ ] `.devflow-state.json` exists OR at least one `devflow/features/*/plan.md` exists
 
 Both absent → stop: "Nothing to resume. Start with `/devflow-task` (or `/devflow-setup` on a new project)."
@@ -36,7 +36,7 @@ Both absent → stop: "Nothing to resume. Start with `/devflow-task` (or `/devfl
 
 ### Step 1 — Read saved state
 
-Resolve feature with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (explicit argument → state `.feature // .active_feature` → lowest open feature → ask). Read its `plan.md` `**Status:**`, map to `next_step` via the status table. State file (`plan_status`, `next_step`, `pending_files`) = hint only — Step 2 cross-checks it.
+Resolve feature with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask) (explicit argument → state `.feature // .active_feature` → lowest open feature → ask). Read its `plan.md` `**Status:**`, map to `next_step` via the status table. State file (`plan_status`, `next_step`, `pending_files`) = hint only — Step 2 cross-checks it.
 
 Also read the feature checkpoint when present — restores working context lost at compaction (`slice`, `decisions`, `constraints`, `errors_tried`; schema: `state-machine.md` → **Checkpoint file**):
 
@@ -54,7 +54,7 @@ cat devflow/features/[NNN]_[feature-name]/handoff.md 2>/dev/null
 
 ### Step 2 — Cross-check state against files
 
-Trust order: `plan.md` > `.devflow-state.json` (state file is derived cache — see `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md`).
+Trust order: `plan.md` > `.devflow-state.json` (state file is derived cache — see `$HOME/.gemini/config/plugins/devflow/references/state-machine.md`).
 
 1. Read `plan.md` `**Status:**` for the active feature.
 2. Count `[done]` / `[pending]` markers in **File List**.
@@ -65,17 +65,17 @@ Trust order: `plan.md` > `.devflow-state.json` (state file is derived cache — 
 | Status valid | value not in `state-machine.md` table | Step 2b — propose reset (ask) |
 | Status vs markers | `implemented`+ but `[pending]` entries remain | Step 2b — propose reset to `implementing` (ask) |
 | Status `blocked` | escalation ladder Level 5 | Step 2b — unblock |
-| Status vs state file | state file `plan_status` ≠ plan.md Status, or state file missing/corrupt | trust `plan.md`; `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" sync [F]` (corrupt → `rm .devflow-state.json` first); note drift in Step 3 |
+| Status vs state file | state file `plan_status` ≠ plan.md Status, or state file missing/corrupt | trust `plan.md`; `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync [F]` (corrupt → `rm .devflow-state.json` first); note drift in Step 3 |
 | `tested` status | `verification.md` missing or Result FAIL | downgrade resume position to `devflow.test` |
 | Feature in state file | `devflow/features/<feature>/` absent | `sync` on the resolved feature; note in Step 3 |
-| Codebase drift | `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" drift [F]` lists planned files changed since `**Verified at:**` | note affected entries in Step 3; re-verify symbols/contracts on re-entry (contradiction → propose `devflow.plan`) |
+| Codebase drift | `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" drift [F]` lists planned files changed since `**Verified at:**` | note affected entries in Step 3; re-verify symbols/contracts on re-entry (contradiction → propose `devflow.plan`) |
 
 ### Step 2b — Unblock / reset (user-confirmed)
 
 Only for the ask rows above. Find blocking step — stuck-report (`🛑 BLOCKED: [step]`) in `handoff.md` or recent output, else `.checkpoint.json` `step`, else File List markers — then pick reset status from `state-machine.md` → **Unblock reset table**. Present stuck cause + `errors_tried` + proposed status; WAIT.
 
 - Cause unresolved (same failure reproduces) → no reset; propose re-plan (`devflow.plan`) or `devflow.backprop`; stop.
-- Confirmed → `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan <status> --force [F]` (backward transition, never silent) → continue Step 3 with new `next_step`.
+- Confirmed → `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan <status> --force [F]` (backward transition, never silent) → continue Step 3 with new `next_step`.
 
 ### Step 3 — Confirm resume position
 
@@ -102,7 +102,7 @@ Continue with [next_step]? (yes / no / different step)
 On confirmation, execute the skill for `next_step` honoring its input contract:
 
 - `devflow.implement` mid-run (Status `implementing` — accepted by its input contract): enter at first `[pending]` File List entry; no `[pending]` left (interrupted `--fix` re-entry) → ask user for the findings list, re-enter with `--fix`. When slice headings carry `deps:` annotations (`plan-template.md` → **Slice dependency annotations**): enter at the first `[pending]` entry of a slice whose dep slices are all `[done]`; note any blocked slice skipped. Never re-implement a `[done]` file unless explicitly asked. Logged entries in `plan.md` `## Deviations` (excluding `[discarded]`) outrank the plan text they deviate from.
-- Status `implemented`: offer the optional beautify step as `devflow.implement` Step 8 does (`quick`: default no) — yes → `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-beautify/SKILL.md`, no → `devflow.test`.
+- Status `implemented`: offer the optional beautify step as `devflow.implement` Step 8 does (`quick`: default no) — yes → `$HOME/.gemini/config/plugins/devflow/skills/devflow-beautify/SKILL.md`, no → `devflow.test`.
 - All other steps: run from their Step 0.
 
 After position confirmed: delete consumed `handoff.md` (`rm -f devflow/features/[NNN]_[feature-name]/handoff.md`); delete stale `.devflow-run.json` unless user chose to re-arm via `devflow.run` or `devflow.auto`.
@@ -120,9 +120,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-state.json`, `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/features/[NNN]_[feature-name]/verification.md` (existence), `devflow/features/[NNN]_[feature-name]/.checkpoint.json` (working context), `devflow/features/[NNN]_[feature-name]/handoff.md` (context-pressure handoff), `.devflow-run.json` (stale-marker check), `devflow/config.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` — status/transition source of truth |
+| Reads | `.devflow-state.json`, `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/features/[NNN]_[feature-name]/verification.md` (existence), `devflow/features/[NNN]_[feature-name]/.checkpoint.json` (working context), `devflow/features/[NNN]_[feature-name]/handoff.md` (context-pressure handoff), `.devflow-run.json` (stale-marker check), `devflow/config.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` — status/transition source of truth |
 | Deletes | `handoff.md` (after position confirmed), stale `.devflow-run.json` (unless user re-arms `devflow.run` or `devflow.auto`) |
 | Writes | via `devflow-state.sh` only — `sync` (drifted/missing cache), `set plan <status> --force` (Step 2b, user-confirmed) |
 | Routes to | pipeline skill matching `next_step` |
-| Related | `devflow-status` (snapshot only), `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md` (how `blocked` is reached) |
+| Related | `devflow-status` (snapshot only), `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md` (how `blocked` is reached) |

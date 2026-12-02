@@ -34,5 +34,5 @@ Project rules for the HTTP contract: what goes on the wire, how it is transforme
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/api-design-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/api-design-patterns.md` |
 | Related | `nestjs-security` (input validation), `nestjs-error-handling` (error shape), `nestjs-database` (what the ORM returns) |

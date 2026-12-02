@@ -4,13 +4,13 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 
 ## Marker
 
-`.devflow-run.json` at project root — schema + lifecycle: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` → **Run marker**. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
+`.devflow-run.json` at project root — schema + lifecycle: `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` → **Run marker**. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
 
 - Armed only by an orchestrator's Step 0 — never by a step skill, never mid-conversation.
 - `devflow.run`: armed after one explicit user confirmation.
 - `devflow.auto`: armed immediately; every input needing the user (idea text, monorepo `--app`, stale-marker cleanup) collected **before** arming.
 - Stale marker found before arming → ask user: delete (`run disarm`), or route `devflow.resume`.
-- Arm with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run arm …` (refuses a stale marker, appends `.devflow-run.json` to `.gitignore`); disarm with `run disarm`.
+- Arm with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run arm …` (refuses a stale marker, appends `.devflow-run.json` to `.gitignore`); disarm with `run disarm`.
 
 ## Autonomy policy
 
@@ -53,7 +53,7 @@ Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.ta
 
 ## Step dispatch
 
-While armed, the orchestrator runs each pipeline step in a `step-runner` subagent (`$HOME/.gemini/antigravity-cli/plugins/devflow/agents/step-runner.md`), one per step or step group: the skill bodies and tool output stay in that subagent, and `plan.md`, `.devflow-state.json`, the stamps and the reports carry everything to the next dispatch. Same mechanism on both hosts.
+While armed, the orchestrator runs each pipeline step in a `step-runner` subagent (`$HOME/.gemini/config/plugins/devflow/agents/step-runner.md`), one per step or step group: the skill bodies and tool output stay in that subagent, and `plan.md`, `.devflow-state.json`, the stamps and the reports carry everything to the next dispatch. Same mechanism on both hosts.
 
 **Step groups** — consecutive steps with no human gate between them share one step-runner, so constitution, registry, adapter files and explored code are read once:
 
@@ -68,22 +68,22 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
 | | Claude Code | Antigravity CLI |
 | --- | --- | --- |
 | Tool | Agent, `subagent_type: "devflow:step-runner"` | `invoke_subagent`, subagent `step-runner` |
-| Model | per-call `model` from `$HOME/.gemini/antigravity-cli/plugins/devflow/references/model-selection.md` → Decision Table (run/auto column) | session model |
+| Model | per-call `model` from `$HOME/.gemini/config/plugins/devflow/references/model-selection.md` → Decision Table (run/auto column) | session model |
 | Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep the step's edits out of the project |
 
 - **Prompt** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>`. Wait for the subagent's final message before anything else.
 - **Result** — its `RESULT:` line:
-  - `ok` → confirm with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
+  - `ok` → confirm with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
   - `human` → stop, disarm, and surface its `Action required:` line; same exit path as `stopped`, reported as a pending human decision rather than a failure.
   - `stopped` / `failed` → stop the run, disarm, and carry its `REPORT:` block into the final report.
-  - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
+  - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
 - **Stay in the orchestrator's context**: `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents) and `devflow.pr`.
 - **No subagent support** on the host → run the step skills inline, in order, and write `Mode: single context` in the final report.
 
 ## Step behavior while armed
 
 - Notify blocks emitted, never waited on — control returns to the orchestrator.
-- Every check (format, lint, analyze, codegen, test, e2e, build) through `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
+- Every check (format, lint, analyze, codegen, test, e2e, build) through `$HOME/.gemini/config/plugins/devflow/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
 - Output written for a human reader (inventories, proposals, menus) goes to the feature files named by the skill, not the notify block.
 - Input contracts never forced; failure → orchestrator stops.
 - Context pressure → handoff per `state-machine.md` → **Handoff file**, stop.

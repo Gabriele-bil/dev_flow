@@ -1,6 +1,8 @@
 ---
 subagent: true
-tools: [view_file, grep_search, find_by_name, list_dir, run_command]
+mainAgent: true
+model: inherit
+tools: [read_file, run_command]
 name: code-reviewer
 description: Staff-engineer-level code reviewer. Seven-axis review across correctness, readability, architecture, security (delegated when security-auditor runs alongside), performance, scope fidelity, simplicity. Use before merge or via devflow.ship fan-out.
 ---
@@ -70,7 +72,7 @@ Skip this axis when the dispatch roster includes `security-auditor` (`standard`/
 - No secrets, tokens, or keys in code, logs, or git
 - Auth/authorization checks present where needed
 - Queries parameterized; output encoded
-- Full checklist: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/security-checklist.md`
+- Full checklist: `$HOME/.gemini/config/plugins/devflow/references/security-checklist.md`
 
 ### 5. Performance
 

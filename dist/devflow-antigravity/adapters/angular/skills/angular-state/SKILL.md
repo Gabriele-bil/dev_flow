@@ -33,6 +33,6 @@ Examples (base store, scope table, entities, testing with `unprotected`): [refer
 
 |            |                                                                    |
 | ---------- | ------------------------------------------------------------------ |
-| Reads      | Active store/feature files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active store/feature files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored NgRx Signal Store files                          |
 | Invoked by | `devflow.implement`, `devflow.beautify`                            |

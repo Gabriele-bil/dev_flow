@@ -33,5 +33,5 @@ Project rules for persistence that hold for both supported ORMs; the ORM-specifi
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `constitution.md` (Key decisions) |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `constitution.md` (Key decisions) |
 | Related | `nestjs-architecture` (repository placement), `nestjs-performance` (caching, indexes under load), `nestjs-testing` (repository mocks) |

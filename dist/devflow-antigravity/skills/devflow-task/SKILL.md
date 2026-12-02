@@ -102,8 +102,8 @@ Load only on need — default path reads none:
 
 **Trigger:** draft has ≥ 3 use cases, or input came from an attached file or ticket — and not run mode. Otherwise skip. Run mode (`.devflow-run.json` present) → skip: task runs inside a step-runner, which cannot dispatch subagents.
 
-1. Dispatch `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with: raw input (idea text inline, or source file path), full draft inline, resolved app (monorepo).
-2. `LGTM` → Step 6. Any `required` → challenge pass: dispatch `$HOME/.gemini/antigravity-cli/plugins/devflow/agents/finding-validator.md` (mode `task`, raw input + draft + numbered `required` list). `DISCARDED` → drop and list in Step 11 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (Step 4 rules). `nit` → apply when cheap. No re-dispatch.
+1. Dispatch `$HOME/.gemini/config/plugins/devflow/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with: raw input (idea text inline, or source file path), full draft inline, resolved app (monorepo).
+2. `LGTM` → Step 6. Any `required` → challenge pass: dispatch `$HOME/.gemini/config/plugins/devflow/agents/finding-validator.md` (mode `task`, raw input + draft + numbered `required` list). `DISCARDED` → drop and list in Step 11 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (Step 4 rules). `nit` → apply when cheap. No re-dispatch.
 
 ### Step 6 - Resolve feature name & branch automatically (NEVER ask user)
 
@@ -134,7 +134,7 @@ Load only on need — default path reads none:
    - Check if current branch is clean or only has allowed DevFlow artifacts.
 2. Switch to / create branch:
    - If git is already on the target branch `<type>/<NNN>_<name>`, proceed.
-   - Otherwise `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" branch <type>/<NNN>_<name>` — switches to it when it exists, else creates it from the up-to-date base branch (never from current `HEAD`); when offline it falls back to `HEAD` and says so — tell the user.
+   - Otherwise `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" branch <type>/<NNN>_<name>` — switches to it when it exists, else creates it from the up-to-date base branch (never from current `HEAD`); when offline it falls back to `HEAD` and says so — tell the user.
 3. Keep resolved branch name for Step 8 (verification), Step 9 (`task.md`), and Step 11 (`notify`).
 
 ### Step 8 - Verification checklist (before write)
@@ -162,7 +162,7 @@ If any item fails: read **`examples.md`** (worked examples), fix task content, r
 
 ### Step 9 - Write task file
 
-Create `devflow/features/[NNN]_[feature-name]/task.md` using template + format rules in `references/task-template.md`. Write `**Branch:**` with the resolved branch name (`[type]/[number-of-task-is-present]_[feature-name]`), `**App:**` frontmatter field with Step 1 resolution when `config.md` has `## Apps`; include `**ADRs:**` if applicable; omit when absent. Then `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" sync [NNN]` (state cache: `feature`, `branch`, `task_status`, `next_step`, `app`).
+Create `devflow/features/[NNN]_[feature-name]/task.md` using template + format rules in `references/task-template.md`. Write `**Branch:**` with the resolved branch name (`[type]/[number-of-task-is-present]_[feature-name]`), `**App:**` frontmatter field with Step 1 resolution when `config.md` has `## Apps`; include `**ADRs:**` if applicable; omit when absent. Then `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync [NNN]` (state cache: `feature`, `branch`, `task_status`, `next_step`, `app`).
 
 ### Step 10 - Update docs/product.md feature status
 

@@ -15,7 +15,7 @@ init ─────────────────────────
 
 Each step `devflow.<step>` is a skill the user runs as a slash command: `devflow.plan` is `/devflow-plan`, `devflow.ship` is `/devflow-ship` — suggest steps in that form.
 
-Statuses + transitions: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md`. Active feature: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (`status` for one line with next step). `plan.md` Status wins over `.devflow-state.json`.
+Statuses + transitions: `$HOME/.gemini/config/plugins/devflow/references/state-machine.md`. Active feature: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (`status` for one line with next step). `plan.md` Status wins over `.devflow-state.json`.
 
 ## Decision tree (first match wins)
 
@@ -44,11 +44,11 @@ Bug escaped a passing pipeline           → devflow.backprop
 "Where am I?"                            → devflow.status
 ```
 
-Opt-in autonomy, explicit command only: `/devflow-run` (implement → test unattended), `/devflow-auto` (idea → PR). Contract: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`.
+Opt-in autonomy, explicit command only: `/devflow-run` (implement → test unattended), `/devflow-auto` (idea → PR). Contract: `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`.
 
 ## Rules
 
 - User orchestrates; only `ship`, `run`, `auto`, `hotfix` chain other skills.
 - Every entry skill checks its input contract — never skip a step or bypass a contract.
-- Adapter + app: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` (all steps except task/setup).
-- Code-index MCP available → index-first exploration per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/token-economy.md`.
+- Adapter + app: `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` (all steps except task/setup).
+- Code-index MCP available → index-first exploration per `$HOME/.gemini/config/plugins/devflow/references/token-economy.md`.

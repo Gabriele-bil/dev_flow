@@ -34,5 +34,5 @@ Project rules for feature modules, DI wiring, provider scope and configuration i
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/architecture-patterns.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/architecture-patterns.md` |
 | Related | `nestjs-database` (repository), `nestjs-microservices` (cross-process events), `common-clean-code` (SOLID) |

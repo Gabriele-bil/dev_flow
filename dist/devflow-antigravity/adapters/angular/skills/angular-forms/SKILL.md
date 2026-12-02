@@ -33,6 +33,6 @@ Pitfalls table, `{ when }` example, custom control and test notes: [references/f
 
 |            |                                                           |
 | ---------- | --------------------------------------------------------- |
-| Reads      | Active form/validator files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active form/validator files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored Angular signal-based form files         |
 | Invoked by | `devflow.implement`, `devflow.beautify`                   |

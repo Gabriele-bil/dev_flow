@@ -34,13 +34,13 @@ Validate that the consumer environment satisfies all DevFlow operational prerequ
 
 Inspect `$ARGUMENTS`:
 
-- If `--json` is present: run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh" --json` (include `--context` if passed) directly and emit only the raw JSON payload with its exit code. Stop here.
+- If `--json` is present: run `bash "$HOME/.gemini/config/plugins/devflow/scripts/doctor.sh" --json` (include `--context` if passed) directly and emit only the raw JSON payload with its exit code. Stop here.
 - If `--fix` is present: pass `--fix` to the diagnostic script to automatically repair safe runtime files (e.g. `.gitignore`, resetting corrupted `.devflow-state.json`).
 - If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`CLAUDE.md`/`AGENTS.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
 
 ### Step 2 - Execute Environment Diagnostics
 
-Run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
+Run `bash "$HOME/.gemini/config/plugins/devflow/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
 
 1. **MCP Baseline Verification**:
    - Universal baseline: `context7`, `sequential-thinking`, `code-review-graph` (code graph).
@@ -49,7 +49,7 @@ Run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh"` and
 2. **CLI Toolchain Availability**:
    - Universal binaries: `git`, `gh`, `jq`; `code-review-graph` CLI + built graph (`.code-review-graph/graph.db`).
    - Active adapter binaries: `flutter`/`dart`, `node`/`pnpm`/`npm`/`ng`/`nest`.
-   - Design skill (UI adapters only): `impeccable` — absent → `DEGRADED`, `[ui]` files fall back to `DESIGN.md` tokens (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/design-skill.md`).
+   - Design skill (UI adapters only): `impeccable` — absent → `DEGRADED`, `[ui]` files fall back to `DESIGN.md` tokens (`$HOME/.gemini/config/plugins/devflow/references/design-skill.md`).
 3. **Pipeline & State Integrity**:
    - `config.md` validity and adapter resolution.
    - `.devflow-state.json` syntax and active feature synchronization.

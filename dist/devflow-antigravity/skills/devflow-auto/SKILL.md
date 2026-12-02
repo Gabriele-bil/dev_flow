@@ -18,7 +18,7 @@ Run `/devflow-auto <idea> [--app <name>] [--beautify]`.
 
 ## Purpose
 
-End-to-end autonomous delivery from raw idea to opened PR. Same contract as `devflow.run` (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
+End-to-end autonomous delivery from raw idea to opened PR. Same contract as `devflow.run` (`$HOME/.gemini/config/plugins/devflow/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
 
 ## Core Principles
 
@@ -45,21 +45,21 @@ Any item fails → stop, report, do not arm.
 
 ### Step 0 - Arm
 
-Arm immediately (no confirmation): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
+Arm immediately (no confirmation): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
 
 ### Step 1 - Chain
 
-Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`); ship and pr run here.
+Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`); ship and pr run here.
 
 1. `devflow-task` (arguments: the idea text, `--app`) → `devflow-plan` — **one** step-runner (group `task → plan`, feature `none yet`; the runner sets `run feature` after task). Plan Step 5b consistency check always runs: Critical → stop; Required → plan fix or waiver flag. Feature for the next dispatch = the `feature:` field of its `RESULT:` line.
-2. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: implement → (beautify, only with `--beautify`) → test (incl. Step 6b) dispatched, then `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-ship/SKILL.md` here.
-3. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-pr/SKILL.md`; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. In `devflow-pr` Step 6, after PR creation and setting terminal statuses (`plan` `pr-opened`, `task` `done`), a follow-up commit and push (`chore: update task and plan status to pr-opened`) is performed so the PR includes the final status.
+2. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: implement → (beautify, only with `--beautify`) → test (incl. Step 6b) dispatched, then `$HOME/.gemini/config/plugins/devflow/skills/devflow-ship/SKILL.md` here.
+3. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `$HOME/.gemini/config/plugins/devflow/skills/devflow-pr/SKILL.md`; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. In `devflow-pr` Step 6, after PR creation and setting terminal statuses (`plan` `pr-opened`, `task` `done`), a follow-up commit and push (`chore: update task and plan status to pr-opened`) is performed so the PR includes the final status.
 
 ### Step 2 - Ensure clean tree, disarm + report
 
 Verify clean working tree: if any status or pipeline files (`plan.md`, `task.md`, `devflow/features/[NNN]_[feature-name]/`) were modified and remain uncommitted, stage them, commit (`chore: update task and plan status to pr-opened`), and push to the feature branch so that the PR contains the final statuses and zero modified files remain at the end of `devflow.auto`.
 
-Disarm on every exit path: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run disarm`. Then `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
+Disarm on every exit path: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run disarm`. Then `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
 
 ```text
 🤖 devflow.auto [complete: idea → PR opened | paused for human decision at <step>: <Action required> | stopped at <step>: <major discrepancy>]
@@ -85,7 +85,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` (handoff format), `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` |
+| Reads | `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`, `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` (handoff format), `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` |
 | Executes | `devflow-task` → `devflow-plan` (one step-runner), then `devflow-run` chain (`devflow-implement`, `devflow-beautify` with `--beautify`, `devflow-test`, `devflow-ship`) → `devflow-pr` |
 | Writes | `.devflow-run.json` (armed Step 0, `feature` set by the step-runner after task, deleted Step 2); feature artifacts via chained skills |
 | Output | Opened PR with autonomous decisions & discrepancies section |

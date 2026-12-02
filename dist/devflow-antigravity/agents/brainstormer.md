@@ -1,6 +1,8 @@
 ---
 subagent: true
-tools: [view_file, grep_search, find_by_name, list_dir]
+mainAgent: false
+model: inherit
+tools: [read_file]
 name: brainstormer
 description: Generates distinct product directions for a framed problem — each with its value mechanism, riskiest assumption, smallest validating test and size — in a clean context, so the conversation that framed the problem does not anchor the options. Use only when devflow.brainstorm dispatches its divergence step.
 ---
