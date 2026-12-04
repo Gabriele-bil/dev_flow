@@ -1,0 +1,48 @@
+# Architecture Decision Records — DevFlow plugin
+
+Decisions about how the plugin itself is built. Consumer-project ADRs (`ADR-NNN`, written by `devflow.discover` / `devflow.init`) are a different thing and live in each project's `docs/adr/`.
+
+How to write one: [0000](0000-record-architecture-decisions.md) and [template.md](template.md). An ADR is required when a change touches a contract (state machine, consumer file layout, `hooks.json`, adapter interface, hosts/builder, public commands, telemetry schema).
+
+## Index
+
+| ADR | Title | Status | Date | Area |
+| --- | --- | --- | --- | --- |
+| [0000](0000-record-architecture-decisions.md) | Record plugin architecture decisions as ADRs | Accepted | 2026-12-04 | foundation |
+| [0020](0020-task-status-clarified-is-read-only.md) | The `clarified` task status is read, never written | Accepted | 2026-12-04 | state |
+| [0021](0021-devflow-auto-commits-and-pushes.md) | `devflow.auto` commits and pushes the feature branch; `devflow-pr` opens the PR | Accepted | 2026-12-04 | autonomy |
+| [0022](0022-orchestrator-runs-task-and-plan-reviewers.md) | In autonomous runs the orchestrator launches the task and plan reviewers | Accepted | 2026-12-04 | autonomy |
+| [0023](0023-resume-diagnoses-and-hands-off.md) | `devflow.resume` diagnoses and hands off; the stuck-report is a file | Accepted | 2026-12-04 | state |
+| [0024](0024-hooks-read-stack-commands-from-config.md) | Hooks read stack commands from `devflow/config.md` | Accepted | 2026-12-04 | hooks |
+| [0025](0025-emulate-async-hooks-on-antigravity.md) | Emulate async hooks on Antigravity in the generated wrapper | Accepted | 2026-12-04 | hosts |
+| [0026](0026-antigravity-plugin-paths-resolved-at-runtime.md) | Antigravity plugin paths are resolved at runtime, one build for every scope | Accepted | 2026-12-04 | build |
+| [0027](0027-telemetry-schema-v2.md) | Telemetry schema v2: outcome events from deterministic scripts | Accepted | 2026-12-04 | telemetry |
+| [0028](0028-consumer-adr-lifecycle.md) | Lifecycle of the ADRs DevFlow writes in consumer projects | Accepted | 2026-12-04 | state |
+
+All ADRs above are decided but not yet implemented: each has an `## Implementation` section and a `pending:` entry in **Enforced by**.
+
+## Backlog — retroactive ADRs to write (`Accepted (retroactive)`)
+
+| ADR | Title | Area |
+| --- | --- | --- |
+| 0001 | Markdown + bash/jq only, no runtime | foundation |
+| 0002 | User-gated pipeline; skills do not invoke each other (listed exceptions) | foundation |
+| 0003 | Adapters own stack truth | adapters |
+| 0004 | `plan.md` is the authoritative state; `.devflow-state.json` is a derived cache | state |
+| 0005 | Verification and ship bound to the working-tree hash | quality |
+| 0006 | Complexity profiles 0–20 (quick / standard / thorough) | quality |
+| 0007 | Five-level bounded escalation ladder | autonomy |
+| 0008 | Goal-backward verification, separate from review | quality |
+| 0009 | Ship review through subagent fan-out and finding-validator | quality |
+| 0010 | Run mode: marker file, step-runner, decision flags | autonomy |
+| 0011 | Session model in the main thread, per-step models in subagents | autonomy |
+| 0012 | Smaller command surface: clarify/analyze/rollback/recovery removed, beautify optional | foundation |
+| 0013 | Hooks async by default, guards synchronous | hooks |
+| 0014 | Local-only telemetry without content (enforced by `templates/devflow/hooks/tests/test-metrics-collect.sh` T2b) | telemetry |
+| 0015 | Two hosts from one source | hosts |
+| 0016 | `dist/` is committed | build |
+| 0017 | Local/team instincts promoted to `REGISTRY.md` | learning |
+| 0018 | MCP baseline: code-review-graph instead of serena | adapters |
+| 0019 | Tier-2 routing evals gate skill descriptions | quality |
+
+Write order: 0001–0004 and 0010 first, then 0005–0009, 0011, 0013, then the rest.
