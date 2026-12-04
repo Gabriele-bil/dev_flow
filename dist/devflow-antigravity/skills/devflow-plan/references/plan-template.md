@@ -153,6 +153,7 @@ After **Implementation checkpoints**, append **every extra plan section** requir
 <!-- Sections below are appended later by pipeline skills — never written by devflow.plan:
 ## Deviations        — devflow.implement Step 7b / escalation Level 3: `[file]`: [planned] → [actual] — [reason]
 ## Decision flags    — run mode only, format per $HOME/.gemini/config/plugins/devflow/references/run-mode.md
+## Registry promotions — devflow.ship Step 5: `- <instinct id>: <pattern name>`; REGISTRY.md written by devflow.pr Step 6 (outside the verified tree)
 -->
 ```
 

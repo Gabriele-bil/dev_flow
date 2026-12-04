@@ -170,7 +170,9 @@ yq -i ".instincts = [.instincts[] | select(.id != \"<ID>\")]" .devflow-instincts
 
 #### Step 5 — Sync to REGISTRY.md (if --registry or confidence ≥ 0.85)
 
-If `REGISTRY.md` exists and user provided `--registry` or confirmed:
+**Verified-tree guard:** active feature `plan.md` Status `tested` or `shipped` (or called from `devflow.ship` Step 5) → do not write `REGISTRY.md`: it is part of the verified tree and the edit would make `set plan shipped` / `check-shipped` refuse. Append `- <ID>: <TRIGGER>` under that `plan.md`'s `## Registry promotions` instead; `devflow.pr` Step 6 writes the entry after the PR is pushed.
+
+Otherwise, if `REGISTRY.md` exists and user provided `--registry` or confirmed:
 Append entry under `## Conventions & Patterns`:
 
 ```markdown
@@ -239,5 +241,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md`, `.agents/rules/<id>.md` (with `--rule`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

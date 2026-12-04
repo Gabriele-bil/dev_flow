@@ -170,7 +170,7 @@ and how it fits into the product.]
 ## Checklist
 [Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file. Bullet not verifiable or not satisfied → do not open the PR (see When NOT to Use).]
 - [x] No TODO or placeholder comments in changed files — [evidence]
-- [x] `REGISTRY.md` updated for new patterns, or no new patterns — [evidence]
+- [x] `REGISTRY.md` updated for new patterns, or no new patterns — [evidence; entries in `plan.md` `## Registry promotions` → "deferred to the status commit: <names>"]
 
 Closes TASK-[NNN]
 ```
@@ -189,9 +189,12 @@ After successful `gh pr create`:
    ```
    Resolve once and pass the feature to both calls: after `pr-opened` the feature is terminal, so a bare `set task done` would resolve to another open feature.
 
-2. Commit and push the status update so that the PR includes the final status and no modified files remain in the working tree:
+2. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `REGISTRY.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `REGISTRY.md` under `## Conventions & Patterns` using the template of `@devflow/skills/devflow-learn/SKILL.md` → `promote` Step 5 (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
+
+3. Commit and push the status update (and `REGISTRY.md` when step 2 wrote it) so that the PR includes the final status and no modified files remain in the working tree:
    ```bash
    git add -- devflow/features/[NNN]_[feature-name]/plan.md devflow/features/[NNN]_[feature-name]/task.md
+   git diff --quiet -- REGISTRY.md 2>/dev/null || git add -- REGISTRY.md
    [ -f "devflow/board/board-data.js" ] && git add -- devflow/board/board-data.js devflow/board/board-data.json 2>/dev/null || true
    git diff --cached --quiet || {
      git commit -m "chore: update task and plan status to pr-opened"
@@ -199,7 +202,7 @@ After successful `gh pr create`:
    }
    ```
 
-3. Announce completion:
+4. Announce completion:
    ```text
    ✅ Pull request opened: [type]/[NNN]_[feature-name] -> $BASE_BRANCH
 
@@ -211,7 +214,7 @@ After successful `gh pr create`:
    DevFlow pipeline complete for TASK-[NNN].
    ```
 
-4. Optional workflow feedback prompt (interactive mode only — skip under `.devflow-run.json`):
+5. Optional workflow feedback prompt (interactive mode only — skip under `.devflow-run.json`):
    Ask the user:
    ```text
    Did this feature workflow go smoothly? (yes / no / notes)
@@ -241,5 +244,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `git add -- <expected paths>` · `git commit` · `git push` · `gh pr create --body-file` · status commit & push (`git add` / `git commit` / `git push`) |
 | Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
-| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done` |
+| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `REGISTRY.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`) |
 | Next step | - (end of pipeline) |
