@@ -1,6 +1,6 @@
 ---
 name: flutter-models
-description: Use when creating or refactoring Flutter domain entities, DTOs, enums, failures, and repository contracts. Applies to Freezed/json_serializable model design, JSON mapping boundaries, and immutable data patterns.
+description: "Designs Flutter domain entities, DTOs, enums, failures and repository contracts with Freezed and json_serializable, keeping JSON mapping at the boundary. Use when creating or refactoring models or repository interfaces."
 ---
 
 # Skill: Flutter Models
@@ -41,7 +41,7 @@ Single source of loading-state data for `.skeleton(mock:)` (`flutter-riverpod`).
 - Realistic field lengths, non-null where loaded UI expects values — skeletonizer paints real layout.
 - Only on entities actually rendered through `.skeleton`.
 
-Code (entity + mock, DTO, mapper, failure, `Result`): [`references/models-patterns.md`](references/models-patterns.md). freezed / json_serializable signatures change between majors — check Context7 (`/rrousselgit/freezed`) before writing an unfamiliar annotation option.
+Code (entity + mock, DTO, mapper, failure, `Result`): [`references/models-patterns.md`](references/models-patterns.md). Skeletons: `assets/entity.dart`, `assets/dto.dart`. Codegen: `bash "@devflow/adapters/flutter/scripts/codegen.sh"`. freezed / json_serializable signatures change between majors — check Context7 (`/rrousselgit/freezed`) before writing an unfamiliar annotation option.
 
 ## Checklist
 
@@ -57,6 +57,7 @@ Code (entity + mock, DTO, mapper, failure, `Result`): [`references/models-patter
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/domain/*.dart`, `*_entity.dart`, `*_model.dart`, `*_dto.dart`, `*_mapper.dart`, `*_failure.dart` |
-| Reads | `constitution.md` (layers, naming), `REGISTRY.md` (model patterns), `data-model.md` when present |
+| Reads | `constitution.md` (layers, naming), `REGISTRY.md` (model patterns), `data-model.md` when present, `references/models-patterns.md`, `assets/entity.dart`, `assets/dto.dart` |
+| Runs | `@devflow/adapters/flutter/scripts/codegen.sh` |
 | Invoked by | `devflow.plan` (data layer design), `devflow.implement` (model files) |
 | Related skills | `flutter-riverpod` (`.skeleton` consumer), `flutter-supabase` (DTO ↔ Supabase JSON) |

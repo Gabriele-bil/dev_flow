@@ -1,6 +1,6 @@
 ---
 name: nextjs-ui
-description: shadcn/ui primitives, Tailwind CSS v4 tokens (@theme inline), CVA variants, dark mode with next-themes, responsive layout. Load when touching components/ui/**, app/globals.css, or UI styling.
+description: "Styles Next.js UI with shadcn/ui primitives, Tailwind CSS v4 tokens (@theme inline), CVA variants, dark mode via next-themes and responsive layout. Use when touching components/ui/**, app/globals.css or UI styling."
 ---
 
 # Skill: nextjs-ui
@@ -52,6 +52,7 @@ UI rules: shadcn/ui primitives, Tailwind v4 CSS-first tokens, CVA variants, dark
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`components/ui/**`, imports from `@/components/ui`, `app/globals.css`) |
-| Reads | `references/ui-patterns.md` |
+| Reads | `references/ui-patterns.md`, `assets/globals.css`, `assets/button.tsx` |
+| Runs | `@devflow/adapters/common/scripts/check-hardcoded-styles.sh --stack nextjs` |
 | Writes | UI components, `app/globals.css` tokens |
 | Related | `nextjs-architecture`, `nextjs-components`, `common-web-interface-guidelines` |

@@ -1,6 +1,6 @@
 ---
 name: angular-animations
-description: Angular v22+ DOM animations with native CSS and animate.enter/animate.leave. Triggers on enter/leave, state transitions, legacy animation migration, or animation-library (GSAP) integration.
+description: "Implements Angular v22+ DOM animations with native CSS and animate.enter/animate.leave. Use when adding enter/leave or state-transition animations, migrating deprecated @angular/animations, or integrating an animation library such as GSAP."
 ---
 
 # Angular Animations
@@ -47,7 +47,7 @@ onLeave(event: AnimationCallbackEvent) { // from @angular/core
 <div (animate.leave)="onLeave($event)">…</div>
 ```
 
-## State transitions
+Skeleton CSS: `assets/enter-leave.css`. Migration details, `@starting-style`, and GSAP cleanup: [references/animation-patterns.md](references/animation-patterns.md). Legacy check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-animations/scripts/check-legacy-animations.sh" <paths>`.
 
 Toggle a class from a signal (`[class.open]="isOpen()"`) and let CSS `transition` animate it. Auto-height: `grid-template-rows: 0fr → 1fr`. Stagger lists with per-index `animation-delay`. Respect `prefers-reduced-motion` (disable or shorten).
 
@@ -55,6 +55,7 @@ Toggle a class from a signal (`[class.open]="isOpen()"`) and let CSS `transition
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active component/template/style files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md` |
+| Reads      | Active component/template/style files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/animation-patterns.md`, `assets/enter-leave.css` |
+| Runs       | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-animations/scripts/check-legacy-animations.sh` |
 | Writes     | New or migrated enter/leave animations, CSS keyframes/transitions, animation event handlers |
 | Invoked by | `devflow.implement`, `devflow.beautify`                          |

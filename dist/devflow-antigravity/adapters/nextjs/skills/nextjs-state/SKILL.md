@@ -1,6 +1,6 @@
 ---
 name: nextjs-state
-description: Zustand 5 stores in Next.js — naming, selectors with useShallow, persist, testing with real stores. Load when touching store.ts, *Store.ts, or use*Store.ts files.
+description: "Builds Zustand 5 stores in Next.js: naming, selectors with useShallow, persist, and testing with real stores. Use when touching store.ts, *Store.ts or use*Store.ts files."
 ---
 
 # Next.js State with Zustand
@@ -52,6 +52,7 @@ Use real stores. Reset in `beforeEach` with `useXStore.setState(useXStore.getIni
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`**/store.ts`, `**/*Store.ts`, `**/use*Store.ts`, `lib/stores/**`) |
-| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-state-patterns/SKILL.md`, `references/state-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-state-patterns/SKILL.md`, `references/state-patterns.md`, `assets/store.ts` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-state/scripts/check-stores.sh` |
 | Writes | Zustand stores and their tests |
 | Related | `nextjs-components`, `nextjs-server`, `nextjs-testing` |

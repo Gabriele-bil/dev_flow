@@ -36,7 +36,7 @@ Generate and synchronize a deterministic, portable, strictly read-only HTML proj
 Before proceeding, verify:
 
 - [ ] `jq` is installed (`command -v jq >/dev/null 2>&1`) — if missing, stop and provide `brew install jq` remediation
-- [ ] Canonical template `@devflow/skills/devflow-board/assets/board-template.html` and generator `@devflow/scripts/board.sh` exist
+- [ ] Canonical template `@devflow/skills/devflow-board/assets/board-template.html` and generator `scripts/board.sh` exist
 - [ ] If `--port <port>` is passed, `<port>` is numeric and not already bound by another process
 
 If any item fails → stop, report which check failed, do not write partial board artifacts.
@@ -57,7 +57,7 @@ Inspect `$ARGUMENTS` for optional flags:
 Run `board.sh`:
 
 ```bash
-bash "@devflow/scripts/board.sh" $ARGUMENTS
+bash "@devflow/skills/devflow-board/scripts/board.sh" $ARGUMENTS
 ```
 
 What `board.sh` executes deterministically:
@@ -92,5 +92,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `@devflow/skills/devflow-board/assets/board-template.html`, `devflow/features/*/task.md`, `plan.md`, `verification.md`, `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
 | Writes | `devflow/board/index.html` (initial setup), `devflow/board/board-data.js`, `devflow/board/board-data.json` (initial + `--sync`) |
-| Executes | `@devflow/scripts/board.sh` |
+| Executes | `@devflow/skills/devflow-board/scripts/board.sh` |
 | Related | `devflow.status`, `devflow.metrics`, `hooks/stop-metrics.sh`, `hooks/post-task-create.sh`, `hooks/post-edit-accumulate.sh` |

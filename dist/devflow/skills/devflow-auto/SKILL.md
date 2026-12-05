@@ -1,11 +1,11 @@
 ---
 name: auto
-description: "Full-cycle autonomous delivery: turns a raw feature idea directly into an opened pull request via task, plan, implement, test, ship, and pr (beautify opt-in). Operates in total autonomy, choosing defensible defaults and documenting minor discrepancies in the pull request; halts only on major discrepancies (Critical blockers). Use when user runs devflow.auto or asks to deliver end to end from idea to PR automatically without pausing for questions."
+description: "Delivers a raw feature idea end to end as an opened pull request: chains task, plan, implement, test, ship and pr (beautify opt-in) in full autonomy, chooses defensible defaults, records minor discrepancies in the pull request and halts only on critical blockers. Use when the user runs devflow.auto or asks to go from idea to PR automatically without pausing for questions."
 argument-hint: "[idea-or-attached-context] [--app <name>] [--beautify]"
 disable-model-invocation: true
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.auto
 
@@ -61,17 +61,7 @@ Every step: full skill workflow, run-mode clauses active, status boundaries writ
 
 Verify clean working tree (`git status --porcelain`): `devflow-pr` Step 6 already committed and pushed terminal statuses (`pr-opened`/`done`), so never perform a duplicate status commit here; if unexpected dirty files remain (e.g. stopped mid-run or unstaged artifacts), list them in the final report.
 
-Disarm on every exit path: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run disarm`. Then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
-
-```text
-🤖 devflow.auto [complete: idea → PR opened | paused for human decision at <step>: <Action required> | stopped at <step>: <major discrepancy>]
-
-Branch:        [type]/[NNN]_[feature-name]   PR: [URL, when opened]
-Steps:         task · plan · implement · [beautify] · test · ship · pr  [✅/⏭/❌/⏸ each]
-[report lines, as printed]
-[Decision needed: <Action required> — continue with interactive command or devflow.resume, when paused for human]
-[Blocker + action required, when stopped — continue with devflow.resume or interactive commands]
-```
+Disarm on every exit path: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run disarm`. Then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Emit report using `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md`.
 
 ## Anti-Patterns
 
@@ -87,7 +77,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md` |
+| Reads | `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md` |
 | Dispatches | `step-runner` (`devflow-task`, `devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`), `task-reviewer`, `plan-reviewer`, `finding-validator` (between `task`/`plan` step-runners) |
 | Executes | `devflow-ship` → `devflow-pr` (in orchestrator context) |
 | Runs | step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |

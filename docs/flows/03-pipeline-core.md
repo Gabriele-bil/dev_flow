@@ -2,7 +2,7 @@
 
 Questo documento descrive il percorso "happy path" della pipeline DevFlow, cioè le sette skill core in `templates/devflow/skills/` che portano un'idea grezza fino a una pull request aperta. Per ogni skill sono riportati: scopo e trigger, contratto di input, flusso degli Step (fedele al `SKILL.md`), file letti/scritti/cancellati, transizioni di stato, agenti/script/adapter coinvolti e reference caricate.
 
-Fonti principali: `skills/devflow-{task,plan,implement,beautify,test,ship,pr}/SKILL.md` e relative `references/`, più `references/state-machine.md`, `references/run-mode.md`, `references/escalation-ladder.md`, `references/verification-levels.md`, `references/complexity-scoring.md`, `scripts/devflow-state.sh`, `scripts/verify-stamp.sh`, `scripts/review-packet.sh`.
+Fonti principali: `skills/devflow-{task,plan,implement,beautify,test,ship,pr}/SKILL.md` e relative `references/`, più `references/state-machine.md`, `references/run-mode.md`, `references/escalation-ladder.md`, `references/verification-levels.md`, `references/complexity-scoring.md`, `scripts/devflow-state.sh`, `scripts/verify-stamp.sh`, `skills/devflow-ship/scripts/review-packet.sh`.
 
 Convenzioni usate nei diagrammi:
 
@@ -108,8 +108,8 @@ flowchart TD
 | Letto | `<progetto>/docs/product.md` (sempre), `constitution.md`, `REGISTRY.md`, `docs/adr/`, `DESIGN.md` / `<progetto>/docs/design.md` | 2 |
 | Letto (cond.) | `.devflow-run.json` (switch run mode) | 4, 5b |
 | Letto (cond.) | `.devflow-state.json` (`next_feature_number`), altrimenti scan di `devflow/features/` | 6 |
-| Letto | `skills/devflow-task/references/task-template.md` | 5, 9 |
-| Letto (cond.) | `skills/devflow-task/references/invest-criteria.md`, `skills/devflow-task/references/story-splitting.md`, `skills/devflow-task/references/bdd-acceptance-criteria.md`, `refinement-hints.md` | 5 |
+| Letto | `assets/task-template.md` | 5, 9 |
+| Letto (cond.) | `references/invest-criteria.md`, `references/story-splitting.md`, `skills/devflow-task/references/bdd-acceptance-criteria.md`, `skills/devflow-task/references/refinement-hints.md` | 5 |
 | Letto (cond.) | `skills/devflow-task/references/interactive-interview.md` | 4 |
 | Letto (cond.) | `examples.md` | 8 (checklist fallita) |
 | Letto (cond.) | `skills/devflow-task/references/anti-patterns.md` | dubbio / retry |
@@ -131,7 +131,7 @@ flowchart TD
 
 ### Reference caricate
 
-`skills/devflow-task/references/task-template.md`, `skills/devflow-task/references/notify-template.md`; on demand: `invest-criteria.md`, `story-splitting.md`, `bdd-acceptance-criteria.md`, `interactive-interview.md`, `anti-patterns.md`, più `refinement-hints.md` ed `examples.md` (nella dir della skill).
+`assets/task-template.md`, `skills/devflow-task/assets/notify-template.md`; on demand: `references/invest-criteria.md`, `references/story-splitting.md`, `bdd-acceptance-criteria.md`, `interactive-interview.md`, `anti-patterns.md`, `refinement-hints.md`, `examples.md` (in `skills/devflow-task/references/`).
 
 ---
 
@@ -235,8 +235,8 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 | Letto | `@devflow/references/complexity-scoring.md` | 4d |
 | Letto (cond.) | `DESIGN.md` / `<progetto>/docs/design.md`, `@devflow/references/design-skill.md` | 4e |
 | Letto (cond.) | `.devflow-run.json` | 4f, 5, 5b |
-| Letto (cond.) | `skills/devflow-plan/references/data-model-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/references/plan-anti-patterns.md` | 4c, 5b, retry |
-| Scritto | `devflow/features/[NNN]_[feature-name]/plan.md` (template `skills/devflow-plan/references/plan-template.md`) | 5 |
+| Letto (cond.) | `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/references/anti-patterns.md` | 4c, 5b, retry |
+| Scritto | `devflow/features/[NNN]_[feature-name]/plan.md` (template `skills/devflow-plan/assets/plan-template.md`) | 5 |
 | Scritto (cond.) | `devflow/features/[NNN]_[feature-name]/data-model.md` | 4c |
 | Scritto | `.devflow-state.json` (merge) | 5 |
 
@@ -255,7 +255,7 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 
 ### Reference caricate
 
-`skills/devflow-plan/references/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/references/data-model-template.md`, `skills/devflow-plan/references/plan-anti-patterns.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`.
+`skills/devflow-plan/assets/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/anti-patterns.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`.
 
 ---
 
@@ -370,7 +370,7 @@ Codegen/format/analyze: max 3 tentativi materialmente diversi (Level 1) → Leve
 
 ### Reference caricate
 
-`skills/devflow-implement/references/notify-template.md`, `skills/devflow-implement/references/registry-update-template.md`, `skills/devflow-implement/references/anti-patterns.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
+`skills/devflow-implement/assets/notify-template.md`, `skills/devflow-implement/assets/registry-update-template.md`, `skills/devflow-implement/references/anti-patterns.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
 
 ---
 

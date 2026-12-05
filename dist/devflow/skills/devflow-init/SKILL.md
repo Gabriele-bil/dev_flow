@@ -6,7 +6,7 @@ disable-model-invocation: true
 effort: high
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.init
 
@@ -49,20 +49,14 @@ If any item fails → stop, report which check failed, do not write files.
 
 ### Step 0 — Upfront Long-Process Notice & Pre-Flight
 
-1. Immediately display this banner before asking questions:
-
-```text
-🏗️ devflow.init — End-to-End Greenfield Project Bootstrap
-Phases: 1. Multi-Phase Interview → 2. Evergreen Tech Scaffolding → 3. Context & ADR-001 → 4. Topological Roadmap & Batch task.md (001..NNN)
-Notice: Deep architectural and planning workflow. Takes all necessary time to execute thoroughly without rushing. Progress is persisted to disk after each phase boundary.
-```
+1. Immediately display `assets/banner.txt` before asking questions.
 
 2. Parse `$ARGUMENTS` for optional project name/brief and `--mcp` flag.
 3. Ask target directory mode via `AskUserQuestion` (create `<project-slug>/` subfolder vs initialize in current directory) and whether to run **full technology file scaffolding** (Nx, Angular, Next.js, Flutter, NestJS) in addition to DevFlow plugin files.
 
 ### Step 1 — Multi-Phase Structured Interview
 
-Execute the 3-phase interview per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/interview-protocol.md`:
+Execute the 3-phase interview per `references/interview-protocol.md`:
 
 - Ask via `AskUserQuestion` — independent questions batched (1–4 per call), dependent ones after their answer (2–4 options, first option prefixed `(Recommended)` with 1-sentence technical rationale).
 - **Phase A (Product & Scope):** Project name/slug, domain, target personas (real human/external actors, never technical roles), primary outcome, complete feature inventory (core + secondary flows), async/edge expectations.
@@ -70,14 +64,14 @@ Execute the 3-phase interview per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/ref
   - Workspace topology: Single-app vs Monorepo (explicitly supporting **Nx workspace** orchestration alongside standard multi-app folders).
   - Stack per app: **Angular**, **Next.js**, **Flutter**, **NestJS** (+ **Nx** when selected).
   - Technology scaffolding confirmation: generate live config/entry files (`nx.json`, `project.json`, `angular.json`, `next.config.ts`, `nest-cli.json`, `pubspec.yaml`, `analysis_options.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, entrypoints, layer folders) vs DevFlow-only files.
-  - Architectural drivers across the 6 discovery axes (`${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`): data/DB (`Supabase`, `PostgreSQL`, none), auth, state, observability (`Sentry`), scale.
+  - Architectural drivers across the 6 discovery axes (`${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`): data/DB (`Supabase`, `PostgreSQL`, none), auth, state, observability (`Sentry`), scale.
 - **Phase C (Conventions & Quality):** Layering rules, naming/import conventions, test coverage threshold, `--mcp` client target (if requested).
 
 ### Step 2 — Evergreen Technology Scaffolding (Always Up-to-Date Guarantee)
 
-Execute directory initialization and optional technology scaffolding per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/scaffolding-matrix.md`:
+Execute directory initialization and optional technology scaffolding per `references/scaffolding-matrix.md`:
 
-1. **Workspace & Git init:** Create `<project-slug>/` (if subfolder mode), `cd` into root, run `git init -b main` (if `.git` absent), write `.gitignore` (stack ignores + `.devflow-state.json`, `.devflow-run.json`, `.devflow-verify.json`, `.devflow-verify/`, `.devflow-review-packet.md`, `.devflow-*.jsonl`, `.devflow-*.tmp`, `.devflow-metrics/` — local telemetry folder, never versioned), and create `devflow/features/`, `devflow/plans/`, `docs/adr/`.
+1. **Workspace & Git init:** Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh" <root>` (initializes git `main` if absent, creates `devflow/features/`, `devflow/plans/`, `docs/adr/`, and appends DevFlow runtime ignores to `.gitignore` — see `references/scaffolding-matrix.md`).
 2. **If technology scaffolding is enabled, enforce the Always Up-to-Date rule:**
    - **Zero hardcoded stale versions:** Never write static templates with outdated package versions or legacy config schemas (e.g. no `.eslintrc.json`, no Angular NgModules, no Next.js Pages router).
    - **Live version & config resolution:** Query `context7` MCP (or stack MCPs: `dart`, `angular-cli`, `next-devtools`) and live registries (`npm view <pkg> version`, `flutter pub outdated`) to confirm current latest stable conventions before generating files.
@@ -88,22 +82,20 @@ Execute directory initialization and optional technology scaffolding per `${CLAU
 
 ### Step 3 — DevFlow Plugin Context & Initial ADR Generation
 
-1. **Write `@devflow/config.md`:** Single-app (`**Adapter:** <adapter>`) or Monorepo (`**Mode:** monorepo` + `## Apps` table) per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/references/config-template.md`.
-2. **Render & write context files:** Load adapter templates (`${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/templates/` → fallback `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/templates/`), resolve placeholders per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/references/placeholder-map.md`, enforce token budgets (`AGENTS.md` <300t, `REGISTRY.md` <600t, `docs/product.md` <700t, `constitution.md` <530t), and write `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` wrapped in `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->` markers.
-3. **Write Initial ADR:** Create `docs/adr/ADR-001-initial-architecture.md` using `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md` (recording multi-axis context, 2–3 considered stack/topology options with real trade-offs, chosen architecture, and component layout) and `docs/adr/README.md` index table.
-4. **Optional MCP configuration (`--mcp`):** Emit or write client MCP config (`mcp_config.json` / `.mcp.json`) resolving universal baseline + active stack core + conditional servers (`supabase`, `postgres`, `sentry` ONLY when chosen) per `${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`.
+1. **Run `devflow.setup`:** Execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/SKILL.md` with the topology, stack(s), and conventions collected in Step 1 (skipping its Step 3 duplicate questionnaire) to write `@devflow/config.md`, `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` (wrapped in `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->` markers), `.gitignore`, and optional `--mcp` client config (`${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`).
+2. **Write Initial ADR:** Resolve next ADR number with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh"` (returns `001` on fresh repos) and create `docs/adr/ADR-001-initial-architecture.md` using `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` (recording multi-axis context, 2–3 considered stack/topology options with real trade-offs, chosen architecture, and component layout) and `docs/adr/README.md` index table.
 
 ### Step 4 — Full Project Task Decomposition, DAG Verification & Batch `task.md` Generation
 
-Decompose project and generate all tasks on `main` per `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/roadmap-generation.md`:
+Decompose project and generate all tasks on `main` per `references/roadmap-generation.md`:
 
-1. **Decompose into vertical tasks (`001..NNN`):** Split feature inventory into INVEST-compliant vertical increments (`${CLAUDE_PLUGIN_ROOT}/skills/devflow-task/references/invest-criteria.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-task/references/story-splitting.md`). Place foundational shared contracts/schemas/auth in `001_<foundation-slug>`.
-2. **Verify Dependency DAG:** Ensure zero circular dependencies (if cycle detected, extract shared contract into `001`), assign explicit `Blockers` (`TASK-NNN` or `none`) and `Unlocks` (`TASK-MMM` or `none`), assign `lane` ownership, and mark `[parallel-safe: yes]` ONLY when blockers are identical and zero files/contracts overlap (default `no`).
-3. **Write master blueprint:** Write `devflow/plans/project-blueprint.md` containing the ASCII dependency DAG, Blockers/Unlocks table, parallel workstreams, lane ownership, and execution guide.
+1. **Decompose into vertical tasks (`001..NNN`):** Split feature inventory into INVEST-compliant vertical increments (`${CLAUDE_PLUGIN_ROOT}/references/invest-criteria.md`, `${CLAUDE_PLUGIN_ROOT}/references/story-splitting.md`). Place foundational shared contracts/schemas/auth in `001_<foundation-slug>`.
+2. **Verify Dependency DAG:** Apply `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` (zero circular dependencies; extract shared contract into `001` on cycles), assign explicit `Blockers` (`TASK-NNN` or `none`), `Unlocks` (`TASK-MMM` or `none`), `lane` ownership, and `[parallel-safe: yes|no]` (default `no`).
+3. **Write master blueprint:** Write `devflow/plans/project-blueprint.md` from `assets/project-blueprint-template.md` and validate its DAG with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh" devflow/plans/project-blueprint.md`.
 4. **Batch-generate `task.md` files on `main` (do NOT switch branches):**
    - Stay on `main` branch throughout Step 4. Never run `git switch -c feat/...` during batch task generation.
    - Pre-populate `**Branch:** feat/[NNN]_[feature-name]` in each `task.md` header (`devflow.implement` creates/switches to the branch when that task executes).
-   - For every feature `001` through `NNN` in ascending topological order, write `devflow/features/[NNN]_[feature-name]/task.md` following `${CLAUDE_PLUGIN_ROOT}/skills/devflow-task/references/task-template.md`, including `**ADRs:** docs/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, `**Unlocks:**`, Connextra User Story, Read/Write isolated `UC-1..UC-N`, single-`When` BDD Gherkin `AC-1..AC-N` with explicit async states, Scope Boundaries, and Assumptions & Risks.
+   - For every feature `001` through `NNN` in ascending topological order, write `devflow/features/[NNN]_[feature-name]/task.md` following `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`, including `**ADRs:** docs/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, `**Unlocks:**`, Connextra User Story, Read/Write isolated `UC-1..UC-N`, single-`When` BDD Gherkin `AC-1..AC-N` with explicit async states, Scope Boundaries, and Assumptions & Risks.
 5. **Populate `docs/product.md`:** Fill the `devflow-managed:feature-status` table with all tasks `001..NNN` in topological order (`status: planned`, blocker notes, and `App` column in monorepo mode).
 6. **Final State Initialization (MUST run after all `task.md` writes):** `post-task-create.sh` updates `.devflow-state.json` on each `task.md` write, so point the cache back at the first feature once `NNN` finishes: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001`.
 
@@ -116,7 +108,7 @@ Emit consolidated initialization report: project root, topology & stack(s), scaf
 | Anti-Pattern | Problem | Fix |
 | --- | --- | --- |
 | Leaving circular blockers between tasks (`002` ↔ `003`) | Deadlocks planning and implementation order | Extract shared contracts/types into foundation task `001` before consumers |
-| Using legacy stack flags (`--no-standalone`, Pages router, `.eslintrc.json`) | Violates adapter rules and modern stack baselines | Follow `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/scaffolding-matrix.md` and live `context7` docs |
+| Using legacy stack flags (`--no-standalone`, Pages router, `.eslintrc.json`) | Violates adapter rules and modern stack baselines | Follow `references/scaffolding-matrix.md` and live `context7` docs |
 
 Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
 
@@ -124,9 +116,11 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/interview-protocol.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/scaffolding-matrix.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/references/roadmap-generation.md` |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/references/config-template.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/references/placeholder-map.md` |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-task/references/task-template.md` |
+| Reads | `references/interview-protocol.md`, `references/scaffolding-matrix.md`, `references/roadmap-generation.md`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` |
+| Reads | `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md`, `${CLAUDE_PLUGIN_ROOT}/references/invest-criteria.md`, `${CLAUDE_PLUGIN_ROOT}/references/story-splitting.md` |
+| Reads | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`, `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/banner.txt` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`sync`) |
+| Executes | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/SKILL.md` (Step 3 context generation) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` |
 | Writes | `docs/adr/ADR-001-initial-architecture.md`, `docs/adr/README.md`, `devflow/plans/project-blueprint.md`, `devflow/features/[NNN]_[feature-name]/task.md` (`001..NNN`), `.devflow-state.json` |

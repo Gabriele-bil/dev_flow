@@ -1,6 +1,6 @@
 ---
 name: flutter-riverpod
-description: Use when implementing, refactoring, or debugging Flutter state management with Riverpod, especially for async state, invalidation/refresh, rebuild optimization, families, and provider testing.
+description: "Implements Flutter state management with Riverpod: async state, invalidation and refresh, rebuild optimization, families and provider testing. Use when writing, refactoring or debugging providers."
 ---
 
 # Skill: Flutter Riverpod
@@ -52,7 +52,7 @@ ref.watch(petsProvider).skeleton(
 - Widget tests: `ProviderScope(overrides: [...])`; `tester.container()` for direct container access.
 - Fakes via `repoProvider.overrideWithValue(FakeRepo())` — never real network.
 
-Notifier, keepAlive and test code: [`references/riverpod-patterns.md`](references/riverpod-patterns.md). Riverpod APIs move between minors — check Context7 (`/rrousselgit/riverpod`) before writing an API not shown here.
+Notifier, keepAlive and test code: [`references/riverpod-patterns.md`](references/riverpod-patterns.md). Skeleton: `assets/notifier.dart`. Codegen: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/scripts/codegen.sh"`. Lint: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-riverpod/scripts/check-riverpod.sh" <paths>`. Riverpod APIs move between minors — check Context7 (`/rrousselgit/riverpod`) before writing an API not shown here.
 
 ## Anti-Patterns
 
@@ -69,6 +69,7 @@ Notifier, keepAlive and test code: [`references/riverpod-patterns.md`](reference
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/providers/*.dart`, `*_provider.dart`, `*_notifier.dart`, widgets rendering `AsyncValue` |
-| Reads | `constitution.md` (Riverpod conventions), `REGISTRY.md` (provider patterns) |
+| Reads | `constitution.md` (Riverpod conventions), `REGISTRY.md` (provider patterns), `references/riverpod-patterns.md`, `assets/notifier.dart` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/scripts/codegen.sh`, `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-riverpod/scripts/check-riverpod.sh` |
 | Invoked by | `devflow.plan` (Riverpod Providers section), `devflow.implement` (providers + async UI) |
 | Related skills | `flutter-models` (`mock()`), `flutter-supabase` (repositories), `common-state-patterns` (scope choice) |

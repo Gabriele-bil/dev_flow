@@ -31,5 +31,5 @@ Parallelism operates at the **slice** level (with `[P]` files parallelized insid
 
 - `templates/devflow/scripts/devflow-state.sh` (file locking, `waves`, parallel-slice disjointness in `lint plan`) + `templates/devflow/scripts/test-devflow-state.sh`.
 - New `slice-implementer` agent in `templates/devflow/agents/` and `orchestration.md` reference in `devflow-implement`.
-- Update `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-plan/references/plan-template.md`, `templates/devflow/skills/devflow-plan/references/consistency-check.md`.
+- Update `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-plan/assets/plan-template.md`, `templates/devflow/skills/devflow-plan/references/consistency-check.md`.
 - Update `templates/devflow/references/run-mode.md`, `templates/devflow/references/model-selection.md`, `templates/devflow/skills/devflow-run/SKILL.md`, `templates/devflow/skills/devflow-auto/SKILL.md`, and `templates/devflow/hooks/pre-agent-fanout-cap.sh`.

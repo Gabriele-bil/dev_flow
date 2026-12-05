@@ -43,82 +43,25 @@ Parse `$ARGUMENTS` as `[create|remove|list] [feature-name]`. Default subcommand:
 
 ### Step 2 - List (early exit)
 
-`list` subcommand: read `.devflow-worktrees.json` (empty/missing → "no active worktrees"). Print a table of `path | branch | feature | port offset | created`. Stop here.
+`list` subcommand: run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh" list` and stop here.
 
 ### Step 3 - Remove (early exit)
 
-`remove` subcommand: look up `feature-name` in `.devflow-worktrees.json`.
-
-- Not found → stop, report.
-- Found → confirm with user (worktree removal discards its checkout if it has uncommitted work), then:
+`remove` subcommand: confirm with user (worktree removal discards its checkout if it has uncommitted work), then run:
 
 ```bash
-git worktree remove "$WORKTREE_PATH" --force
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh" remove "<feature-name>" --force
 ```
 
-Remove the matching entry from `.devflow-worktrees.json`. Report success.
+### Step 4 - Create worktree (overlap check + port offset)
 
-### Step 4 - Overlap detection (create path)
-
-Read `.devflow-worktrees.json` (create with `{"worktrees":[]}` if missing). Reject if:
-
-- An entry already exists for `feature-name` (same feature already has a worktree — route user to it instead of creating a duplicate)
-- The target branch (`[type]/[NNN]_[feature-name]`, same convention as `devflow.task` / `devflow.implement` Step 3) already has a worktree checked out elsewhere (`git worktree list --porcelain | grep "$BRANCH"`)
-
-### Step 5 - Assign port offset
-
-Compute the next free offset in steps of 10, skipping any offset already taken in `.devflow-worktrees.json`:
+`scripts/worktree.sh create` checks `.devflow-worktrees.json` (`assets/worktree-entry.json` schema) and `git worktree list` for duplicate feature/branch, warns on `plan.md` File List overlap against active worktrees, computes the next free port offset (`+10`) over `devflow/config.md` `dev-port` (or adapter base port: nextjs `3000`, angular `4200`, nestjs `3000`, flutter `8080`), creates the sibling worktree `../<repo>-worktrees/<feature>`, and updates `.devflow-worktrees.json`:
 
 ```bash
-OFFSET=0
-while jq -e --argjson o "$OFFSET" '.worktrees[] | select(.port_offset == $o)' .devflow-worktrees.json >/dev/null 2>&1; do
-  OFFSET=$((OFFSET + 10))
-done
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh" create "<feature-name>"
 ```
 
-Resolve the base dev port from `devflow/config.md` `## Commands` (`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" config-cmd dev-port [app]`); if absent (legacy config or no dev server), fall back to this table:
-
-| Adapter | Base port |
-| --- | --- |
-| nextjs | 3000 |
-| angular | 4200 |
-| nestjs | 3000 |
-| flutter (web target) | 8080 |
-| common / no dev server | skip offset step |
-
-`ASSIGNED_PORT = BASE_PORT + OFFSET`.
-
-### Step 6 - Create worktree
-
-```bash
-git worktree add "../$(basename "$(git rev-parse --show-toplevel)")-worktrees/[feature-name]" -b "[type]/[NNN]_[feature-name]"
-```
-
-Path convention: sibling directory `<repo-name>-worktrees/<feature-name>`, keeps worktrees out of the main tree without polluting `.gitignore`.
-
-### Step 7 - Record and notify
-
-Append to `.devflow-worktrees.json`:
-
-```json
-{
-  "feature": "[NNN]_[feature-name]",
-  "branch": "[type]/[NNN]_[feature-name]",
-  "path": "../[repo-name]-worktrees/[feature-name]",
-  "port_offset": 0,
-  "assigned_port": 3000,
-  "created": "[ISO 8601 timestamp]"
-}
-```
-
-```text
-✅ Worktree created: ../[repo-name]-worktrees/[feature-name]
-Branch: [type]/[NNN]_[feature-name]
-Dev-server port: [ASSIGNED_PORT] (base [BASE_PORT] + offset [OFFSET])
-
-cd ../[repo-name]-worktrees/[feature-name]
-[adapter dev command] --port [ASSIGNED_PORT]   # or PORT=[ASSIGNED_PORT] for adapters using env var
-```
+Notify with the created path, branch, and assigned port using `assets/notify-template.md`.
 
 ---
 
@@ -135,8 +78,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-worktrees.json`, `devflow/config.md` (`## Commands` `dev-port` via `devflow-state.sh config-cmd`) |
-| Runs | `devflow-state.sh config-cmd` · `git worktree add` · `git worktree remove` · `git worktree list` · `git branch` |
+| Reads | `.devflow-worktrees.json`, `devflow/config.md` (`## Commands` `dev-port` via `devflow-state.sh config-cmd`), `assets/worktree-entry.json`, `assets/notify-template.md` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh` (`create`, `list`, `remove`), `devflow-state.sh` (`resolve`, `config-cmd`) |
 | Writes | `.devflow-worktrees.json` (add/remove entry) |
 | Next step | `devflow.implement` inside the new worktree (separate Claude Code session) |
 | Related | `devflow-pr` (base-branch resolution applies the same in a worktree) |

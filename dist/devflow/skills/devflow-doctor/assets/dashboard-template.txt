@@ -1,0 +1,5 @@
+DevFlow Doctor Diagnostic Dashboard
+
+✓ [OK]       [Prerequisite fully met]
+⚠ [DEGRADED] [MCP or optional tool absent; CLI fallback active]
+✗ [CRITICAL] [Required compiler/CLI or git state missing; blocked]

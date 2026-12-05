@@ -1,6 +1,6 @@
 ---
 name: flutter-architecture
-description: Use when designing a new Flutter feature, reviewing cross-layer dependencies, deciding which layer owns a piece of logic, or scaffolding a feature's file tree against the DevFlow Riverpod stack.
+description: "Designs Flutter features on the DevFlow Riverpod stack: layer ownership, cross-layer dependencies and the feature file tree. Use when designing a new feature, reviewing dependencies between layers, deciding which layer owns some logic, or scaffolding a feature."
 ---
 
 # Skill: Flutter Architecture
@@ -42,7 +42,9 @@ Dependency rules:
 
 ## Feature File Tree
 
-Single page: `pages/<name>_page.dart` flat in the feature. Multiple pages: each page gets `pages/<page>/` with its own `providers/`, `widgets/`, `<page>_page.dart`, `_<page>.dart` barrel; feature-level `providers/` + `widgets/` hold only what pages share; `pages/_pages.dart` re-exports page barrels. Full trees: [`references/feature-tree.md`](references/feature-tree.md).
+Single page: `pages/<name>_page.dart` flat in the feature. Multiple pages: each page gets `pages/<page>/` with its own `providers/`, `widgets/`, `<page>_page.dart`, `_<page>.dart` barrel; feature-level `providers/` + `widgets/` hold only what pages share; `pages/_pages.dart` re-exports page barrels. Full trees: [`references/feature-tree.md`](references/feature-tree.md). Layer skeletons (`assets/feature/`): `entity.dart`, `repository.dart`, `dto.dart`, `notifier.dart`, `page.dart`.
+
+Scaffold: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/scripts/scaffold-feature.sh" <name>`. Boundary check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/scripts/check-layers.sh" <paths>`.
 
 ## Workflow
 
@@ -72,7 +74,8 @@ Bottom-up, same order as `steps/plan.md` → Dependency ordering:
 | | |
 | - | - |
 | Trigger | `steps/implement.md` matrix row: new `lib/features/<name>/`, file-tree scaffold, cross-layer move |
-| Reads | `constitution.md` (stack + naming), `plan.md` (file list section) |
+| Reads | `constitution.md` (stack + naming), `plan.md` (file list section), `references/feature-tree.md`, `assets/feature/` (`entity.dart`, `repository.dart`, `dto.dart`, `notifier.dart`, `page.dart`) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/scripts/scaffold-feature.sh`, `scripts/check-layers.sh` |
 | Writes | Informs file list + dependency ordering in `plan.md` |
 | Invoked by | `devflow.plan` (architecture + file list), `devflow.implement` (pre-scaffold) |
 | Related | `flutter-models`, `flutter-riverpod`, `flutter-supabase`, `flutter-theme`, `flutter-layout`, `common-clean-code` |

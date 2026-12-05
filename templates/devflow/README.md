@@ -70,7 +70,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 - Target output (consumer root): `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`
 - Default behavior: update only `devflow-managed` blocks and preserve user content outside those blocks
 - Force rewrite: pass `--force` to overwrite full file contents
-- Template resolution: adapter `templates/` first, then `skills/devflow-setup/templates/` fallback
+- Template resolution: adapter `templates/` first, then `skills/devflow-setup/assets/` fallback
 - Generated `AGENTS.md` lists `code-review-graph` in the MCP baseline; graph-aware exploration/review routing lives in `references/token-economy.md`.
 
 ## Claude Code
@@ -165,10 +165,11 @@ Stack-agnostic checklists and guides in `references/`:
 
 | File | Purpose |
 | ------ | --------- |
-| `accessibility-checklist.md` | WCAG 2.1 AA — keyboard, screen readers, touch targets |
 | `adapter-resolution.md` | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | `complexity-scoring.md` | Feature complexity score (0–20) → quick/standard/thorough depth profiles scaling beautify/test/ship rigor |
+| `discovery-axes.md` | Six architectural discovery axes used by `devflow.discover` and `devflow.init` |
 | `escalation-ladder.md` | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
+| `invest-criteria.md` | INVEST quality criteria and vertical slicing rules for `devflow.task` and `devflow.init` |
 | `mcp-catalog.md` | Authoritative MCP server catalog across adapters and client configs |
 | `model-selection.md` | Haiku / Sonnet / Opus guide per pipeline step |
 | `orientation.md` | Session-start routing tree mapping project state to the active entry point |
@@ -176,7 +177,7 @@ Stack-agnostic checklists and guides in `references/`:
 | `security-checklist.md` | OWASP Top 10, auth, input validation, secrets baseline |
 | `security-threat-model.md` | AI agent threat model — prompt injection, state corruption, supply chain |
 | `state-machine.md` | Canonical pipeline statuses + legal transitions — SSOT for status/resume/recovery/hooks |
-| `status-schema.md` | `devflow.status --json` output schema + stable exit codes for CI/scripts |
+| `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
 | `verification-levels.md` | Goal-backward per-AC verification: existence → substantive → wired → runtime |

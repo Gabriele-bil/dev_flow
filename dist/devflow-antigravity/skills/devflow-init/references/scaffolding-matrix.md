@@ -2,6 +2,13 @@
 
 Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, always-up-to-date project workspaces across **Nx**, **Angular**, **Next.js**, **Flutter**, and **NestJS**.
 
+## Contents
+1. [Always Up-to-Date Guarantee](#1-the-always-up-to-date-guarantee-mandatory)
+2. [Workspace & Git Initialization](#2-workspace--git-initialization-all-modes)
+3. [Stack CLI Scaffolding Matrix](#3-stack-cli-scaffolding-matrix-latest-non-interactive)
+4. [Architectural Layers & Barrels](#4-architectural-layers--barrels)
+5. [Adapter Setup Dependencies & Verification](#5-adapter-setup-dependencies--verification)
+
 ---
 
 ## 1. The "Always Up-to-Date" Guarantee (Mandatory)

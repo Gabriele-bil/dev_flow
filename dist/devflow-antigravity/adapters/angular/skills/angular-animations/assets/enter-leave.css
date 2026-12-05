@@ -1,0 +1,23 @@
+.__name__-enter {
+  animation: __name__-fade-in 200ms ease-out;
+}
+
+.__name__-leave {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+
+@keyframes __name__-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .__name__-enter,
+  .__name__-leave {
+    animation-duration: 1ms;
+    transition-duration: 1ms;
+  }
+}

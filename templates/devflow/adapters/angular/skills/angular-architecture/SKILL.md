@@ -1,6 +1,6 @@
 ---
 name: angular-architecture
-description: "Angular app architecture: folders, boundaries, dependency flow, root wiring. Standalone + signals-first; NgRx Signal Store only, instead of @ngrx/store. Use when the user asks for structural changes or an architectural review."
+description: "Defines Angular app architecture: folders, boundaries, dependency flow and root wiring, standalone and signals-first, with NgRx Signal Store instead of @ngrx/store. Use when the user asks for structural changes or an architectural review."
 ---
 
 # Skill: Angular Architecture
@@ -56,7 +56,7 @@ Do not:
 
 ## Reference detail
 
-Repository layout (`src/`), app layer tree, naming/placement, legacy migration: [references/architecture-patterns.md](references/architecture-patterns.md).
+Repository layout (`assets/feature-tree.txt`), app layer tree, naming/placement, legacy migration: [references/architecture-patterns.md](references/architecture-patterns.md). Boundary check: `bash "@devflow/adapters/angular/scripts/check-boundaries.sh" <paths>`.
 
 ## 4) Architecture review checklist
 
@@ -72,6 +72,7 @@ Repository layout (`src/`), app layer tree, naming/placement, legacy migration: 
 |                |                                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------ |
 | Trigger        | New app scaffold, architecture refactor, feature folder design, state boundary cleanup     |
-| Reads          | `src/` tree, `src/app/` boundaries, `app.config.ts`, `app.routes.ts`, `styles.css` imports |
+| Reads          | `src/` tree, `src/app/` boundaries, `app.config.ts`, `app.routes.ts`, `styles.css` imports, `references/architecture-patterns.md`, `assets/feature-tree.txt` |
+| Runs           | `@devflow/adapters/angular/scripts/check-boundaries.sh` |
 | Invoked by     | `devflow.plan`, `devflow.implement`, `devflow.beautify`                                    |
 | Related skills | `angular-component`, `angular-forms`, `angular-http`, `angular-state`, `angular-theme`     |

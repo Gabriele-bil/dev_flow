@@ -8,7 +8,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 
 - Preferred: `@devflow/adapters/flutter/templates/AGENTS.template.md`
 - Preferred: `@devflow/adapters/flutter/templates/REGISTRY.template.md`
-- Fallback (if adapter templates are missing): `@devflow/skills/devflow-setup/templates/*.template.md`
+- Fallback (if adapter templates are missing): `@devflow/skills/devflow-setup/assets/*.template.md`
 
 Template intent:
 

@@ -28,8 +28,8 @@ df_gitignore ".devflow-changed-files.tmp"
 # Auto-sync DevFlow Board if a feature doc, blueprint, ADR, or state file changed
 if [ -f "$WORKSPACE_ROOT/devflow/board/index.html" ]; then
   if echo "$FILE_PATH" | grep -qE '(devflow/features/|devflow/plans/|docs/adr/|\.devflow-state\.json|\.devflow-metrics/)'; then
-    BOARD_SH="$SCRIPT_DIR/../scripts/board.sh"
-    [ ! -f "$BOARD_SH" ] && BOARD_SH="$WORKSPACE_ROOT/templates/devflow/scripts/board.sh"
+    BOARD_SH="$SCRIPT_DIR/../skills/devflow-board/scripts/board.sh"
+    [ ! -f "$BOARD_SH" ] && BOARD_SH="$WORKSPACE_ROOT/templates/devflow/skills/devflow-board/scripts/board.sh"
     if [ -f "$BOARD_SH" ]; then
       (cd "$WORKSPACE_ROOT" && bash "$BOARD_SH" --sync --quiet >/dev/null 2>&1) || true
     fi

@@ -1,6 +1,6 @@
 ---
 name: devflow-hotfix
-description: Fast-track pipeline for critical bugfixes, targeted patches, or hotfixes. Chains compact task+plan, failing regression test, minimal fix, full test suite + verification, then PR — no beautify, no ship review. Use when user runs devflow.hotfix, provides an urgent bug fix, or asks for a quick patch without full pipeline overhead.
+description: "Fast-tracks critical bugfixes and targeted patches: chains a compact task and plan, a failing regression test, the minimal fix, the full test suite with verification, then a PR, skipping beautify and the ship review. Use when the user runs devflow.hotfix, reports an urgent bug, or asks for a quick patch without the full pipeline."
 argument-hint: "<bug-or-issue-description>"
 disable-model-invocation: true
 ---
@@ -41,8 +41,8 @@ Transitions: `ready → implementing → implemented → tested → shipped → 
 
 1. Diagnose root cause (file/function) read-only, before writing anything.
 2. `NNN` = `.devflow-state.json` `next_feature_number`, else highest `devflow/features/` prefix + 1 (never reuse). Dir `[NNN]_hotfix-[kebab-name]`.
-3. `task.md` from `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/references/task-template.md`: full header (`**Status:** draft`, `**Branch:** fix/[NNN]_hotfix-[kebab-name]`, `**App:**` monorepo only); Problem = symptom, Objective = fixed behavior; `UC-1`; `AC-1 (UC-1)` fixed behavior (Gherkin); `AC-2 (UC-1)` regression test fails before fix, passes after; root cause in `## Notes`. Other sections: one line or `none`.
-4. `plan.md` from `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-plan/references/plan-template.md`: header (`**Status:** ready`, `**Complexity:** N (quick)`, `**App:**` copied); Overview = root cause; Traceability row per AC; File List 1–3 `[pending]` entries, regression test first.
+3. `task.md` and `plan.md` from `assets/hotfix-spec-template.md`: `task.md` header (`**Status:** draft`, `**Branch:** fix/[NNN]_hotfix-[kebab-name]`, `**App:**` monorepo only), Problem = symptom, Objective = fixed behavior, `UC-1`, `AC-1 (UC-1)` fixed behavior (Gherkin), `AC-2 (UC-1)` regression test fails before fix and passes after, root cause in `## Notes`.
+4. `plan.md` header (`**Status:** ready`, `**Complexity:** N (quick)`, `**App:**` copied), Overview = root cause, Traceability row per AC, File List 1–3 `[pending]` entries, regression test first.
 5. `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" branch fix/[NNN]_hotfix-[kebab-name]`.
 
 ### Step 2 - Failing test, then fix
@@ -75,7 +75,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | Bug report from `$ARGUMENTS`, codebase, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, adapter `steps/test.md` + `steps/implement.md` |
-| Reads | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/references/task-template.md`, `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-plan/references/plan-template.md`, `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md` |
+| Reads | `assets/hotfix-spec-template.md`, `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md` |
 | Writes | `devflow/features/[NNN]_hotfix-[name]/task.md`, `plan.md`, `verification.md`, fix files, regression test, `.devflow-state.json` (via `devflow-state.sh`) |
 | Side effects | Branch `fix/*` from up-to-date base |
 | Next step | `devflow-pr` (executed in Step 4) |

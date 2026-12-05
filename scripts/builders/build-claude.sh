@@ -14,7 +14,7 @@ rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR/.claude-plugin"
 
 # Copia directory
-for DIR in skills adapters hooks agents references; do
+for DIR in skills adapters hooks agents references assets; do
   SRC="$TEMPLATE_DIR/$DIR"
   if [ -d "$SRC" ]; then
     cp -r "$SRC" "$DIST_DIR/$DIR"
@@ -38,8 +38,10 @@ done
 cp "$ROOT_DIR/LICENSE" "$DIST_DIR/LICENSE"
 ok "Copiato: LICENSE"
 
-# File di sviluppo del plugin, non per chi lo usa: test degli hook
+# File di sviluppo del plugin, non per chi lo usa: test degli hook e degli script
 rm -rf "$DIST_DIR/hooks/tests"
+find "$DIST_DIR/skills" "$DIST_DIR/adapters" -type f -name 'test-*.sh' -delete 2>/dev/null || true
+find "$DIST_DIR/skills" "$DIST_DIR/adapters" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 
 # Pulizia di sicurezza in dist/ per rimuovere file temporanei o di runtime
 find "$DIST_DIR" \( -name ".devflow-*" ! -name ".devflow-instincts.shared.yaml" -o -name ".DS_Store" -o -name "*.tmp" \) -exec rm -rf {} + 2>/dev/null || true
@@ -53,8 +55,8 @@ find "$DIST_DIR" \( -name ".devflow-*" ! -name ".devflow-instincts.shared.yaml" 
 # la nota "Plugin root" in testa a skill e agenti dà al modello la
 # radice assoluta. @devflow/config.md resta com'è: è un file del progetto consumer.
 step "Percorsi @devflow/ → \${CLAUDE_PLUGIN_ROOT}"
-PLUGIN_DIRS_RE='(references|adapters|skills|agents|scripts)'
-PATHS_NOTE='> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.'
+PLUGIN_DIRS_RE='(references|adapters|skills|agents|scripts|assets)'
+PATHS_NOTE='> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.'
 for f in "$DIST_DIR"/skills/*/SKILL.md "$DIST_DIR"/agents/*.md; do
   [ -f "$f" ] || continue
   sed -E "s#@devflow/${PLUGIN_DIRS_RE}/#\${CLAUDE_PLUGIN_ROOT}/\1/#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
@@ -77,8 +79,11 @@ for f in "$DIST_DIR"/skills/devflow-*/SKILL.md; do
   awk 'NR > 1 && /^---$/ { fm = 1 } !fm && !done && /^name: devflow-/ { sub(/^name: devflow-/, "name: "); done = 1 } { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done
 while IFS= read -r f; do
-  sed -E "s#/devflow\.(${STEPS_RE})([^a-z-]|\$)#/${NAME}:\1\2#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-done < <(grep -rlE "/devflow\.(${STEPS_RE})" "$DIST_DIR" --include='*.md' --include='*.sh' --include='*.yaml' --include='*.html' --include='*.json' 2>/dev/null)
+  sed -E "s#/devflow\.(${STEPS_RE})([^a-z-]|\$)#/${NAME}:\1\2#g" "$f" > "$f.tmp"
+  [ -x "$f" ] && chmod +x "$f.tmp"
+  mv "$f.tmp" "$f"
+done < <(grep -rlE "/devflow\.(${STEPS_RE})" "$DIST_DIR" --include='*.md' --include='*.sh' --include='*.yaml' --include='*.html' --include='*.json' --include='*.txt' 2>/dev/null)
+find "$DIST_DIR" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 LEFT="$(grep -rlE "/devflow\.(${STEPS_RE})([^a-z-]|\$)" "$DIST_DIR" 2>/dev/null || true)"
 [ -z "$LEFT" ] || fail "/devflow.<passo> non riscritto in: $LEFT"
 [ "$(grep -l '^name: devflow-' "$DIST_DIR"/skills/devflow-*/SKILL.md 2>/dev/null | wc -l | tr -d ' ')" = 0 ] || fail "name: devflow-<passo> rimasto in una skill"

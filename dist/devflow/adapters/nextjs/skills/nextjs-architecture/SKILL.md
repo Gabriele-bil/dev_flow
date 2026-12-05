@@ -1,6 +1,6 @@
 ---
 name: nextjs-architecture
-description: App Router folders, route segments, layout nesting, server/client boundary, proxy.ts. Load when creating routes, layouts, or reorganizing feature folders.
+description: "Organizes the Next.js App Router: folders, route segments, layout nesting, the server/client boundary and proxy.ts. Use when creating routes or layouts, or reorganizing feature folders."
 ---
 
 # Skill: Next.js Architecture
@@ -66,6 +66,7 @@ Folders/files `kebab-case`; components `PascalCase` function names; Server Actio
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`app/**` segment files, `proxy.ts`) |
-| Reads | `@devflow/adapters/nextjs/ADAPTER.md`, `references/architecture-patterns.md` |
+| Reads | `@devflow/adapters/nextjs/ADAPTER.md`, `references/architecture-patterns.md`, `assets/route-segment/` (`page.tsx`, `layout.tsx`, `loading.tsx`) |
+| Runs | `@devflow/adapters/nextjs/scripts/check-boundaries.sh` |
 | Writes | Route segments, layouts, `proxy.ts`, folder layout |
 | Related | `nextjs-server`, `nextjs-components` |

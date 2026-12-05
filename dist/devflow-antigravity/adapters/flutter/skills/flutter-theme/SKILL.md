@@ -1,6 +1,6 @@
 ---
 name: flutter-theme
-description: Use when implementing or refactoring Flutter visual styling (colors, typography, radii, spacing, component themes, light/dark mode). Enforces theme-first UI, semantic Material 3 tokens, and scoped overrides only when unavoidable.
+description: "Implements theme-first Flutter styling with semantic Material 3 tokens (colors, typography, radii, spacing, component themes, light/dark mode), allowing scoped overrides only when unavoidable. Use when implementing or refactoring visual styling."
 ---
 
 # Skill: Flutter Theme
@@ -33,7 +33,7 @@ Text(t.pets.save, style: text.labelLarge?.copyWith(color: colors.onPrimary));
 BorderRadius.circular(AppLayout.inputBorderRadius);
 ```
 
-`lib/core/theme` layout, color roles, current component themes: [`references/theme-conventions.md`](references/theme-conventions.md).
+`lib/core/theme` layout, color roles, current component themes: [`references/theme-conventions.md`](references/theme-conventions.md). Skeleton: `assets/app_theme.dart`. Hardcoded-style check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/common/scripts/check-hardcoded-styles.sh" --stack flutter <paths>`.
 
 ## Checklist
 
@@ -48,6 +48,7 @@ BorderRadius.circular(AppLayout.inputBorderRadius);
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/pages/*.dart`, `*/screens/*.dart`, `*/widgets/*.dart`, `lib/core/theme/**` |
-| Reads | `lib/core/theme/`, `constitution.md` (styling conventions) |
+| Reads | `lib/core/theme/`, `constitution.md` (styling conventions), `references/theme-conventions.md`, `assets/app_theme.dart` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/scripts/check-hardcoded-styles.sh --stack flutter` |
 | Invoked by | `devflow.plan` (UI introduced), `devflow.implement`, `devflow.beautify` |
 | Related skills | `flutter-layout` |

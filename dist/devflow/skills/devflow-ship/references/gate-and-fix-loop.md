@@ -1,0 +1,23 @@
+# Gate Decision & Fix Loop (`devflow.ship` Steps 4–4b)
+
+## Gate decision (Step 4)
+
+Record synthesis telemetry (`bash "@devflow/scripts/devflow-state.sh" review-log --reviewers <r1,r2> --critical <C> --required <R> --optional <N> --discarded <D> --rework <spec|plan|implement|none> --iteration <iter>`), then route by highest confirmed `Rework:` target (`spec > plan > implement`):
+
+| Confirmed target / findings | Action |
+| --- | --- |
+| Any **`spec`** | Stop, propose `devflow.backprop` (AC missing/wrong/untestable). Run mode: **Major discrepancy** → hard stop |
+| Any **`plan`** (no `spec`) | Stop (never patch locally), propose `devflow.plan --revise <findings>` (user-confirmed reset → `ready`). Run mode: **Major discrepancy** → hard stop; if `plan.md` `**Plan reworks:**` ≥ 1, second `plan` rework runs `set plan blocked` + stuck-report |
+| **`implement`** only — any **Critical** | Stop, present report — run mode never overrides. User asks fix → Step 4b (no cap) |
+| **`implement`** only — **Required**, no Critical | Interactive: ask "Fix before PR or proceed with documented exceptions?" — fix → Step 4b; proceed → exceptions into `plan.md` `## Decision flags`, Step 5 · Run mode: Step 4b, bounded |
+| Only Nit/FYI, or none | Step 5 |
+
+## Fix loop (Step 4b)
+
+Code edit after `devflow.test` invalidates `verification.md` — never patch inline and jump to Step 5.
+
+- **Run mode** (Required-only; Critical never loops autonomously): `bash "@devflow/scripts/devflow-state.sh" run bump` — exit 3 = cap reached → `devflow.run`: present report, return control; `devflow.auto`: remaining Required → `## Decision flags` as documented exceptions, Step 5.
+- **Iteration steps** (run mode: steps 1–2 in **one** `step-runner` subagent — group `implement --fix` → `test --changed`, per `@devflow/references/run-mode.md`; interactive: execute directly):
+  1. `@devflow/skills/devflow-implement/SKILL.md` `--fix <findings>` (confirmed findings only) — `tested` → `implementing` → `implemented`.
+  2. `@devflow/skills/devflow-test/SKILL.md` `--changed <touched files>` (`thorough`: no `--changed`) — `implemented` → `tested` only with zero FAIL; fail → escalate (`@devflow/references/escalation-ladder.md`), never set `shipped`.
+  3. Re-review delta — `review-packet.sh --since <previous tree>`, roster = `code-reviewer` + every agent whose confirmed findings were fixed (`thorough`: full packet, Step 1 roster) → Steps 2–4 (Step 3b on new blocking findings). Critical on any iteration → hard stop.

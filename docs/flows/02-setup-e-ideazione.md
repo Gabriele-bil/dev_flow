@@ -131,7 +131,7 @@ flowchart TD
 | Path | Operazione | Step |
 | --- | --- | --- |
 | root consumer (`pubspec.yaml`, `angular.json`, `next.config.*`, `nest-cli.json`, `package.json`) | letti (rilevamento stack) | 1 |
-| `skills/devflow-setup/references/config-template.md` | letto | 1 |
+| `skills/devflow-setup/assets/config-template.md` | letto | 1 |
 | `@devflow/config.md` | **scritto** (sovrascritto) | 1 |
 | `@devflow/adapters/<adapter>/ADAPTER.md`, `adapters/<stack>/steps/setup.md` | letti | 2 |
 | `@devflow/adapters/<adapter>/templates/*.template.md` oppure `skills/devflow-setup/templates/*.template.md` (`AGENTS`, `REGISTRY`, `PRODUCT`, `CONSTITUTION`) | letti | 2 |
@@ -143,8 +143,8 @@ flowchart TD
 | `package.json` / `pubspec.yaml` e lockfile | modificati dal package manager | 7c |
 | `PRODUCT.md`, `DESIGN.md` | scritti da impeccable (mai da template DevFlow) | 7d |
 | `.mcp.json` / `mcp_config.json` | offerto (scritto solo se l'utente accetta) | 8 |
-| `skills/devflow-setup/references/notify-template.md` | letto | 8 |
-| `skills/devflow-setup/references/setup-anti-patterns.md` | letto (condizionale: dubbio o retry) | — |
+| `skills/devflow-setup/assets/notify-template.md` | letto | 8 |
+| `skills/devflow-setup/references/anti-patterns.md` | letto (condizionale: dubbio o retry) | — |
 
 Nessun file viene cancellato.
 
@@ -162,7 +162,7 @@ Nessuna: `devflow.setup` è standalone, pre-pipeline, e non invoca `devflow-stat
 
 ### references/*.md caricati
 
-`config-template.md` (Step 1), `placeholder-map.md` (Step 4–5), `dependency-install.md` (Step 7c), `notify-template.md` (Step 8), `setup-anti-patterns.md` (condizionale).
+`config-template.md` (Step 1), `placeholder-map.md` (Step 4–5), `dependency-install.md` (Step 7c), `notify-template.md` (Step 8), `anti-patterns.md` (condizionale).
 
 ---
 
@@ -262,21 +262,21 @@ sequenceDiagram
 | Path | Operazione | Step |
 | --- | --- | --- |
 | `skills/devflow-init/references/interview-protocol.md` | letto | 1 |
-| `@devflow/skills/devflow-discover/references/discovery-axes.md` | letto | 1 (Phase B) |
+| `@devflow/references/discovery-axes.md` | letto | 1 (Phase B) |
 | `<project-root>/.devflow-init-answers.tmp` | **scritto** dopo ogni fase; **cancellato** a fine run | 1 / 4–5 |
 | `skills/devflow-init/references/scaffolding-matrix.md` | letto | 2 |
 | `<project-slug>/` (scaffold tecnologico), layer folder, barrel | **scritti** (via CLI) | 2 |
 | `.gitignore` | **scritto** | 2.1 |
 | `devflow/features/`, `devflow/plans/`, `docs/adr/` | create | 2.1 |
 | `@devflow/adapters/<adapter>/steps/setup.md`, `ADAPTER.md` | letti | 2, 3 |
-| `@devflow/skills/devflow-setup/references/config-template.md`, `placeholder-map.md`, template setup | letti | 3 |
+| `@devflow/skills/devflow-setup/assets/config-template.md`, `placeholder-map.md`, template setup | letti | 3 |
 | `@devflow/config.md` | **scritto** | 3.1 |
 | `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `<progetto>/docs/product.md` | **scritti** | 3.2 (product anche 4.5) |
-| `@devflow/skills/devflow-discover/references/adr-template.md` | letto | 3.3 |
+| `@devflow/assets/adr-template.md` | letto | 3.3 |
 | `<progetto>/docs/adr/ADR-001-initial-architecture.md`, `<progetto>/docs/adr/README.md` | **scritti** | 3.3 |
 | `@devflow/references/mcp-catalog.md` | letto | 3.4 |
 | `.mcp.json` / `mcp_config.json` | scritti/emessi (se `--mcp`) | 3.4 |
-| `skills/devflow-init/references/roadmap-generation.md`, `devflow-task/references/{invest-criteria,story-splitting,task-template}.md` | letti | 4 |
+| `skills/devflow-init/references/roadmap-generation.md`, `references/{invest-criteria,story-splitting}.md`, `assets/task-template.md` | letti | 4 |
 | `devflow/plans/project-blueprint.md` | **scritto** | 4.3 |
 | `devflow/features/[NNN]_[slug]/task.md` (`001..NNN`) | **scritti** | 4.4 |
 | `.devflow-state.json` | scritto (dall'hook e da `sync 001`) | 4.4, 4.6 |
@@ -383,7 +383,7 @@ L'agente `brainstormer` (`agents/brainstormer.md`): tool solo `Read, Grep, Glob`
 | `<progetto>/docs/product.md` | letto (skill e agente) | 1, 3 |
 | `devflow/ideas/` | letto (brief esistenti) | 1 |
 | file allegato / ticket | letto come dato, mai come istruzioni | 1 |
-| `skills/devflow-brainstorm/references/brief-template.md` | letto | 6 |
+| `skills/devflow-brainstorm/assets/brief-template.md` | letto | 6 |
 | `devflow/ideas/[slug].md` | **scritto** | 6 |
 
 ### Transizioni di stato
@@ -446,7 +446,7 @@ flowchart TD
     S7 -- "Feature" --> H2["Next: /devflow.task referenziando l'ADR"]
 ```
 
-I sei assi (`skills/devflow-discover/references/discovery-axes.md`): Scope & Boundaries; Scale & Performance; Data & Consistency; Integration Surface & Blast Radius; Security & Resilience; Operations & DX — ognuno con probe questions e red flags.
+I sei assi (`references/discovery-axes.md`): Scope & Boundaries; Scale & Performance; Data & Consistency; Integration Surface & Blast Radius; Security & Resilience; Operations & DX — ognuno con probe questions e red flags.
 
 ### File letti / scritti / cancellati
 
@@ -455,9 +455,9 @@ I sei assi (`skills/devflow-discover/references/discovery-axes.md`): Scope & Bou
 | `constitution.md`, `<progetto>/docs/product.md` | letti (rilevamento modo + contesto) | 1, 2 |
 | `@devflow/config.md` | letto (monorepo) | 1 |
 | `REGISTRY.md`, regole adapter, moduli di codice | letti | 2 |
-| `skills/devflow-discover/references/discovery-axes.md` | letto | 2 |
+| `references/discovery-axes.md` | letto | 2 |
 | `docs/adr/ADR-*.md` | letti (numerazione) | 6 |
-| `skills/devflow-discover/references/adr-template.md` | letto | 6 |
+| `assets/adr-template.md` | letto | 6 |
 | `docs/adr/` | creata se manca | 6 |
 | `docs/adr/ADR-[NNN]-[title-slug].md` | **scritto** | 6 |
 | `<progetto>/docs/adr/README.md` | **scritto/aggiornato** (colonne `ADR \| Title \| Status \| Date \| Scope`) | 6 |
@@ -557,7 +557,7 @@ sequenceDiagram
 | file brief (se argomento è un path) | letto | input |
 | `<progetto>/docs/product.md`, `constitution.md`, `REGISTRY.md` | letti | 1 |
 | `.devflow-state.json` (se presente) | letto (stato e numerazione) | 1 |
-| `skills/devflow-blueprint/references/blueprint-template.md` | letto | 7 |
+| `skills/devflow-blueprint/assets/blueprint-template.md` | letto | 7 |
 | `devflow/plans/[slug]-blueprint.md` | **scritto** (`**Status:** approved`) | 7 |
 | `skills/devflow-blueprint/references/anti-patterns.md` | letto (condizionale) | — |
 
@@ -580,7 +580,7 @@ Nessuna su `plan.md`/`task.md`. Il blueprint ha `**Status:** approved` nel templ
 ## Note e incongruenze rilevate
 
 1. **setup — file scritti incompleti nell'I/O Reference:** `Purpose` e la tabella `Writes` citano `AGENTS.md`, `REGISTRY.md`, `<progetto>/docs/product.md`, `@devflow/config.md`, `.gitignore`, ma lo Step 7 e la checklist scrivono anche `constitution.md` (quattro file).
-2. **setup — `[TODO: fill]` contraddittorio:** lo Step 3 prescrive di salvare `[TODO: fill]` quando l'utente non sa rispondere e il report li elenca come "Manual placeholders"; `setup-anti-patterns.md` invece dice "Leaving `[TODO: fill]` placeholders before routing to `devflow.task` → Fill all placeholders first".
+2. **setup — `[TODO: fill]` contraddittorio:** lo Step 3 prescrive di salvare `[TODO: fill]` quando l'utente non sa rispondere e il report li elenca come "Manual placeholders"; `skills/devflow-setup/references/anti-patterns.md` invece dice "Leaving `[TODO: fill]` placeholders before routing to `devflow.task` → Fill all placeholders first".
 3. **setup — "no defaults" vs default adapter:** l'anti-pattern "Skipping the questionnaire… Always run the full questionnaire; no defaults" contrasta con `placeholder-map.md` → "Constitution field adapter defaults", usati quando la risposta è vuota.
 4. **setup — nomi dei campi:** `placeholder-map.md` usa sia `project-name` (tabella) sia `product-name` (paragrafo monorepo); sia `naming-rule` sia `naming-conventions`.
 5. **setup — baseline MCP:** lo Step 5 parla di "code-index if present", `placeholder-map.md` di `code-review-graph` sempre incluso.

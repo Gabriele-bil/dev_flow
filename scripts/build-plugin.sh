@@ -38,17 +38,20 @@ bash "$BUILDERS_DIR/build-claude.sh"
 
 # Ship runtime scripts in dist/devflow/scripts/ (the rest of scripts/ is dev-only)
 mkdir -p "$DIST_DIR/scripts"
-for RUNTIME_SH in board.sh metrics.sh doctor.sh devflow-state.sh verify-stamp.sh review-packet.sh; do
+for RUNTIME_SH in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh; do
   if [ -f "$TEMPLATE_DIR/scripts/$RUNTIME_SH" ]; then
     cp "$TEMPLATE_DIR/scripts/$RUNTIME_SH" "$DIST_DIR/scripts/$RUNTIME_SH"
     chmod +x "$DIST_DIR/scripts/$RUNTIME_SH" 2>/dev/null || true
   fi
 done
+# Preserve executable bit on skill and adapter scripts
+find "$DIST_DIR/skills" "$DIST_DIR/adapters" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 # Every script a skill, agent or reference calls must ship
 MISSING=""
-for REF in $(grep -rhoE '(CLAUDE_PLUGIN_ROOT\}|@devflow)/scripts/[A-Za-z0-9_.-]+\.sh' \
-    "$DIST_DIR/skills" "$DIST_DIR/agents" "$DIST_DIR/references" 2>/dev/null | sed 's#.*/scripts/##' | sort -u); do
-  [ -f "$DIST_DIR/scripts/$REF" ] || MISSING="$MISSING $REF"
+for REF in $(grep -rhoE '(CLAUDE_PLUGIN_ROOT\}|@devflow)/(scripts|skills/[A-Za-z0-9_-]+/scripts|adapters/[A-Za-z0-9_-]+/scripts|adapters/[A-Za-z0-9_-]+/skills/[A-Za-z0-9_-]+/scripts)/[A-Za-z0-9_.-]+\.sh' \
+    "$DIST_DIR/skills" "$DIST_DIR/agents" "$DIST_DIR/references" "$DIST_DIR/adapters" 2>/dev/null \
+    | sed -E 's#.*(CLAUDE_PLUGIN_ROOT\}|@devflow)/##' | sort -u); do
+  [ -f "$DIST_DIR/$REF" ] || MISSING="$MISSING $REF"
 done
 [ -z "$MISSING" ] || { echo "✗ scripts referenced but not shipped:$MISSING (add them to RUNTIME_SH)" >&2; exit 1; }
 

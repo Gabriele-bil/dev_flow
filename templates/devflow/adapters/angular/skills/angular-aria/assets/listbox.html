@@ -1,0 +1,7 @@
+<ul ngListbox [(value)]="selected" [multi]="false" aria-label="__Name__ options">
+  @for (item of items(); track item.id) {
+    <li ngOption [value]="item.id" class="__name__-option">
+      {{ item.label }}
+    </li>
+  }
+</ul>

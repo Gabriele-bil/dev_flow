@@ -1,6 +1,6 @@
 ---
 name: devflow-setup
-description: "Generates AGENTS.md, REGISTRY.md, docs/product.md via adapter templates + questionnaire. Use when running devflow.setup post-install, or adapter/stack/product context changes."
+description: "Generates AGENTS.md, REGISTRY.md, docs/product.md and constitution.md from the adapter templates and a questionnaire. Use when running devflow.setup after install, or when the adapter, stack or product context changes."
 argument-hint: "[--force] [--mcp]"
 disable-model-invocation: true
 effort: medium
@@ -29,15 +29,7 @@ Create or refresh global AI context files (`AGENTS.md`, `REGISTRY.md`) and produ
 
 ## Managed block format (required)
 
-All generated sections must use this delimiter format:
-
-```markdown
-<!-- devflow-managed:start:<section-id> -->
-...managed content...
-<!-- devflow-managed:end:<section-id> -->
-```
-
-Never edit user content outside managed blocks unless `--force` is set.
+All generated sections use `<!-- devflow-managed:start:<section-id> -->...<!-- devflow-managed:end:<section-id> -->` markers (spec and conflict rules in `references/managed-blocks.md`). Never edit user content outside managed blocks unless `--force` is set.
 
 ## Workflow
 
@@ -53,13 +45,13 @@ Never edit user content outside managed blocks unless `--force` is set.
    - If `next.config.js`, `next.config.mjs`, or `next.config.ts` exists, or `next` is in `package.json`, adapter is `nextjs`.
    - If `nest-cli.json` exists, or `@nestjs/core` is in `package.json`, adapter is `nestjs`.
 2. If the stack cannot be detected automatically, ask the user: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait for their choice.
-3. Overwrite `@devflow/config.md` using `references/config-template.md` § Single app, filling `## Commands` from `@devflow/adapters/<adapter>/steps/setup.md` → **Setup: config commands**.
+3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `@devflow/adapters/<adapter>/steps/setup.md` → **Setup: config commands**.
 
 **Monorepo:**
 
 1. Loop: ask for one app's name (kebab-case) + path (relative, e.g. `apps/web/`) at a time; after each, ask "add another app?" — repeat until user stops. Require ≥2 declared apps (1 app → fall back to single-app flow). Apps are **declared explicitly by the user** — never auto-scan the repo tree or infer apps from folder names.
 2. For each declared app, run the single-app detection heuristic scoped to that app's directory (e.g. `<path>/pubspec.yaml`); if undetectable, ask the user for that app's stack.
-3. Overwrite `@devflow/config.md` using `references/config-template.md` § Monorepo, filling `## Commands` (`### <app>`) per declared app from its `steps/setup.md` → **Setup: config commands**.
+3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Monorepo, filling `## Commands` (`### <app>`) per declared app from its `steps/setup.md` → **Setup: config commands**.
 
 **Both modes — build adapter contract paths:**
 `@devflow/adapters/<adapter>/ADAPTER.md` (core) and `@devflow/adapters/<adapter>/steps/setup.md` (setup templates + dependencies). Monorepo builds a list of `(app, adapter, adapter_root)` tuples and repeats Steps 2–7c per app unless noted.
@@ -75,7 +67,7 @@ Monorepo: repeat this step once per declared app, using that app's own adapter.
    - Optional adapter notes for setup installs
 3. Resolve template directory in this order:
    - `@devflow/adapters/<adapter>/templates/` (preferred)
-   - `@devflow/skills/devflow-setup/templates/` (fallback)
+   - `assets/` (fallback: `AGENTS.template.md`, `REGISTRY.template.md`, `PRODUCT.template.md`, `CONSTITUTION.template.md`)
 4. Read all templates from chosen directory:
    - `AGENTS.template.md`
    - `REGISTRY.template.md`
@@ -87,21 +79,7 @@ If `Setup dependencies` is missing in adapter contract, report this as a setup c
 
 ### Step 3 - Mandatory full questionnaire (always)
 
-Before rendering any file, run a complete questionnaire to collect all values required by all templates.
-Do not skip this step even if values can be inferred.
-
-Collection order:
-
-1. Prefer `AskUserQuestion` / `ask_question` for structured choices.
-2. Use concise chat questions for free text fields.
-3. Confirm ambiguous answers once, then proceed.
-
-Rules:
-
-- Always ask for every field listed in **Placeholder map**.
-- If user refuses or does not know, store `[TODO: fill]`.
-- Keep questions short and grouped by topic (product, conventions, patterns, commands, architecture).
-- Monorepo: product-level fields (`project-name`, `product-domain`, `target-users`, `primary-outcome`, feature rows) are asked **once, globally**. Adapter-scoped fields (`layer-order`, `layer-N-*`, `naming-conventions`, `import-conventions`, `key-decisions`, `format-cmd`, `analyze-cmd`, `test-cmd`, `pattern-1/2`) are asked **once per declared app** — group by app when asking, don't interleave.
+Before rendering any file, run the complete questionnaire in `references/questionnaire.md` (when invoked by `devflow.init` with interview answers already collected, reuse those answers instead of re-asking). Do not skip this step even if values can be inferred.
 
 ### Step 3b - Codebase scan (optional, run after questionnaire)
 
@@ -170,40 +148,28 @@ Budget targets:
 
 ### Step 6b - Token budget check (after render, before write)
 
-After rendering each file, estimate token count using word count as proxy (300 words ≈ 400 tokens):
-
-- `AGENTS.md`: warn if rendered content exceeds ~225 words
-- `REGISTRY.md`: warn if rendered content exceeds ~450 words
-- `docs/product.md`: warn if rendered content exceeds ~525 words
-- `constitution.md`: warn if rendered content exceeds ~400 words
+Run `bash "@devflow/skills/devflow-setup/scripts/token-budget.sh" <AGENTS.md> <REGISTRY.md> <docs/product.md> <constitution.md>` (budgets: AGENTS ≤ 225w, REGISTRY ≤ 450w, PRODUCT ≤ 525w, CONSTITUTION ≤ 400w).
 
 If over budget, trim in order: (1) replace long explanations with imperative fragments, (2) remove sentences starting with "This section..." or "Note that...", (3) deduplicate skill paths.
 
-Monorepo: budgets apply to each rendered file as a whole (all apps combined) — `constitution.md`'s per-app blocks share the one ~530-token/~400-word budget for the file; trim the largest app block first if over.
-
-Log the final word count per file in the Step 8 summary.
+Monorepo: budgets apply to each rendered file as a whole (all apps combined) — `constitution.md`'s per-app blocks share the ~530-token/~400-word budget; trim the largest app block first if over. Log final word counts in Step 8.
 
 ### Step 7 - Write files
 
-Target location: consumer project root. Same rules for all four files (`AGENTS.md`, `REGISTRY.md`, `docs/product.md`, `constitution.md`):
+Target location: consumer project root. Use `scripts/managed-blocks.sh` for all four files (`AGENTS.md`, `REGISTRY.md`, `docs/product.md`, `constitution.md`) unless `--force` overwrites the full file:
 
-- file missing: create from rendered template (`docs/product.md` and `constitution.md`: always create if missing)
-- file exists, no `--force`: replace only managed sections by matching `<section-id>`
+```bash
+bash "@devflow/skills/devflow-setup/scripts/managed-blocks.sh" replace "<file>" "<section-id>" "<rendered-content-file>" --conflict-headings "<headings>"
+```
+
+- file missing: creates file with fenced block (`docs/product.md` and `constitution.md`: always create if missing)
+- file exists, no `--force`: replaces only the matching `<!-- devflow-managed:start:<section-id> -->...<!-- devflow-managed:end:<section-id> -->` block, preserving user content byte-for-byte
+- exit 3 (marker-less DevFlow-looking headings present): stop, list conflicts, ask user whether to replace with managed blocks (`--append` after confirmation) or abort — never duplicate sections (plugin `CONTRIBUTING.md` → **Managed-Section Discipline**)
 - file exists + `--force`: overwrite full file
-
-When non-force mode cannot find valid managed markers in an existing file (`docs/product.md`, `constitution.md`):
-
-- Marker-less DevFlow-looking content present (headings matching template sections — pre-marker leftovers)? → stop, list conflicts, ask user: replace with managed blocks or append fresh. Never guess; never leave two copies of same section (plugin `CONTRIBUTING.md` → **Managed-Section Discipline**)
-- Otherwise append rendered managed blocks to the end of the file; do not rewrite existing user sections
 
 ### Step 7b - Gitignore (runtime artifacts)
 
-Ensure consumer `.gitignore` lists both runtime entries, each as its own exact line:
-
-- `.devflow-state.json` — if missing, append `# devflow runtime state` + `.devflow-state.json`
-- `.devflow-metrics/` — local telemetry folder (usage, command durations, tokens, context; read by `devflow.metrics`), never versioned — if missing, append `# devflow local telemetry` + `.devflow-metrics/`
-
-Skip an entry already present. No `.gitignore` → create one with both entries when the project is a git repo; otherwise skip (hooks add `.devflow-metrics/` on first write once a `.gitignore` exists).
+Run `bash "@devflow/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json` and `.devflow-metrics/` are listed in `.gitignore`, creating `.gitignore` in git repos when absent).
 
 ### Step 7c - Install adapter setup dependencies (required)
 
@@ -213,7 +179,7 @@ After successful file writes, install dependencies declared in the active adapte
 
 ### Step 8 - Notify user
 
-Respond using the template in `references/notify-template.md`. If `--mcp` in `$ARGUMENTS`: emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
+Respond using the template in `assets/notify-template.md`. If `--mcp` in `$ARGUMENTS`: emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
 
 ## Output quality checklist
 
@@ -236,14 +202,15 @@ Before final response:
 | Writing files inside `devflow/features/` | Write only to consumer root; `devflow/` is read-only. |
 | Installing dependencies globally | Use project package manager (`pnpm add`, `flutter pub add`). |
 
-Full catalog — read when unsure, or before retrying after a failed contract: `references/setup-anti-patterns.md`.
+Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
 
 ## I/O Reference
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `references/config-template.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode, adapter + fallback templates |
-| Reads (conditional) | `@devflow/skills/devflow-setup/references/setup-anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
+| Reads | `@devflow/config.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/managed-blocks.md`, `references/questionnaire.md`, `references/placeholder-map.md`, `references/dependency-install.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
+| Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
+| Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh` |
 | Writes | `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
 | Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
 | Next step | `devflow.task` |

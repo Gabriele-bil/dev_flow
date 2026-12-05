@@ -1,6 +1,6 @@
 ---
 name: angular-aria
-description: Angular v22+ accessible widgets (Accordion, Listbox, Combobox, Menu, Tabs, Tree, Grid) via `@angular/aria` headless directives. Use for keyboard-navigable ARIA components. Triggers on `ngListbox`, `ngCombobox`, `ngMenu`, `ngTabs`, `ngTree`, `ngGrid` imports.
+description: "Builds accessible Angular v22+ widgets (Accordion, Listbox, Combobox, Menu, Tabs, Tree, Grid) with the @angular/aria headless directives. Use when creating keyboard-navigable ARIA components or when ngListbox, ngCombobox, ngMenu, ngTabs, ngTree or ngGrid are imported."
 ---
 
 # Angular Aria
@@ -35,7 +35,7 @@ Build accessible composite widgets with `@angular/aria` headless directives: the
 ## Hard Rules
 
 - Custom select/autocomplete/menu/tabs/tree → `ng*` directives. Do not use native `<select>`/`<input list>`/`<details>` for these patterns — they cannot express the interaction model.
-- Headless = you style it: every widget gets CSS for its state attributes (`[aria-selected="true"]`, `[aria-expanded="true"]`, `[aria-disabled]`, `:focus-visible`). Unstyled state = visually broken.
+- Headless = the consumer styles it: every widget gets CSS for its state attributes (`[aria-selected="true"]`, `[aria-expanded="true"]`, `[aria-disabled]`, `:focus-visible`). Unstyled state = visually broken.
 - Colors from theme tokens via `angular-theme` conventions — no hardcoded hex.
 - Heavy panel content inside `<ng-template>` with the matching `ng*Content`/`ng*Group` directive (lazy).
 - Inside forms: wrap the widget in a `FormValueControl` component, bind `[formField]` on the wrapper.
@@ -52,12 +52,13 @@ Build accessible composite widgets with `@angular/aria` headless directives: the
 .option:focus-visible { @apply outline-2 outline-primary-600; }
 ```
 
-Widget choice table, Combobox + CDK Overlay shape, form wrapper, testing: [references/aria-patterns.md](references/aria-patterns.md). Check current docs with Context7 before writing widget inputs.
+Widget choice table, Combobox + CDK Overlay shape, form wrapper, testing: [references/aria-patterns.md](references/aria-patterns.md). Skeleton: `assets/listbox.html`. Lint: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-aria/scripts/check-aria.sh" <paths>`. Check current docs with Context7 before writing widget inputs.
 
 ## I/O Reference
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active component/template files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md` |
+| Reads      | Active component/template files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/aria-patterns.md`, `assets/listbox.html` |
+| Runs       | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-aria/scripts/check-aria.sh` |
 | Writes     | New or refactored accessible widget components, styles, harness tests |
 | Invoked by | `devflow.implement`, `devflow.beautify`                           |

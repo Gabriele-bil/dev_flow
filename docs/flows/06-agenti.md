@@ -85,7 +85,7 @@ Read-only: Bash solo per ispezione (`git diff|log|show|status|blame`, `ls`, `cat
 
 ### Input
 
-- `.devflow-review-packet.md` (generato da `scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`constitution.md`.
+- `.devflow-review-packet.md` (generato da `skills/devflow-ship/scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`constitution.md`.
 - Senza packet (uso diretto): `task.md`, `plan.md`, `constitution.md`, `REGISTRY.md`; prima i test.
 - Dal dispatch di ship: adapter e working dir dell'app, note del revisore, roster, regole di output di `token-economy.md`.
 

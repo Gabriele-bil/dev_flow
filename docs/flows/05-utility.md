@@ -6,12 +6,12 @@ Sorgenti: `templates/devflow/skills/devflow-{status,doctor,metrics,board,learn,w
 
 | Skill | Comando | Scrive file? | Script principale | Invocabile dal modello |
 | --- | --- | --- | --- | --- |
-| `devflow-status` | `devflow.status [--json]` | no (`disallowed-tools: Write, Edit, NotebookEdit`) | `devflow-state.sh resolve` + emitter in `references/status-schema.md` | sì |
-| `devflow-doctor` | `devflow.doctor [--json] [--fix] [--context]` | solo con `--fix` | `scripts/doctor.sh` | no (`disable-model-invocation: true`) |
+| `devflow-status` | `devflow.status [--json]` | no (`disallowed-tools: Write, Edit, NotebookEdit`) | `devflow-state.sh resolve` + `skills/devflow-status/scripts/status-json.sh` | sì |
+| `devflow-doctor` | `devflow.doctor [--json] [--fix] [--context]` | solo con `--fix` | `skills/devflow-doctor/scripts/doctor.sh` | no (`disable-model-invocation: true`) |
 | `devflow-metrics` | `devflow.metrics [--json] [--feature] [--since] [--retro]` | no (`disallowed-tools: Write, Edit, NotebookEdit`) | `scripts/metrics.sh` | sì |
-| `devflow-board` | `devflow.board [--open] [--sync] [--port] [--json]` | sì (`devflow/board/`) | `scripts/board.sh` | no (`disable-model-invocation: true`) |
-| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote]` | sì (instincts, `REGISTRY.md`) | nessuno (snippet `yq`/`jq` inline) | sì |
-| `devflow-worktree` | `devflow.worktree [create\|remove\|list] [feature]` | sì (`.devflow-worktrees.json`) | nessuno (`git worktree`) | no (`disable-model-invocation: true`, `effort: low`) |
+| `devflow-board` | `devflow.board [--open] [--sync] [--port] [--json]` | sì (`devflow/board/`) | `skills/devflow-board/scripts/board.sh` | no (`disable-model-invocation: true`) |
+| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote]` | sì (instincts, `REGISTRY.md`) | `skills/devflow-learn/scripts/instincts.sh` | sì |
+| `devflow-worktree` | `devflow.worktree [create\|remove\|list] [feature]` | sì (`.devflow-worktrees.json`) | `skills/devflow-worktree/scripts/worktree.sh` | no (`disable-model-invocation: true`, `effort: low`) |
 
 ---
 
@@ -34,9 +34,9 @@ Dashboard **read-only** dello stato della pipeline: feature attiva, stato del `p
 | Argomento | Effetto |
 | --- | --- |
 | *(vuoto)* | Dashboard testuale (Step 1–3) |
-| `--json` | Salta Step 1–3, esegue verbatim l'emitter di `references/status-schema.md` con `DEVFLOW_STATE="@devflow/scripts/devflow-state.sh"` esportato; output = solo l'oggetto JSON, più l'exit code |
+| `--json` | Salta Step 1–3, esegue `skills/devflow-status/scripts/status-json.sh` (schema in `skills/devflow-status/references/status-schema.md`); output = solo l'oggetto JSON, più l'exit code |
 
-**Exit code in modalità `--json`** (da `references/status-schema.md`):
+**Exit code in modalità `--json`** (da `skills/devflow-status/references/status-schema.md`):
 
 | Exit | `health` | Condizione |
 | --- | --- | --- |
@@ -79,14 +79,14 @@ Righe opzionali del Case A:
 | --- | --- |
 | Letti | `devflow/config.md`, `devflow/features/*/plan.md` (e `task.md` come fallback), `.devflow-state.json` (solo drift), `devflow/features/<f>/.checkpoint.json` (solo esistenza, `--json`) |
 | Letti (opzionali) | `.devflow-metrics/` (solo esistenza), `.devflow-learnings.jsonl`, `.devflow-instincts.yaml` |
-| Reference | `references/state-machine.md`, `references/adapter-resolution.md`, `references/status-schema.md` (`--json`), `references/orientation.md` (correlata) |
+| Reference | `references/state-machine.md`, `references/adapter-resolution.md`, `skills/devflow-status/references/status-schema.md` (`--json`), `references/orientation.md` (correlata) |
 | Scritti | nessuno |
 | Cancellati | nessuno |
 
 ### Script invocati
 
 - `scripts/devflow-state.sh resolve [F]` — risolve la feature attiva (`NNN_name`) secondo `state-machine.md` → *Active feature resolution*; exit 1 = niente risolto (chiedere all'utente). Lo script è il gestore centralizzato dello stato (sottocomandi `status`, `drift`, `set`, `mark-done`, `sync`, `run arm`, ecc.); status usa solo `resolve`.
-- Emitter bash di `references/status-schema.md`: richiede `jq`; legge `config.md` (adapter; per monorepo la tabella `## Apps` e il campo `**App:**` del plan), estrae `**Status:**`, `**Complexity:**`, conta le intestazioni `###` con `[done]`/`[pending]`, calcola drift e salute.
+- `skills/devflow-status/scripts/status-json.sh` (estratto da `status-schema.md`): richiede `jq`; legge `config.md` (adapter; per monorepo la tabella `## Apps` e il campo `**App:**` del plan), estrae `**Status:**`, `**Complexity:**`, conta le intestazioni `###` con `[done]`/`[pending]`, calcola drift e salute.
 
 ### Agenti e reference
 
@@ -137,7 +137,7 @@ flowchart TD
     E -->|no| G(["Healthy: procedi con lo step corrente"])
 ```
 
-### Cosa fa davvero `scripts/doctor.sh`
+### Cosa fa davvero `skills/devflow-doctor/scripts/doctor.sh`
 
 1. **Client.** `Antigravity` se è impostato `ANTIGRAVITY_CONVERSATION_ID` o `ANTIGRAVITY_APP_DIR`, o esistono `~/.gemini/antigravity-cli`, `~/.gemini/antigravity-ide` o `<workspace>/.agents`. `CLAUDECODE` impostata vince e forza `Claude Code`; in alternativa basta `.mcp.json` o `~/.claude.json` se il client è ancora `Unknown`. Config MCP raccolte: `~/.gemini/config/mcp_config.json`, `~/.gemini/antigravity/mcp_config.json`, `<ws>/.agents/mcp_config.json`, `<ws>/.mcp.json`, `~/.claude.json` (inclusa la chiave `.projects[<ws>].mcpServers`).
 2. **Adapter.** Legge `**Adapter:**` da `devflow/config.md` (poi `<progetto>/.devflow/config.md`, poi `config.md` del plugin); se assente o `[TODO`, inferisce da `pubspec.yaml` → flutter, `angular.json`/`@angular/` → angular, `next.config.*`/`"next"` → nextjs, `nest-cli.json`/`@nestjs/` → nestjs.
@@ -304,7 +304,7 @@ Genera e sincronizza una board HTML **statica, deterministica e read-only** in `
 
 ### Input contract e argomenti
 
-Verifiche prima di procedere (fallimento → stop, nessun artefatto parziale): `jq` installato; esistono `skills/devflow-board/assets/board-template.html` e `scripts/board.sh`; con `--port <N>` la porta è numerica e libera.
+Verifiche prima di procedere (fallimento → stop, nessun artefatto parziale): `jq` installato; esistono `skills/devflow-board/assets/board-template.html` e `skills/devflow-board/scripts/board.sh`; con `--port <N>` la porta è numerica e libera.
 
 | Flag | Effetto |
 | --- | --- |
@@ -341,7 +341,7 @@ flowchart TD
     BR --> S3
 ```
 
-### Cosa fa davvero `scripts/board.sh`
+### Cosa fa davvero `skills/devflow-board/scripts/board.sh`
 
 - **Colonne Kanban** (da `task.md`/`plan.md` Status): `pr_opened_done` se task `done` o plan `pr-opened`; `implemented_verified` se plan `implemented|beautified|tested|shipped`; `in_progress` se `implementing|blocked`; `planned_ready` se `ready`; altrimenti `draft_clarified`.
 - **Avanzamento:** conta `### ... [done]/[pending]` nel plan; se assenti usa le checkbox `- [x]`/`- [ ]`.

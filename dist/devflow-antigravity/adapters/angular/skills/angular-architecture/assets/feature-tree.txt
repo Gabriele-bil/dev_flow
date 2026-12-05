@@ -1,0 +1,25 @@
+src/
+├── main.ts
+├── styles.css
+├── styles/
+│   ├── theme.css
+│   └── components.css
+└── app/
+    ├── app.ts
+    ├── app.config.ts
+    ├── app.routes.ts
+    ├── core/
+    │   ├── guards/
+    │   ├── interceptors/
+    │   └── states/
+    ├── shared/
+    │   └── components/
+    └── pages/
+        └── __feature__/
+            ├── page.ts
+            ├── page.html
+            ├── page.css
+            ├── state.ts
+            ├── service.ts
+            ├── __feature__.routes.ts
+            └── components/

@@ -1,6 +1,6 @@
 # 11 — Analisi: ADR per le funzionalità core e l'architettura
 
-Snapshot 2026-12-04, branch `next`, plugin 2.2.0. Fonti: i documenti in [`flows/`](flows/01-panoramica.md), `docs/architecture.md`, `templates/devflow/references/*.md`, `templates/devflow/skills/devflow-discover/references/adr-template.md` e la cronologia git (325 commit).
+Snapshot 2026-12-04, branch `next`, plugin 2.2.0. Fonti: i documenti in [`flows/`](flows/01-panoramica.md), `docs/architecture.md`, `templates/devflow/references/*.md`, `templates/devflow/assets/adr-template.md` e la cronologia git (325 commit).
 
 L'analisi tocca due livelli distinti, da non confondere:
 

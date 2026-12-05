@@ -1,6 +1,6 @@
 ---
 name: nextjs-components
-description: "'use client' components — React 19 hooks, interactivity, context providers, hydration errors. Load when touching files with 'use client' directive."
+description: "Writes Next.js 'use client' components with React 19 hooks, interactivity and context providers, and fixes hydration errors. Use when touching files with the 'use client' directive."
 ---
 
 # Next.js Client Components
@@ -65,6 +65,7 @@ Mismatch causes: time/random during render, browser APIs during render, invalid 
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (files with `'use client'`) |
-| Reads | `references/components-patterns.md` |
+| Reads | `references/components-patterns.md`, `assets/client-component.tsx` |
+| Runs | `@devflow/adapters/nextjs/scripts/check-boundaries.sh` |
 | Writes | Client Components, `app/providers.tsx` |
 | Related | `nextjs-architecture`, `nextjs-server`, `nextjs-state`, `nextjs-forms` |

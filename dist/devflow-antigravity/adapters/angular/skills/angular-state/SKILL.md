@@ -1,6 +1,6 @@
 ---
 name: angular-state
-description: Angular NgRx Signal Store — withState, withComputed, withMethods, rxMethod, withEntities. Use for feature stores, async state, derived state, entity CRUD. Triggers on store creation, component→store refactor, or async/entity work.
+description: "Builds NgRx Signal Stores with withState, withComputed, withMethods, rxMethod and withEntities. Use when creating a feature store, moving component state into a store, or handling async or entity state."
 ---
 
 # Angular State with NgRx Signal Store
@@ -27,12 +27,13 @@ Build global and page state with `@ngrx/signals` `signalStore` — explicit, typ
 - Entity CRUD → `withEntities` + entity updaters.
 - Growing store → pure helpers to page `utils/`, or `signalStoreFeature` split.
 
-Examples (base store, scope table, entities, testing with `unprotected`): [references/state-patterns.md](references/state-patterns.md).
+Examples (base store, scope table, entities, testing with `unprotected`): [references/state-patterns.md](references/state-patterns.md). Skeleton: `assets/signal-store.ts`. Boundary check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/angular/scripts/check-boundaries.sh" <paths>`.
 
 ## I/O Reference
 
 |            |                                                                    |
 | ---------- | ------------------------------------------------------------------ |
-| Reads      | Active store/feature files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md` |
+| Reads      | Active store/feature files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/state-patterns.md`, `assets/signal-store.ts` |
+| Runs       | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/scripts/check-boundaries.sh` |
 | Writes     | New or refactored NgRx Signal Store files                          |
 | Invoked by | `devflow.implement`, `devflow.beautify`                            |

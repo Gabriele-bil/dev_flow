@@ -1,6 +1,6 @@
 ---
 name: nextjs-performance
-description: next/image (preload, sizes, remotePatterns), next/font, next/script, bundling and bundle analysis. Load when touching img tags, next/image, font imports, script tags, or next.config.ts.
+description: "Optimizes Next.js loading with next/image (preload, sizes, remotePatterns), next/font, next/script, bundling and bundle analysis. Use when touching img tags, next/image, font imports, script tags or next.config.ts."
 ---
 
 # Skill: Next.js Performance
@@ -40,7 +40,7 @@ Project rules for images, fonts, third-party scripts and bundle weight. Examples
 - `'use client'` at leaves; heavy below-fold client widgets → `next/dynamic`.
 - Server-only native packages → `serverExternalPackages`; ESM/CJS issues in workspace packages → `transpilePackages`.
 - CSS via `import`, never `<link rel="stylesheet">`.
-- Inspect weight: `pnpm exec next analyze` (Turbopack analyzer, default bundler). `@next/bundle-analyzer` works with webpack builds only. Check current docs with Context7 for analyzer flags.
+- Inspect weight: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-performance/scripts/analyze.sh"` (`pnpm exec next analyze`, Turbopack analyzer). `@next/bundle-analyzer` works with webpack builds only. Check current docs with Context7 for analyzer flags.
 
 ## Anti-Patterns
 
@@ -55,5 +55,6 @@ Project rules for images, fonts, third-party scripts and bundle weight. Examples
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`<img>`, `next/image`, `next/font`, `next/script`, `<script>`, `next.config.ts`) |
 | Reads | `references/performance-patterns.md` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-performance/scripts/check-performance.sh`, `scripts/analyze.sh` |
 | Writes | Image/font/script usage, `next.config.ts` |
 | Related | `nextjs-architecture`, `nextjs-ui`, `nextjs-metadata` |

@@ -1,0 +1,22 @@
+DevFlow Status
+
+Adapter:     <adapter>
+App:         <app>   <!-- monorepo only, omit line in single-app -->
+Feature:     <feature>
+Plan:        devflow/features/<feature>/plan.md
+Status:      <plan_status>  →  next: <next_step>
+Drift:       state file says <state_plan_status> — plan.md wins   <!-- only on drift -->
+Progress:    <done>/<total> files done (<pending> remaining)
+Metrics:     token savings, est. cost, pass@1 → devflow.metrics   <!-- only when .devflow-metrics/ exists -->
+Learnings:   <n> auto-detected (retry loops etc.) · <m> contested instincts — see devflow.learn list
+
+Pending files:
+  - <file1>
+  - <file2>
+
+All features:
+  <id_name>   [<status>]   [<app>]
+
+Commands:
+  <next_step>  — continue current feature
+  devflow.plan  — start planning <next_unstarted_feature>

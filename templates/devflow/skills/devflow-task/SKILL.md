@@ -84,7 +84,7 @@ Structured elicitation rules — sort every behavior-changing unknown into three
 
 ### Step 5 - Quick stress-test
 
-Draft `task.md` content in `references/task-template.md` format, then:
+Draft `task.md` content in `@devflow/assets/task-template.md` format, then:
 
 1. **Checklist pass:** run Step 8 checklist on draft — INVEST, Read/Write isolation + Alien test, async states, one `When` per scenario.
 2. **Blind-spot scan:** contradictory constraints; missing numbers/thresholds; unstated lifecycle (cancel, undo, quota, retention); malformed/duplicate input; ID reuse; first-run vs empty filter result; date/timezone boundaries; missing vs zero display.
@@ -93,40 +93,21 @@ Load only on need — default path reads none:
 
 | Need | Read |
 | --- | --- |
-| > 5 scenarios or an INVEST item fails | `references/invest-criteria.md` + `references/story-splitting.md` |
-| Read/Write mixed, Alien test or Ghost UI doubt | `references/story-splitting.md` |
+| > 5 scenarios or an INVEST item fails | `@devflow/references/invest-criteria.md` + `@devflow/references/story-splitting.md` |
+| Read/Write mixed, Alien test or Ghost UI doubt | `@devflow/references/story-splitting.md` |
 | AC with > 1 `When`, click-mechanics or technical leaks | `references/bdd-acceptance-criteria.md` |
-| Long/ambiguous source (attached file, ticket) or blind spot needs probing | `refinement-hints.md` (full Socratic pass §0–§5) |
+| Long/ambiguous source (attached file, ticket) or blind spot needs probing | `references/refinement-hints.md` (full Socratic pass §0–§5) |
 
 ### Step 5b - PM review (conditional)
 
 **Trigger:** draft has ≥ 3 use cases, or input came from an attached file or ticket — and not run mode. Otherwise skip. Run mode (`.devflow-run.json` present) → skip: task runs inside a step-runner, which cannot dispatch subagents.
 
-1. Dispatch `@devflow/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with: raw input (idea text inline, or source file path), full draft inline, resolved app (monorepo).
-2. `LGTM` → Step 6 (`bash "@devflow/scripts/devflow-state.sh" gate --gate task-review --verdict lgtm --findings 0`). Any `required` → challenge pass: dispatch `@devflow/agents/finding-validator.md` (mode `task`, raw input + draft + numbered `required` list). `DISCARDED` → drop and list in Step 11 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (Step 4 rules). `nit` → apply when cheap. Log `gate --gate task-review --verdict issues --findings <confirmed>`. No re-dispatch.
+1. Dispatch `@devflow/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with raw input, full draft inline, and resolved app.
+2. Follow `@devflow/references/lead-review.md` (`LGTM` → Step 6; any `required` → challenge via `@devflow/agents/finding-validator.md`; log via `devflow-state.sh gate --gate task-review`).
 
 ### Step 6 - Resolve feature name & branch automatically (NEVER ask user)
 
-1. **Incremental number (`NNN`):**
-   - **Fast path:** Read `.devflow-state.json` in project root. If `next_feature_number` present, use 3-digit formatted string (e.g. `002`).
-   - **Fallback:** Scan `devflow/features/`, find highest prefix, use next 3-digit number. Start `001` if empty. Never reuse prefix.
-   - If feature numbering is not applicable/present in the repo, omit `[number-of-task-is-present]_`.
-2. **Feature name (`name`):**
-   - Automatically derive a 1-3 word `kebab-case` name from the user story, pain point, or goal (e.g. `cart-checkout`, `pet-notifications`).
-   - **CRITICAL:** Do NOT ask the user for the feature name or branch name. Never prompt via `AskUserQuestion` / `ask_question` or chat for naming — choose the most direct, descriptive name autonomously.
-3. **Change type (`type`):**
-   - Automatically infer the conventional commit type from the nature of the request:
-     - `feat`: new capability, user flow, or feature enhancement
-     - `fix`: bug fix or defect correction
-     - `chore`: maintenance, build, tooling, dependency update
-     - `doc`: documentation updates
-     - `perf`: performance optimization
-     - `refactor` / etc.
-4. **Branch convention:**
-   - Construct branch name using the standard convention:
-     `[feat/fix/chore/doc/ecc...]/[number-of-task-is-present]_[name]`
-   - If task number is present: `<type>/<NNN>_<name>` (e.g. `feat/002_cart-checkout`, `fix/001_login-crash`). Separator between task number and name is `_`.
-   - If no task number is present: `<type>/<name>`.
+1. **Incremental number (`NNN`):** run `bash "@devflow/skills/devflow-task/scripts/resolve-feature-id.sh" [--type <type>] "<idea>"` (reads `.devflow-state.json` `next_feature_number`, fallback scans `devflow/features/`, derives 1–3 word `kebab-case` slug and `<type>/<NNN>_<slug>` branch). Never prompt user for feature or branch name.
 
 ### Step 7 - Set and switch branch
 
@@ -139,30 +120,17 @@ Load only on need — default path reads none:
 
 ### Step 8 - Verification checklist (before write)
 
-- [ ] **Goal & Value**: states concrete user pain point and falsifiable objective; zero empty boosters (`robust`, `seamless`, `comprehensive`, `intuitive`) without an observable mechanism or threshold
-- [ ] **Bug reproduction (`fix/` only)**: `## Reproduction` present with steps, observed, expected, and reproduced status (smallest existing runner first, zero tracked writes)
-- [ ] **Source fidelity**: zero invented metrics, personas, or domain rules; each Use Case / AC tagged with its origin (`(Idea)`, `(Ticket)`, `(Clarification)`, `(Default)`) and every `(Default)` isolated in `## Assumptions & Risks`
-- [ ] **User Story**: strictly Connextra (`As a ... I want to ... So that ...`). Real human or external actor (never technical role); action has clean intent (no compound and/or); value has measurable benefit (no tautology)
-- [ ] **INVEST**: Independent, Negotiable, Valuable, Estimable, Small (2–5 scenarios; more → split vertically), Testable
-- [ ] **Use Cases**: structured with at least 1 Happy Path (`UC-1`) and 1-2 Alternative/Edge/Error cases (`UC-2`, `UC-3`). Read/View flows isolated from Action/Mutation flows
-- [ ] **Acceptance Criteria**: strict BDD Gherkin (`GIVEN ... WHEN ... THEN ...`), exactly one `When` per scenario. Mapped directly to use cases (e.g. `AC-1 (UC-1)`). Observable, binary pass/fail
-- [ ] **Async states**: loading indicators, input disabling to prevent double submission, error recovery, and empty states explicitly specified
-- [ ] **Alien test & No Ghost UI**: delivers complete, usable increment; zero placeholder buttons or unhandled elements
-- [ ] Strictly **product-only**: zero technical details (no class names, file paths, database schemas, or API endpoints)
-- [ ] **`NNN` prefix**: matches `next_feature_number` from `.devflow-state.json`
-- [ ] **Branch set**: branch created/switched without asking user, following `[feat/fix/chore/doc/ecc...]/[number-of-task-is-present]_[name]` convention
-- [ ] **In scope / Out of scope**: honest boundaries; non-goals prevent plan creep
-- [ ] **Assumptions & Risks**: structured bullets feed directly into `plan.md` risks table
-- [ ] **Referenced ADRs**: respected in scope and ACs if present
-- [ ] No unresolved `[NEEDS CLARIFICATION: ...]` markers remain
-- [ ] `config.md` has `## Apps` → **App** resolved; absent → no App field
-- [ ] **Language**: English — all documents must be written in English regardless of conversation language
+Verify every item in `references/verification-checklist.md` (Goal & Value, Reproduction for `fix/`, Source fidelity, Connextra User Story, INVEST, Read/Write isolated Use Cases, single-`When` BDD ACs, Async states, Alien test, Product-only, `NNN`+branch, Scope/Risks/ADRs, English), then run:
 
-If any item fails: read **`examples.md`** (worked examples), fix task content, re-run checklist before writing file.
+```bash
+bash "@devflow/skills/devflow-task/scripts/check-task.md.sh" "devflow/features/[NNN]_[feature-name]/task.md"
+```
+
+If any item or check fails: read **`references/examples.md`** (worked examples), fix task content, re-run before finalizing.
 
 ### Step 9 - Write task file
 
-Create `devflow/features/[NNN]_[feature-name]/task.md` using template + format rules in `references/task-template.md`. Write `**Branch:**` with the resolved branch name (`[type]/[number-of-task-is-present]_[feature-name]`), `**App:**` frontmatter field with Step 1 resolution when `config.md` has `## Apps` (omit when absent), and `**ADRs:**` listing relevant `Accepted` ADR IDs (`ADR-NNN, ...`) or `none` (always present in every task header). Then `bash "@devflow/scripts/devflow-state.sh" sync [NNN]` (state cache: `feature`, `branch`, `task_status`, `next_step`, `app`).
+Create `devflow/features/[NNN]_[feature-name]/task.md` using template + format rules in `@devflow/assets/task-template.md`. Write `**Branch:**` with the resolved branch name (`[type]/[number-of-task-is-present]_[feature-name]`), `**App:**` frontmatter field with Step 1 resolution when `config.md` has `## Apps` (omit when absent), and `**ADRs:**` listing relevant `Accepted` ADR IDs (`ADR-NNN, ...`) or `none` (always present in every task header). Then `bash "@devflow/scripts/devflow-state.sh" sync [NNN]` (state cache: `feature`, `branch`, `task_status`, `next_step`, `app`).
 
 ### Step 10 - Update docs/product.md feature status
 
@@ -176,7 +144,7 @@ If `docs/product.md` absent, skip and note in notify.
 
 ### Step 11 - Notify user
 
-Respond using template in `references/notify-template.md` (includes feature path and active branch).
+Respond using template in `assets/notify-template.md` (includes feature path and active branch).
 
 ## Anti-Patterns
 
@@ -199,9 +167,10 @@ Rows restating Step 8 checklist items live only in the catalog. Full catalog —
 
 | | |
 | --- | --- |
-| Reads | `devflow/config.md` (Apps table, monorepo only); `docs/product.md` (required); `constitution.md`, `REGISTRY.md` (as needed); `DESIGN.md` / `docs/design.md` (if present); `references/task-template.md`, `references/notify-template.md` |
-| Reads (conditional) | `docs/adr/` (if present — active ADRs); `.devflow-run.json` (run-mode switch); `refinement-hints.md`, `references/invest-criteria.md`, `references/story-splitting.md`, `references/bdd-acceptance-criteria.md` (Step 5, on need); `references/interactive-interview.md` (Step 4, question fits no inline rule); `examples.md` (Step 8 checklist fails); `references/anti-patterns.md` (when unsure / retry) |
+| | Reads | `devflow/config.md` (Apps table, monorepo only); `docs/product.md` (required); `constitution.md`, `REGISTRY.md` (as needed); `DESIGN.md` / `docs/design.md` (if present); `@devflow/assets/task-template.md`, `assets/notify-template.md` |
+| Reads (conditional) | `docs/adr/` (if present — active ADRs); `.devflow-run.json` (run-mode switch); `@devflow/references/lead-review.md` (Step 5b); `references/verification-checklist.md` (Step 8); `references/refinement-hints.md`, `@devflow/references/invest-criteria.md`, `@devflow/references/story-splitting.md`, `references/bdd-acceptance-criteria.md` (Step 5, on need); `references/interactive-interview.md` (Step 4, question fits no inline rule); `references/examples.md` (Step 8 checklist fails); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `@devflow/skills/devflow-task/scripts/resolve-feature-id.sh`, `@devflow/skills/devflow-task/scripts/check-task.md.sh`, `@devflow/scripts/devflow-state.sh` |
 | Dispatches (conditional) | `task-reviewer`, `finding-validator` (Step 5b — ≥ 3 use cases or file/ticket input, interactive only) |
 | Writes | `devflow/features/[NNN]_[feature-name]/task.md`, `.devflow-state.json` (merge: feature, feature_path, branch, task_status, next_step) |
 | Side effects | Creates (from `origin/<default>`) and switches git branch `[feat/fix/chore/doc/ecc...]/[number-of-task-is-present]_[name]` |
-| Next step | `devflow.plan` → `plan.md` (full template in `devflow/skills/devflow-plan/SKILL.md`) |
+| Next step | `devflow.plan` → `plan.md` |

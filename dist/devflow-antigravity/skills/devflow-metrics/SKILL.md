@@ -1,6 +1,6 @@
 ---
 name: devflow-metrics
-description: Display the local telemetry dashboard — token savings, estimated cost per feature, command durations (which pipeline step takes longest), context-window use and compactions, context injected by devflow hooks, tool/skill/subagent usage, pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing, plugin usage, or running devflow.metrics.
+description: "Displays the local telemetry dashboard: token savings, estimated cost per feature, command durations, context-window use and compactions, context injected by DevFlow hooks, tool, skill and subagent usage, and pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing or plugin usage, or when running devflow.metrics."
 argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>] [--compare <v1> <v2>] [--export ndjson|csv [--out <path>]]"
 ---
 
@@ -36,14 +36,6 @@ File-by-file schema: `references/telemetry-schema.md`.
 - Active pipeline step or branch progress — use `devflow.status` instead
 - Managing learned rules or instincts — use `devflow.learn` instead
 
-## Guards
-
-Before executing the dashboard, verify required tools:
-
-```bash
-command -v jq >/dev/null 2>&1 || { echo "ERROR: jq not installed. Run: brew install jq"; exit 1; }
-```
-
 ## Workflow
 
 ### Step 1 — Parse arguments
@@ -67,18 +59,7 @@ bash "${DEVFLOW_PLUGIN_ROOT}/scripts/metrics.sh" $ARGUMENTS
 
 ### Step 3 — Interpret key indicators
 
-When presenting or inspecting dashboard numbers:
-
-1. **Context Reduction %**: values >50% indicate bash output filter is effectively suppressing terminal noise.
-2. **Cache Read Ratio**: high percentages (>40%) indicate prompt cache reuse across consecutive turns.
-3. **Tool Success Rate**: percentages >90% indicate clean tool execution with minimal command failures (alias `pass_at_1_rate` kept in JSON for compatibility).
-4. **Retry Loops**: any non-zero count highlights friction points in test or build commands.
-5. **Context per turn / compactions**: a command whose avg context approaches the window, or frequent auto-compactions, is loading too much — candidate for on-demand references or subagent fan-out.
-6. **Injected by hooks**: tokens devflow adds to every session before any work; growth here is a fixed cost on every turn.
-7. **Tool output tokens / error %**: tools that flood context or fail often point at missing filters or unclear skill instructions.
-8. **Command p90 duration**: long tails on one command show where the pipeline stalls.
-9. **Feature Completion Rate %**: values <70% indicate pipeline drop-off or friction before ship/PR.
-10. **Plan vs Touched Ratio**: large discrepancy between planned and touched files highlights scope creep or blind spots in planning.
+Interpret dashboard numbers against the benchmark thresholds and action triggers in `references/indicators.md` (Context Reduction %, Cache Read Ratio, Tool Success Rate, Retry Loops, Context/Compactions, Hook Overhead, Tool Error %, Command p90, Completion Rate, Plan vs Touched).
 
 ## Anti-Patterns
 
@@ -96,4 +77,4 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
 | Executes | `${DEVFLOW_PLUGIN_ROOT}/scripts/metrics.sh` |
-| Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md` |
+| Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md`, `references/indicators.md` |

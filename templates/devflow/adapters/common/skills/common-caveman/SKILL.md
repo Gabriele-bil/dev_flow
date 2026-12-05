@@ -1,6 +1,6 @@
 ---
 name: common-caveman
-description: Rewrite current response in caveman-speak — drop articles, filler, hedging; keep full technical accuracy. ~75% fewer output tokens. Use when user says caveman mode, talk like caveman, less tokens, or be brief. Single invocation — does not persist.
+description: "Rewrites the current response in caveman-speak, dropping articles, filler and hedging while keeping full technical accuracy (~75% fewer output tokens). Use when the user says caveman mode, talk like caveman, less tokens or be brief; applies to a single response only."
 ---
 
 # Skill: common-caveman
@@ -56,6 +56,8 @@ Resume caveman right after a normal-prose exception.
 
 ## Examples
 
+Core transformation pairs are shown below; extended examples: `references/examples.md`.
+
 | Before | After |
 | -------- | --------- |
 | "The issue is that your component creates a new object reference on each render cycle." | "New object ref each render." |
@@ -68,7 +70,7 @@ Resume caveman right after a normal-prose exception.
 
 | | |
 | --- | --- |
-| Reads | Current response / pending output |
+| Reads | Current response / pending output, `references/examples.md` |
 | Invoked by | User request; core skills' "caveman-compress" principle via `@devflow/references/token-economy.md` |
 | Writes | Compressed rewrite — same content, ~75% fewer tokens |
 | Next step | None — single invocation |

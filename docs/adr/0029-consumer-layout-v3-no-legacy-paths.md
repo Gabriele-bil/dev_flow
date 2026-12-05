@@ -5,8 +5,8 @@
 - **Area:** state
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/13-analisi-architettura-design-docs.md` (D1, D3, D5–D13, D15, D18, D19); `templates/devflow/references/token-economy.md` (index-first rule covers code only); `templates/devflow/scripts/doctor.sh` (token checks across scattered root docs); `templates/devflow/scripts/verify-stamp.sh`
-- **Enforced by:** pending: new `validate-consumer-paths.sh` and `docs-index.sh --check` in `templates/devflow/scripts`, plus layout version check in `templates/devflow/scripts/doctor.sh`
+- **Evidence:** `docs/13-analisi-architettura-design-docs.md` (D1, D3, D5–D13, D15, D18, D19); `templates/devflow/references/token-economy.md` (index-first rule covers code only); `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` (token checks across scattered root docs); `templates/devflow/scripts/verify-stamp.sh`
+- **Enforced by:** pending: new `validate-consumer-paths.sh` and `docs-index.sh --check` in `templates/devflow/scripts`, plus layout version check in `templates/devflow/skills/devflow-doctor/scripts/doctor.sh`
 
 ## Context
 
@@ -31,5 +31,5 @@ Consumer root keeps only `AGENTS.md`, `README.md`, `CHANGELOG.md`, `LICENSE`, `C
 
 - New `project-layout.md` reference, `docs-index.sh`, `validate-mermaid.sh`, and `validate-consumer-paths.sh` under `templates/devflow/`.
 - Update `templates/devflow/references/token-economy.md` (index-first docs rule) and `templates/devflow/scripts/verify-stamp.sh` (exclude `ARCHITECTURE.md` and `devflow/**/README.md`).
-- Update `templates/devflow/skills/devflow-setup/SKILL.md` (migration flow + `Layout version`), `templates/devflow/scripts/doctor.sh`, `templates/devflow/skills/devflow-ship/SKILL.md`, hooks, board, and adapter templates.
+- Update `templates/devflow/skills/devflow-setup/SKILL.md` (migration flow + `Layout version`), `templates/devflow/skills/devflow-doctor/scripts/doctor.sh`, `templates/devflow/skills/devflow-ship/SKILL.md`, hooks, board, and adapter templates.
 - Update `templates/devflow/scripts/validate-skills.sh`, `run-evals.sh`, `run-hook-tests.sh`, `validate-doc-links.sh`, and `scripts/build-plugin.sh`.

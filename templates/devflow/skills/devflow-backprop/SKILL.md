@@ -42,7 +42,8 @@ Pin down: observed behavior, expected behavior, trigger conditions. If a failing
 
 1. Identify implementing file(s) from the failure (stack trace, test target).
 2. Reverse-lookup in `plan.md` → **Traceability** table: file(s) → subtask → acceptance criterion in `task.md`.
-3. Record nearest AC. Behavior covered by no AC at all → note it — that is already the classification signal.
+1. Trace failing test/file to its `AC-N` and `UC-N` via `bash "@devflow/skills/devflow-backprop/scripts/trace-ac.sh" "<test-name-or-file>"` (searches `plan.md` **Traceability** and **File List**).
+2. Record nearest AC, or note absence as the classification signal.
 
 ### Step 3 — Classify the gap
 
@@ -64,7 +65,7 @@ Propose, then apply after approval:
 - **incomplete criterion** → rewrite the AC: observable, falsifiable, boundary explicit
 - **missing requirement** → add subtask + AC; large scope → route to `devflow.task` instead
 - Update `plan.md` **Traceability** row(s) for the new/changed AC
-- Append entry to `task.md` → `## Notes`: `[YYYY-MM-DD] backprop: [gap class / family] — [1-line summary]`
+- Append entry to `task.md` → `## Notes` using `assets/gap-log-entry.md`.
 - Record deterministic escape event: `bash "@devflow/scripts/devflow-state.sh" backprop [NNN] --ac <AC-ID> --gap <class>`
 
 ### Step 5 — Regression test
@@ -80,15 +81,7 @@ Name it before writing: `[test file path] :: [test name referencing the AC]`. Te
 
 ### Step 7 — Notify
 
-```text
-🔁 Backprop complete: [NNN]_[feature-name]
-
-Gap:        [class] / [family]
-AC updated: [old → new, or "added"]
-Regression: [test file :: test name] — failing before fix: [yes/no]
-Fix:        [applied inline | routed to devflow.implement]
-Instinct:   [id] logged ([N] total in family[; clarify question proposed])
-```
+Respond using `assets/report-template.md`.
 
 ## Anti-Patterns
 
@@ -105,8 +98,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md` (Traceability) |
-| Reads | `references/backprop-patterns.md`, `@devflow/adapters/<adapter>/steps/test.md` (Test conventions) |
-| Runs | `@devflow/scripts/devflow-state.sh` (`backprop`) |
+| Reads | `references/backprop-patterns.md`, `assets/gap-log-entry.md`, `assets/report-template.md`, `@devflow/adapters/<adapter>/steps/test.md` (Test conventions) |
+| Runs | `@devflow/skills/devflow-backprop/scripts/trace-ac.sh`, `@devflow/scripts/devflow-state.sh` (`backprop`) |
 | Writes | `task.md` — AC added/tightened, `## Notes` backprop entry |
 | Writes | `plan.md` — Traceability row for changed AC |
 | Writes | regression test file per adapter conventions |

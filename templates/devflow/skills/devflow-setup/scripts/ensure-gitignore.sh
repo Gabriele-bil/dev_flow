@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ensure-gitignore.sh — Ensure .devflow-state.json and .devflow-metrics/ are gitignored
+# Usage: bash ensure-gitignore.sh [gitignore-path]
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  cat <<'EOF'
+Usage: ensure-gitignore.sh [path/to/.gitignore]
+Idempotently appends .devflow-state.json and .devflow-metrics/ to .gitignore (requires git repo when creating).
+EOF
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+GI="${1:-.gitignore}"
+DIR=$(dirname "$GI")
+
+if [ ! -f "$GI" ]; then
+  if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || [ -d "$DIR/.git" ]; then
+    : > "$GI"
+  else
+    echo "Not a git repo and no .gitignore — skipping."
+    exit 0
+  fi
+fi
+
+add_entry() {
+  local entry="$1" comment="$2"
+  if ! grep -qxF "$entry" "$GI" 2>/dev/null; then
+    [ -s "$GI" ] && printf '\n' >> "$GI"
+    printf '%s\n%s\n' "$comment" "$entry" >> "$GI"
+  fi
+}
+
+add_entry ".devflow-state.json" "# devflow runtime state"
+add_entry ".devflow-metrics/" "# devflow local telemetry"
+echo "Verified $GI"

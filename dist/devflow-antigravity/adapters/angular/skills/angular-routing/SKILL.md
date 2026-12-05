@@ -1,6 +1,6 @@
 ---
 name: angular-routing
-description: Angular v22+ routing — routes, guards, resolvers, navigation, SSR/hydration. Use for route config, lazy loading, protection, prefetch, or rendering decisions. Triggers on route file creation, guard/resolver work, or navigation flows.
+description: "Configures Angular v22+ routing: routes, guards, resolvers, navigation, lazy loading, prefetch and SSR/hydration rendering. Use when creating route files, writing guards or resolvers, or designing navigation flows."
 ---
 
 # Angular Routing
@@ -64,12 +64,13 @@ Set per route in `app.routes.server.ts` (`ServerRoute[]`), wired with `provideSe
 
 ## Reference detail
 
-CanDeactivate, resolver errors, outlets, router events, render modes, view transitions: [references/routing-patterns.md](references/routing-patterns.md).
+CanDeactivate, resolver errors, outlets, router events, render modes, view transitions: [references/routing-patterns.md](references/routing-patterns.md). Skeletons: `assets/routes.ts`, `assets/guard.ts`. Lint: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-routing/scripts/check-routes.sh" <paths>`.
 
 ## I/O Reference
 
 |            |                                                                  |
 | ---------- | ---------------------------------------------------------------- |
-| Reads      | Active route/guard/resolver files, `app.routes.server.ts`, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md` |
+| Reads      | Active route/guard/resolver files, `app.routes.server.ts`, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/routing-patterns.md`, `assets/routes.ts`, `assets/guard.ts` |
+| Runs       | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-routing/scripts/check-routes.sh` |
 | Writes     | New or refactored route config, guard, resolver, server route, navigation files |
 | Invoked by | `devflow.implement`, `devflow.beautify`                          |

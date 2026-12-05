@@ -651,7 +651,7 @@ references:
       Pattern, test pyramid. Use alongside devflow-test and adapter technology
       test skills
   - id: accessibility-checklist
-    path: references/accessibility-checklist.md
+    path: skills/devflow-beautify/references/accessibility-checklist.md
     description: >-
       Stack-agnostic accessibility checklist. WCAG 2.1 AA baseline covering
       keyboard/focus, screen readers, and touch targets. Stack-specific patterns
@@ -703,7 +703,7 @@ references:
       read by beautify/test/ship to scale review axes, test scope, verification
       depth, and agent fan-out
   - id: status-schema
-    path: references/status-schema.md
+    path: skills/devflow-status/references/status-schema.md
     description: >-
       Machine-readable status schema for devflow.status --json — output fields,
       emitter snippet, stable exit codes (0 healthy, 1 no-pipeline, 2
@@ -739,6 +739,31 @@ references:
       Authoritative reference for Model Context Protocol (MCP) servers across
       DevFlow adapters — core principles, universal baseline, stack-specific
       core, conditional infrastructure, and client configs
+  - id: invest-criteria
+    path: references/invest-criteria.md
+    description: >-
+      INVEST criteria and vertical task decomposition checks shared by
+      devflow-task and devflow-init
+  - id: story-splitting
+    path: references/story-splitting.md
+    description: >-
+      Vertical story splitting patterns and Read/Write isolation rules shared by
+      devflow-task and devflow-init
+  - id: discovery-axes
+    path: references/discovery-axes.md
+    description: >-
+      Six architectural discovery axes shared by devflow-discover and
+      devflow-init
+  - id: dependency-dag
+    path: references/dependency-dag.md
+    description: >-
+      Dependency DAG blockers, unlocks, and parallel-safe lane rules shared by
+      devflow-blueprint and devflow-init
+  - id: lead-review
+    path: references/lead-review.md
+    description: >-
+      PM/Lead review gate and finding-validator challenge protocol shared by
+      devflow-task and devflow-plan
 hooks:
   - event: SessionStart
     script: hooks/session-start.sh

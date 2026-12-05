@@ -5,7 +5,7 @@
 | Anti-Pattern | Problem | Fix |
 | --- | --- | --- |
 | Dumping all interview questions in one wall of text | Overwhelms user and skips adaptive follow-ups | Ask bounded questions via `AskUserQuestion` / `ask_question` (independent ones batched, ≤4 per call) with `(Recommended)` first |
-| Using legacy stack flags (`--no-standalone`, Pages router, `.eslintrc.json`) | Violates adapter rules and modern stack baselines | Follow `@devflow/skills/devflow-init/references/scaffolding-matrix.md` and live `context7` docs |
+| Using legacy stack flags (`--no-standalone`, Pages router, `.eslintrc.json`) | Violates adapter rules and modern stack baselines | Follow `references/scaffolding-matrix.md` and live `context7` docs |
 | Leaving circular blockers between tasks (`002` ↔ `003`) | Deadlocks planning and implementation order | Extract shared contracts/types into foundation task `001` before consumers |
 | Omitting `**Blockers:**` / `**Unlocks:**` in generated `task.md` files | Downstream `devflow.plan` cannot verify unblocked execution order | Populate explicit `**Blockers:**` and `**Unlocks:**` headers in every roadmap `task.md` |
 | Writing Technical Personas ("As a backend developer") in `task.md` | Violates `devflow-task` product-only spec discipline | Use real human or external system actors and functional BDD Gherkin ACs |
