@@ -66,6 +66,7 @@ Always read:
 
 - `devflow/context/constitution.md` (architecture rules, conventions, stack)
 - `devflow/context/registry.md` (existing patterns and shared utilities)
+- `ARCHITECTURE.md` (and `<app>/ARCHITECTURE.md` in monorepo, if present — boundaries, module dependencies, external integrations)
 - `@devflow/adapters/common/skills/common-clean-code/SKILL.md` (clean code, SOLID rules)
 - `devflow/adr/` (if present) — inspect `devflow/adr/README.md` first (index-first) and open referenced ADRs to ensure planned architecture respects accepted decisions
 
@@ -100,7 +101,7 @@ Analyze:
 - Bullets in active adapter plan step file (`steps/plan.md`) applying to this feature (state, UI, DB, i18n, responsive layout)
 - Edge cases, error states, and required DB/external-system edits
 - Architectural trade-offs: state the concrete mechanism and strongest real limitation/trade-off for each decision (never empty boosters like `scalable` or `seamless`); when multiple viable designs exist, trigger `AskUserQuestion` / `ask_question` checkpoint and recommend an external grilling skill (e.g. `/grill-me`, if installed) for deep review
-- ADR alignment: verify architecture complies with decisions in `devflow/adr/`; record in Architecture decisions
+- ADR alignment: verify architecture complies with decisions in `devflow/adr/` and declared module boundaries in `ARCHITECTURE.md`; record `## Architecture impact` (`none` or affected `ARCHITECTURE.md` sections)
 - **Prior art & cascades:** prior art models shape, not content (check copied settings line-by-line; docs/ADRs outrank prior art); trace deleted symbols' last-users transitively (keep tests for surviving behavior); on renames/moves, grep docs, `AGENTS.md`, CI, build scripts, and config across all case/separator variants and list every hit
 - **Live-state & release compatibility:** for staged migrations/backfills/swaps, walk every stop point (step, abort, timeout, re-run) and residual state; for separately deployed parts (BE/FE, callers, schema/code), prefer backward-compatible additions with old defaults or state release order in **Architecture decisions**
 - **Overlapping work:** read-only check of open PRs (`gh pr list --search "<path>"` when `gh` available) and active branches touching planned paths; note overlaps in the entry (`references/anti-patterns.md` → **Planning Guardrails**)
@@ -191,7 +192,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Runs | `@devflow/skills/devflow-plan/scripts/check-plan.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
-| Reads (conditional) | `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `@devflow/references/run-mode.md`) |
+| Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `@devflow/references/run-mode.md`) |
 | Reads (conditional) | `DESIGN.md`, `@devflow/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |

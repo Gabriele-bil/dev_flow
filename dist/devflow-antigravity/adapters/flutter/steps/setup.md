@@ -7,6 +7,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/AGENTS.template.md`
+- Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/ARCHITECTURE.template.md`
 - Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/REGISTRY.template.md`
 - Fallback (if adapter templates are missing): `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/assets/*.template.md`
 

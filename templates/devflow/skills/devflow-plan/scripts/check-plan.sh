@@ -34,6 +34,11 @@ if ! grep -qE '^\*\*Complexity:\*\*[[:space:]]*[0-9]+.*\((quick|standard|thoroug
   report 1 "missing '**Complexity:** N (quick|standard|thorough)' in header"
 fi
 
+# 1b. **Architecture impact** declared (none or affected ARCHITECTURE.md sections)
+if ! grep -qiE '^## Architecture impact|\*\*Architecture impact:\*\*' "$PLAN"; then
+  report 1 "missing '## Architecture impact' section (declare 'none' or affected ARCHITECTURE.md sections)"
+fi
+
 # 2. Check all active AC-N from task.md appear in ## Traceability
 if [ -f "$TASK" ]; then
   TRACE=$(awk '/^## Traceability/{on=1; next} on && /^## /{exit} on{print}' "$PLAN")

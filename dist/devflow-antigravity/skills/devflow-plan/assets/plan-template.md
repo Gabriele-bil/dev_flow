@@ -32,6 +32,12 @@ state the vertical-slice execution order here.]
 
 ---
 
+## Architecture impact
+
+[Required: `none` if internal to existing module, or list `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` file(s) and sections/boundaries added or modified — e.g. `ARCHITECTURE.md: Modules & Dependencies (new BillingWebhook module)`]
+
+---
+
 ## Risks and mitigations
 
 | Risk | Impact | Mitigation |

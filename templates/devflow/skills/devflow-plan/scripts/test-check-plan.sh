@@ -29,6 +29,8 @@ EOF
 cat > devflow/features/001_demo/plan.md <<'EOF'
 # Plan
 **Complexity:** 5 (quick)
+## Architecture impact
+none
 ## Traceability
 | UC-1 | AC-1, AC-2 | src/existing.ts |
 ## File List
@@ -50,8 +52,8 @@ out=$(bash "$CHK_SH" devflow/features/001_demo/plan.md)
 rc=$?
 set -e
 assert_eq "T3a: invalid plan exits 1" "$rc" "1"
-if grep -qF "missing '**Complexity:**" <<< "$out" && grep -qF "missing AC-2" <<< "$out" && grep -qF "src/missing.ts" <<< "$out"; then
-  pass "T3b: catches missing Complexity, missing AC-2, missing file"
+if grep -qF "missing '**Complexity:**" <<< "$out" && grep -qF "missing '## Architecture impact'" <<< "$out" && grep -qF "missing AC-2" <<< "$out" && grep -qF "src/missing.ts" <<< "$out"; then
+  pass "T3b: catches missing Complexity, Architecture impact, missing AC-2, missing file"
 else
   fail "T3b: output" "$out"
 fi

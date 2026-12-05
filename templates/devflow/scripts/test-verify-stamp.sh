@@ -38,6 +38,13 @@ assert_contains "run: pass line" "$out" "✓ lint: pass"
 assert_contains "run: second run on same tree skipped" "$(vs run lint -- true)" "✓ lint: fresh"
 echo "**Status:** implemented" > devflow/features/001_x/plan.md
 assert_contains "run: devflow/ edits keep the stamp fresh" "$(vs run lint -- true)" "fresh"
+echo "# Index" > devflow/README.md
+assert_contains "run: devflow/**/README.md edits keep the stamp fresh (D19)" "$(vs run lint -- true)" "fresh"
+echo "# Architecture" > ARCHITECTURE.md
+mkdir -p apps/web && echo "# Web Arch" > apps/web/ARCHITECTURE.md
+assert_contains "run: ARCHITECTURE.md edits keep the stamp fresh (D19)" "$(vs run lint -- true)" "fresh"
+echo "# Consumer README" > README.md
+assert_contains "run: non-architecture README.md edit still invalidates stamp (D19)" "$(vs run lint -- true)" "✓ lint: pass"
 echo "b" > app.txt
 assert_contains "run: code edit makes it stale → re-run" "$(vs run lint -- true)" "✓ lint: pass"
 echo "new" > untracked.txt

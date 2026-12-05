@@ -82,6 +82,7 @@ Execute directory initialization and optional technology scaffolding per `refere
 
 1. **Run `devflow.setup`:** Execute `@devflow/skills/devflow-setup/SKILL.md` with the topology, stack(s), and conventions collected in Step 1 (skipping its Step 3 duplicate questionnaire) to write `@devflow/config.md` (`**Layout version:** 3`), `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` (with frontmatter + backlink and `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->` markers), `.gitignore`, and optional `--mcp` client config (`@devflow/references/mcp-catalog.md`).
 2. **Write Initial ADR:** Resolve next ADR number with `bash "@devflow/scripts/next-adr-number.sh" devflow/adr` (returns `001` on fresh repos) and create `devflow/adr/ADR-001-initial-architecture.md` using `@devflow/assets/adr-template.md` (with YAML frontmatter + backlink, recording multi-axis context, 2–3 considered stack/topology options with real trade-offs, chosen architecture, and component layout) and refresh `devflow/adr/README.md` index.
+3. **Write Initial Architecture:** Generate/update `ARCHITECTURE.md` (and `<app>/ARCHITECTURE.md` per declared app in monorepo) grounded in `ADR-001` and Step 2 scaffolded directories, stamp `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate via `bash "@devflow/scripts/validate-mermaid.sh"`.
 
 ### Step 4 — Full Project Task Decomposition, DAG Verification & Batch `task.md` Generation
 
@@ -117,9 +118,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `references/interview-protocol.md`, `references/scaffolding-matrix.md`, `references/roadmap-generation.md`, `@devflow/references/dependency-dag.md` |
 | Reads | `@devflow/adapters/<adapter>/ADAPTER.md`, `@devflow/adapters/<adapter>/steps/setup.md`, `@devflow/references/invest-criteria.md`, `@devflow/references/story-splitting.md` |
 | Reads | `@devflow/references/discovery-axes.md`, `@devflow/assets/adr-template.md`, `@devflow/references/mcp-catalog.md`, `@devflow/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/banner.txt` |
-| Runs | `@devflow/skills/devflow-init/scripts/scaffold.sh`, `@devflow/scripts/next-adr-number.sh`, `@devflow/scripts/check-dag.sh`, `@devflow/scripts/devflow-state.sh` (`sync`), `@devflow/scripts/docs-index.sh` |
+| Runs | `@devflow/skills/devflow-init/scripts/scaffold.sh`, `@devflow/scripts/next-adr-number.sh`, `@devflow/scripts/check-dag.sh`, `@devflow/scripts/devflow-state.sh` (`sync`), `@devflow/scripts/docs-index.sh`, `@devflow/scripts/validate-mermaid.sh` |
 | Executes | `@devflow/skills/devflow-setup/SKILL.md` (Step 3 context generation) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` |
+| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` |
 | Writes | `devflow/adr/ADR-001-initial-architecture.md`, `devflow/adr/README.md`, `devflow/plans/project-blueprint.md`, `devflow/features/[NNN]_[feature-name]/task.md` (`001..NNN`), `devflow/**/README.md`, `.devflow-state.json` |
 | Next step | `devflow.plan` (resolves `001_<first-feature>`) |

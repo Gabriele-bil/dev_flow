@@ -7,6 +7,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/AGENTS.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/ARCHITECTURE.template.md`
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/REGISTRY.template.md`
 
 Template intent:

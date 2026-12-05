@@ -57,6 +57,7 @@ Read in order:
 | `devflow/context/product.md` | Domain, actors, implemented vs planned features |
 | `devflow/context/constitution.md` | Stack, layering rules, conventions |
 | `devflow/context/registry.md` | Shared patterns, existing modules |
+| `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`) | System/app boundaries, data flow, integration points (if present) |
 | `.devflow-state.json` (if present) | Current pipeline state, feature numbering |
 
 ### Step 2 — Decompose into steps

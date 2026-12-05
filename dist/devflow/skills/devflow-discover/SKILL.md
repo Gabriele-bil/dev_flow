@@ -95,7 +95,8 @@ Generate 2–3 distinct, viable options grounded in confirmed decision drivers (
    - **Interactive:** ask user with `AskUserQuestion` to confirm adopting `ADR-MMM` now. On explicit confirmation, set `**Status:** Accepted`; if deferred, keep `**Status:** Proposed`.
    - **Run mode (`.devflow-run.json` present):** keep `**Status:** Proposed` and record a `## Decision flags` entry (`Proposed ADR-MMM awaiting human review`).
 6. On `--supersede ADR-NNN`: update `devflow/adr/ADR-NNN-*.md` `**Status:**` to `Superseded by ADR-MMM` (with clickable/relative reference if needed).
-7. Regenerate `devflow/adr/README.md` index via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/adr`.
+7. Refresh `devflow/adr/README.md` index via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/adr`.
+8. **Architecture sync (conditional):** when `Status` is `Accepted` and `Scope` is Greenfield System Architecture, Major Refactor, or introduces/changes module boundaries or external integrations, update root `ARCHITECTURE.md` (and affected `<app>/ARCHITECTURE.md`), refresh `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh" ARCHITECTURE.md [<app>/ARCHITECTURE.md]`.
 
 ### Step 7 — Pipeline handoff
 
@@ -118,9 +119,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/config.md`, existing code modules |
+| Reads | `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `ARCHITECTURE.md`, `devflow/config.md`, existing code modules |
 | Reads (references) | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `references/option-comparison.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
 | Reads (conditional) | `assets/adr-template-lite.md` (`Scope: Feature Architecture`); `devflow/adr/ADR-NNN-*.md` (`--supersede`); `.devflow-run.json`; `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `devflow/adr/ADR-[MMM]-[title-slug].md` (`Proposed`, or `Accepted` after confirmation), `devflow/adr/ADR-[NNN]-*.md` (`--supersede` → `Superseded by ADR-MMM`), `devflow/adr/README.md` |
+| Writes | `devflow/adr/ADR-[MMM]-[title-slug].md` (`Proposed`, or `Accepted` after confirmation), `devflow/adr/ADR-[NNN]-*.md` (`--supersede` → `Superseded by ADR-MMM`), `devflow/adr/README.md`, `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` (Accepted Greenfield/Major Refactor ADRs) |
 | Leads to | `devflow.setup` (greenfield app) or `devflow.task` (feature) |

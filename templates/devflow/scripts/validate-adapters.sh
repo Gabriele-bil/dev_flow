@@ -63,7 +63,7 @@ for ADAPTER_PATH in "${ADAPTER_DIRS[@]}"; do
   if [[ ! -d "$TEMPLATES_DIR" ]]; then
     ADAPTER_ERRORS+=("missing templates directory: templates/")
   else
-    REQUIRED_TEMPLATES=("AGENTS.template.md" "REGISTRY.template.md" "CONSTITUTION.template.md")
+    REQUIRED_TEMPLATES=("AGENTS.template.md" "ARCHITECTURE.template.md" "REGISTRY.template.md" "CONSTITUTION.template.md")
     for TMPL in "${REQUIRED_TEMPLATES[@]}"; do
       if [[ ! -f "$TEMPLATES_DIR/$TMPL" ]]; then
         ADAPTER_ERRORS+=("templates/ missing required file: templates/$TMPL")

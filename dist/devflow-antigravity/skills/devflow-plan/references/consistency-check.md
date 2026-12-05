@@ -7,7 +7,8 @@ Optional read-only pass over `task.md` + `plan.md` + `devflow/context/constituti
 1. `task.md` — use cases / subtasks, acceptance criteria
 2. `plan.md` — Traceability table, File List, Architecture decisions
 3. `devflow/context/constitution.md` — layer ordering, naming conventions
-4. `devflow/adr/` — only when referenced in `task.md`/`plan.md` or `devflow/adr/README.md` exists
+4. `ARCHITECTURE.md` (and `<app>/ARCHITECTURE.md` in monorepo) — system/app boundaries when present
+5. `devflow/adr/` — only when referenced in `task.md`/`plan.md` or `devflow/adr/README.md` exists
 
 Run every pass; never stop at the first failure. Skip `task.md` rows marked `[wont]` / `[retired]` (verify `plan.md` Traceability does not cite them).
 
@@ -23,6 +24,7 @@ Run every pass; never stop at the first failure. Skip `task.md` rows marked `[wo
 | **F — ADR alignment** (conditional) | Plan does not re-introduce a rejected alternative or break an accepted ADR constraint | Critical on direct contradiction; Required on deviation without explicit waiver in Architecture decisions |
 | **G — Product fidelity** | Literal-vs-intent gap vs `## Goal & Value`; gaps in `UC-1..N` / `AC-1..N` numbering or `[wont]` rows still wired; counters without empty/unavailable state (shows `0`/blank); user-facing copy leaking IDs, field names, stack traces | Required |
 | **H — Self-containment** | `grep -niE "as discussed\|we agreed\|see (the )?(chat\|conversation\|above)\|as mentioned"` on `task.md` and `plan.md` returns nothing; no brief or AC depends on authoring-session memory | Required |
+| **I — Architecture impact** | `## Architecture impact` is present (`none` or concrete `ARCHITECTURE.md` section(s)); new modules, cross-layer edges, or external integrations match declared impact | Required |
 
 ## Severity
 
@@ -44,6 +46,7 @@ E Coverage balance: …
 F ADR alignment: PASS | n/a | …
 G Product fidelity: …
 H Self-containment: …
+I Architecture impact: …
 Blockers: [N] (Critical + Required) — [fix before devflow.implement | none]
 ```
 

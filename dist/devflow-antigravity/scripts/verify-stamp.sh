@@ -54,7 +54,7 @@ tree_hash() {
   real=$(git rev-parse --git-path index)
   # cp -p keeps the index mtime, so git re-hashes racily clean entries
   [ -f "$real" ] && cp -p "$real" "$idx" || rm -f "$idx"
-  GIT_INDEX_FILE="$idx" git add -A -- . ':(exclude)devflow' ':(exclude).devflow-*' >/dev/null 2>&1 \
+  GIT_INDEX_FILE="$idx" git add -A -- . ':(exclude)devflow' ':(exclude).devflow-*' ':(exclude)ARCHITECTURE.md' ':(glob,exclude)**/ARCHITECTURE.md' >/dev/null 2>&1 \
     && GIT_INDEX_FILE="$idx" git write-tree 2>/dev/null
   local rc=$?
   rm -f "$idx"

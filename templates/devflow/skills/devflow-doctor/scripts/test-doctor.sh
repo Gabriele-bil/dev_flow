@@ -95,6 +95,58 @@ obs_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1)
 assert_contains "doctor: fails on missing Layout version" "$obs_out" "Obsolete DevFlow layout"
 teardown
 
+# Architecture validation, Verified at drift check, and optional mmdc reporting
+setup
+cd "$T" || exit 1
+git init -q && git config user.email t@t && git config user.name t
+mkdir -p src && echo "export const a = 1;" > src/index.ts
+git add -A && git commit -qm "init"
+HEAD_SHA=$(git rev-parse --short HEAD)
+
+miss_arch_out=$(bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: reports Mermaid optional status" "$miss_arch_out" "Mermaid Validator:"
+assert_contains "doctor: warns missing ARCHITECTURE.md" "$miss_arch_out" "Missing ARCHITECTURE.md"
+
+cat > "$T/ARCHITECTURE.md" <<EOF
+---
+summary: Architecture
+read_when: Planning
+updated: 2026-12-05
+owner: devflow
+---
+
+# Architecture
+
+**Verified at:** $HEAD_SHA (2026-12-05)
+
+\`\`\`mermaid
+flowchart LR
+  UI --> API
+\`\`\`
+EOF
+ok_arch_out=$(bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: valid ARCHITECTURE.md passes at HEAD" "$ok_arch_out" "1 ARCHITECTURE.md file(s) valid and up to date"
+
+# Commit a code change -> should trigger architecture drift warning
+echo "export const b = 2;" > src/module.ts
+git add src/module.ts && git commit -qm "feat: new module"
+drift_arch_out=$(bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: detects Verified at drift after code commit" "$drift_arch_out" "architecture drift"
+
+# Bad Mermaid syntax triggers WARN
+cat > "$T/ARCHITECTURE.md" <<EOF
+# Architecture
+**Verified at:** $(git rev-parse --short HEAD) (2026-12-05)
+
+\`\`\`mermaid
+badDiagramType
+  A --> B
+\`\`\`
+EOF
+bad_mmd_out=$(bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: warns invalid Mermaid diagram" "$bad_mmd_out" "invalid Mermaid diagram"
+cd / && teardown
+
 echo ""
 echo "doctor: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

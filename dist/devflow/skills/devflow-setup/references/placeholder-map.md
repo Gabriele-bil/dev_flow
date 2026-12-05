@@ -71,6 +71,13 @@ You must collect and resolve these fields before render:
 | `import-conventions` | CONSTITUTION | Import style and barrel file rules |
 | `key-decisions` | CONSTITUTION | Architectural decisions list (state, DI, routing, DB) |
 | `mcp-baseline` | AGENTS | Dynamic list of required/configured MCP servers for stack & project dependencies |
+| `verified-sha` | ARCHITECTURE | Short commit SHA (`git rev-parse --short HEAD`) |
+| `overview` | ARCHITECTURE | 2-3 sentence system/app architecture summary |
+| `core-module` | ARCHITECTURE | Primary domain/app core block in Mermaid diagram |
+| `data-layer` | ARCHITECTURE | State/persistence layer block in Mermaid diagram |
+| `external-services` | ARCHITECTURE | External APIs/DB/auth providers (or `None`) |
+| `entry-points` | ARCHITECTURE | Primary entry files/routes |
+| `persistence-and-external` | ARCHITECTURE | State management + DB/external boundary summary |
 
 ## Dynamic MCP baseline resolution (`mcp-baseline`)
 

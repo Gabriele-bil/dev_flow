@@ -25,7 +25,7 @@ The dispatching skill's prompt gives: mode (`plan` or `blueprint`), the full dra
 
 ## Workflow
 
-1. Read `devflow/context/constitution.md`, `devflow/context/registry.md` and, in `plan` mode, `task.md`. Accepted ADRs in `devflow/adr/` only when the draft cites them.
+1. Read `devflow/context/constitution.md`, `devflow/context/registry.md` and, in `plan` mode, `task.md`. Read `ARCHITECTURE.md` (or `<app>/ARCHITECTURE.md`) when `## Architecture impact` != `none` or new modules/integrations are added; accepted ADRs in `devflow/adr/` only when the draft cites them.
 2. Ground the draft in the code: every File List entry marked `modify` → the file exists and the named symbol is there (`grep -n`); every `create` → no existing file or shared component already covers it. Sample — at most 10 lookups, highest-risk entries first (shared contracts, migrations, auth).
 3. Review the axes of the mode, in order. One issue per defect; cite the File List entry, slice or step ID. Every `critical` and `major` issue MUST include a blind-verifiable citation: `path:line` + verbatim quote from codebase/`devflow/context/constitution.md`/ADR, quoted `task.md` line, or exact failed lookup command.
 
@@ -33,7 +33,7 @@ The dispatching skill's prompt gives: mode (`plan` or `blueprint`), the full dra
 
 | Axis | Look for |
 | --- | --- |
-| **Codebase fit** | Plan modifies files or symbols that do not exist; creates what exists; misses callers in the blast radius of a changed contract; deletion leaves orphaned last-users or drops surviving-behavior tests; rename/move misses hits in docs/CI/configs/agent files |
+| **Codebase fit** | Plan modifies files or symbols that do not exist; creates what exists; misses callers in the blast radius of a changed contract; deletion leaves orphaned last-users or drops surviving-behavior tests; rename/move misses hits in docs/CI/configs/agent files; cross-boundary changes miss `## Architecture impact` |
 | **Reuse** | New component where `devflow/context/registry.md` or a shared folder covers ≥70% of the need; duplicated logic across File List entries |
 | **Contracts & slicing** | Shared types, schemas, migrations not in the first blocking slice; layer-shaped slices (all models, then all UI); a slice that leaves the app unrunnable |
 | **Dependencies** | Entry consuming another entry's output with no `deps:` ordering; `[P]` entries sharing a file or contract |

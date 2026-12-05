@@ -303,6 +303,11 @@ case "$DETECTED_ADAPTER" in
     ;;
 esac
 
+# Optional Mermaid renderer (mmdc) — bash fallback always active; never inflates warnings
+if command -v mmdc >/dev/null 2>&1; then
+  CLI_RESULTS+=("mmdc|OK|$(command -v mmdc)")
+fi
+
 # ── Section 5: Pipeline & Repository Health ──────────────────────────────────
 PIPELINE_RESULTS=()
 
@@ -689,6 +694,63 @@ if [[ -d "$WORKSPACE_ROOT/devflow" && -f "$DOCS_INDEX_SH" ]]; then
     PIPELINE_RESULTS+=("Docs Indexes|WARN|Index/frontmatter issues: $_IDX_ERR")
     WARNINGS=$((WARNINGS + 1))
     REMEDIATIONS+=("Run 'devflow.doctor --fix' or 'docs-index.sh' to regenerate devflow/ README.md indexes")
+  fi
+fi
+
+# Architecture docs check: presence, Mermaid syntax, Verified at drift (D12, D13)
+VALIDATE_MERMAID_SH="$PLUGIN_ROOT/scripts/validate-mermaid.sh"
+[[ -f "$VALIDATE_MERMAID_SH" ]] || VALIDATE_MERMAID_SH="$WORKSPACE_ROOT/templates/devflow/scripts/validate-mermaid.sh"
+if [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  if command -v mmdc >/dev/null 2>&1; then
+    PIPELINE_RESULTS+=("Mermaid Validator|OK|mmdc + bash structural validation active")
+  else
+    PIPELINE_RESULTS+=("Mermaid Validator|INFO|bash structural validation active (optional mmdc not installed)")
+  fi
+
+  _ARCH_FILES=()
+  [[ -f "$WORKSPACE_ROOT/ARCHITECTURE.md" ]] && _ARCH_FILES+=("$WORKSPACE_ROOT/ARCHITECTURE.md")
+  if grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+    while IFS='|' read -r _ c_app c_path _; do
+      c_app=$(printf '%s' "$c_app" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//')
+      c_path=$(printf '%s' "$c_path" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//;s#^\./##;s#/$##')
+      [[ -z "$c_app" || "$c_app" == "App" || "$c_app" == ---* || -z "$c_path" ]] && continue
+      [[ -f "$WORKSPACE_ROOT/$c_path/ARCHITECTURE.md" ]] && _ARCH_FILES+=("$WORKSPACE_ROOT/$c_path/ARCHITECTURE.md")
+    done < <(awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE")
+  fi
+
+  if [[ ${#_ARCH_FILES[@]} -eq 0 ]]; then
+    PIPELINE_RESULTS+=("Architecture|WARN|Missing ARCHITECTURE.md — run /devflow.setup to generate")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate ARCHITECTURE.md with system diagram and boundaries")
+  else
+    _ARCH_WARNS=()
+    for _af in "${_ARCH_FILES[@]}"; do
+      _arel="${_af#"$WORKSPACE_ROOT/"}"
+      if [[ -f "$VALIDATE_MERMAID_SH" ]] && ! bash "$VALIDATE_MERMAID_SH" --no-mmdc "$_af" >/dev/null 2>&1; then
+        _ARCH_WARNS+=("$_arel has invalid Mermaid diagram")
+      fi
+      _vsha=$(sed -nE 's/^\*\*Verified at:\*\*[[:space:]]*([0-9a-fA-F]{6,40}).*/\1/p' "$_af" | head -1)
+      if [[ -z "$_vsha" ]]; then
+        _ARCH_WARNS+=("$_arel missing **Verified at:** commit SHA")
+      elif git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        if git rev-parse --verify "${_vsha}^{commit}" >/dev/null 2>&1; then
+          _changed_since=$(git diff --name-only "$_vsha"..HEAD -- . ':!devflow' ':!*.md' 2>/dev/null | head -1 || true)
+          if [[ -n "$_changed_since" ]]; then
+            _ARCH_WARNS+=("$_arel Verified at $_vsha is behind HEAD (architecture drift)")
+          fi
+        else
+          _ARCH_WARNS+=("$_arel Verified at $_vsha not found in git history")
+        fi
+      fi
+    done
+    if [[ ${#_ARCH_WARNS[@]} -eq 0 ]]; then
+      PIPELINE_RESULTS+=("Architecture|OK|${#_ARCH_FILES[@]} ARCHITECTURE.md file(s) valid and up to date")
+    else
+      _AJOIN=$(IFS='; '; echo "${_ARCH_WARNS[*]}")
+      PIPELINE_RESULTS+=("Architecture|WARN|$_AJOIN")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Refresh stale/invalid ARCHITECTURE.md via /devflow.setup or update diagram + **Verified at:** SHA")
+    fi
   fi
 fi
 

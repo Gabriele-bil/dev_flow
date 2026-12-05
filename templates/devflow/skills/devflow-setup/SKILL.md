@@ -78,6 +78,7 @@ Monorepo: repeat this step once per declared app, using that app's own adapter.
    - `assets/` (fallback: `AGENTS.template.md`, `REGISTRY.template.md`, `PRODUCT.template.md`, `CONSTITUTION.template.md`)
 4. Read all templates from chosen directory:
    - `AGENTS.template.md`
+   - `ARCHITECTURE.template.md`
    - `REGISTRY.template.md`
    - `PRODUCT.template.md`
    - `CONSTITUTION.template.md`
@@ -106,6 +107,10 @@ Sample 5-10 existing source files under the scan root to infer `naming-conventio
 - Pre-fill `naming-conventions` placeholder if a consistent pattern is found; otherwise leave `[TODO: fill]`
 
 If the feature directory does not exist or is empty, skip feature scan and use questionnaire values or adapter defaults for all constitution fields (that app's, in monorepo mode).
+
+### Step 3c - Architecture overview draft (`ARCHITECTURE.md`, D12/D13)
+
+When `ARCHITECTURE.md` (or `<app>/ARCHITECTURE.md` in monorepo) is missing or `--force` passed: follow `references/architecture-generation.md` — map top-level modules via `code-review-graph` MCP (index-first) or Step 3b feature scan, draft root `ARCHITECTURE.md` (+ per-app `<app>/ARCHITECTURE.md` in monorepo) from `ARCHITECTURE.template.md` (<=20 Mermaid nodes, `**Verified at:** <short-sha> (<YYYY-MM-DD>)`), confirm draft with user (interactive), and validate via `bash "@devflow/scripts/validate-mermaid.sh"`.
 
 ### Step 4 - Build placeholder map from answers + context
 
@@ -202,6 +207,7 @@ Before final response:
 
 - [ ] all four context files exist (`AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md`)
 - [ ] `devflow/context/*.md` carry valid frontmatter + backlink and `docs-index.sh --check` exits 0
+- [ ] `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md` in monorepo) has `**Verified at:**` SHA and `validate-mermaid.sh` exits 0
 - [ ] managed markers are valid and paired
 - [ ] non-managed user content preserved (unless `--force`)
 - [ ] adapter setup dependencies installed (or explicit skip reason reported)
@@ -224,9 +230,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `@devflow/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/managed-blocks.md`, `references/migration.md`, `references/questionnaire.md`, `references/placeholder-map.md`, `references/dependency-install.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
+| Reads | `@devflow/config.md`, `@devflow/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
 | Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
-| Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `@devflow/scripts/docs-index.sh` |
-| Writes | `AGENTS.md` (root), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**` (migrated user docs), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
+| Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `@devflow/scripts/docs-index.sh`, `@devflow/scripts/validate-mermaid.sh` |
+| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**` (migrated user docs), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
 | Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
 | Next step | `devflow.task` |
