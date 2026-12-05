@@ -72,8 +72,6 @@ Identify if the feature includes visual/UI changes:
 4. **Zero-clutter guarantee:** Never save screenshots in repo working directory. Ensure temporary files are isolated to `/tmp/` or gitignored paths.
 5. **Manual attach:** `gh` cannot upload images. Captured file path → reported in Step 6 so the user drags it into the PR; never referenced from the PR body.
 
----
-
 ## Step 2 - Commit
 
 Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "@devflow/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
@@ -85,7 +83,10 @@ rm -f devflow/features/[NNN]_[feature-name]/.checkpoint.json devflow/features/[N
 git status --porcelain --untracked-files=all
 ```
 
-Stage explicitly — never `git add .` / `git add -A`. Expected paths: `plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, plus files the pipeline legitimately touched (`REGISTRY.md`, lockfile after a planned dependency change, codegen output of planned files). Stage expected paths only, review, then commit once:
+Stage explicitly — never `git add .` / `git add -A`. Expected paths: `plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, plus files the pipeline legitimately touched (`REGISTRY.md`, lockfile after a planned dependency change, codegen output of planned files):
+
+- **Working tree clean** (all step changes already committed, e.g. at `devflow.auto` step boundaries) → skip `git commit` and proceed to Step 3.
+- **Dirty tree** → stage expected paths only, review, then commit once:
 
 ```bash
 git add -- <expected-path> [<expected-path> ...]
@@ -94,11 +95,9 @@ git commit -m "[type]: [short description of the feature]"
 ```
 
 - Unexpected paths (screenshots, `.env*`, build output, editor/OS files, anything outside the list above) → leave unstaged; list them in the Step 6 report.
-- Nothing staged → stop, report.
+- Dirty expected files exist but nothing staged → stop, report.
 
 Rules: lowercase, imperative mood, max 72 chars, no trailing period (e.g. `feat: add pet profile creation wizard`, `fix: resolve auth redirect loop on cold start`, `chore: add envied and build runner configuration`).
-
----
 
 ## Step 3 - Pre-push verification
 
@@ -106,15 +105,16 @@ Run **every command** in the adapter PR step file through the stamp — `bash "@
 
 ## Step 4 - Push branch
 
-Confirm `bash "@devflow/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push:
+Confirm `bash "@devflow/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push only if the branch has no remote or `HEAD` is ahead of `origin/[type]/[NNN]_[feature-name]`:
 
 ```bash
-git push origin [type]/[NNN]_[feature-name]
+BRANCH="[type]/[NNN]_[feature-name]"
+if ! git rev-parse --verify "origin/$BRANCH" >/dev/null 2>&1 || [ "$(git rev-list --count "origin/$BRANCH..HEAD")" -gt 0 ]; then
+  git push origin "$BRANCH"
+fi
 ```
 
 Where `[type]/[number-of-task-is-present]_[feature-name]` is the branch set in `devflow.task` (recorded in `task.md` `**Branch:**` and active git branch).
-
----
 
 ## Step 5 - Open pull request
 
@@ -127,7 +127,7 @@ gh pr create --base "$BASE_BRANCH" --title "[type]: [Feature Name]" --body-file 
 rm -f "$BODY_FILE"
 ```
 
-Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`) and `task.md` (`## Assumptions & Risks`, `## Notes`). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body so reviewers see every assumption, default, and non-critical exception.
+Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`) and `task.md` (`## Assumptions & Risks`, `## Notes`). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow.discover`).
 
 **PR prose fidelity:** Write concrete mechanisms, touched layers, and verified command outputs. Never use AI-slop boosters (`seamless`, `robust`, `comprehensive`, `transformative`, `in conclusion`) or claim checks passed unless they were executed in Step 3.
 - **Plan↔diff two-way match:** compare `plan.md` **File List** against `git diff --name-only "$BASE_BRANCH"...HEAD` both ways — explain planned files absent from diff and diff files absent from **File List** in **Decisions worth knowing** or **Autonomous Decisions & Discrepancies**.
@@ -162,7 +162,7 @@ and how it fits into the product.]
 
 ## Autonomous Decisions & Discrepancies
 <!-- Included when running under devflow.auto or when decision flags / discrepancies exist in plan.md / task.md -->
-[List any discrepancies between idea/spec and implementation, defensible defaults picked, decision flags from plan.md ## Decision flags, assumptions from task.md ## Notes, and non-critical exceptions documented during review.]
+[List discrepancies, defensible defaults, `## Decision flags`, assumptions, non-critical review exceptions, and **Suggested ADRs** (`/devflow.discover <topic>` for any `[adr-candidate]` flag).]
 
 ## Testing
 [What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "@devflow/scripts/devflow-state.sh" report` → its Verification line.]
@@ -174,8 +174,6 @@ and how it fits into the product.]
 
 Closes TASK-[NNN]
 ```
-
----
 
 ## Step 6 - Finalize status, commit, push, and notify user
 
@@ -223,8 +221,6 @@ After successful `gh pr create`:
    ```bash
    bash "@devflow/scripts/devflow-state.sh" feedback [NNN]_[feature-name] "<feedback text>"
    ```
-
----
 
 ## Anti-Patterns
 

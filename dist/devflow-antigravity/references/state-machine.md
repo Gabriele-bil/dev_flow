@@ -13,7 +13,7 @@ Single source of truth for DevFlow statuses and transitions. Cited by `reference
 | `.devflow-observe-state.json` | hook counters (tool calls, session id, turn timing) | hooks only — skills never read or write it |
 | `devflow/features/[NNN]_[name]/.checkpoint.json` | working context (step, slice, decisions, errors_tried) | `devflow.implement` (slice boundaries), `devflow.test` (retry loops); deleted by `devflow.pr` |
 | `.devflow-run.json` | autonomous-run marker (feature, from, until) | `devflow.run` Step 0 or `devflow.auto` Step 0 (`devflow-state.sh run arm`); deleted at every run exit |
-| `devflow/features/[NNN]_[name]/handoff.md` | context-pressure handoff (current slice, next action, open decisions, errors tried) | `devflow.implement` / `devflow.test` on pressure signal; consumed + deleted by `devflow.resume`; leftover deleted by `devflow.pr` |
+| `devflow/features/[NNN]_[name]/handoff.md` | session handoff (generated `## State` + narrative `Done this session`, `Next action`, `Read first`, `Carry forward`, `Open questions`, `Dead ends`; also carries Level 5 stuck-report) | pipeline skills via `devflow-state.sh handoff write`; marked `**Consumed:**` via `handoff consume`; deleted by `devflow.pr` |
 
 `plan.md` is authoritative; `.devflow-state.json` is a derived cache. On conflict → trust `plan.md`, resync via `devflow.resume` (`devflow-state.sh sync`).
 
@@ -71,7 +71,7 @@ Every skill/command needing "the active feature" without explicit argument uses 
 
 Resolved feature must still pass the calling skill's input contract (e.g. `devflow.implement` needs `plan.md` Status `ready`/`implementing`). Contract fails → stop, report feature + status, suggest the step it needs — never hop silently to another feature. Status always read from `plan.md` (then `task.md`), never from the state file.
 
-Script form (steps 1–3): `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve [argument]` — prints `NNN_name`; exit 1 → step 4.
+Script form (steps 1–3): `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve [argument]` — prints `NNN_name`; exit 1 → step 4.
 
 ## task.md statuses
 
@@ -108,7 +108,7 @@ tested | shipped requires verification.md with zero FAIL verdicts and **Tree:** 
 Backward transitions — always written to `plan.md`, never silent:
 
 - `implemented`+ → `implementing` — `devflow.implement --fix` re-entry. Callers: `devflow.ship` fix loop (user chose fix, or run-mode grader loop), `devflow.backprop` Step 5 (user-confirmed). Re-entry then walks forward again: `implemented → beautified → tested` (`devflow.ship` fix loop: `implemented → tested`, beautify skipped) — `verification.md` always regenerated
-- `implemented`+ → `ready` — `devflow.plan --revise` re-entry (user-confirmed from `devflow.ship` `Rework: plan` finding). Touched `[done]` File List entries reset to `[pending]`; `## Deviations` history preserved; `**Plan reworks:**` incremented; `verification.md` invalidated mechanically by tree hash
+- `implemented`+ → `ready` — `devflow.plan --revise` re-entry (user-confirmed from `devflow.ship` `Rework: plan` finding; `implementing → ready` requires explicit user confirmation + `set plan ready --force`). Touched `[done]` File List entries reset to `[pending]`; `## Deviations` history preserved; `**Plan reworks:**` incremented; `verification.md` invalidated mechanically by tree hash
 - `blocked` → reset status — `devflow.resume` Step 2b, user-confirmed (table below)
 
 ## Unblock reset table
@@ -118,7 +118,7 @@ Used by `devflow.resume` Step 2b for `blocked`, an invalid status, or `implement
 | Blocked during | Reset `plan.md` Status to | Resume step |
 | --- | --- | --- |
 | `devflow.implement` | `implementing` (`ready` when no `[done]` yet) | `devflow.implement` |
-| beautify step | `implemented` | `$HOME/.gemini/config/plugins/devflow/skills/devflow-beautify/SKILL.md` (re-offered, user may decline → `devflow.test`) |
+| beautify step | `implemented` | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md` (re-offered, user may decline → `devflow.test`) |
 | `devflow.test` | `beautified` (`implemented` when beautify was skipped) | `devflow.test` |
 | `devflow.ship` | `tested` | `devflow.ship` |
 | unknown | `[pending]` left → `implementing`; all `[done]` → `implemented` | per status table |
@@ -129,15 +129,16 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 
 | Command | Effect |
 | --- | --- |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md`, with Result FAIL, or with missing/mismatched `**Tree:**`; `shipped` records `**Shipped tree:** <hash>` in `plan.md` |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" set task <status> [F]` | same for `task.md` (`task_status`) |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan <status> [F]` | `plan.md` `**Status:**` + cache (`plan_status`, `next_step`, `progress`, `branch`, `app`, `next_feature_number`). Refuses (exit 2) an illegal transition, and `tested`/`shipped` without `verification.md`, with Result FAIL, or with missing/mismatched `**Tree:**`; `shipped` records `**Shipped tree:** <hash>` in `plan.md` |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set task <status> [F]` | same for `task.md` (`task_status`) |
 | `… set plan <status> [F] --force` | user-confirmed backward reset outside **Legal transitions** (`devflow.resume` Step 2b, re-plan) |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" mark-done <path> [F]` | File List entry `[pending]` → `[done]`, progress refreshed |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" lint plan [F]` | deterministic `plan.md` structure lint (`**Status:**`, Traceability, File List markers/paths, placeholders, slice test targets); exits 2 with `file:line` findings |
-| `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> [F]` | File List entry `[pending]` → `[done]`, progress refreshed |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [F]` | rebuild the cache from `plan.md`/`task.md` (after writing a new `task.md`/`plan.md`; `devflow.resume` on drift) |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" drift [F]` | compare `plan.md` File List paths against `git diff <Verified-at-sha>..HEAD`; lists changed planned files or `drift: clean` |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped [F]` | compare working tree against `plan.md` `**Shipped tree:**`; exits 2 on missing field or mismatch (hard stop before PR commit/push) |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [F]` | deterministic `plan.md` structure lint (`**Status:**`, Traceability, File List markers/paths, placeholders, slice test targets); exits 2 with `file:line` findings |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" status [F]` | one line: statuses, next step, progress |
+| `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write\|show\|consume\|lint` | write/read/consume/lint extended `handoff.md` (`write` generates `## State`, carries forward unresolved `Open questions`/`Dead ends`; `consume` sets `**Consumed:** <ts>` instead of deleting) |
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.
 
@@ -165,11 +166,11 @@ Lifecycle:
 - Deleted by `devflow.pr` before staging (Step 2) — never committed
 - Atomic rewrite: write `.checkpoint.json.tmp` → `mv`
 
-Write it with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" checkpoint [F] --step <step> --slice "<slice>" --decision "<d>" --constraint "<c>" --error "<error tried>"` (each array flag repeatable). Arrays are appended, never replaced; `step`/`slice` only when passed. Skipped when `jq` is missing.
+Write it with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" checkpoint [F] --step <step> --slice "<slice>" --decision "<d>" --constraint "<c>" --error "<error tried>"` (each array flag repeatable). Arrays are appended, never replaced; `step`/`slice` only when passed. Skipped when `jq` is missing.
 
 ## Run marker (autonomous mode)
 
-`.devflow-run.json` at project root — presence switches pipeline skills to **run mode**: behavior contract (autonomy policy, decision flags, discrepancy classes, disarm) in `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`. This section owns the file schema only.
+`.devflow-run.json` at project root — presence switches pipeline skills to **run mode**: behavior contract (autonomy policy, decision flags, discrepancy classes, disarm) in `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`. This section owns the file schema only.
 
 Shared by two orchestrators, distinguished by `from`/`until` vocabulary:
 
@@ -201,33 +202,50 @@ Optional fields, read by `devflow-ship` Step 4b (autonomous grader loop):
 - `ship_grader_iterations` — max auto-resend cycles for a Required-only (zero Critical) Ship Gate verdict before surfacing the report instead of looping again. Absent → default 2.
 - `ship_grader_iteration_count` — running counter for the current feature's ship gate, incremented by `devflow.ship` on each auto-resend (`devflow-state.sh run bump`, exit 3 at the cap), reset to 0 whenever `devflow.run` re-arms the marker for a new `from`/`until` span. Critical findings ignore this counter entirely — they always hard-stop regardless of iterations remaining.
 
-## Handoff file (context pressure)
+## Handoff file (session & context pressure)
 
-`devflow/features/[NNN]_[name]/handoff.md` — prose working context written when context pressure is noticeable (host compaction warning, or >20 files into a large plan). Complements `.checkpoint.json` (structured arrays) with narrative state; surviving file = interrupted-under-pressure signal.
+`devflow/features/[NNN]_[name]/handoff.md` — extended session handoff combining deterministic script-owned state (`## State`) with concise narrative context (≤60 lines total). Written via `devflow-state.sh handoff write` on context pressure (host compaction warning, >20 files in a large plan), Level 5 escalation block (`Reason: blocked` with stuck-report), and session boundaries.
 
 ```markdown
-# Handoff - [NNN]_[feature-name]
+# Handoff — [NNN]_[feature-name]
 
-**Written:** [ISO timestamp] — context pressure during [step]
+**Written:** [ISO-8601 UTC] · **Step:** [from] → [to] · **Reason:** [planned-boundary | slice-boundary | context-pressure | user-pause | blocked | auto-fallback]
+**Consumed:** —
 
-## Current slice
-[slice name + which File List entries done/pending]
+<!-- generated: devflow-state.sh handoff (do not edit) -->
+## State
+Plan status: [status] → next: [command]
+Progress: [done]/[total] files[ · Slices: ...]
+Stamps: [stamp summary] · Verified at: [date or —]
+Checkpoint decisions: [decisions or —]
+<!-- /generated -->
+
+## Done this session
+- [facts with file/artifact refs, ≤ 8 lines]
 
 ## Next action
-[single concrete next step]
+[single concrete command + entry point]
 
-## Open decisions
-[decisions pending or made-but-unconfirmed]
+## Read first
+- [minimum files/sections to reload; may state what NOT to re-read]
 
-## Errors tried
-[errors hit + fixes already attempted]
+## Carry forward
+- [constraints/preferences not in plan.md, task.md, checkpoint, or playbook]
+
+## Open questions
+- [ ] [carried forward across rewrites until resolved]
+
+## Dead ends
+- [discarded approaches + errors tried; carried forward across rewrites until resolved]
 ```
+
+`Reason` ∈ `planned-boundary` · `slice-boundary` · `context-pressure` · `user-pause` · `blocked` (Level 5 stuck-report) · `auto-fallback`.
 
 Lifecycle:
 
-- Written by `devflow.implement` / `devflow.test` on pressure signal, then user told: restart session + `devflow.resume`
-- Read by `devflow.resume` (Step 1); deleted by it after resume position confirmed
-- Leftover deleted by `devflow.pr` before staging — never committed
+- Written via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step <from> --next <to> --reason <r> --body <file|->` (auto-carries unresolved `## Open questions` and `## Dead ends` from prior `handoff.md`; validated by `handoff lint`)
+- Marked consumed via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [F]` (`**Consumed:** <ISO-8601 UTC>` — never deleted on read)
+- Deleted by `devflow.pr` Step 2 before staging — never committed
 
 ## Anti-Patterns
 
@@ -240,5 +258,5 @@ Lifecycle:
 | Editing code after verification/ship without re-running test+ship | Tree-bound verification (`**Tree:**`, `**Shipped tree:**`) refuses `tested`/`shipped` and blocks `devflow.pr` |
 | Committing `.checkpoint.json` | `devflow.pr` deletes it before staging; checkpoint is session context, not project history |
 | Treating a stale `.devflow-run.json` as active autonomy | Run mode dies with its session; resume asks before re-arming |
-| Writing handoff.md as a log dump | 4 sections, short — next session needs orientation, not transcript |
+| Writing handoff.md as a log dump or >60 lines | Script owns `## State`; narrative ≤60 lines (`handoff lint`), next session needs delta + `Read first` |
 | Rewriting checkpoint wholesale each slice (losing prior decisions) | `devflow-state.sh checkpoint` appends; never write the file by hand |

@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `scripts/builders/build-antigravity.sh` lines 31 and 235–240 (`@devflow/…` and `${CLAUDE_PLUGIN_ROOT}` rewritten to `$HOME/.gemini/config/plugins/devflow`); install with `--scope workspace` places the plugin in `.agents/plugins/devflow`; analysis F9
-- **Enforced by:** pending: builder test that the agy output contains no absolute `$HOME/.gemini/config/plugins` path; install smoke test for both scopes
+- **Enforced by:** `templates/devflow/hooks/tests/test-antigravity-build.sh` (T2 zero hardcoded `~/.gemini/config/plugins` paths, workspace-scope runtime `DEVFLOW_PLUGIN_ROOT` injection, `--scope workspace|user` install smoke checks); `scripts/builders/build-antigravity.sh` build gate
 
 ## Context
 
@@ -26,10 +26,3 @@ The builder stops writing absolute paths. Hooks and scripts derive the plugin ro
 
 - Install location no longer matters; copying the plugin elsewhere keeps working.
 - Skills on Antigravity depend on the session-start hint: if hooks are disabled, paths in skills are not resolved. `devflow.doctor` checks the hint is present.
-
-## Implementation
-
-- `scripts/builders/build-antigravity.sh`: replace the absolute rewrite with the root token; keep `${CLAUDE_PLUGIN_ROOT}` handling for hooks via self-location.
-- `templates/devflow/hooks/session-start.sh` (agy branch): inject the resolved root.
-- `scripts/doctor.sh`: check for agy.
-- `bash scripts/build-plugin.sh`, `agy plugin validate --strict`, install test for user and workspace scope.

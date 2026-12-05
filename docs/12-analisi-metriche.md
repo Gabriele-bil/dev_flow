@@ -234,6 +234,6 @@ Le metriche raccolte nei progetti consumer sono rumorose (task diversi, persone 
 | **P2** | `fetch-cache.jsonl`, MCP latenza/errori per server | basso | nessuna |
 | **P2** | Banco di prova headless (sezione 5) | alto | P1 completato |
 | **P2** | `--export` e board con timeline velocità | medio | envelope v2 |
-| **P2** | `risk.jsonl` + sezione Risk (calibrazione dello score PR) | basso | `pr-risk.sh` ([18](18-analisi-pr-risk-scoring.md)); evento `backprop` (P1). Fuori dal perimetro P0+P1 dell'ADR 0027: va nell'ADR 0031 o in un emendamento della 0027 |
+| **P2** | `risk.jsonl` + sezione Risk (calibrazione dello score PR) | basso | `pr-risk.sh` ([18](18-analisi-pr-risk-scoring.md)); evento `backprop` (P1). Fuori dal perimetro P0+P1 dell'ADR 0027: coperto dall'ADR 0037 |
 
 Il P0 si fa senza toccare hook né skill: solo `scripts/metrics.sh` e `hooks/lib/payload.sh`, con i test esistenti. Dà subito lead time, interventi umani ed esplorazione, cioè tre delle cinque domande iniziali.

@@ -10,6 +10,7 @@
 #   devflow-state.sh check-shipped [F]    verify working tree matches **Shipped tree:** (exit 2 on change)
 #   devflow-state.sh lint plan [F] [--adapter A]
 #                                         deterministic plan.md structure lint (exit 2 on findings)
+#   devflow-state.sh waves [F] [--json]   topological slice waves from (deps: ...)
 #   devflow-state.sh report [F]           report lines for run/auto: files, checks,
 #                                         verification, decision flags — computed, not recalled
 #   devflow-state.sh set plan|task <status> [F] [--force]
@@ -25,9 +26,19 @@
 #                                         switch to the feature branch, creating it from
 #                                         origin/<base> (HEAD when offline — the line says so)
 #   devflow-state.sh run arm --orchestrator devflow.run|devflow.auto --from X --until Y [--feature F] [--iterations N]
-#   devflow-state.sh run feature <NNN_name> | bump | status | disarm
+#   devflow-state.sh run feature <NNN_name> | bump | status | disarm [--result R] [--steps S]
+#   devflow-state.sh handoff write [F] --step S --next N --reason R [--body file|-]
+#   devflow-state.sh handoff show [F] [--section next|read|carry]
+#   devflow-state.sh handoff consume [F] | lint [F]
+#   devflow-state.sh config-cmd <key> [app]
+#                                         read key from devflow/config.md ## Commands (exit 1 if missing)
+#   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
+#   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
+#   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
 #   devflow-state.sh feedback [F] <note...>
 #                                         record user experience feedback for the feature
+#   devflow-state.sh lint plan|task [F] [--adapter A]
+#                                         deterministic spec/plan structural lint + ADR link check
 #
 # Exit codes: 0 ok · 1 nothing resolved / not found · 2 refused (illegal
 # transition, stale marker, failing verification) · 3 grader cap reached (run bump)
@@ -46,6 +57,10 @@ HAS_JQ=""; command -v jq >/dev/null 2>&1 && HAS_JQ=1
 
 die() { printf 'devflow-state: %s\n' "$1" >&2; exit "${2:-1}"; }
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+_ACTIVE_LOCK=""
+_release_lock() { [ -n "$_ACTIVE_LOCK" ] && { df_unlock "$_ACTIVE_LOCK"; _ACTIVE_LOCK=""; }; }
+_acquire_lock() { df_lock "$1" || die "could not acquire lock $1.lock"; _ACTIVE_LOCK="$1"; trap _release_lock EXIT; }
 
 # ── Markdown fields ───────────────────────────────────────────────────────────
 _st() { grep -m1 '^\*\*Status:\*\*' "$1" 2>/dev/null | sed 's/^\*\*Status:\*\*[[:space:]]*//; s/[[:space:]]*$//' | tr -d '\r'; }
@@ -121,7 +136,7 @@ legal() {
   local kind="$1" from="$2" to="$3"
   [ "$from" = "$to" ] && return 0
   if [ "$kind" = task ]; then
-    case "$from>$to" in ">draft"|"draft>clarified"|"draft>done"|"clarified>done") return 0 ;; esac
+    case "$from>$to" in ">draft"|"draft>done"|"clarified>done") return 0 ;; esac
     return 1
   fi
   [ "$to" = blocked ] && [ "$from" != pr-opened ] && return 0
@@ -260,7 +275,112 @@ record_lifecycle_metric() {
       loc_deleted: (if $loc_deleted > 0 then $loc_deleted else null end),
       loc_test_added: (if $loc_test_added > 0 then $loc_test_added else null end)}
      | with_entries(select(.value != "" and .value != null))' 2>/dev/null) || true
-  [ -n "$row" ] && df_metric features "$row"
+  [ -n "$row" ] && df_metric features "$row" artifact
+}
+
+record_verification_metric() {
+  local feat="$1" ver="$FDIR/verification.md"
+  [ -f "$ver" ] || return 0
+  [ -n "$HAS_JQ" ] || return 0
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local pass partial fail total res levels attempt row
+  pass=$(grep -cE '\|[[:space:]]*PASS[[:space:]]*\|[[:space:]]*$' "$ver" 2>/dev/null || true)
+  partial=$(grep -cE '\|[[:space:]]*PARTIAL[[:space:]]*\|[[:space:]]*$' "$ver" 2>/dev/null || true)
+  fail=$(grep -cE '\|[[:space:]]*FAIL[[:space:]]*\|[[:space:]]*$' "$ver" 2>/dev/null || true)
+  pass=${pass:-0}; partial=${partial:-0}; fail=${fail:-0}
+  total=$((pass + partial + fail))
+  res=$(verification_result)
+  levels=$(grep -oE 'L[1-4][ab]?' "$ver" 2>/dev/null | sort -u | paste -sd, - || true)
+  [ -n "$levels" ] || levels="L1,L2,L3"
+  attempt=1
+  if [ -f "$DF_METRICS_DIR/verifications.jsonl" ]; then
+    local prev
+    prev=$(jq -s --arg f "$feat" 'map(select(.feature == $f)) | length' "$DF_METRICS_DIR/verifications.jsonl" 2>/dev/null || echo 0)
+    attempt=$(( ${prev:-0} + 1 ))
+  fi
+  row=$(jq -cn \
+    --arg ts "$(now)" --arg feat "$feat" --arg res "$res" --arg levels "$levels" \
+    --argjson total "$total" --argjson pass "$pass" --argjson partial "$partial" --argjson fail "$fail" \
+    --argjson attempt "$attempt" \
+    '{ts:$ts, feature:$feat, result:$res, ac_total:$total, pass:$pass, partial:$partial, fail:$fail,
+      levels_run:($levels | split(",")), attempt:$attempt}
+     | with_entries(select(.value != "" and .value != null))' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric verifications "$row" artifact
+}
+
+cmd_review_log() {
+  local feat="" reviewers="" crit=0 req=0 opt=0 disc=0 rework="none" iter=1
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --reviewers) reviewers="$2"; shift 2 ;;
+      --critical) crit="$2"; shift 2 ;;
+      --required) req="$2"; shift 2 ;;
+      --optional) opt="$2"; shift 2 ;;
+      --discarded) disc="$2"; shift 2 ;;
+      --rework) rework="$2"; shift 2 ;;
+      --iteration) iter="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  need_feature "$feat"
+  [ -n "$HAS_JQ" ] || { echo "review-log skipped: jq not installed"; return 0; }
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local row
+  row=$(jq -cn \
+    --arg ts "$(now)" --arg feat "$FEATURE" --arg revs "$reviewers" --arg rw "$rework" \
+    --argjson crit "${crit:-0}" --argjson req "${req:-0}" --argjson opt "${opt:-0}" \
+    --argjson disc "${disc:-0}" --argjson iter "${iter:-1}" \
+    '{ts:$ts, feature:$feat,
+      reviewers:(if $revs == "" then [] else ($revs | split(",")) end),
+      critical:$crit, required:$req, optional:$opt, discarded_by_validator:$disc,
+      rework_target:$rw, iteration:$iter}' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric reviews "$row" artifact
+  echo "review logged for $FEATURE (critical:$crit required:$req optional:$opt discarded:$disc rework:$rework)"
+}
+
+cmd_backprop() {
+  local feat="" ac="" gap=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --ac) ac="$2"; shift 2 ;;
+      --gap) gap="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  need_feature "$feat"
+  [ -n "$HAS_JQ" ] || { echo "backprop log skipped: jq not installed"; return 0; }
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local row
+  row=$(jq -cn --arg ts "$(now)" --arg feat "$FEATURE" --arg ac "$ac" --arg gap "$gap" \
+    '{ts:$ts, feature:$feat, event:"backprop", ac_id:$ac, gap:$gap}
+     | with_entries(select(.value != "" and .value != null))' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric features "$row" artifact
+  echo "backprop recorded for $FEATURE${ac:+ ($ac)}"
+}
+
+cmd_gate() {
+  local feat="" gate="" verdict="" findings=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --gate) gate="$2"; shift 2 ;;
+      --verdict) verdict="$2"; shift 2 ;;
+      --findings) findings="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  [ -n "$gate" ] && [ -n "$verdict" ] || die "usage: gate [feature] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]" 2
+  need_feature "$feat"
+  [ -n "$HAS_JQ" ] || { echo "gate log skipped: jq not installed"; return 0; }
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local row
+  row=$(jq -cn --arg ts "$(now)" --arg feat "$FEATURE" --arg g "$gate" --arg v "$verdict" --argjson fn "${findings:-0}" \
+    '{ts:$ts, feature:$feat, event:"gate", gate:$g, verdict:$v, findings:$fn}' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric features "$row" artifact
+  echo "gate recorded: $gate ($verdict, findings: $findings)"
 }
 
 cmd_feedback() {
@@ -281,7 +401,7 @@ cmd_feedback() {
     --arg feedback "$note" \
     '{ts: $ts, feature: $feat, feedback: $feedback}
      | with_entries(select(.value != "" and .value != null))' 2>/dev/null) || true
-  [ -n "$row" ] && df_metric feedback "$row"
+  [ -n "$row" ] && df_metric feedback "$row" artifact
   echo "feedback recorded for ${feat:-workspace}"
 }
 
@@ -295,6 +415,7 @@ cmd_set() {
     *) die "usage: set plan|task <status> [feature] [--force]" ;;
   esac
   need_feature "$arg"
+  _acquire_lock "$FDIR/.state"
   [ -f "$FDIR/$file" ] || die "$FDIR/$file not found"
   from=$(_st "$FDIR/$file")
   if [ -z "$force" ] && ! legal "$kind" "$from" "$to"; then
@@ -319,12 +440,16 @@ cmd_set() {
   # Same status → no lifecycle row: a re-run (or a feature resolved by
   # fallback) must not stamp another feature's diff as a completion
   [ "$from" = "$to" ] || record_lifecycle_metric "$FEATURE" "$kind" "$from" "$to"
+  if [ "$kind" = plan ] && [ "$to" = tested ] && [ "$from" != "$to" ]; then
+    record_verification_metric "$FEATURE"
+  fi
   # Feature closed: its slice stamps (test:slice1…) would only clutter the next packet
   if [ "$kind" = plan ] && [ "$to" = pr-opened ]; then
     bash "$SCRIPT_DIR/verify-stamp.sh" prune >/dev/null 2>&1 || true
   fi
   printf '%s: %s → %s · ' "$file" "${from:-—}" "$to"
   status_line
+  _release_lock
 }
 
 cmd_mark_done() {
@@ -334,6 +459,7 @@ cmd_mark_done() {
   done
   [ ${#paths[@]} -gt 0 ] || die "usage: mark-done <path>... [--feature F]"
   need_feature "$feat"
+  _acquire_lock "$FDIR/.state"
   local plan="$FDIR/plan.md"
   [ -f "$plan" ] || die "$plan not found"
   # Check every path first: one unknown path → nothing is written
@@ -358,6 +484,7 @@ cmd_mark_done() {
   merge_state
   [ -n "$already" ] && echo "already [done]:$already"
   [ -n "$done_list" ] && { printf '[done]%s · ' "$done_list"; status_line; }
+  _release_lock
   return 0
 }
 
@@ -374,7 +501,8 @@ cmd_checkpoint() {
     esac
   done
   need_feature "$arg"
-  [ -n "$HAS_JQ" ] || { echo "checkpoint skipped: jq not installed"; return 0; }
+  _acquire_lock "$FDIR/.state"
+  [ -n "$HAS_JQ" ] || { _release_lock; echo "checkpoint skipped: jq not installed"; return 0; }
   local to_json='$ARGS.positional'
   df_json_update "$FDIR/.checkpoint.json" '
     (if $step != "" then .step = $step else . end)
@@ -388,6 +516,7 @@ cmd_checkpoint() {
     --argjson con "$(jq -n "$to_json" --args ${con[@]+"${con[@]}"})" \
     --argjson err "$(jq -n "$to_json" --args ${err[@]+"${err[@]}"})"
   jq -r '"checkpoint: \(.step // "—") · \(.slice // "—") · \(.decisions | length) decisions · \(.constraints | length) constraints · \(.errors_tried | length) errors tried"' "$FDIR/.checkpoint.json"
+  _release_lock
 }
 
 # count_items <file> <heading> — "- " bullets under "## <heading>".
@@ -476,10 +605,69 @@ _adapter_test_targets() {
   grep -oiE '(^|[^[:alnum:]_])(playwright|maestro|vitest|jest)([^[:alnum:]_]|$)' "$test_md" 2>/dev/null | sed -E 's/^[^[:alnum:]]+//; s/[^[:alnum:]]+$//' | tr '[:upper:]' '[:lower:]' | sort -u || true
 }
 
+# _lint_adr_refs <file> — emit lint errors for ADR-NNN references missing in docs/adr/ or Superseded/Deprecated.
+_lint_adr_refs() {
+  local target_file="$1" adr_dir="docs/adr"
+  [ -f "$target_file" ] || return 0
+  local hits ln adr_id num matches f st_line
+  hits=$(awk '
+    BEGIN { in_fence = 0; in_comment = 0 }
+    {
+      clean = $0
+      if (in_comment) {
+        if (index(clean, "-->") > 0) { sub(/.*-->/, "", clean); in_comment = 0 }
+        else clean = ""
+      }
+      while (match(clean, /<!--.*-->/)) {
+        clean = substr(clean, 1, RSTART - 1) substr(clean, RSTART + RLENGTH)
+      }
+      if (index(clean, "<!--") > 0) { sub(/<!--.*/, "", clean); in_comment = 1 }
+      if (clean ~ /^[[:space:]]*```/) { in_fence = !in_fence; clean = "" }
+      if (in_fence || clean == "") next
+      tmp = clean
+      while (match(tmp, /ADR-[0-9]{3,}/)) {
+        id = substr(tmp, RSTART, RLENGTH)
+        print NR ":" id
+        tmp = substr(tmp, RSTART + RLENGTH)
+      }
+    }
+  ' "$target_file")
+  [ -n "$hits" ] || return 0
+  while IFS=: read -r ln adr_id; do
+    [ -n "$adr_id" ] || continue
+    num="${adr_id#ADR-}"
+    matches=""
+    if [ -d "$adr_dir" ]; then
+      for f in "$adr_dir/ADR-${num}.md" "$adr_dir/ADR-${num}-"*.md; do
+        [ -f "$f" ] && { matches="$f"; break; }
+      done
+    fi
+    if [ -z "$matches" ]; then
+      printf '%s:%s: references unknown %s (no docs/adr/ADR-%s*.md found)\n' "$target_file" "$ln" "$adr_id" "$num"
+      continue
+    fi
+    st_line=$(awk '
+      /^\*\*Status:\*\*|^- \*\*Status:\*\*/ {
+        s = $0
+        sub(/.*\*\*Status:\*\*[[:space:]]*/, "", s)
+        sub(/<!--.*/, "", s)
+        gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, "", s)
+        print s
+        exit
+      }
+    ' "$matches")
+    case "$(printf '%s' "$st_line" | tr '[:upper:]' '[:lower:]')" in
+      superseded*|deprecated*)
+        printf '%s:%s: references %s which has Status "%s"\n' "$target_file" "$ln" "$adr_id" "$st_line"
+        ;;
+    esac
+  done <<< "$hits"
+}
+
 cmd_lint() {
   local kind="$1" feat="" adapter=""
-  shift || die "usage: lint plan [feature] [--adapter stack]"
-  [ "$kind" = "plan" ] || die "usage: lint plan [feature] [--adapter stack]"
+  shift || die "usage: lint plan|task [feature] [--adapter stack]"
+  [ "$kind" = "plan" ] || [ "$kind" = "task" ] || die "usage: lint plan|task [feature] [--adapter stack]"
   while [ $# -gt 0 ]; do
     case "$1" in
       --adapter) adapter="$2"; shift 2 ;;
@@ -487,6 +675,18 @@ cmd_lint() {
     esac
   done
   need_feature "$feat"
+  if [ "$kind" = "task" ]; then
+    local task="$FDIR/task.md"
+    [ -f "$task" ] || die "$task not found"
+    local t_findings=""
+    t_findings=$(_lint_adr_refs "$task")
+    if [ -n "$t_findings" ]; then
+      printf '%s\n' "$t_findings"
+      exit 2
+    fi
+    echo "lint: ok ($task)"
+    return 0
+  fi
   local plan="$FDIR/plan.md"
   [ -f "$plan" ] || die "$plan not found"
   [ -n "$adapter" ] || adapter=$(_resolve_adapter_for_plan "$plan")
@@ -533,8 +733,36 @@ cmd_lint() {
         if (line ~ /^\*\*Slice[[:space:]]+/) {
           total_slices++
           cur_slice = total_slices
+          if (match(line, /^\*\*Slice[[:space:]]+[0-9]+/)) {
+            sid = substr(line, RSTART + 8, RLENGTH - 8) + 0
+          } else {
+            sid = total_slices
+          }
+          slice_order[total_slices] = sid
+          slice_exists[sid] = 1
           slice_line[cur_slice] = NR
+          slice_line_by_id[sid] = NR
           slice_text[cur_slice] = ""
+          if (match(line, /\(deps:[[:space:]]*[^)]*\)/)) {
+            has_deps[sid] = 1
+            raw_d = substr(line, RSTART + 6, RLENGTH - 7)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", raw_d)
+            if (tolower(raw_d) != "none" && raw_d != "-" && raw_d != "") {
+              # extract numeric slice IDs from raw_d
+              tmp_d = raw_d
+              while (match(tmp_d, /[0-9]+/)) {
+                d_id = substr(tmp_d, RSTART, RLENGTH) + 0
+                if (!((sid SUBSEP d_id) in sdep_seen)) {
+                  sdep_seen[sid, d_id] = 1
+                  sdep_cnt[sid]++
+                  sdeps[sid, sdep_cnt[sid]] = d_id
+                }
+                tmp_d = substr(tmp_d, RSTART + RLENGTH)
+              }
+            }
+          } else {
+            has_deps[sid] = 0
+          }
         }
         if (cur_slice > 0) slice_text[cur_slice] = slice_text[cur_slice] "\n" tolower(line)
         if (line ~ /^###/) {
@@ -542,6 +770,14 @@ cmd_lint() {
           if (match(line, /`[^`]+`/)) {
             p = substr(line, RSTART + 1, RLENGTH - 2)
             fl_paths[p] = 1
+            if (cur_slice > 0) {
+              csid = slice_order[cur_slice]
+              if (!((csid SUBSEP p) in slice_file_line)) {
+                slice_file_line[csid, p] = NR
+                slice_file_cnt[csid]++
+                slice_file_list[csid, slice_file_cnt[csid]] = p
+              }
+            }
           } else {
             add_err(NR, "File List entry missing backticked path")
           }
@@ -599,14 +835,254 @@ cmd_lint() {
           if (!ok_t) add_err(slice_line[s], "Slice " s " names no verification target from adapters/" adapter "/steps/test.md")
         }
       }
+      if (total_slices > 0) {
+        # Default omitted deps: to sequential chain (previous slice)
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          if (!has_deps[sid] && i > 1) {
+            prev = slice_order[i - 1]
+            sdep_cnt[sid] = 1
+            sdeps[sid, 1] = prev
+          }
+        }
+        # Validate dep targets and compute waves + transitive ancestor closure
+        dag_err = 0
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          for (j = 1; j <= sdep_cnt[sid]; j++) {
+            d_id = sdeps[sid, j]
+            if (d_id == sid) {
+              add_err(slice_line_by_id[sid], "Slice " sid " depends on itself")
+              dag_err = 1
+            } else if (!(d_id in slice_exists)) {
+              add_err(slice_line_by_id[sid], "Slice " sid " depends on unknown Slice " d_id)
+              dag_err = 1
+            }
+          }
+        }
+        if (!dag_err) {
+          for (pass = 1; pass <= total_slices; pass++) {
+            for (i = 1; i <= total_slices; i++) {
+              sid = slice_order[i]
+              if (sid in swave) continue
+              if ((sdep_cnt[sid] + 0) == 0) { swave[sid] = 1; continue }
+              all_ok = 1; max_w = 0
+              for (j = 1; j <= sdep_cnt[sid]; j++) {
+                d_id = sdeps[sid, j]
+                if (!(d_id in swave)) { all_ok = 0; break }
+                if (swave[d_id] > max_w) max_w = swave[d_id]
+              }
+              if (all_ok) swave[sid] = max_w + 1
+            }
+          }
+          for (i = 1; i <= total_slices; i++) {
+            sid = slice_order[i]
+            if (!(sid in swave)) {
+              add_err(slice_line_by_id[sid], "cyclic slice dependency involving Slice " sid)
+              dag_err = 1
+            }
+          }
+        }
+        if (!dag_err) {
+          # Transitive closure: anc[u, v] = 1 if u is an ancestor of v
+          for (i = 1; i <= total_slices; i++) {
+            sid = slice_order[i]
+            for (j = 1; j <= sdep_cnt[sid]; j++) anc[sdeps[sid, j], sid] = 1
+          }
+          for (k = 1; k <= total_slices; k++) {
+            sk = slice_order[k]
+            for (i = 1; i <= total_slices; i++) {
+              si = slice_order[i]
+              if (!((si SUBSEP sk) in anc)) continue
+              for (j = 1; j <= total_slices; j++) {
+                sj = slice_order[j]
+                if ((sk SUBSEP sj) in anc) anc[si, sj] = 1
+              }
+            }
+          }
+          # Disjointness check: non-ancestor slices must not share any File List path
+          for (i = 1; i <= total_slices; i++) {
+            sa = slice_order[i]
+            for (j = i + 1; j <= total_slices; j++) {
+              sb = slice_order[j]
+              if (((sa SUBSEP sb) in anc) || ((sb SUBSEP sa) in anc)) continue
+              for (fi = 1; fi <= (slice_file_cnt[sa] + 0); fi++) {
+                fp = slice_file_list[sa, fi]
+                if ((sb SUBSEP fp) in slice_file_line) {
+                  add_err(slice_file_line[sb, fp], "parallel slices " sa " and " sb " share file `" fp "` (move to shared Slice 1 or a slice depending on both)")
+                }
+              }
+            }
+          }
+        }
+      }
       printf "%s", errs
     }
   ' "$plan")
+  local adr_findings=""
+  adr_findings=$(_lint_adr_refs "$plan")
+  if [ -f "$FDIR/task.md" ]; then
+    local tf; tf=$(_lint_adr_refs "$FDIR/task.md")
+    [ -n "$tf" ] && adr_findings="${adr_findings:+$adr_findings$'\n'}$tf"
+  fi
+  if [ -n "$adr_findings" ]; then
+    findings="${findings:+$findings$'\n'}$adr_findings"
+  fi
   if [ -n "$findings" ]; then
     printf '%s\n' "$findings"
     exit 2
   fi
   echo "lint: ok ($plan)"
+}
+
+cmd_waves() {
+  local feat="" json_mode=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json_mode=1; shift ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  need_feature "$feat"
+  local plan="$FDIR/plan.md"
+  [ -f "$plan" ] || die "$plan not found"
+  local out rc=0
+  out=$(awk -v fname="$plan" -v feat="$FEATURE" -v jmode="$json_mode" '
+    BEGIN { sec=""; total_slices=0; cur_slice=0 }
+    /^## / { sec = substr($0, 4); gsub(/[[:space:]]*$/, "", sec); if (sec != "File List") cur_slice = 0; next }
+    sec == "File List" {
+      if ($0 ~ /^\*\*Slice[[:space:]]+/) {
+        total_slices++
+        cur_slice = total_slices
+        if (match($0, /^\*\*Slice[[:space:]]+[0-9]+/)) sid = substr($0, RSTART + 8, RLENGTH - 8) + 0
+        else sid = total_slices
+        slice_order[total_slices] = sid
+        slice_exists[sid] = 1
+        slice_line[sid] = NR
+        if (match($0, /\(deps:[[:space:]]*[^)]*\)/)) {
+          has_deps[sid] = 1
+          raw_d = substr($0, RSTART + 6, RLENGTH - 7)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", raw_d)
+          if (tolower(raw_d) != "none" && raw_d != "-" && raw_d != "") {
+            tmp_d = raw_d
+            while (match(tmp_d, /[0-9]+/)) {
+              d_id = substr(tmp_d, RSTART, RLENGTH) + 0
+              if (!((sid SUBSEP d_id) in sdep_seen)) {
+                sdep_seen[sid, d_id] = 1
+                sdep_cnt[sid]++
+                sdeps[sid, sdep_cnt[sid]] = d_id
+              }
+              tmp_d = substr(tmp_d, RSTART + RLENGTH)
+            }
+          }
+        } else {
+          has_deps[sid] = 0
+        }
+      } else if (cur_slice > 0 && $0 ~ /^###/ && match($0, /`[^`]+`/)) {
+        p = substr($0, RSTART + 1, RLENGTH - 2)
+        csid = slice_order[cur_slice]
+        if (!((csid SUBSEP p) in sf_seen)) {
+          sf_seen[csid, p] = 1
+          sf_cnt[csid]++
+          sf_list[csid, sf_cnt[csid]] = p
+        }
+      }
+    }
+    END {
+      if (total_slices == 0) {
+        if (jmode == "1") printf "{\"feature\":\"%s\",\"waves\":[],\"slices\":[]}\n", feat
+        else print "Parallel waves: sequential (no slices)"
+        exit 0
+      }
+      for (i = 1; i <= total_slices; i++) {
+        sid = slice_order[i]
+        if (!has_deps[sid] && i > 1) {
+          sdep_cnt[sid] = 1; sdeps[sid, 1] = slice_order[i - 1]
+        }
+        for (j = 1; j <= sdep_cnt[sid]; j++) {
+          d_id = sdeps[sid, j]
+          if (d_id == sid || !(d_id in slice_exists)) {
+            printf "%s:%d: invalid dependency Slice %d in Slice %d\n", fname, slice_line[sid], d_id, sid > "/dev/stderr"
+            exit 2
+          }
+        }
+      }
+      max_wave = 0
+      for (pass = 1; pass <= total_slices; pass++) {
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          if (sid in swave) continue
+          if ((sdep_cnt[sid] + 0) == 0) { swave[sid] = 1; if (1 > max_wave) max_wave = 1; continue }
+          all_ok = 1; mw = 0
+          for (j = 1; j <= sdep_cnt[sid]; j++) {
+            d_id = sdeps[sid, j]
+            if (!(d_id in swave)) { all_ok = 0; break }
+            if (swave[d_id] > mw) mw = swave[d_id]
+          }
+          if (all_ok) { swave[sid] = mw + 1; if (swave[sid] > max_wave) max_wave = swave[sid] }
+        }
+      }
+      for (i = 1; i <= total_slices; i++) {
+        sid = slice_order[i]
+        if (!(sid in swave)) {
+          printf "%s:%d: cyclic slice dependency involving Slice %d\n", fname, slice_line[sid], sid > "/dev/stderr"
+          exit 2
+        }
+      }
+      if (jmode == "1") {
+        printf "{\"feature\":\"%s\",\"waves\":[", feat
+        for (w = 1; w <= max_wave; w++) {
+          if (w > 1) printf ","
+          printf "["
+          first = 1
+          for (i = 1; i <= total_slices; i++) {
+            sid = slice_order[i]
+            if (swave[sid] == w) {
+              if (!first) printf ","
+              printf "%d", sid; first = 0
+            }
+          }
+          printf "]"
+        }
+        printf "],\"slices\":["
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          if (i > 1) printf ","
+          printf "{\"id\":%d,\"wave\":%d,\"deps\":[", sid, swave[sid]
+          for (j = 1; j <= sdep_cnt[sid]; j++) {
+            if (j > 1) printf ","
+            printf "%d", sdeps[sid, j]
+          }
+          printf "],\"files\":[";
+          for (fi = 1; fi <= (sf_cnt[sid] + 0); fi++) {
+            fp = sf_list[sid, fi]; gsub(/\\/, "\\\\", fp); gsub(/"/, "\\\"", fp)
+            if (fi > 1) printf ","
+            printf "\"%s\"", fp
+          }
+          printf "]}"
+        }
+        printf "]}\n"
+      } else {
+        line = "Parallel waves: "
+        for (w = 1; w <= max_wave; w++) {
+          if (w > 1) line = line " → "
+          cnt = 0; grp = ""
+          for (i = 1; i <= total_slices; i++) {
+            sid = slice_order[i]
+            if (swave[sid] == w) {
+              cnt++
+              grp = (grp == "" ? sid : grp ", " sid)
+            }
+          }
+          if (cnt > 1) line = line "{" grp "}"
+          else line = line grp
+        }
+        print line
+      }
+    }
+  ' "$plan") || rc=$?
+  [ "$rc" -eq 0 ] || exit "$rc"
+  printf '%s\n' "$out"
 }
 
 cmd_report() {
@@ -660,12 +1136,308 @@ cmd_branch() {
   fi
 }
 
+cmd_handoff() {
+  local sub="$1"; shift || die "usage: handoff write|show|consume|lint [feature] ..."
+  local feat=""
+  case "$sub" in
+    write)
+      local step="" next="" reason="" body_src=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --step) step="$2"; shift 2 ;;
+          --next) next="$2"; shift 2 ;;
+          --reason) reason="$2"; shift 2 ;;
+          --body) body_src="$2"; shift 2 ;;
+          *) feat="$1"; shift ;;
+        esac
+      done
+      case "$reason" in
+        planned-boundary|slice-boundary|context-pressure|user-pause|blocked|auto-fallback) ;;
+        "") die "handoff write: --reason is required" 2 ;;
+        *) die "handoff write: invalid --reason '$reason' (expected: planned-boundary|slice-boundary|context-pressure|user-pause|blocked|auto-fallback)" 2 ;;
+      esac
+      need_feature "$feat"
+      _acquire_lock "$FDIR/.state"
+      local hoff="$FDIR/handoff.md" plan="$FDIR/plan.md" task="$FDIR/task.md"
+      local body_txt=""
+      if [ "$body_src" = "-" ]; then
+        body_txt=$(cat)
+      elif [ -n "$body_src" ]; then
+        [ -f "$body_src" ] || die "handoff write: body file '$body_src' not found" 1
+        body_txt=$(cat "$body_src")
+      fi
+
+      local ps ts ns prog_str slices="" stamps="" verified_at="—" cp_dec="—"
+      ps=$(_st "$plan"); ts=$(_st "$task")
+      if [ -n "$ps" ]; then ns=$(next_step_for plan "$ps"); else ns=$(next_step_for task "$ts"); fi
+      [ -n "$step" ] || step="${ns:-devflow.resume}"
+      [ -n "$next" ] || next="${ns:-devflow.resume}"
+      if [ -f "$plan" ]; then
+        prog_str=$(progress_json "$plan" | sed -E 's/.*"done":([0-9]+).*"total":([0-9]+).*/\1\/\2 files/')
+        slices=$(awk '/^\*\*Slice[[:space:]]+[0-9]+/ {
+          n=$2; deps="none"
+          if (match($0, /\(deps:[[:space:]]*[^)]+\)/)) {
+            deps=substr($0, RSTART+6, RLENGTH-7)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", deps)
+          }
+          out = (out ? out " · " : "") n " (deps: " deps ")"
+        } END { print out }' "$plan" 2>/dev/null)
+        verified_at=$(_field "$plan" "Verified at"); [ -n "$verified_at" ] || verified_at="—"
+      else
+        prog_str="0/0 files"
+      fi
+      stamps=$(bash "$SCRIPT_DIR/verify-stamp.sh" show 2>/dev/null | grep -v '^no stamps' | paste -sd ' · ' - || true)
+      [ -n "$stamps" ] || stamps="—"
+      if [ -n "$HAS_JQ" ] && [ -s "$FDIR/.checkpoint.json" ]; then
+        cp_dec=$(jq -r '(.decisions // []) | if length == 0 then "—" else join("; ") end' "$FDIR/.checkpoint.json" 2>/dev/null || echo "—")
+        [ -n "$cp_dec" ] || cp_dec="—"
+      fi
+
+      # Parse sections from incoming body (stripping any duplicate header/State block)
+      local tmp_dir tmp_body tmp_out
+      tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/df-handoff.XXXXXX") || die "mktemp failed"
+      tmp_body="$tmp_dir/body.md"
+      printf '%s\n' "$body_txt" > "$tmp_body"
+      awk -v d="$tmp_dir" '
+        BEGIN { sec=""; in_gen=0 }
+        /^<!-- generated: devflow-state\.sh handoff/ { in_gen=1; next }
+        /^<!-- \/generated -->/ { in_gen=0; next }
+        in_gen { next }
+        /^# Handoff/ { next }
+        /^\*\*Written:\*\*/ || /^\*\*Consumed:\*\*/ { next }
+        /^## / {
+          sec = substr($0, 4); gsub(/^[[:space:]]+|[[:space:]]+$/, "", sec)
+          if (sec == "State") { skip_state=1; next }
+          skip_state=0
+          fn = sec; gsub(/[^A-Za-z0-9_-]/, "_", fn)
+          if (!(fn in seen)) { seen[fn]=1; order[++n]=fn; title[fn]=sec }
+          next
+        }
+        skip_state { next }
+        sec != "" {
+          fn = sec; gsub(/[^A-Za-z0-9_-]/, "_", fn)
+          print $0 >> (d "/sec_" fn)
+        }
+        END {
+          for (i=1; i<=n; i++) print order[i] "\t" title[order[i]] > (d "/order")
+        }
+      ' "$tmp_body"
+
+      # Carry forward unresolved Open questions and Dead ends from prior handoff.md
+      if [ -f "$hoff" ]; then
+        awk -v d="$tmp_dir" '
+          /^## Open questions[[:space:]]*$/ { mode="Open_questions"; next }
+          /^## Dead ends[[:space:]]*$/ { mode="Dead_ends"; next }
+          /^## / { mode=""; next }
+          mode != "" {
+            if ($0 ~ /^[[:space:]]*$/) next
+            if ($0 ~ /^- \[x\]/ || $0 ~ /^- —[[:space:]]*$/ || $0 == "—" || $0 ~ /^- none[[:space:]]*$/ || $0 == "none") next
+            print $0 >> (d "/old_" mode)
+          }
+        ' "$hoff"
+      fi
+
+      _merge_sec_file() {
+        local key="$1" newf="$tmp_dir/sec_$1" oldf="$tmp_dir/old_$1" outf="$tmp_dir/merged_$1"
+        : > "$outf"
+        local has_old=""
+        [ -s "$oldf" ] && has_old=1
+        if [ -s "$newf" ]; then
+          while IFS= read -r line; do
+            if [ -n "$has_old" ] && { [ "$line" = "- —" ] || [ "$line" = "—" ]; }; then continue; fi
+            [ -n "$line" ] && printf '%s\n' "$line" >> "$outf"
+          done < "$newf"
+        fi
+        if [ -s "$oldf" ]; then
+          while IFS= read -r line; do
+            grep -qxF -- "$line" "$outf" 2>/dev/null || printf '%s\n' "$line" >> "$outf"
+          done < "$oldf"
+        fi
+      }
+      _merge_sec_file "Open_questions"
+      _merge_sec_file "Dead_ends"
+
+      local next_cmd="/$next"
+      case "$next" in devflow.*) next_cmd="/$next" ;; /*) next_cmd="$next" ;; *) next_cmd="/$next" ;; esac
+
+      tmp_out=$(mktemp "$hoff.XXXXXX") || { rm -rf "$tmp_dir"; die "mktemp failed"; }
+      {
+        printf '# Handoff — %s\n\n' "$FEATURE"
+        printf '**Written:** %s · **Step:** %s → %s · **Reason:** %s\n' "$(now)" "$step" "$next" "$reason"
+        printf '**Consumed:** —\n\n'
+        printf '<!-- generated: devflow-state.sh handoff (do not edit) -->\n'
+        printf '## State\n'
+        printf 'Plan status: %s → next: %s\n' "${ps:-—}" "$next_cmd"
+        printf 'Progress: %s%s\n' "$prog_str" "${slices:+ · Slices: $slices}"
+        printf 'Stamps: %s · Verified at: %s\n' "$stamps" "$verified_at"
+        printf 'Checkpoint decisions: %s\n' "$cp_dec"
+        printf '<!-- /generated -->\n\n'
+
+        printf '## Done this session\n'
+        if [ -s "$tmp_dir/sec_Done_this_session" ]; then
+          awk 'NF{p=1} p' "$tmp_dir/sec_Done_this_session"
+        else
+          printf -- '- —\n'
+        fi
+        printf '\n## Next action\n'
+        if [ -s "$tmp_dir/sec_Next_action" ]; then
+          awk 'NF{p=1} p' "$tmp_dir/sec_Next_action"
+        else
+          printf '%s\n' "$next_cmd"
+        fi
+        printf '\n## Read first\n'
+        if [ -s "$tmp_dir/sec_Read_first" ]; then
+          awk 'NF{p=1} p' "$tmp_dir/sec_Read_first"
+        else
+          printf -- '- `%s/plan.md`\n' "$FDIR"
+        fi
+        if [ -s "$tmp_dir/sec_Carry_forward" ]; then
+          printf '\n## Carry forward\n'
+          awk 'NF{p=1} p' "$tmp_dir/sec_Carry_forward"
+        fi
+        if [ -s "$tmp_dir/merged_Open_questions" ]; then
+          printf '\n## Open questions\n'
+          cat "$tmp_dir/merged_Open_questions"
+        fi
+        if [ -s "$tmp_dir/merged_Dead_ends" ]; then
+          printf '\n## Dead ends\n'
+          cat "$tmp_dir/merged_Dead_ends"
+        fi
+        if [ -s "$tmp_dir/order" ]; then
+          while IFS='	' read -r fn title; do
+            case "$fn" in
+              Done_this_session|Next_action|Read_first|Carry_forward|Open_questions|Dead_ends|State) continue ;;
+            esac
+            if [ -s "$tmp_dir/sec_$fn" ]; then
+              printf '\n## %s\n' "$title"
+              awk 'NF{p=1} p' "$tmp_dir/sec_$fn"
+            fi
+          done < "$tmp_dir/order"
+        fi
+      } > "$tmp_out"
+      mv -f "$tmp_out" "$hoff" || { rm -f "$tmp_out"; rm -rf "$tmp_dir"; die "could not write $hoff"; }
+      rm -rf "$tmp_dir"
+      local nlines; nlines=$(wc -l < "$hoff" | tr -d ' ')
+      echo "handoff written: $hoff ($nlines lines · reason: $reason)"
+      _release_lock
+      ;;
+    show)
+      local sec=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --section) sec="$2"; shift 2 ;;
+          *) feat="$1"; shift ;;
+        esac
+      done
+      need_feature "$feat"
+      local hoff="$FDIR/handoff.md"
+      [ -f "$hoff" ] || die "$hoff not found" 1
+      if [ -z "$sec" ]; then
+        cat "$hoff"
+        return 0
+      fi
+      local heading=""
+      case "$sec" in
+        next) heading="## Next action" ;;
+        read) heading="## Read first" ;;
+        carry) heading="## Carry forward" ;;
+        *) die "handoff show: unknown --section '$sec' (expected: next|read|carry)" 2 ;;
+      esac
+      awk -v h="$heading" '
+        $0 == h { on=1; next }
+        on && /^## / { exit }
+        on { print }
+      ' "$hoff"
+      ;;
+    consume)
+      feat="$1"
+      need_feature "$feat"
+      _acquire_lock "$FDIR/.state"
+      local hoff="$FDIR/handoff.md" ts_now tmp
+      [ -f "$hoff" ] || die "$hoff not found" 1
+      ts_now=$(now)
+      tmp=$(mktemp "$hoff.XXXXXX") || die "mktemp failed"
+      if grep -q '^\*\*Consumed:\*\*' "$hoff"; then
+        awk -v t="$ts_now" '!done && /^\*\*Consumed:\*\*/ { print "**Consumed:** " t; done=1; next } { print }' "$hoff" > "$tmp"
+      elif grep -q '^\*\*Written:\*\*' "$hoff"; then
+        awk -v t="$ts_now" '!done && /^\*\*Written:\*\*/ { print; print "**Consumed:** " t; done=1; next } { print }' "$hoff" > "$tmp"
+      else
+        { printf '**Consumed:** %s\n' "$ts_now"; cat "$hoff"; } > "$tmp"
+      fi
+      mv -f "$tmp" "$hoff" || { rm -f "$tmp"; die "could not write $hoff"; }
+      echo "handoff consumed: $hoff ($ts_now)"
+      _release_lock
+      ;;
+    lint)
+      feat="$1"
+      need_feature "$feat"
+      local hoff="$FDIR/handoff.md"
+      [ -f "$hoff" ] || die "$hoff not found" 1
+      local findings
+      findings=$(awk -v fname="$hoff" '
+        BEGIN {
+          has_title=0; has_written=0; has_consumed=0; has_gen_start=0; has_gen_end=0
+          has_state=0; has_done=0; has_next=0; has_read=0
+          done_lines=0; sec=""; in_fence=0
+        }
+        function add_err(ln, msg) { errs = errs fname ":" ln ": " msg "\n" }
+        NR == 1 && /^# Handoff/ { has_title=1 }
+        /^\*\*Written:\*\*/ {
+          has_written=1
+          if ($0 !~ /\*\*Step:\*\*/) add_err(NR, "missing **Step:** in Written header")
+          if ($0 !~ /\*\*Reason:\*\*[[:space:]]*(planned-boundary|slice-boundary|context-pressure|user-pause|blocked|auto-fallback)/) {
+            add_err(NR, "missing or invalid **Reason:** (expected planned-boundary|slice-boundary|context-pressure|user-pause|blocked|auto-fallback)")
+          }
+        }
+        /^\*\*Consumed:\*\*/ { has_consumed=1 }
+        /^<!-- generated: devflow-state\.sh handoff/ { has_gen_start=1 }
+        /^<!-- \/generated -->/ { has_gen_end=1 }
+        /^## / {
+          sec = substr($0, 4); gsub(/^[[:space:]]+|[[:space:]]+$/, "", sec)
+          if (sec == "State") has_state=1
+          if (sec == "Done this session") has_done=1
+          if (sec == "Next action") has_next=1
+          if (sec == "Read first") has_read=1
+          next
+        }
+        {
+          if ($0 ~ /^[[:space:]]*```/) { in_fence = !in_fence; next }
+          if (!in_fence && $0 !~ /^<!--/ && $0 ~ /(^|[^[:alnum:]_])(TODO|TBD)([^[:alnum:]_]|$)|\{\{/) {
+            add_err(NR, "placeholder or unresolved marker")
+          }
+          if (sec == "Done this session" && $0 !~ /^[[:space:]]*$/) done_lines++
+        }
+        END {
+          if (!has_title) add_err(1, "missing # Handoff header on line 1")
+          if (!has_written) add_err(1, "missing **Written:** header")
+          if (!has_consumed) add_err(1, "missing **Consumed:** header")
+          if (!has_gen_start || !has_gen_end) add_err(1, "missing generated State markers")
+          if (!has_state) add_err(1, "missing ## State section")
+          if (!has_done) add_err(1, "missing ## Done this session section")
+          if (!has_next) add_err(1, "missing ## Next action section")
+          if (!has_read) add_err(1, "missing ## Read first section")
+          if (done_lines > 8) add_err(1, "## Done this session exceeds 8 lines (" done_lines ")")
+          if (NR > 60) add_err(NR, "handoff exceeds 60-line budget (" NR " lines)")
+          printf "%s", errs
+        }
+      ' "$hoff")
+      if [ -n "$findings" ]; then
+        printf '%s\n' "$findings"
+        exit 2
+      fi
+      local nlines; nlines=$(wc -l < "$hoff" | tr -d ' ')
+      echo "handoff lint: ok ($hoff · $nlines lines)"
+      ;;
+    *) die "usage: handoff write|show|consume|lint [feature] ..." ;;
+  esac
+}
+
 cmd_run() {
   local sub="$1"; shift
   [ -n "$HAS_JQ" ] || die "run marker needs jq"
   case "$sub" in
     arm)
-      local orch="" from="" until="" feat="" iters=2
+      local orch="" from="" until="" feat="" iters=2 tmp_run run_id mode
       while [ $# -gt 0 ]; do
         case "$1" in
           --orchestrator) orch="$2"; shift 2 ;;
@@ -678,30 +1450,47 @@ cmd_run() {
       done
       case "$orch" in devflow.run|devflow.auto) ;; *) die "run arm: --orchestrator devflow.run|devflow.auto" ;; esac
       [ -n "$from" ] && [ -n "$until" ] || die "run arm: --from and --until are required"
+      _acquire_lock "$RUN_FILE.op"
       [ -e "$RUN_FILE" ] && die "stale $RUN_FILE found — ask the user: delete it (run disarm) or route devflow.resume" 2
-      jq -n --arg o "$orch" --arg from "$from" --arg until "$until" --arg f "$feat" --arg at "$(now)" --argjson n "$iters" \
-        '{active: true, feature: (if $f == "" then null else $f end), from: $from, until: $until, orchestrator: $o,
-          started_at: $at, ship_grader_iterations: $n, ship_grader_iteration_count: 0}' > "$RUN_FILE"
+      run_id="run_$(date -u +%Y%m%dT%H%M%SZ)_$$"
+      mode="${orch#devflow.}"
+      tmp_run=$(mktemp "$RUN_FILE.XXXXXX") || die "mktemp failed"
+      jq -n --arg rid "$run_id" --arg o "$orch" --arg from "$from" --arg until "$until" --arg f "$feat" --arg at "$(now)" --argjson n "$iters" \
+        '{active: true, run_id: $rid, feature: (if $f == "" then null else $f end), from: $from, until: $until, orchestrator: $o,
+          started_at: $at, ship_grader_iterations: $n, ship_grader_iteration_count: 0}' > "$tmp_run" && mv -f "$tmp_run" "$RUN_FILE" || { rm -f "$tmp_run"; die "could not write $RUN_FILE"; }
       df_gitignore "$RUN_FILE"
+      if command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric runs "$(jq -cn --arg ts "$(now)" --arg rid "$run_id" --arg m "$mode" --arg f "$feat" --arg fr "$from" --arg un "$until" \
+          '{ts:$ts, run_id:$rid, event:"arm", mode:$m, feature:(if $f=="" then null else $f end), from:$fr, until:$un} | with_entries(select(.value != null))')" "${feat:+artifact}"
+      fi
       echo "run armed: $orch $from → $until${feat:+ · $feat}"
+      _release_lock
       ;;
     feature)
+      _acquire_lock "$RUN_FILE.op"
       [ -f "$RUN_FILE" ] || die "no run marker"
       df_json_update "$RUN_FILE" '.feature = $f' --arg f "$1"
       echo "run feature: $1"
+      _release_lock
       ;;
     bump)
+      _acquire_lock "$RUN_FILE.op"
       [ -f "$RUN_FILE" ] || die "no run marker"
-      local cap count rfeat
+      local cap count rfeat rid rmode
       cap=$(jq -r '.ship_grader_iterations // 2' "$RUN_FILE"); count=$(jq -r '.ship_grader_iteration_count // 0' "$RUN_FILE")
-      if [ "$count" -ge "$cap" ]; then echo "grader cap reached: $count/$cap"; exit 3; fi
+      if [ "$count" -ge "$cap" ]; then _release_lock; echo "grader cap reached: $count/$cap"; exit 3; fi
       df_json_update "$RUN_FILE" '.ship_grader_iteration_count = ((.ship_grader_iteration_count // 0) + 1)'
       rfeat=$(jq -r '.feature // empty' "$RUN_FILE" 2>/dev/null)
+      rid=$(jq -r '.run_id // empty' "$RUN_FILE" 2>/dev/null)
+      rmode=$(jq -r '(.orchestrator // "devflow.run") | sub("^devflow\\."; "")' "$RUN_FILE" 2>/dev/null)
       if [ -n "$rfeat" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
         df_metric features "$(jq -cn --arg ts "$(now)" --arg f "$rfeat" --argjson it "$((count + 1))" \
-          '{ts: $ts, feature: $f, event: "ship_bump", iteration: $it}')"
+          '{ts: $ts, feature: $f, event: "ship_bump", iteration: $it}')" artifact
+        df_metric runs "$(jq -cn --arg ts "$(now)" --arg rid "$rid" --arg m "$rmode" --arg f "$rfeat" --argjson it "$((count + 1))" \
+          '{ts:$ts, run_id:(if $rid=="" then null else $rid end), event:"bump", mode:$m, feature:$f, iteration:$it} | with_entries(select(.value != null))')" artifact
       fi
       echo "grader iteration $((count + 1))/$cap"
+      _release_lock
       ;;
     status)
       [ -f "$RUN_FILE" ] || { echo "run: inactive"; return 0; }
@@ -709,7 +1498,37 @@ cmd_run() {
         || die "$RUN_FILE is corrupt — ask the user, then run disarm" 2
       ;;
     disarm)
+      local res="" steps=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --result) res="$2"; shift 2 ;;
+          --steps) steps="$2"; shift 2 ;;
+          *) shift ;;
+        esac
+      done
+      _acquire_lock "$RUN_FILE.op"
+      if [ -f "$RUN_FILE" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        local rid rfeat rmode sat dur_ms=0 st_ep now_ep
+        rid=$(jq -r '.run_id // empty' "$RUN_FILE" 2>/dev/null || true)
+        rfeat=$(jq -r '.feature // empty' "$RUN_FILE" 2>/dev/null || true)
+        rmode=$(jq -r '(.orchestrator // "devflow.run") | sub("^devflow\\."; "")' "$RUN_FILE" 2>/dev/null || true)
+        sat=$(jq -r '.started_at // empty' "$RUN_FILE" 2>/dev/null || true)
+        if [ -n "$sat" ]; then
+          st_ep=$(jq -rn --arg t "$sat" '$t | fromdateiso8601? // empty' 2>/dev/null || true)
+          now_ep=$(date -u +%s)
+          [ -n "$st_ep" ] && [ "$now_ep" -ge "$st_ep" ] && dur_ms=$(( (now_ep - st_ep) * 1000 ))
+        fi
+        df_metric runs "$(jq -cn \
+          --arg ts "$(now)" --arg rid "$rid" --arg m "$rmode" --arg f "$rfeat" \
+          --arg res "$res" --arg steps "$steps" --argjson ms "$dur_ms" \
+          '{ts:$ts, run_id:(if $rid=="" then null else $rid end), event:"disarm", mode:$m,
+            feature:(if $f=="" then null else $f end),
+            result:(if $res=="" then null else $res end),
+            steps:(if $steps=="" then [] else ($steps | split(",")) end),
+            duration_ms:$ms} | with_entries(select(.value != null))')" "${rfeat:+artifact}"
+      fi
       rm -f "$RUN_FILE"; echo "run disarmed"
+      _release_lock
       ;;
     *) die "usage: run arm|feature|bump|status|disarm" ;;
   esac
@@ -721,15 +1540,21 @@ case "$1" in
   drift) cmd_drift "$2" ;;
   check-shipped) cmd_check_shipped "$2" ;;
   lint) shift; cmd_lint "$@" ;;
+  waves) shift; cmd_waves "$@" ;;
   report) cmd_report "$2" ;;
   base) base_branch ;;
   branch) cmd_branch "$2" ;;
   set) shift; cmd_set "$@" ;;
   mark-done) shift; cmd_mark_done "$@" ;;
   checkpoint) shift; cmd_checkpoint "$@" ;;
-  sync) need_feature "$2"; merge_state; printf 'synced · '; status_line ;;
+  sync) need_feature "$2"; _acquire_lock "$FDIR/.state"; merge_state; printf 'synced · '; status_line; _release_lock ;;
   feedback) shift; cmd_feedback "$@" ;;
+  review-log) shift; cmd_review_log "$@" ;;
+  backprop) shift; cmd_backprop "$@" ;;
+  gate) shift; cmd_gate "$@" ;;
   run) shift; cmd_run "$@" ;;
+  handoff) shift; cmd_handoff "$@" ;;
+  config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;
   ""|-h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0" ;;
   *) die "unknown command '$1' (see --help)" ;;
 esac

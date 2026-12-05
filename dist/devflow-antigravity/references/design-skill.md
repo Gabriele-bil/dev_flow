@@ -61,6 +61,6 @@ Ownership split:
 
 impeccable `init` / `document` / `shape` ask questions — no answer channel exists. Therefore:
 
-- `PRODUCT.md` missing → skip impeccable (impeccable would route through interactive `init`); use `DESIGN.md` fallback; log `## Decision flags` entry `design-skill: skipped — PRODUCT.md missing` per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`
+- `PRODUCT.md` missing → skip impeccable (impeccable would route through interactive `init`); use `DESIGN.md` fallback; log `## Decision flags` entry `design-skill: skipped — PRODUCT.md missing` per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`
 - `PRODUCT.md` present → invoke with brief; any impeccable question → answer from `plan.md` / `task.md` / `PRODUCT.md`; no answer there → most conservative option (reuse existing pattern) + Decision flags entry
 - Never run `init`, `document`, `shape`, `live`, `generate`

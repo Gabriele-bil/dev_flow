@@ -204,3 +204,18 @@ Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `const
 - No vague advice skills — actionable workflows only
 - No reference material in `SKILL.md` over 100 lines — use `references/`
 - No adapter skills contradicting `ADAPTER.md` + `steps/*.md` — the adapter contract (core + step files) is SSOT for stack behavior
+
+## Architecture Decisions (Plugin ADRs)
+
+Contract changes to the plugin itself require an ADR (`NNNN-slug.md`) in `docs/adr/` (following [template.md](../../docs/adr/template.md) and indexed in [README.md](../../docs/adr/README.md)).
+
+Trigger list (ADR required when changing):
+- state machine (`references/state-machine.md`, `scripts/devflow-state.sh`)
+- consumer file layout (new artifacts, renames, deletions)
+- `hooks.json` events or sync/async nature
+- adapter interface (`ADAPTER.md`, `steps/*.md`)
+- host support or the builder (`scripts/builders/`)
+- public `devflow.*` commands added or removed (every `feat!` commit)
+- telemetry schema
+
+Not required for: rules inside a single skill, bugfixes, adapter technology skills, or documentation-only edits. Validate with `bash templates/devflow/scripts/validate-adrs.sh`.

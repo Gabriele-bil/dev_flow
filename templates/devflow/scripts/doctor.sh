@@ -368,9 +368,9 @@ if [[ -f "$WORKSPACE_ROOT/.gitignore" ]]; then
   fi
 fi
 
-# Antigravity plugin install: hooks are read only from <plugin>/hooks.json
+# Antigravity plugin install: hooks are read only from <plugin>/hooks.json (workspace scope takes precedence over user scope)
 AGY_PLUGIN_DIR=""
-for cand in "$HOME/.gemini/config/plugins/devflow" "$HOME/.gemini/antigravity-cli/plugins/devflow" "$WORKSPACE_ROOT/.agents/plugins/devflow"; do
+for cand in "$WORKSPACE_ROOT/.agents/plugins/devflow" "$HOME/.gemini/config/plugins/devflow" "$HOME/.gemini/antigravity-cli/plugins/devflow"; do
   if [[ -d "$cand" ]]; then
     AGY_PLUGIN_DIR="$cand"
     break
@@ -379,10 +379,17 @@ done
 if [[ -n "$AGY_PLUGIN_DIR" ]]; then
   if [[ -f "$AGY_PLUGIN_DIR/hooks.json" ]]; then
     PIPELINE_RESULTS+=("Antigravity Hooks|OK|$AGY_PLUGIN_DIR/hooks.json")
+    if [[ -f "$AGY_PLUGIN_DIR/hooks/session-start.sh" ]] && grep -q 'DEVFLOW_PLUGIN_ROOT' "$AGY_PLUGIN_DIR/hooks/session-start.sh" 2>/dev/null; then
+      PIPELINE_RESULTS+=("Antigravity Runtime Paths|OK|session-start.sh injects DEVFLOW_PLUGIN_ROOT for $AGY_PLUGIN_DIR")
+    else
+      PIPELINE_RESULTS+=("Antigravity Runtime Paths|WARN|session-start.sh missing DEVFLOW_PLUGIN_ROOT hint (workspace-scope paths may not resolve)")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Rebuild/reinstall Antigravity plugin via build-plugin.sh / install-plugin.sh")
+    fi
   else
     PIPELINE_RESULTS+=("Antigravity Hooks|WARN|No hooks.json at the plugin root — guards and telemetry inactive")
     WARNINGS=$((WARNINGS + 1))
-    REMEDIATIONS+=("Reinstall the plugin: agy plugin install <path-to>/dist/devflow-antigravity")
+    REMEDIATIONS+=("Reinstall the plugin: bash scripts/install-plugin.sh --target antigravity")
   fi
 fi
 
@@ -441,6 +448,179 @@ if [[ -f "$INSTINCTS_FILE" ]]; then
   PIPELINE_RESULTS+=("Instincts Engine|OK|$INSTINCTS_COUNT recorded project instinct(s)")
 else
   PIPELINE_RESULTS+=("Instincts Engine|INFO|No project instincts recorded yet")
+fi
+
+# Config ## Commands check (ADR 0024)
+_extract_setup_commands_block() {
+  local setup_md="$1"
+  [ -f "$setup_md" ] || return 1
+  awk '/^## Setup: config commands/{on=1;next} on && /^## /{exit} on && /^\|/{print}' "$setup_md"
+}
+
+if [[ -n "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  if ! grep -q '^## Commands' "$CONFIG_FILE"; then
+    if [[ "$FIX_MODE" == true && "$DETECTED_ADAPTER" != "unknown" ]] && ! grep -q '^## Apps' "$CONFIG_FILE"; then
+      CMD_TBL=$(_extract_setup_commands_block "$PLUGIN_ROOT/adapters/$DETECTED_ADAPTER/steps/setup.md" || true)
+      if [[ -n "$CMD_TBL" ]]; then
+        printf '\n## Commands\n\n%s\n' "$CMD_TBL" >> "$CONFIG_FILE"
+        PIPELINE_RESULTS+=("Config Commands|OK|Added ## Commands from adapters/$DETECTED_ADAPTER/steps/setup.md")
+        REMEDIATIONS+=("Auto-fix: Appended ## Commands to devflow/config.md for adapter '$DETECTED_ADAPTER'")
+      else
+        PIPELINE_RESULTS+=("Config Commands|WARN|devflow/config.md missing ## Commands (could not load adapter defaults)")
+        WARNINGS=$((WARNINGS + 1))
+      fi
+    elif [[ "$FIX_MODE" == true ]] && grep -q '^## Apps' "$CONFIG_FILE"; then
+      MONOREPO_CMDS=""
+      while IFS='|' read -r _ c_app _ c_ad _; do
+        c_app=$(printf '%s' "$c_app" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//')
+        c_ad=$(printf '%s' "$c_ad" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//' | tr '[:upper:]' '[:lower:]')
+        [[ -z "$c_app" || "$c_app" == "App" || "$c_app" == ---* ]] && continue
+        CMD_TBL=$(_extract_setup_commands_block "$PLUGIN_ROOT/adapters/$c_ad/steps/setup.md" || true)
+        [[ -n "$CMD_TBL" ]] && MONOREPO_CMDS="${MONOREPO_CMDS}"$'\n'"### ${c_app}"$'\n\n'"${CMD_TBL}"$'\n'
+      done < <(awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE")
+      if [[ -n "$MONOREPO_CMDS" ]]; then
+        printf '\n## Commands\n%s' "$MONOREPO_CMDS" >> "$CONFIG_FILE"
+        PIPELINE_RESULTS+=("Config Commands|OK|Added ## Commands per monorepo app from adapter steps/setup.md")
+        REMEDIATIONS+=("Auto-fix: Appended per-app ## Commands to devflow/config.md")
+      else
+        PIPELINE_RESULTS+=("Config Commands|WARN|devflow/config.md missing ## Commands section")
+        WARNINGS=$((WARNINGS + 1))
+      fi
+    else
+      PIPELINE_RESULTS+=("Config Commands|WARN|devflow/config.md missing ## Commands section — stack-aware hooks skipped")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Run 'devflow.doctor --fix' or 'devflow.setup' to add ## Commands to devflow/config.md")
+    fi
+  else
+    MISSING_KEYS=""
+    CMD_SEC=$(awk '/^## Commands/{on=1;next} on && /^## /{exit} on{print}' "$CONFIG_FILE")
+    for k in format lint analyze test debug-pattern protected-configs dev-port; do
+      if ! printf '%s\n' "$CMD_SEC" | grep -qE "^(\|[[:space:]]*${k}[[:space:]]*\||[[:space:]]*(-[[:space:]]*)?${k}:)"; then
+        MISSING_KEYS="${MISSING_KEYS:+$MISSING_KEYS, }$k"
+      fi
+    done
+    if [[ -n "$MISSING_KEYS" ]]; then
+      PIPELINE_RESULTS+=("Config Commands|WARN|devflow/config.md ## Commands missing key(s): $MISSING_KEYS (skipped by hooks)")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Add missing ## Commands key(s) ($MISSING_KEYS) to devflow/config.md")
+    else
+      PIPELINE_RESULTS+=("Config Commands|OK|devflow/config.md ## Commands present (7/7 keys)")
+    fi
+  fi
+fi
+
+# Consumer ADRs check (ADR 0028): index sync, numbering gaps/dupes, missing Status
+_ADR_DIR="$WORKSPACE_ROOT/docs/adr"
+_HAS_CONSUMER_ADRS=false
+if [[ -d "$_ADR_DIR" ]]; then
+  for _af in "$_ADR_DIR"/ADR-*.md; do
+    [[ -f "$_af" ]] && { _HAS_CONSUMER_ADRS=true; break; }
+  done
+  [[ "$_HAS_CONSUMER_ADRS" == false && -f "$_ADR_DIR/README.md" ]] && grep -qE 'ADR-[0-9]{3}' "$_ADR_DIR/README.md" 2>/dev/null && _HAS_CONSUMER_ADRS=true
+fi
+if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
+  _write_consumer_adr_index() {
+    local idx="$_ADR_DIR/README.md" f base aid ttl st dt scp
+    {
+      echo "# Architecture Decision Records"
+      echo ""
+      echo "| ADR | Title | Status | Date | Scope |"
+      echo "| --- | --- | --- | --- | --- |"
+      for f in "$_ADR_DIR"/ADR-*.md; do
+        [[ -f "$f" ]] || continue
+        base=$(basename "$f")
+        aid=$(printf '%s' "$base" | sed -nE 's/^(ADR-[0-9]{3,}).*/\1/p')
+        [[ -n "$aid" ]] || aid="$base"
+        ttl=$(awk '/^# /{sub(/^# (ADR-[0-9]{3,}:[[:space:]]*)?/, ""); print; exit}' "$f" 2>/dev/null)
+        [[ -n "$ttl" ]] || ttl="${base%.md}"
+        st=$(awk '/^\*\*Status:\*\*|^- \*\*Status:\*\*/{sub(/.*\*\*Status:\*\*[[:space:]]*/, ""); sub(/<!--.*/, ""); gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, ""); print; exit}' "$f" 2>/dev/null)
+        [[ -n "$st" ]] || st="—"
+        dt=$(awk '/^\*\*Date:\*\*|^- \*\*Date:\*\*/{sub(/.*\*\*Date:\*\*[[:space:]]*/, ""); sub(/<!--.*/, ""); gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, ""); print; exit}' "$f" 2>/dev/null)
+        [[ -n "$dt" ]] || dt="—"
+        scp=$(awk '/^\*\*Scope:\*\*|^- \*\*Scope:\*\*/{sub(/.*\*\*Scope:\*\*[[:space:]]*/, ""); sub(/<!--.*/, ""); gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, ""); print; exit}' "$f" 2>/dev/null)
+        [[ -n "$scp" ]] || scp="—"
+        printf '| [%s](%s) | %s | %s | %s | %s |\n' "$aid" "$base" "$ttl" "$st" "$dt" "$scp"
+      done
+    } > "$idx"
+  }
+
+  _ADR_ISSUES=()
+  _ADR_INDEX_DIRTY=false
+  _ADR_SEEN_NUMS=""
+  _ADR_MAX_NUM=0
+  _ADR_COUNT=0
+  for _af in "$_ADR_DIR"/ADR-*.md; do
+    [[ -f "$_af" ]] || continue
+    _ADR_COUNT=$((_ADR_COUNT + 1))
+    _base=$(basename "$_af")
+    _num=$(printf '%s' "$_base" | sed -nE 's/^ADR-([0-9]{3,}).*/\1/p')
+    if [[ -z "$_num" ]]; then
+      _ADR_ISSUES+=("invalid filename '$_base' (expected ADR-NNN-slug.md)")
+      continue
+    fi
+    _nval=$((10#$_num))
+    [[ $_nval -gt $_ADR_MAX_NUM ]] && _ADR_MAX_NUM=$_nval
+    if printf ' %s ' "$_ADR_SEEN_NUMS" | grep -qF " $_num "; then
+      _ADR_ISSUES+=("duplicate ADR-$_num")
+    else
+      _ADR_SEEN_NUMS="$_ADR_SEEN_NUMS $_num"
+    fi
+    _st=$(awk '/^\*\*Status:\*\*|^- \*\*Status:\*\*/{sub(/.*\*\*Status:\*\*[[:space:]]*/, ""); sub(/<!--.*/, ""); gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, ""); print; exit}' "$_af" 2>/dev/null)
+    if [[ -z "$_st" ]]; then
+      _ADR_ISSUES+=("$_base missing **Status:**")
+    fi
+    if [[ -f "$_ADR_DIR/README.md" ]] && ! grep -qF "ADR-${_num}" "$_ADR_DIR/README.md" 2>/dev/null; then
+      _ADR_ISSUES+=("ADR-${_num} missing from docs/adr/README.md")
+      _ADR_INDEX_DIRTY=true
+    fi
+  done
+  if [[ $_ADR_MAX_NUM -gt 0 ]]; then
+    _i=1
+    while [[ $_i -le $_ADR_MAX_NUM ]]; do
+      _pad=$(printf '%03d' "$_i")
+      if ! printf ' %s ' "$_ADR_SEEN_NUMS" | grep -qF " $_pad "; then
+        _ADR_ISSUES+=("numbering gap: missing ADR-${_pad}")
+      fi
+      _i=$((_i + 1))
+    done
+  fi
+  if [[ ! -f "$_ADR_DIR/README.md" ]]; then
+    _ADR_ISSUES+=("missing docs/adr/README.md index")
+    _ADR_INDEX_DIRTY=true
+  else
+    while IFS= read -r _rnum; do
+      [[ -n "$_rnum" ]] || continue
+      if ! printf ' %s ' "$_ADR_SEEN_NUMS" | grep -qF " ${_rnum#ADR-} "; then
+        _ADR_ISSUES+=("docs/adr/README.md lists missing $_rnum")
+        _ADR_INDEX_DIRTY=true
+      fi
+    done < <(grep -oE 'ADR-[0-9]{3,}' "$_ADR_DIR/README.md" 2>/dev/null | sort -u)
+  fi
+
+  if [[ "$FIX_MODE" == true && "$_ADR_INDEX_DIRTY" == true ]]; then
+    _write_consumer_adr_index
+    REMEDIATIONS+=("Auto-fix: Regenerated docs/adr/README.md from $_ADR_COUNT ADR file(s)")
+    # Re-evaluate remaining non-index issues (gaps, dupes, missing status)
+    _REMAINING=()
+    for _iss in "${_ADR_ISSUES[@]}"; do
+      case "$_iss" in
+        *"README.md"* ) ;;
+        *) _REMAINING+=("$_iss") ;;
+      esac
+    done
+    _ADR_ISSUES=("${_REMAINING[@]}")
+  fi
+
+  if [[ ${#_ADR_ISSUES[@]} -eq 0 ]]; then
+    PIPELINE_RESULTS+=("Consumer ADRs|OK|$_ADR_COUNT ADR(s) indexed cleanly in docs/adr/README.md")
+  else
+    _JOINED=$(IFS='; '; echo "${_ADR_ISSUES[*]}")
+    PIPELINE_RESULTS+=("Consumer ADRs|WARN|$_JOINED")
+    WARNINGS=$((WARNINGS + 1))
+    if [[ "$_ADR_INDEX_DIRTY" == true ]]; then
+      REMEDIATIONS+=("Run 'devflow.doctor --fix' to regenerate docs/adr/README.md")
+    fi
+  fi
 fi
 
 # ── Section 6: Startup Context Audit (--context) ────────────────────────────

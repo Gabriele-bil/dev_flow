@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/hooks/stop-format-typecheck.sh` (adapter guessed from `config.md`, any non-Next `.ts` project treated as angular, `pnpm lint` + `tsc` hardcoded); `stop-debug-check.sh` and `pre-config-protect.sh` (flutter and angular only); `devflow-worktree` reading a base dev port no adapter declares; `templates/devflow/config.md` (today: adapter only); analysis F6, F7, F15
-- **Enforced by:** pending: hook tests with a NestJS and a Next.js fixture `config.md`; `validate-adapters.sh` check that each `adapters/<stack>/steps/setup.md` defines every command key
+- **Enforced by:** `templates/devflow/hooks/tests/test-stop-format-typecheck.sh`, `templates/devflow/hooks/tests/test-stop-debug-check.sh`, `templates/devflow/hooks/tests/test-pre-config-protect.sh`, `templates/devflow/scripts/test-devflow-state.sh` (`config-cmd`), and `templates/devflow/scripts/validate-adapters.sh` (checks `steps/setup.md` defines all 7 keys)
 
 ## Context
 
@@ -27,11 +27,3 @@
 - Adding a stack needs no hook change: the adapter's `adapters/<stack>/steps/setup.md` provides the values.
 - Existing consumer projects without the section get no format/typecheck from the Stop hook until `devflow.setup` is re-run or `devflow.doctor --fix` adds it; doctor reports the gap.
 - `config.md` becomes a contract read by shell: its format needs a parser test.
-
-## Implementation
-
-- `templates/devflow/skills/devflow-setup/references/config-template.md` and `SKILL.md`: `## Commands` section, single-app and monorepo.
-- Each `templates/devflow/adapters/<stack>/steps/setup.md`: values for every key.
-- `hooks/lib/`: one helper `df_config_cmd <key> [app]`; `stop-format-typecheck.sh`, `stop-debug-check.sh`, `pre-config-protect.sh` use it; `devflow-worktree` reads `dev-port`.
-- `scripts/doctor.sh`: check and `--fix` for the section.
-- `run-hook-tests.sh`, `validate-adapters.sh`, `validate-skills.sh --strict`, `build-plugin.sh`.

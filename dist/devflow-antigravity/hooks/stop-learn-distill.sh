@@ -53,7 +53,9 @@ REVERT_CMD=$(
   | tail -1
 ) || true
 
-# ── Ensure instincts file exists ──────────────────────────────────────────────
+# ── Ensure instincts file exists and lock concurrent writers ─────────────────
+df_lock "$INSTINCTS_FILE" || exit 0
+trap 'df_unlock "$INSTINCTS_FILE"' EXIT
 if [ ! -f "$INSTINCTS_FILE" ]; then
   printf '%s\n' "# DevFlow project instincts" "instincts: []" > "$INSTINCTS_FILE"
 fi
@@ -108,18 +110,14 @@ while IFS= read -r filepath; do
     # Append new instinct stub — skip if a revert was seen this session, since
     # a churn immediately followed by a revert is likely noise, not a real instinct.
     yq -i \
-      ".instincts += [{\"id\": \"$INSTINCT_ID\", \"trigger\": \"$TRIGGER\", \"confidence\": 0.5, \"domain\": \"$DOMAIN\", \"scope\": \"project\", \"action\": \"$ACTION\", \"evidence\": \"churn: 1 session\", \"ts\": \"$TS\"}]" \
+      ".instincts += [{\"id\": \"$INSTINCT_ID\", \"trigger\": \"$TRIGGER\", \"confidence\": 0.5, \"domain\": \"$DOMAIN\", \"scope\": \"local\", \"action\": \"$ACTION\", \"evidence\": \"churn: 1 session\", \"ts\": \"$TS\"}]" \
       "$INSTINCTS_FILE" 2>/dev/null || true
   fi
 
 done <<< "$CHURNED_FILES"
 
 # ── Ensure gitignore entries ──────────────────────────────────────────────────
-if [ -f "$WORKSPACE_ROOT/.gitignore" ]; then
-  if ! grep -qF ".devflow-instincts.yaml" "$WORKSPACE_ROOT/.gitignore" 2>/dev/null; then
-    printf '\n# devflow instincts\n.devflow-instincts.yaml\n.devflow-learnings.jsonl.migrated\n' \
-      >> "$WORKSPACE_ROOT/.gitignore" 2>/dev/null || true
-  fi
-fi
+df_gitignore ".devflow-instincts.yaml" ".devflow-learnings.jsonl.migrated"
+df_unlock "$INSTINCTS_FILE"
 
 exit 0

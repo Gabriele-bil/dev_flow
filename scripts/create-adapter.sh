@@ -284,6 +284,25 @@ Document shared project conventions here.
 <!-- /devflow-managed: registry -->
 EOF
 
+cat <<EOF > "$TARGET_DIR/templates/PRODUCT.template.md"
+# Product Overview ($CAP_NAME)
+
+<!-- devflow-managed:start:product-overview -->
+## Product Overview
+- **Name:** {{project-name}}
+- **Domain:** {{product-domain}}
+- **Target Users:** {{target-users}}
+- **Primary Outcome:** {{primary-outcome}}
+<!-- devflow-managed:end:product-overview -->
+
+<!-- devflow-managed:start:feature-status -->
+## Feature Status
+| Feature | Status | Notes |
+| --- | --- | --- |
+| {{feature-1-name}} | {{feature-1-status}} | {{feature-1-notes}} |
+<!-- devflow-managed:end:feature-status -->
+EOF
+
 cat <<EOF > "$TARGET_DIR/templates/CONSTITUTION.template.md"
 # Architecture Constitution ($CAP_NAME)
 
@@ -305,7 +324,6 @@ cat <<EOF > "$TARGET_DIR/skills/$NAME-architecture/SKILL.md"
 ---
 name: $NAME-architecture
 description: App structure, folder layout, boundaries, and conventions for $CAP_NAME applications. Use when planning or implementing $CAP_NAME architectural boundaries.
-disable-model-invocation: true
 ---
 
 # Skill: $NAME-architecture
@@ -342,6 +360,29 @@ Defines project structure, layer separation, and architectural boundaries for $C
 2. Place new feature code within the designated layer
 3. Verify imports respect directional architecture rules
 EOF
+
+if ! grep -q "^    $NAME:" "$ROOT_DIR/templates/devflow/agent.yaml" 2>/dev/null; then
+  awk -v name="$NAME" -v cap="$CAP_NAME" '
+    /^    common:/ {
+      printf "    %s:\n", name
+      printf "      path: adapters/%s/ADAPTER.md\n", name
+      printf "      steps:\n"
+      printf "        - path: adapters/%s/steps/setup.md\n", name
+      printf "        - path: adapters/%s/steps/plan.md\n", name
+      printf "        - path: adapters/%s/steps/implement.md\n", name
+      printf "        - path: adapters/%s/steps/beautify.md\n", name
+      printf "        - path: adapters/%s/steps/test.md\n", name
+      printf "        - path: adapters/%s/steps/pr.md\n", name
+      printf "      skills:\n"
+      printf "        - id: %s-architecture\n", name
+      printf "          path: adapters/%s/skills/%s-architecture/SKILL.md\n", name, name
+      printf "          description: >-\n"
+      printf "            App structure, folder layout, boundaries, and conventions for %s applications.\n", cap
+    }
+    { print }
+  ' "$ROOT_DIR/templates/devflow/agent.yaml" > "$ROOT_DIR/templates/devflow/agent.yaml.tmp" \
+    && mv "$ROOT_DIR/templates/devflow/agent.yaml.tmp" "$ROOT_DIR/templates/devflow/agent.yaml"
+fi
 
 echo "✓ Adapter '$NAME' scaffolded at templates/devflow/adapters/$NAME"
 echo ""

@@ -4,7 +4,7 @@ Loaded by `devflow-implement` together with the adapter core (`ADAPTER.md`).
 
 ## Implement: skill load decision matrix
 
-Single source of skill triggers for this adapter. Match each file in the batch by path or content; load every skill its rows name. Adapter skills: `$HOME/.gemini/config/plugins/devflow/adapters/angular/skills/<name>/SKILL.md`. Common skills: `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/<name>/SKILL.md`.
+Single source of skill triggers for this adapter. Match each file in the batch by path or content; load every skill its rows name. Adapter skills: `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/<name>/SKILL.md`. Common skills: `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`.
 
 | File path / content pattern | Load skill |
 | --- | --- |

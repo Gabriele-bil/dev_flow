@@ -6,6 +6,9 @@
 # Inactive project → one-line pointer.
 # Output: lib/emit.sh df_context (SessionStart additionalContext on Claude Code).
 
+COMPACT_MODE=false
+[ "${1:-}" = "--compact" ] && COMPACT_MODE=true
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(dirname "$SCRIPT_DIR")"
 META_SKILL="${DEVFLOW_META_SKILL:-$PLUGIN_ROOT/references/orientation.md}"
@@ -19,6 +22,15 @@ if ! df_read_input; then
   exit 0
 fi
 DF_EVENT="${DF_EVENT:-SessionStart}"
+if [ -n "${DF_RAW:-}" ]; then
+  [ "$(printf '%s' "$DF_RAW" | jq -r '.source // empty' 2>/dev/null)" = "compact" ] && COMPACT_MODE=true
+fi
+
+AGY_ROOT_HINT=""
+if [ "$DF_HOST" = "antigravity" ]; then
+  AGY_ROOT_HINT="
+Plugin root (\${DEVFLOW_PLUGIN_ROOT}): $PLUGIN_ROOT — expand \${DEVFLOW_PLUGIN_ROOT}/ to this directory when reading or executing plugin files."
+fi
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
 # Project config lives in the consumer repo (written by devflow.setup), never in
@@ -39,7 +51,7 @@ elif [ -f "$CONFIG_FILE" ] && ! grep -q "\[TODO" "$CONFIG_FILE"; then
 fi
 
 if [ "$PROJECT_ACTIVE" != true ]; then
-  df_context "dev-flow available but not set up in this project. Run /devflow-setup to start a spec-driven pipeline."
+  df_context "dev-flow available but not set up in this project. Run /devflow-setup to start a spec-driven pipeline.${AGY_ROOT_HINT}"
   exit 0
 fi
 
@@ -81,8 +93,22 @@ if [ "$KNOWN_STEP" = true ]; then
   # Code, /devflow-<step> on Antigravity. The build rewrites literal names, not
   # this one, which comes from the state file.
   if [ "$DF_HOST" = "antigravity" ]; then RUN="/devflow-${NEXT_STEP#devflow.}"; else RUN="/devflow:${NEXT_STEP#devflow.}"; fi
-  MSG="dev-flow active$FEATURE_LABEL. Next step: $NEXT_STEP — run $RUN, or /devflow-resume to re-orient after an interruption.
-User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN"
+  COMPACT_NOTE=""
+  if [ "$COMPACT_MODE" = true ] && [ -f "$STATE_FILE" ]; then
+    P_STATUS=$(jq -r '.plan_status // empty' "$STATE_FILE" 2>/dev/null || true)
+    P_DONE=$(jq -r '.progress.done // empty' "$STATE_FILE" 2>/dev/null || true)
+    P_TOT=$(jq -r '.progress.total // empty' "$STATE_FILE" 2>/dev/null || true)
+    P_PEND=$(jq -r '(.pending_files // [])[:5] | join(", ")' "$STATE_FILE" 2>/dev/null || true)
+    COMPACT_NOTE=" [post-compaction restored: status=${P_STATUS:-unknown}"
+    [ -n "$P_DONE" ] && [ -n "$P_TOT" ] && COMPACT_NOTE="${COMPACT_NOTE}, progress=${P_DONE}/${P_TOT}"
+    [ -n "$P_PEND" ] && COMPACT_NOTE="${COMPACT_NOTE}, next files: ${P_PEND}"
+    COMPACT_NOTE="${COMPACT_NOTE}]"
+    if [ -n "$FEATURE" ] && [ -f "$WORKSPACE_ROOT/devflow/features/$FEATURE/handoff.md" ] && grep -qE '^\*\*Consumed:\*\*[[:space:]]*—' "$WORKSPACE_ROOT/devflow/features/$FEATURE/handoff.md" 2>/dev/null; then
+      COMPACT_NOTE="${COMPACT_NOTE} Unconsumed handoff.md present — run /devflow-resume."
+    fi
+  fi
+  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE} Next step: $NEXT_STEP — run $RUN, or /devflow-resume to re-orient after an interruption.
+User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN${AGY_ROOT_HINT}"
   df_context "$MSG"
   exit 0
 fi
@@ -95,7 +121,7 @@ if [ -f "$META_SKILL" ]; then
 
 $CONTENT"
 
-  df_context "${BASE_MSG}${CONFIG_WARN}"
+  df_context "${BASE_MSG}${CONFIG_WARN}${AGY_ROOT_HINT}"
 else
-  df_context "dev-flow: orientation reference not found. Run devflow.setup if this is a new project."
+  df_context "dev-flow: orientation reference not found. Run devflow.setup if this is a new project.${AGY_ROOT_HINT}"
 fi

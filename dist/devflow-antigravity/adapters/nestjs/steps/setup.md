@@ -6,8 +6,8 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 
 `devflow.setup` uses adapter templates first, then global fallback:
 
-- `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/templates/AGENTS.template.md`
-- `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/templates/REGISTRY.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/templates/AGENTS.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/templates/REGISTRY.template.md`
 
 Template intent:
 
@@ -45,3 +45,17 @@ ORM choice per `ADAPTER.md` → Project choices. Existing project: install nothi
 
 - TypeORM 1: runtime `@nestjs/typeorm`, `typeorm`, plus the DB driver (`pg`, `mysql2`, …).
 - Prisma 7: runtime `@prisma/client@7` plus the driver adapter (`@prisma/adapter-pg` + `pg`, …); dev `prisma@7`. Pin major 7 — Prisma's own install docs use `prisma@prev`, so `@latest` is not v7. Then `npx prisma init`.
+
+## Setup: config commands
+
+Default values written by `devflow.setup` into `devflow/config.md` → `## Commands`:
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `npm run lint` |
+| analyze | `npx tsc --noEmit` |
+| test | `npm test -- --passWithNoTests` |
+| debug-pattern | `console\.log\(:*.ts` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `3000` |

@@ -30,7 +30,7 @@ Conseguenze sul resto del documento:
 - **Calibrazione (deciso 2026-12-04):** il dato di rischio lo scrive `pr-risk.sh` in `.devflow-metrics/risk.jsonl`; gli esiti li calcola `metrics.sh` in una nuova sezione **Risk** di `devflow.metrics`. Nessun comando dedicato. Dettaglio in §5 e in [12](12-analisi-metriche.md) §4.2–4.3.
 - **Rischio accettato (2026-12-04):** lo score viene calcolato una sola volta, all'apertura della PR. Con `automerge.mode: native` l'auto-merge resta attivo anche sui push successivi, che possono cambiare il rischio. Mitigazioni: `max_score` stretto e una guida di policy che dica esplicitamente che lo score non viene ricalcolato.
 
-ADR da registrare: `0031-pr-risk-scoring.md`. È una decisione di autonomia (DevFlow che influisce sul merge), quindi va anche nella tabella di `run-mode.md`.
+ADR da registrare: `0037-pr-risk-scoring.md` (include `risk.jsonl`, fuori perimetro ADR 0027). È una decisione di autonomia (DevFlow che influisce sul merge), quindi va anche nella tabella di `run-mode.md`.
 
 ---
 
@@ -305,11 +305,10 @@ KPI:
 | `hooks/pre-bash-destructive-guard.sh` (+ test) | Blocco di `gh pr merge` senza `--auto` |
 | `scripts/pr-risk.sh` → `.devflow-metrics/risk.jsonl` | Una riga per PR (envelope v2) |
 | `scripts/metrics.sh`, `skills/devflow-metrics/` (+ `telemetry-schema.md`) | Sezione Risk con esiti calcolati a lettura; flag `--with-gh` |
-| `adapters/common/templates/pr-risk.yml` | Workflow CI di esempio |
 
 ## 9. Roadmap
 
-1. `pr-risk.sh` + policy di default + test (solo deterministico, modalità shadow da `devflow.risk --dry-run`).
-2. `pr-risk-assessor` + Step 5b in `devflow-pr` (commento, poi label).
-3. Automerge nativo dietro policy, guardia nel destructive-guard, ADR 0031.
-4. Telemetria degli esiti e calibrazione; workflow CI di esempio; supporto `glab`.
+1. **Shadow**: `pr-risk.sh` + policy di default (`labels: false`) + `pr-risk-assessor` + Step 5b in `devflow-pr` (solo commento e `.devflow-metrics/risk.jsonl`) + test.
+2. **Label**: attivazione delle label di rischio dopo 2–4 settimane di calibrazione in shadow.
+3. **Automerge**: `automerge.mode: native` su `docs` dietro policy esplicita, guardia `gh pr merge` nel destructive guard, ADR 0037.
+4. **Calibrazione ed estensione**: telemetria degli esiti e allargamento a `tests` / `ui` piccole se i falsi bassi restano a zero (esclusi CI e `glab` per D5/D6).

@@ -1,6 +1,6 @@
 # Run Mode Contract
 
-Single source for unattended execution. Orchestrators: `devflow.run` (middle pipeline) and `devflow.auto` (idea → PR, = run with the `task → pr` preset). Step skills (`task`, `clarify`, `plan`, `analyze`, `implement`, `beautify`, `test`, `ship`) switch behavior on marker presence only.
+Single source for unattended execution. Orchestrators: `devflow.run` (middle pipeline) and `devflow.auto` (idea → PR, = run with the `task → pr` preset). Step skills (`task`, `plan`, `implement`, `beautify`, `test`, `ship`) switch behavior on marker presence only.
 
 ## Marker
 
@@ -17,14 +17,15 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Action | `run` | `auto` |
 | --- | --- | --- |
 | Write/edit files in `plan.md` File List scope | ✅ | ✅ |
-| Write `task.md` / `plan.md` (task, clarify, plan steps) | — | ✅ |
+| Write `task.md` / `plan.md` (task, plan steps) | — | ✅ |
 | Adapter format/analyze/codegen/test commands | ✅ | ✅ |
 | `plan.md` Status, `[done]`, `## Deviations`, `## Decision flags`; `.checkpoint.json`; state snippet | ✅ | ✅ |
 | `plan.md` `**Lessons:**` + ≤3 `auto:<feature>` instincts (`confidence: 0.5`) at `devflow.ship` Step 5 | `--until ship` | ✅ |
 | Switch/create feature branch per `devflow-task` / `devflow-implement` | ✅ | ✅ |
 | Beautify **certain** improvements (opinable → flag, never applied) | ✅ | ✅ |
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
-| `git commit` / `push` / open PR — only via `devflow-pr` (incl. terminal status commit/push) | ❌ | ✅ |
+| `git commit` / `push` to feature branch at step boundaries (`devflow.auto` orchestrator only, after step-runner `RESULT: ok`) | ❌ | ✅ |
+| Open PR (commit-if-dirty, push-if-ahead, terminal status commit/push) via `devflow-pr` | ❌ | ✅ |
 | Edit `devflow/config.md`, CI/tooling configs | ❌ | ❌ |
 | Install deps not in plan; delete files outside plan scope | ❌ | ❌ |
 
@@ -38,7 +39,7 @@ Where a step would pause (ambiguity, conflict with code/registry, opinable impro
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
+Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`; `devflow.discover` keeps new ADRs as `Proposed` + logs a decision flag). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** (flags touching boundaries, contracts, or dependencies tagged `[adr-candidate]`) and the PR body (**Suggested ADRs**).
 
 ## Discrepancy classes
 
@@ -59,11 +60,11 @@ While armed, the orchestrator runs each pipeline step in a `step-runner` subagen
 
 | Orchestrator | Dispatches |
 | --- | --- |
-| `devflow.auto` | `task → plan` · `implement` · (`beautify`, only with `--beautify`) · `test` |
+| `devflow.auto` | `task` · `plan` · `implement` · (`beautify`, only with `--beautify`) · `test` |
 | `devflow.run` | `implement` · `beautify` · `test` (one each) |
 | `devflow.ship` Step 4b fix loop | `implement --fix → test --changed` |
 
-Group model = the highest of its steps' models in the Decision Table (`task → plan`: `sonnet` — complexity is unknown until plan writes it).
+Group model = the highest of its steps' models in the Decision Table. In `devflow.auto`, `task` and `plan` run in separate step-runners so the orchestrator can launch `@devflow/agents/task-reviewer.md` after `task` and `@devflow/agents/plan-reviewer.md` after `plan` (each followed by `finding-validator` on blocking findings, matching interactive triggers), and commit + push the feature branch (`task.md` `**Branch:**`) after each step-runner returns `RESULT: ok` and writes status.
 
 | | Claude Code | Antigravity CLI |
 | --- | --- | --- |
@@ -77,7 +78,7 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
   - `human` → stop, disarm, and surface its `Action required:` line; same exit path as `stopped`, reported as a pending human decision rather than a failure.
   - `stopped` / `failed` → stop the run, disarm, and carry its `REPORT:` block into the final report.
   - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "@devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
-- **Stay in the orchestrator's context**: `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents) and `devflow.pr`.
+- **Stay in the orchestrator's context**: `task-reviewer` / `plan-reviewer` / `finding-validator` (between step-runners in `devflow.auto`), `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents), and `devflow.pr`.
 - **No subagent support** on the host → run the step skills inline, in order, and write `Mode: single context` in the final report.
 
 ## Step behavior while armed

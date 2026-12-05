@@ -11,14 +11,14 @@ Single source of skill triggers. Match each file in the current batch by path or
 | First file under a new `lib/features/<name>/`; feature file-tree scaffold; code moving between layers | `flutter-architecture` |
 | `*/domain/*.dart`, `*_entity.dart`, `*_model.dart`, `*_dto.dart`, `*_mapper.dart`, `*_failure.dart` | `flutter-models` |
 | `*/providers/*.dart`, `*_provider.dart`, `*_notifier.dart`; any widget rendering an `AsyncValue` (`.skeleton(`, `ref.watch(`) | `flutter-riverpod` |
-| New provider whose scope (widget-local / feature / app-wide) is not fixed by the plan | `common-state-patterns` (`$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md`) |
+| New provider whose scope (widget-local / feature / app-wide) is not fixed by the plan | `common-state-patterns` (`${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-state-patterns/SKILL.md`) |
 | `*_datasource.dart`, `*/datasources/*.dart`, `*_repository_impl.dart`, any file importing `supabase_flutter` | `flutter-supabase` |
 | `supabase/migrations/*.sql` | `flutter-supabase-migrations` |
 | `*/pages/*.dart`, `*/screens/*.dart`, `*/widgets/*.dart` | `flutter-theme` + `flutter-layout` |
 | `lib/core/theme/**` | `flutter-theme` |
 | `lib/core/layout/**`, overflow / unbounded-constraint fix | `flutter-layout` |
 | `*/forms/*.dart`, `*_form.dart`, any file using `FormBuilder` | `flutter-form` |
-| New repository impl, use case or service class; refactor spanning more than one class | `common-clean-code` (`$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md`) |
+| New repository impl, use case or service class; refactor spanning more than one class | `common-clean-code` (`${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md`) |
 
 Load only the skills triggered by the current batch's files. Do not load all skills preemptively.
 

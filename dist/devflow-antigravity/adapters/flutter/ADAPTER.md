@@ -12,21 +12,21 @@ Feature-level index (`devflow-plan`). Per-file triggers: `steps/implement.md` �
 
 | When (feature) | Load |
 | ------ | ------ |
-| New feature: layers, dependency direction, feature file tree | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-architecture/SKILL.md` |
-| Entities, `mock()`, DTOs, mappers, failures, repository contracts | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-models/SKILL.md` |
-| Providers, notifiers, async state, `.skeleton(mock:)` loading UI, provider tests | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-riverpod/SKILL.md` |
-| Supabase datasources, repositories, auth, storage, realtime (Supabase apps only) | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-supabase/SKILL.md` |
-| Schema migrations, RLS, SQL (Supabase apps only) | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-supabase-migrations/SKILL.md` |
-| Theme tokens, colors, typography, component themes | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-theme/SKILL.md` |
-| Constraints, breakpoints, scrollables, spacing | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-layout/SKILL.md` |
-| `flutter_form_builder` forms, validation, wizards | `$HOME/.gemini/config/plugins/devflow/adapters/flutter/skills/flutter-form/SKILL.md` |
+| New feature: layers, dependency direction, feature file tree | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/SKILL.md` |
+| Entities, `mock()`, DTOs, mappers, failures, repository contracts | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-models/SKILL.md` |
+| Providers, notifiers, async state, `.skeleton(mock:)` loading UI, provider tests | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-riverpod/SKILL.md` |
+| Supabase datasources, repositories, auth, storage, realtime (Supabase apps only) | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-supabase/SKILL.md` |
+| Schema migrations, RLS, SQL (Supabase apps only) | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-supabase-migrations/SKILL.md` |
+| Theme tokens, colors, typography, component themes | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-theme/SKILL.md` |
+| Constraints, breakpoints, scrollables, spacing | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-layout/SKILL.md` |
+| `flutter_form_builder` forms, validation, wizards | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-form/SKILL.md` |
 
 ## MCP (when available)
 
 - Required baseline for this adapter:
   - `context7`
   - `sequential-thinking` (MCP server: <https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking>)
-  - `code-review-graph` (code graph MCP — setup in `$HOME/.gemini/config/plugins/devflow/references/mcp-catalog.md`; index-first exploration, blast radius)
+  - `code-review-graph` (code graph MCP — setup in `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`; index-first exploration, blast radius)
   - `dart` (`dart mcp-server`, official, Dart SDK ≥ 3.9 — required on Flutter projects)
 - Conditional (only when used in project):
   - `supabase` (`https://mcp.supabase.com/mcp?read_only=true`) — schema, RLS, tables (add ONLY if project uses Supabase as backend/DB; omit otherwise)

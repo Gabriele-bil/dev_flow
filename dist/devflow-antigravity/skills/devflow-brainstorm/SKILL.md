@@ -53,7 +53,7 @@ Input already concrete (actor + pain + behavior clear) → stop, route to `devfl
 
 ### Step 3 — Diverge
 
-Dispatch `$HOME/.gemini/config/plugins/devflow/agents/brainstormer.md` once (Claude Code: Agent, `subagent_type: "devflow:brainstormer"`; Antigravity: `invoke_subagent`, subagent `brainstormer`) with the framed problem (HMW, actor, workaround, success signal, constraints, non-goals) and `N` = 4. Subagent unavailable → generate inline under the same rules (`agents/brainstormer.md` → Workflow).
+Dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/brainstormer.md` once (Claude Code: Agent, `subagent_type: "devflow:brainstormer"`; Antigravity: `invoke_subagent`, subagent `brainstormer`) with the framed problem (HMW, actor, workaround, success signal, constraints, non-goals) and `N` = 4. Subagent unavailable → generate inline under the same rules (`agents/brainstormer.md` → Workflow).
 
 ### Step 4 — Choose
 

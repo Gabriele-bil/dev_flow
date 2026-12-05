@@ -102,7 +102,7 @@ Failure handling:
 - Attempt 3: isolate and fix root cause
 - After each failed attempt: `bash "@devflow/scripts/devflow-state.sh" checkpoint --step devflow.test --error "<error> — <what was tried>"` — resume/recovery skip already-tried fixes
 - After 3 attempts: escalate per `@devflow/references/escalation-ladder.md` — Level 2 debug mode (one hypothesis, minimal probe), Level 3 re-approach (question the plan step), Level 5 block with stuck-report. Never mark a failing test as passing
-- Context pressure (host compaction warning, long retry session) → write `devflow/features/[NNN]_[feature-name]/handoff.md` per `@devflow/references/state-machine.md` → **Handoff file**, stop, tell user: restart session + `devflow.resume`
+- Context pressure (host compaction warning, long retry session) → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step devflow.test --next devflow.test --reason context-pressure --body -` (`@devflow/references/state-machine.md` → **Handoff file**), stop, tell user: restart session + `devflow.resume`
 
 ### Step 6b - Goal-backward verification
 
@@ -175,4 +175,4 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — `errors_tried` on retry loops, via `@devflow/scripts/devflow-state.sh` |
 | Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file) |
 | Writes | `plan.md` — `**Status:** tested` (only when tests pass + verification has no FAIL) |
-| Next step | `devflow.ship` (or `devflow.pr` directly for solo quick changes) |
+| Next step | `devflow.ship` |

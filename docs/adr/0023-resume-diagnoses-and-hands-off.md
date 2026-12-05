@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/skills/devflow-resume/SKILL.md` (frontmatter `disallowed-tools: Write, Edit, NotebookEdit`; Step 2b looks for `🛑 BLOCKED` in `handoff.md`; Step 4 re-enters the next skill inline); `templates/devflow/references/escalation-ladder.md` line 14 (Level 5 emits the stuck-report to the user only); analysis F3, F4
-- **Enforced by:** pending: test that escalation Level 5 leaves a stuck-report in `handoff.md`; `validate-skills.sh` check that `devflow-resume` does not execute another skill inline
+- **Enforced by:** `templates/devflow/scripts/validate-skills.sh` (checks `devflow-resume` keeps `disallowed-tools: Write, Edit`, hands off command instead of inline execution, uses `handoff consume`, and `references/escalation-ladder.md` Level 5 persists stuck-report via `handoff write`); `templates/devflow/scripts/test-devflow-state.sh` (`handoff blocked`)
 
 ## Context
 
@@ -26,10 +26,3 @@
 - The user types one more command after resume; in exchange resume cannot partially execute a skill outside its contract.
 - The stuck-report survives restarts and compaction; resume Step 2b finds it.
 - `handoff.md` gains a stuck-report section in its schema (`state-machine.md` → Handoff file).
-
-## Implementation
-
-- `templates/devflow/skills/devflow-resume/SKILL.md` Step 4: hand-off instead of inline execution; I/O table.
-- `templates/devflow/references/escalation-ladder.md` Level 5 and `state-machine.md` → Handoff file: stuck-report written to `handoff.md`.
-- `templates/devflow/references/orientation.md`: unchanged (still routes to resume).
-- `validate-skills.sh --strict`, `run-evals.sh` (resume description), `build-plugin.sh`.

@@ -66,4 +66,4 @@ VALIDATION: <N> confirmed · <M> discarded
 | Reads | `ship`: `.devflow-review-packet.md`, cited files, `constitution.md` · `plan`: draft `plan.md`, `task.md`, `constitution.md`, `REGISTRY.md`, cited source ranges · `task`: raw input, draft `task.md`, `docs/product.md`, cited ADRs |
 | Writes | nothing |
 | Returns | `VALIDATION:` line + one line per finding |
-| Dispatched by | `devflow-ship` Step 3b, `devflow-plan` Step 4f, `devflow-task` Step 5b |
+| Dispatched by | `devflow-ship` Step 3b, `devflow-plan` Step 4f, `devflow-task` Step 5b, `devflow-auto` Step 1 |

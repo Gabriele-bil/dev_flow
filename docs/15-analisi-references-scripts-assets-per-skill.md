@@ -26,14 +26,14 @@ Regole che valgono per tutte le skill:
 4. **Asset condivisi tra skill** (es. `adr-template.md` usato da `discover` e `init`) salgono a `templates/devflow/assets/`, come le reference condivise salgono a `templates/devflow/references/`. Una skill non legge mai file dentro un'altra skill (vedi §3.3: `init` oggi lo fa 10 volte).
 5. **Una cartella esiste solo se ha almeno un file citato da `SKILL.md`.** Quando una skill non ha contenuto reale per una cartella, la tabella sotto lo dice con `—` e il motivo. Sono 20 casi su 186 (62 × 3): 5 nelle core, 15 negli adapter, tutti spiegati.
 
-### Punti da decidere
+### Decisioni prese (2026-12-05)
 
-| Punto | Opzioni | Raccomandazione |
-| --- | --- | --- |
-| E1 — Tre cartelle obbligatorie per tutte le skill? | (a) sì, con `.gitkeep` dove vuote · (b) sì, ma ognuna con contenuto reale; `—` motivato dove non c'è | **(b)**: una cartella vuota non dà niente al modello e il validator non può distinguerla da una dimenticanza |
-| E2 — Script di controllo negli adapter | (a) uno per skill · (b) uno per adapter (`check-<stack>.sh --rule <skill>`) | **(a)** per le skill con regole grep-abili, **(b)** come wrapper che li chiama tutti per `devflow.ship` |
-| E3 — Chi lancia i `check-*.sh` delle core | (a) la skill stessa, prima di dichiarare finito · (b) anche gli hook (`post-task-create.sh` ecc.) | **(a)** subito; **(b)** in una seconda PR, async con timeout come da `CLAUDE.md` |
-| E4 — Scheletri di codice negli adapter (`assets/*.ts`, `*.dart`) | (a) file completi · (b) scheletri minimi con segnaposto `__Name__` | **(b)**: costano pochi token e non invecchiano quanto un esempio completo |
+| Punto | Decisione |
+| --- | --- |
+| E1 — Tre cartelle obbligatorie per tutte le skill? | **(b)** Solo dove c'è contenuto reale; `—` motivato dove non c'è (una cartella vuota non dà niente al modello e il validator non può distinguerla da una dimenticanza) |
+| E2 — Script di controllo negli adapter | **(a) + (b)**: uno script per ogni skill con regole grep-abili, più `check-<stack>.sh --rule <skill>` come wrapper che li chiama tutti per `devflow.ship` |
+| E3 — Chi lancia i `check-*.sh` delle core | **(a) + (b) nella stessa PR**: subito la skill stessa prima di dichiarare finito, e subito anche gli hook async con timeout come da `CLAUDE.md` |
+| E4 — Scheletri di codice negli adapter (`assets/*.ts`, `*.dart`) | **(b)** Scheletri minimi con segnaposto `__Name__` (pochi token, non invecchiano quanto un esempio completo) |
 
 ---
 
@@ -445,14 +445,14 @@ Corpo: `angular-aria` riga 38 "Headless = you style it" → "Headless = the cons
 
 ## 5. Validator e build
 
-In aggiunta a doc 14 §3.6:
+In aggiunta a doc 14 §2.6:
 
 - `validate-skills.sh --strict`:
   - errore se un file in `references/`, `scripts/` o `assets/` non è citato da `SKILL.md` (orfano) o se una cartella è vuota;
   - errore se `SKILL.md` cita `@devflow/skills/<altra-skill>/…` (dipendenza tra skill, §2.3);
   - errore se un file `*-template.*` sta in `references/` invece che in `assets/`;
   - errore se uno script in `scripts/` non è eseguibile, non ha `set -euo pipefail` o non risponde a `--help`;
-  - controllo terza persona sulla `description` (doc 14 §4.4).
+  - controllo terza persona sulla `description` (doc 14 §3.4).
 - `run-hook-tests.sh`: un suite per ogni nuovo script operativo (`instincts.sh`, `worktree.sh`, `open-pr.sh`, `managed-blocks.sh`, `status-json.sh`), con fixture in `templates/devflow/hooks/tests/` o in `scripts/test-*.sh` come oggi.
 - `scripts/build-plugin.sh`: `RUNTIME_SH` deve includere `skills/*/scripts/*.sh` e `adapters/*/{scripts,skills/*/scripts}/*.sh`; verificare che il bit di esecuzione sopravviva in `dist/devflow/` e `dist/devflow-antigravity/`.
 - `scripts/create-adapter.sh`: la skill `<stack>-architecture` generata nasce già con `references/`, `scripts/check-boundaries.sh` e `assets/feature-tree.txt` vuoti da compilare.
@@ -469,10 +469,10 @@ Ogni PR è indipendente e non rompe i consumer. Dopo ognuna: `validate-skills.sh
 | 2 | Template → `assets/`, rinomina degli `anti-patterns.md`, `examples.md`/`refinement-hints.md` in `references/`, reference/asset condivisi al livello plugin, fine delle dipendenze tra skill (`init`, `hotfix`) | 12 core | M |
 | 3 | Script esistenti nelle skill (`board.sh`, `doctor.sh`, `review-packet.sh`) + `status-json.sh` estratto da `status-schema.md` | 4 core | S |
 | 4 | Script operativi nuovi: `instincts.sh`, `worktree.sh`, `open-pr.sh`, `managed-blocks.sh` + test | 4 core | L |
-| 5 | Script di controllo core: `check-task.md.sh`, `check-plan.sh`, `check-scope.sh`, `ac-coverage.sh`, `protected-blocks.sh`, `check-dag.sh`, `trace-ac.sh`, `resume-position.sh`, `token-budget.sh`, … + reference estratte dai corpi lunghi | 14 core | L |
+| 5 | Script di controllo core: `check-task.md.sh`, `check-plan.sh`, `check-scope.sh`, `ac-coverage.sh`, `protected-blocks.sh`, `check-dag.sh`, `trace-ac.sh`, `resume-position.sh`, `token-budget.sh`, … + hook async collegati (E3) + reference estratte dai corpi lunghi | 14 core | L |
 | 6 | Adapter: reference mancanti (7), asset/scheletri, script di controllo per stack + wrapper `check-<stack>.sh` agganciato a `devflow.ship` | 39 | L, una PR per adapter |
 
-Ordine consigliato: 1 → 2 → 3 → 4 → 5 → 6. La PR 1 va da sola perché cambia il routing e gli eval devono misurare solo quello. Se si fa anche la rinomina al gerundio (doc 14, parte A), va fatta **dopo** la PR 2, così i file si spostano una volta sola.
+Ordine consigliato: 1 → 2 → 3 → 4 → 5 → 6. La PR 1 va da sola perché cambia il routing e gli eval devono misurare solo quello.
 
 ### Rischi
 

@@ -254,6 +254,123 @@ assert_contains "retro text: top 5 hits" "$RETRO_TEXT" "Top 5 Detector Hits"
 assert_contains "retro text: candidate instincts" "$RETRO_TEXT" "Candidate instincts"
 teardown
 
+# T8: P0 — Velocity, Queries, tool_success_rate (excl. Grep), --feature everywhere
+setup
+mkdir -p .devflow-metrics
+cat > .devflow-metrics/features.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:00:00Z","feature":"020_vel","event":"start","status":"started"}
+{"ts":"2026-05-01T10:05:00Z","feature":"020_vel","event":"status_change","kind":"plan","from":"ready","to":"implementing"}
+{"ts":"2026-05-01T10:25:00Z","feature":"020_vel","event":"complete","status":"pr-opened"}
+{"ts":"2026-05-01T11:00:00Z","feature":"021_other","event":"start","status":"started"}
+{"ts":"2026-05-01T11:10:00Z","feature":"021_other","event":"complete","status":"pr-opened"}
+JSONL
+cat > .devflow-metrics/turns.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:05:00Z","session":"s_vel","feature":"020_vel","duration_sec":120,"api_calls":4,"web_searches":1,"input_tokens":100,"output_tokens":50}
+{"ts":"2026-05-01T11:01:00Z","session":"s_oth","feature":"021_other","duration_sec":60,"api_calls":2,"input_tokens":100,"output_tokens":50}
+JSONL
+cat > .devflow-metrics/tools.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:06:00Z","session":"s_vel","feature":"020_vel","tool":"Grep","kind":"explore","is_error":true,"duration_ms":20}
+{"ts":"2026-05-01T10:07:00Z","session":"s_vel","feature":"020_vel","tool":"Read","kind":"read","is_error":false,"duration_ms":10}
+{"ts":"2026-05-01T10:08:00Z","session":"s_vel","feature":"020_vel","tool":"Edit","kind":"edit","is_error":false,"duration_ms":15}
+{"ts":"2026-05-01T10:09:00Z","session":"s_vel","feature":"020_vel","tool":"AskUserQuestion","kind":"ask","is_error":false,"duration_ms":5}
+{"ts":"2026-05-01T10:10:00Z","session":"s_vel","feature":"020_vel","tool":"mcp__context7__query","kind":"other","mcp_server":"context7","is_error":false,"duration_ms":250}
+{"ts":"2026-05-01T11:02:00Z","session":"s_oth","feature":"021_other","tool":"Bash","kind":"shell","is_error":true,"duration_ms":100}
+JSONL
+cat > .devflow-metrics/prompts.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:05:00Z","session":"s_vel","feature":"020_vel","est_tokens":20,"slash_command":"devflow:devflow-implement","command":"implement"}
+{"ts":"2026-05-01T10:11:00Z","session":"s_vel","feature":"020_vel","est_tokens":15}
+JSONL
+cat > .devflow-observe.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:06:00Z","event":"post","session":"s_vel","feature":"020_vel","tool":"Grep","kind":"explore","is_error":true}
+{"ts":"2026-05-01T10:07:00Z","event":"post","session":"s_vel","feature":"020_vel","tool":"Read","kind":"read","is_error":false}
+{"ts":"2026-05-01T11:02:00Z","event":"post","session":"s_oth","feature":"021_other","tool":"Bash","kind":"shell","is_error":true}
+JSONL
+cat > .devflow-learnings.jsonl <<'JSONL'
+{"ts":"2026-05-01T10:08:00Z","type":"retry_loop","tool":"Bash","feature":"020_vel"}
+{"ts":"2026-05-01T11:03:00Z","type":"retry_loop","tool":"Bash","feature":"021_other"}
+JSONL
+
+VEL_JSON=$(bash "$METRICS_SH" --json --feature 020_vel)
+assert_equals "velocity: feature filter lead time 1500s" "$(echo "$VEL_JSON" | jq -r '.velocity.by_feature[0].lead_time_sec')" "1500"
+assert_equals "velocity: agent time 120s" "$(echo "$VEL_JSON" | jq -r '.velocity.by_feature[0].agent_time_sec')" "120"
+assert_equals "velocity: human wait 1380s" "$(echo "$VEL_JSON" | jq -r '.velocity.by_feature[0].human_wait_sec')" "1380"
+assert_equals "velocity: status implementing duration 1200s" "$(echo "$VEL_JSON" | jq -r '.velocity.time_by_status[] | select(.status=="implementing") | .total_sec')" "1200"
+assert_equals "queries: api_calls 4" "$(echo "$VEL_JSON" | jq -r '.queries.api_calls')" "4"
+assert_equals "queries: human_interventions 2 (1 ask + 1 free prompt)" "$(echo "$VEL_JSON" | jq -r '.queries.human_interventions')" "2"
+assert_equals "queries: explore_to_edit_ratio 2" "$(echo "$VEL_JSON" | jq -r '.queries.explore_to_edit_ratio')" "2"
+assert_equals "queries: mcp p90_ms 250" "$(echo "$VEL_JSON" | jq -r '.queries.mcp_servers[0].p90_ms')" "250"
+assert_equals "quality --feature: only 2 calls for 020_vel" "$(echo "$VEL_JSON" | jq -r '.quality.total_tool_calls')" "2"
+assert_equals "quality --feature: only 1 retry_loop for 020_vel" "$(echo "$VEL_JSON" | jq -r '.quality.retry_loops_detected')" "1"
+assert_equals "quality: Grep error excluded from tool_success_rate (100%)" "$(echo "$VEL_JSON" | jq -r '.quality.tool_success_rate')" "100"
+TEXT_VEL=$(bash "$METRICS_SH" --feature 020_vel)
+assert_contains "text: Velocity section" "$TEXT_VEL" "Velocity"
+assert_contains "text: Queries section" "$TEXT_VEL" "Queries & Interventions"
+assert_contains "text: Tool Success Rate" "$TEXT_VEL" "Tool Success Rate"
+teardown
+
+# ── T9. Schema v2 mixed v1/v2, outcomes, runs, --compare, --export ───────────
+setup
+mkdir -p .devflow-metrics
+cat > ".devflow-metrics/turns.jsonl" <<'EOF'
+{"ts":"2026-12-01T10:00:00Z","session":"sv1","step":"implement","plugin_version":"2.1.0","input_tokens":1000,"output_tokens":500,"context_tokens":20000,"estimated_cost_usd":0.02,"feature":"021_x"}
+{"schema":2,"ts":"2026-12-04T10:00:00Z","session":"sv2","host":"claude","plugin_version":"2.2.0","step":"implement","input_tokens":600,"output_tokens":300,"context_tokens":12000,"estimated_cost_usd":0.01,"pricing_version":"2026-12-04","feature":"022_y","feature_source":"branch"}
+EOF
+cat > ".devflow-metrics/tools.jsonl" <<'EOF'
+{"ts":"2026-12-01T10:00:01Z","session":"sv1","plugin_version":"2.1.0","kind":"explore","tool":"Grep","is_error":false,"feature":"021_x"}
+{"ts":"2026-12-01T10:00:02Z","session":"sv1","plugin_version":"2.1.0","kind":"read","tool":"Read","is_error":false,"feature":"021_x"}
+{"schema":2,"ts":"2026-12-04T10:00:01Z","session":"sv2","plugin_version":"2.2.0","kind":"explore","mcp_server":"serena","tool":"mcp__serena__find","is_error":false,"feature":"022_y"}
+EOF
+cat > ".devflow-metrics/checks.jsonl" <<'EOF'
+{"schema":2,"ts":"2026-12-04T10:01:00Z","plugin_version":"2.2.0","feature":"022_y","check":"lint","name":"lint","status":"pass","exit_code":0,"duration_ms":250,"stalled":false}
+{"schema":2,"ts":"2026-12-04T10:02:00Z","plugin_version":"2.2.0","feature":"022_y","check":"test","name":"test","status":"fail","exit_code":1,"duration_ms":1400,"stalled":false,"passed":10,"failed":2,"skipped":1}
+EOF
+cat > ".devflow-metrics/verifications.jsonl" <<'EOF'
+{"schema":2,"ts":"2026-12-04T10:03:00Z","plugin_version":"2.2.0","feature":"022_y","attempt":1,"result":"PASS","pass":4,"partial":0,"fail":0}
+EOF
+cat > ".devflow-metrics/reviews.jsonl" <<'EOF'
+{"schema":2,"ts":"2026-12-04T10:04:00Z","plugin_version":"2.2.0","feature":"022_y","reviewers":["code-reviewer"],"critical":0,"required":1,"optional":2,"discarded_by_validator":1,"rework_turns":2,"iteration":1}
+EOF
+cat > ".devflow-metrics/runs.jsonl" <<'EOF'
+{"schema":2,"ts":"2026-12-04T10:05:00Z","plugin_version":"2.2.0","feature":"022_y","run_id":"run-1","event":"arm","mode":"auto"}
+{"schema":2,"ts":"2026-12-04T10:08:00Z","plugin_version":"2.2.0","feature":"022_y","run_id":"run-1","event":"disarm","result":"complete","steps_completed":4,"iterations":4}
+EOF
+cat > ".devflow-metrics/features.jsonl" <<'EOF'
+{"schema":2,"ts":"2026-12-04T10:09:00Z","plugin_version":"2.2.0","feature":"022_y","event":"complete","from":"verified","to":"pr-opened"}
+{"schema":2,"ts":"2026-12-04T10:10:00Z","plugin_version":"2.2.0","feature":"022_y","event":"backprop","ac_id":"AC-1","gap":"missing_edge"}
+{"schema":2,"ts":"2026-12-04T10:11:00Z","plugin_version":"2.2.0","feature":"022_y","event":"gate","gate":"task-review","verdict":"lgtm","findings":0}
+EOF
+mkdir -p devflow/features/022_y
+echo "**Status:** pr-opened" > devflow/features/022_y/plan.md
+
+OUT_P1=$(bash "$METRICS_SH" --json --feature 022_y)
+assert_equals "outcomes.checks.total == 2" "$(echo "$OUT_P1" | jq '.quality.outcomes.checks.total')" "2"
+assert_equals "outcomes.checks.passed == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.checks.passed')" "1"
+assert_equals "outcomes.verifications.first_pass_yield_pct == 100" "$(echo "$OUT_P1" | jq '.quality.outcomes.verifications.first_pass_yield_pct')" "100"
+assert_equals "outcomes.reviews.required == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.reviews.required')" "1"
+assert_equals "outcomes.reviews.discarded == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.reviews.discarded_by_validator')" "1"
+assert_equals "outcomes.backprop_count == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.backprop_count')" "1"
+assert_equals "outcomes.defect_escape_rate_pct == 100" "$(echo "$OUT_P1" | jq '.quality.outcomes.defect_escape_rate_pct')" "100"
+assert_equals "outcomes.gates.passed == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.gates.passed')" "1"
+assert_equals "velocity.autonomous_runs.armed == 1" "$(echo "$OUT_P1" | jq '.velocity.autonomous_runs.armed')" "1"
+assert_equals "velocity.autonomous_runs.completed == 1" "$(echo "$OUT_P1" | jq '.velocity.autonomous_runs.completed')" "1"
+
+RETRO_P1=$(bash "$METRICS_SH" --retro 022_y --json)
+assert_equals "retro v2: verification_pass == 4" "$(echo "$RETRO_P1" | jq '.dimensions.delivery.signals.verification_pass')" "4"
+assert_equals "retro v2: backprop_events == 1" "$(echo "$RETRO_P1" | jq '.dimensions.delivery.signals.backprop_events')" "1"
+
+CMP_P1=$(bash "$METRICS_SH" --compare 2.1.0 2.2.0 --json)
+assert_equals "compare v1 tokens == 1500" "$(echo "$CMP_P1" | jq '.v1.tokens')" "1500"
+assert_equals "compare v2 tokens == 900" "$(echo "$CMP_P1" | jq '.v2.tokens')" "900"
+assert_equals "compare delta.tokens == -600" "$(echo "$CMP_P1" | jq '.delta.tokens')" "-600"
+assert_equals "compare v2 semantic_calls == 1" "$(echo "$CMP_P1" | jq '.v2.semantic_calls')" "1"
+
+EXP_NDJSON=$(bash "$METRICS_SH" --export ndjson --feature 022_y)
+assert_equals "export ndjson mixed schema normalized" "$(printf '%s\n' "$EXP_NDJSON" | head -1 | jq -r '.schema')" "2"
+EXP_CSV_MSG=$(bash "$METRICS_SH" --export csv --out "$T/export.csv")
+assert_contains "export csv --out writes file" "$EXP_CSV_MSG" "(csv) -> $T/export.csv"
+assert_contains "export csv header present" "$(head -1 "$T/export.csv")" "log,schema,ts,host,plugin_version,feature,feature_source,run_id"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

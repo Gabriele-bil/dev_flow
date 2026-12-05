@@ -13,8 +13,8 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 
 | Step | Interactive (main context) | `devflow.run` / `devflow.auto` | Effort |
 | --- | --- | --- | --- |
-| `devflow-task` | session model | step-runner, `sonnet` (`devflow.auto`: one runner with plan) | medium |
-| `devflow-plan` | session model | step-runner, `sonnet` (`thorough`: `opus`; `devflow.auto` `task → plan` group: `sonnet`, complexity not yet known) | high |
+| `devflow-task` | session model | step-runner, `sonnet` | medium |
+| `devflow-plan` | session model | step-runner, `sonnet` (complexity not yet known) | high |
 | `devflow-implement` | session model | step-runner, `sonnet` (`thorough`: `opus`) | medium |
 | `devflow-beautify` | session model | step-runner, `sonnet` | medium |
 | `devflow-test` | session model | step-runner, `sonnet` | medium |
@@ -32,13 +32,13 @@ Skills not listed run on the session model with the effort in their frontmatter 
 | `security-auditor` | `sonnet` | high | per-call `model: opus` |
 | `finding-validator` (Step 3b, blocking findings only) | `sonnet` | medium | `sonnet` |
 
-**Spec agents** (interactive only — a step-runner cannot dispatch them):
+**Spec agents** (dispatched by skill in interactive mode, or by `devflow.auto` orchestrator between step-runners — a step-runner cannot dispatch subagents):
 
 | Agent | Model | Effort | `thorough` profile |
 | --- | --- | --- | --- |
 | `brainstormer` (brainstorm Step 3) | `sonnet` | high | `sonnet` |
-| `task-reviewer` (task Step 5b, ≥ 3 use cases or file/ticket input) | `sonnet` | medium | `sonnet` |
-| `plan-reviewer` (plan Step 4f, `standard`+; blueprint Step 6) | `sonnet` | high | per-call `model: opus`; blueprint always `opus` |
+| `task-reviewer` (task Step 5b / `devflow.auto`, ≥ 3 use cases or file/ticket input) | `sonnet` | medium | `sonnet` |
+| `plan-reviewer` (plan Step 4f / `devflow.auto`, `standard`+; blueprint Step 6) | `sonnet` | high | per-call `model: opus`; blueprint always `opus` |
 
 Never below `sonnet` for ship reviewers — `hooks/pre-model-switch.sh` blocks the switch.
 

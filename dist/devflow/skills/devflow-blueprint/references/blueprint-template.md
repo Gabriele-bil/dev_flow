@@ -4,7 +4,7 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 
-```markdown
+````markdown
 # Blueprint — [Objective Title]
 
 **ID:** BLUEPRINT-[slug]
@@ -31,15 +31,13 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 ## Dependency graph
 
-```
-
+```text
 [001] Foundation
   └── [002] Data layer
         ├── [003] API layer (parallel-safe with [004])
         └── [004] Worker jobs (parallel-safe with [003])
               └── [005] UI
-
-```text
+```
 
 | Step | Blockers |
 |------|----------|
@@ -53,7 +51,7 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 ## Steps
 
-### [001] Title · [parallel-safe: no]
+### [001] Title · [parallel-safe: no] · [route: mid]
 
 **Objective:** [one sentence]
 
@@ -61,6 +59,8 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 **State of codebase at start:**
 [What already exists. Enough for a fresh agent: key files, patterns, shared contracts in place.]
+
+**Lane & Owned paths:** `lane: foundation` — `src/shared/**`; `Out of scope: src/features/**`
 
 **Files to touch:**
 - `path/to/file.ts` — create
@@ -72,11 +72,11 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 **Blockers:** none
 
-**Parallel-safe:** no — establishes shared contracts consumed by all later steps
+**Parallel-safe & Route:** no — establishes shared contracts consumed by all later steps · `[route: mid]`
 
 ---
 
-### [002] Title · [parallel-safe: no]
+### [002] Title · [parallel-safe: no] · [route: mid]
 
 **Objective:** [one sentence]
 
@@ -84,6 +84,8 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 **State of codebase at start:**
 [What [001] introduced + baseline. Fresh agent needs this to know what's available.]
+
+**Lane & Owned paths:** `lane: data` — `src/data/**`; `Out of scope: src/shared/**`
 
 **Files to touch:**
 - `path/to/file.ts` — create
@@ -93,7 +95,7 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 
 **Blockers:** [001]
 
-**Parallel-safe:** no — [reason]
+**Parallel-safe & Route:** no — [reason] · `[route: mid]`
 
 ---
 
@@ -119,4 +121,4 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 4. Parallelizable steps: spin up separate agents or sessions per step
 
 Each step → own `devflow.plan` → own `devflow.implement` run.
-```
+````

@@ -1,5 +1,5 @@
 #!/bin/bash
-# test-pre-config-protect.sh — Unit tests for pre-config-protect.sh matcher correctness
+# test-pre-config-protect.sh — Unit tests for pre-config-protect.sh (ADR 0024)
 # Usage: bash templates/devflow/hooks/tests/test-pre-config-protect.sh
 # Exit code: 0 = all pass, non-zero = failure
 
@@ -9,6 +9,9 @@ HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-config-protect.sh"
 PASS=0
 FAIL=0
 ERRORS=()
+
+WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P)
+trap 'rm -rf "$WS"' EXIT
 
 assert() {
   local label="$1" result="$2"
@@ -22,7 +25,7 @@ assert() {
 run_hook() {
   local file_path="$1"
   local payload
-  payload=$(jq -cn --arg fp "$file_path" '{hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Edit", tool_input: {file_path: $fp}}')
+  payload=$(jq -cn --arg cwd "$WS" --arg fp "$file_path" '{hook_event_name: "PreToolUse", session_id: "s1", cwd: $cwd, tool_name: "Edit", tool_input: {file_path: $fp}}')
   printf '%s' "$payload" | bash "$HOOK" 2>/dev/null || true
 }
 
@@ -47,27 +50,54 @@ expect_allow() {
 echo "=== test-pre-config-protect.sh ==="
 echo ""
 
-echo "--- T1: protected configs blocked ---"
+echo "--- T1: common protected configs blocked without config.md ---"
+expect_block ".editorconfig"           ".editorconfig"
+expect_block "biome.json"              "biome.json"
+expect_block ".prettierrc"             ".prettierrc"
+expect_block ".prettierrc.json"        ".prettierrc.json"
+expect_block "prettier.config.js"      "prettier.config.js"
+
+echo "--- T2: stack configs skipped when ## Commands / protected-configs absent (ADR 0024) ---"
+expect_allow "tsconfig.json without config.md"         "tsconfig.json"
+expect_allow "analysis_options.yaml without config.md" "analysis_options.yaml"
+
+echo "--- T3: Flutter config.md protects analysis_options.yaml ---"
+mkdir -p "$WS/devflow"
+cat > "$WS/devflow/config.md" <<'EOF'
+**Adapter:** flutter
+
+## Commands
+
+| Key | Value |
+| --- | --- |
+| protected-configs | `analysis_options.yaml` |
+EOF
 expect_block "analysis_options.yaml"   "/app/analysis_options.yaml"
+expect_allow "pubspec.yaml"            "pubspec.yaml"
+expect_allow "tsconfig.json under flutter" "tsconfig.json"
+
+echo "--- T4: NestJS / Next.js config.md protects eslint + tsconfig ---"
+cat > "$WS/devflow/config.md" <<'EOF'
+**Adapter:** nestjs
+
+## Commands
+
+| Key | Value |
+| --- | --- |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+EOF
 expect_block "eslint.config.js"        "eslint.config.js"
 expect_block "eslint.config.mjs"       "src/eslint.config.mjs"
 expect_block ".eslintrc"               ".eslintrc"
 expect_block ".eslintrc.json"          "web/.eslintrc.json"
 expect_block "tsconfig.json"           "tsconfig.json"
 expect_block "tsconfig.app.json"       "apps/web/tsconfig.app.json"
-expect_block ".editorconfig"           ".editorconfig"
-expect_block "biome.json"              "biome.json"
-expect_block ".prettierrc"             ".prettierrc"
-expect_block "prettier.config.js"      "prettier.config.js"
-
-echo "--- T2: normal files allowed ---"
-expect_allow "pubspec.yaml"            "pubspec.yaml"
 expect_allow "main.dart"               "lib/main.dart"
 expect_allow "component.ts"            "src/app/app.component.ts"
 expect_allow "package.json"            "package.json"
 expect_allow "tsconfig lookalike"      "src/not-tsconfig.md"
 
-echo "--- T3: degenerate input allowed silently ---"
+echo "--- T5: degenerate input allowed silently ---"
 out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "empty stdin allowed" pass || assert "empty stdin allowed" fail
 out=$(printf '{"tool_use":{"input":{}}}' | bash "$HOOK" 2>/dev/null || true)

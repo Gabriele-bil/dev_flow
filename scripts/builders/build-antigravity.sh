@@ -9,15 +9,16 @@
 #     eventi tool [{matcher, hooks: [{command, timeout?}]}], eventi di ciclo di
 #     vita [{command, timeout?}]; eventi assenti in Antigravity (PreCompact,
 #     Pre/PostModelSwitch, PostToolUseFailure) esclusi; matcher tradotti nei
-#     nomi tool attivi di agy; ogni comando riceve DEVFLOW_HOST/DEVFLOW_EVENT
-#     (il payload agy non contiene il nome evento) e gira dalla radice del plugin.
+#     nomi tool attivi di agy; gli hook async: true vengono incapsulati con
+#     hooks/lib/async-run.sh (ADR 0025) mentre le guardie restano sincrone;
+#     ogni comando riceve DEVFLOW_HOST/DEVFLOW_EVENT e gira dalla radice del plugin.
 #   - le skill sono i comandi slash: name = nome della cartella (devflow-<passo>,
 #     /devflow-<passo>), e /devflow:<passo> del build Claude Code → /devflow-<passo>.
 #   - frontmatter: via i campi solo-Claude Code da skill e agenti;
 #     disable-model-invocation resta: agy lo rispetta;
 #     `tools` e `model` degli agenti tradotti nei valori nativi di agy.
 #   - rules/: orientamento statico complementare a SessionStart/PreInvocation.
-#   - ${CLAUDE_PLUGIN_ROOT} nelle skill → ~/.gemini/config/plugins/<name>.
+#   - @devflow/<dir>/ e ${CLAUDE_PLUGIN_ROOT} → ${DEVFLOW_PLUGIN_ROOT} (risolto a runtime, ADR 0026).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -28,14 +29,21 @@ step "Build Antigravity CLI plugin"
 [ -d "$DIST_DIR/skills" ] || fail "skills/ non trovata in $DIST_DIR — eseguire prima build-claude.sh"
 
 AGY_DIR="${AGY_DIST_DIR:-$ROOT_DIR/dist/$NAME-antigravity}"
-AGY_STAGING="\$HOME/.gemini/config/plugins/$NAME"
+AGY_RUNTIME_TOKEN="\${DEVFLOW_PLUGIN_ROOT}"
 
 rm -rf "$AGY_DIR"
 mkdir -p "$AGY_DIR"
 # AGENTS.md escluso: agy carica regole solo da rules/ (orientamento → rules/)
-for ITEM in skills adapters hooks agents references templates scripts config.md ETHOS.md agent.yaml README.md LICENSE; do
+for ITEM in skills adapters hooks agents references config.md ETHOS.md agent.yaml README.md LICENSE; do
   [ -e "$DIST_DIR/$ITEM" ] && cp -R "$DIST_DIR/$ITEM" "$AGY_DIR/$ITEM"
 done
+mkdir -p "$AGY_DIR/scripts"
+if [ -d "$DIST_DIR/scripts" ]; then
+  cp -R "$DIST_DIR/scripts/." "$AGY_DIR/scripts/"
+fi
+if [ -f "$TEMPLATE_DIR/scripts/agy-statusline.sh" ]; then
+  cp "$TEMPLATE_DIR/scripts/agy-statusline.sh" "$AGY_DIR/scripts/agy-statusline.sh"
+fi
 if [ -d "$TEMPLATE_DIR/assets" ]; then
   cp -R "$TEMPLATE_DIR/assets" "$AGY_DIR/assets"
 fi
@@ -100,12 +108,18 @@ if ! jq --arg name "$NAME" '
     "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=\($event) "
     + (sub("\"\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; "\"") | sub("\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; ""));
   def agy_handler($event):
-    {command: (.command | agy_command($event))}
-    + (if .timeout != null then {timeout: .timeout} else {} end);
+    (.command | agy_command($event)) as $cmd
+    | (.timeout // 10) as $to
+    | if .async == true then
+        {command: "bash \"hooks/lib/async-run.sh\" \($to) \($cmd | @sh)", timeout: 5}
+      else
+        {command: $cmd} + (if .timeout != null then {timeout: .timeout} else {} end)
+      end;
   .hooks
   | with_entries(select(.key | IN("SessionStart", "PreToolUse", "PostToolUse", "Stop")))
   | with_entries(.key as $event | .value |= [
-      .[] | (.matcher | tool_matcher) as $m
+      .[] | select(($event == "SessionStart" and .matcher == "compact") | not)
+      | (.matcher | tool_matcher) as $m
       | .hooks[] | agy_handler($event) as $h
       | if ($event | IN("PreToolUse", "PostToolUse"))
         then {matcher: $m, hooks: [$h]}
@@ -228,22 +242,24 @@ LEGACY_AGENT_TOOLS="$(grep -rnE '\b(view_file|write_to_file|replace_file_content
 [ -z "$LEGACY_AGENT_TOOLS" ] || fail "nomi tool legacy negli agenti Antigravity: $LEGACY_AGENT_TOOLS"
 ok "Campi solo-Claude Code rimossi, tools/model/mainAgent degli agenti tradotti"
 
-# Percorsi del plugin: agy installa in una cartella fissa, quindi anche i file
-# letti con Read possono usare il percorso assoluto e la nota "Plugin root"
-# della build Claude Code non serve. I template per il consumer (adapters/*/templates)
-# restano invariati. @devflow/config.md è del consumer e non viene toccato.
-step "Percorsi del plugin → $AGY_STAGING"
+# Percorsi del plugin: nessun percorso assoluto di installazione nei sorgenti
+# distribuiti; hooks e script derivano la propria root via dirname "$0", mentre
+# le skill usano il token ${DEVFLOW_PLUGIN_ROOT} risolto a runtime da session-start.sh
+# (così la stessa build funziona sia in user scope sia in workspace scope, ADR 0026).
+step "Percorsi del plugin → $AGY_RUNTIME_TOKEN"
 PLUGIN_DIRS_RE='(references|adapters|skills|agents|scripts)'
 while IFS= read -r f; do
   sed -E -e '/^> \*\*Plugin root:\*\*/d' \
-    -e "s#@devflow/${PLUGIN_DIRS_RE}/#$AGY_STAGING/\1/#g" \
-    -e "s#\\\$\\{CLAUDE_PLUGIN_ROOT\\}#$AGY_STAGING#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    -e "s#@devflow/${PLUGIN_DIRS_RE}/#$AGY_RUNTIME_TOKEN/\1/#g" \
+    -e "s#\\\$\\{CLAUDE_PLUGIN_ROOT\\}#$AGY_RUNTIME_TOKEN#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done < <(find "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" \
   -name '*.md' ! -path '*/templates/*' 2>/dev/null)
 LEFT="$(find "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" \
   -name '*.md' ! -path '*/templates/*' -exec grep -lE "@devflow/${PLUGIN_DIRS_RE}/|CLAUDE_PLUGIN_ROOT|Plugin root:" {} + 2>/dev/null || true)"
 [ -z "$LEFT" ] || fail "percorsi non tradotti in: $LEFT"
-ok "Percorsi del plugin risolti"
+ABS_AGY="$(grep -rlE '(\$HOME|~/)\.gemini/config/plugins' "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" "$AGY_DIR/hooks" "$AGY_DIR/hooks.json" 2>/dev/null || true)"
+[ -z "$ABS_AGY" ] || fail "percorsi assoluti ~/.gemini/config/plugins vietati in build Antigravity (ADR 0026): $ABS_AGY"
+ok "Percorsi del plugin risolti (runtime token ${AGY_RUNTIME_TOKEN})"
 
 # ── Nomi slash ────────────────────────────────────────────────────────────────
 # Il build Claude Code accorcia name: devflow-<passo> in name: <passo> (comando

@@ -44,4 +44,4 @@ Per-axis checklist for `devflow.beautify` Step 3 (correctness, security and perf
 - Modal/overlay components manage focus correctly (trap on open, restore on close)
 
 For stack-specific checks, follow **Beautify: accessibility** section of active `ADAPTER.md`.
-Full checklist: `$HOME/.gemini/config/plugins/devflow/references/accessibility-checklist.md`
+Full checklist: `${DEVFLOW_PLUGIN_ROOT}/references/accessibility-checklist.md`

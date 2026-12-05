@@ -62,7 +62,7 @@ Ambiguity → defensible default + flag in plan.md ## Decision flags (you review
 Proceed? (yes / no)
 ```
 
-On yes: `bash "@devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.run --from <from> --until <until> --feature <NNN_name>` (exit 2 = stale marker → ask the user: delete (`run disarm`) or `devflow.resume`).
+On yes: `bash "@devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.run --from <from> --until <until> --feature <NNN_name>` (missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → ask the user: delete (`run disarm`) or `devflow.resume`).
 
 ### Step 1 - Chain steps
 
@@ -79,7 +79,7 @@ Chain rules:
 - `RESULT: human` → stop run, disarm, surface `Action required:` as a decision needed (not a failure).
 - Step input contract fails mid-chain → stop run (Step 3), report failed check; never force a step.
 - Failures inside a step follow `@devflow/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
-- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff per `@devflow/references/state-machine.md` → **Handoff file**, stop run, tell user: restart + `devflow.resume`.
+- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`@devflow/references/state-machine.md` → **Handoff file**), stop run, tell user: restart + `devflow.resume`.
 
 ### Step 2 - Decision flags (forward-motion)
 

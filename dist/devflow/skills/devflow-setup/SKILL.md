@@ -55,13 +55,13 @@ Never edit user content outside managed blocks unless `--force` is set.
    - If `next.config.js`, `next.config.mjs`, or `next.config.ts` exists, or `next` is in `package.json`, adapter is `nextjs`.
    - If `nest-cli.json` exists, or `@nestjs/core` is in `package.json`, adapter is `nestjs`.
 2. If the stack cannot be detected automatically, ask the user: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait for their choice.
-3. Overwrite `@devflow/config.md` with the resolved adapter — template: `references/config-template.md` § Single app.
+3. Overwrite `@devflow/config.md` using `references/config-template.md` § Single app, filling `## Commands` from `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` → **Setup: config commands**.
 
 **Monorepo:**
 
 1. Loop: ask for one app's name (kebab-case) + path (relative, e.g. `apps/web/`) at a time; after each, ask "add another app?" — repeat until user stops. Require ≥2 declared apps (1 app → fall back to single-app flow). Apps are **declared explicitly by the user** — never auto-scan the repo tree or infer apps from folder names.
 2. For each declared app, run the single-app detection heuristic scoped to that app's directory (e.g. `<path>/pubspec.yaml`); if undetectable, ask the user for that app's stack.
-3. Overwrite `@devflow/config.md` with the Apps table — template: `references/config-template.md` § Monorepo.
+3. Overwrite `@devflow/config.md` using `references/config-template.md` § Monorepo, filling `## Commands` (`### <app>`) per declared app from its `steps/setup.md` → **Setup: config commands**.
 
 **Both modes — build adapter contract paths:**
 `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) and `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` (setup templates + dependencies). Monorepo builds a list of `(app, adapter, adapter_root)` tuples and repeats Steps 2–7c per app unless noted.
@@ -229,7 +229,7 @@ Before final response:
 - [ ] unresolved values listed as `[TODO: fill]`
 - [ ] constitution.md layer table has at least one row per adapter layer (per declared app, in monorepo)
 - [ ] all constitution `{{placeholder}}` tokens are resolved or marked `[TODO: fill]`
-- [ ] monorepo: `@devflow/config.md` Apps table has ≥2 rows, each with a distinct Path; single-app: unchanged 2-field shape
+- [ ] `@devflow/config.md`: `## Commands` populated from `steps/setup.md`; monorepo Apps table ≥2 rows, distinct Path; single-app 2-field header
 
 ## Anti-Patterns
 
@@ -246,6 +246,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `@devflow/config.md`, `references/config-template.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode, adapter + fallback templates |
 | Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/references/setup-anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
-| Writes | `AGENTS.md`, `REGISTRY.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
+| Writes | `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
 | Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
 | Next step | `devflow.task` |

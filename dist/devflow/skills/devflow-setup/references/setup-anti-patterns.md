@@ -10,7 +10,7 @@ Full catalog of setup anti-patterns, symptoms, and required fixes.
 | Skipping the questionnaire and guessing adapter | Always run the full questionnaire; no defaults. |
 | Regenerating setup files without `--force` on existing project | Check for managed markers; preserve non-managed content. |
 | Installing setup dependencies globally | Use project package manager (`pnpm add`, `flutter pub add`). |
-| Leaving `[TODO: fill]` placeholders before routing to `devflow.task` | Fill all placeholders first. |
+| Leaving required setup fields blank or hidden `[TODO: fill]` without surfacing them to the user | Fill resolved values, ask/resolve per questionnaire, or explicitly report remaining `[TODO: fill]` markers. |
 | Generating marker-less content | Wrap all managed content with `<!-- devflow-managed:start / :end -->`. |
 | Appending managed blocks onto marker-less DevFlow-looking content | Surface conflict, ask replace-or-append; duplicate sections corrupt consumer context files. |
 | Expanding templates with long narrative prose | Output must be token-lean, imperative, filler-free. |

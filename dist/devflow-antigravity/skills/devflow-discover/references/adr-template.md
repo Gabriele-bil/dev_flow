@@ -1,7 +1,8 @@
 # ADR-[NNN]: [Short Title of Architectural Decision]
 
-- **Status:** [Proposed | Accepted | Superseded | Deprecated]
+- **Status:** [Proposed | Accepted | Superseded by ADR-MMM | Deprecated]
 - **Date:** [YYYY-MM-DD]
+- **Supersedes:** [ADR-NNN or —]
 - **Deciders:** [User / Architect / Team]
 - **Target:** [App name or Feature name]
 - **Scope:** [Greenfield System Architecture | Feature Architecture | Major Refactor]

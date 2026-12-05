@@ -28,7 +28,7 @@ Before auditing:
 - `devflow/features/[NNN]_[feature-name]/task.md` — feature scope and actors
 - `devflow/features/[NNN]_[feature-name]/plan.md` — data flows, auth boundaries, schema changes
 - Active `ADAPTER.md` → data/auth skill for stack-specific security patterns
-- `$HOME/.gemini/config/plugins/devflow/references/security-checklist.md` — full baseline checklist
+- `${DEVFLOW_PLUGIN_ROOT}/references/security-checklist.md` — full baseline checklist
 
 ## Core Principles
 

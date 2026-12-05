@@ -910,11 +910,11 @@ if [[ -n "$SERVE_PORT" ]]; then
     exit 1
   fi
   if command -v python3 >/dev/null 2>&1; then
-    [[ "$QUIET" -eq 0 ]] && echo "🌐 Serving DevFlow Board at http://localhost:${SERVE_PORT}/devflow/board/index.html (Ctrl+C to stop)"
+    [[ "$QUIET" -eq 0 ]] && echo "🌐 Serving DevFlow Board at http://localhost:${SERVE_PORT}/index.html (Ctrl+C to stop)"
     if [[ "$OPEN_BROWSER" -eq 1 ]]; then
-      (sleep 0.5 && (open "http://localhost:${SERVE_PORT}/devflow/board/index.html" 2>/dev/null || xdg-open "http://localhost:${SERVE_PORT}/devflow/board/index.html" 2>/dev/null || true)) &
+      (sleep 0.5 && (open "http://localhost:${SERVE_PORT}/index.html" 2>/dev/null || xdg-open "http://localhost:${SERVE_PORT}/index.html" 2>/dev/null || true)) &
     fi
-    cd "$WORKSPACE_ROOT" && exec python3 -m http.server "$SERVE_PORT" --bind 127.0.0.1
+    cd "$BOARD_DIR" && exec python3 -m http.server "$SERVE_PORT" --bind 127.0.0.1
   else
     echo "ERROR: python3 is required to serve over HTTP (--port). Open devflow/board/index.html directly instead." >&2
     exit 1

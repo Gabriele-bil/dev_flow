@@ -220,7 +220,13 @@ echo "Instinct <ID> confidence: $CURRENT → $NEW ($TARGET)."
 
 ### Sub-command: check (Rigor Ratchet Gate)
 
-Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml`. For entries with `ratchet_max`, compare numeric violation count against `ratchet_max` (existing excess can only fall: if `count > ratchet_max` → FAIL; if `count < ratchet_max` → PASS and suggest tightening `ratchet_max` to `count`).
+Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml`. Compare numeric violation count against `ratchet_max` (`count > ratchet_max` → FAIL; `count < ratchet_max` → PASS and suggest tightening `ratchet_max` to `count`):
+
+```bash
+yq -r '.instincts[]? | select(.check_cmd != null and .check_cmd != "") | [.id, .check_cmd, (.ratchet_max // "")] | @tsv' .devflow-instincts.shared.yaml | while IFS=$'\t' read -r id cmd max; do
+  if [ -n "$max" ]; then n=$(eval "$cmd" | tr -dc '0-9'); [ "${n:-0}" -le "$max" ] || { echo "FAIL $id ($n > $max)"; exit 1; }; else eval "$cmd" || { echo "FAIL $id"; exit 1; }; fi
+done
+```
 
 ---
 

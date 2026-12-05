@@ -26,10 +26,8 @@ Conseguenze sul resto del documento:
 - L'arbitrato (§2.4) resta, e il divieto D3 si applica al **fix loop**: quando un test del test-author è rosso, l'implementatore (`implement --fix`) non può modificarlo.
 - §2.5 (`## Test plan`) e §4.2 (contratto di testabilità) restano: servono al test-author per scrivere senza leggere i corpi delle funzioni.
 - §4.1: la tabella per profilo si riduce alla riga dello smoke e2e; §4.4 decade; il segnale "AC utente senza e2e" in [18](18-analisi-pr-risk-scoring.md) resta valido (PARTIAL = +10).
-- Roadmap (§8): fase 1 = smoke e2e + tag AC + `## Test plan`; fase 2 = test-author in `devflow.test` con arbitrato; fase 3 (accettazione anticipata) eliminata; fase 4 (barriera) invariata.
-- ADR: `0032-test-author-separation.md` e `0033-e2e-smoke-per-feature.md`.
-
-ADR da registrare: `0032-test-author-separation.md` e `0033-e2e-per-user-facing-ac.md` (sono due decisioni indipendenti: la seconda vale anche senza la prima).
+- Roadmap (§8): fase 1 = smoke e2e + tag AC + `## Test plan`; fase 2 = test-author in `devflow.test` con arbitrato e divieto nel fix loop; fase 3 (accettazione anticipata) eliminata; fase 4 (barriera) invariata.
+- ADR: `0033-e2e-smoke-per-feature.md` e `0034-test-author-separation.md` (sono due decisioni indipendenti: la prima vale anche senza la seconda).
 
 ---
 
@@ -277,7 +275,6 @@ KPI: quota di arbitrati "bug del codice" (se è quasi zero, i test di accettazio
 
 ## 8. Roadmap
 
-1. **E2E obbligatori** (indipendente dal resto): tag sugli AC, `## Test plan`, FAIL da `standard`, ripetizione 3×, setup/doctor. ADR 0033.
-2. **Test-author in `devflow.test`** (interattivo e run mode via dispatch tra step-runner): scrive tutti i test dopo l'implementazione, ma dal test brief. Già qui si ottiene la separazione di contesto e di input.
-3. **Test di accettazione prima dell'implementazione**: test-author dopo Slice 1, divieto di modifica per l'implementatore, arbitrato. Richiede l'orchestratore di [16](16-analisi-orchestratore-implementazione-parallela.md) per il parallelismo. ADR 0032.
-4. **Barriera**: audit (livello 1–2), poi blocco (livello 3) se l'host lo consente.
+1. **Smoke E2E per feature** (indipendente dal resto): tag `[e2e]`/`[api]`/`[unit]` sugli AC, `## Test plan`, contratto di testabilità, smoke e2e per profilo (`standard` 1 spec, `thorough` 1 per use case; AC senza spec resta PARTIAL per D5), setup/doctor. ADR 0033.
+2. **Test-author in `devflow.test`** (interattivo e run mode via dispatch tra step-runner): scrive tutti i test dopo l'implementazione dal test brief, con arbitrato e divieto di modifica nel fix loop (D2/D3). ADR 0034.
+3. **Barriera**: audit (livello 1–2), poi blocco (livello 3) se l'host lo consente. *(La vecchia fase di accettazione anticipata prima dell'implementazione è decaduta per D2.)*

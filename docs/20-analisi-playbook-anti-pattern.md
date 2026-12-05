@@ -21,7 +21,7 @@ Relazioni: nell'orchestratore di [16](16-analisi-orchestratore-implementazione-p
 | D9 | Limiti e ricorrenza | Max **3 voci nuove per feature** (dedup che incrementa `Seen`); **`Seen` ≥ 3** o ricomparsa dopo l'iniezione → proposta di `check_cmd` e stato `enforced`; formato `AP-NNN` con campi fissi; il reviewer marca **Required** un anti-pattern noto che ricompare |
 | D10 | Bug `REGISTRY.md` in ship Step 5 (§1.3) | **Corretto su `next`** (2026-12-04), indipendente dal playbook: ship Step 5 registra le voci in `plan.md` `## Registry promotions`, `devflow.pr` Step 6 le scrive in `REGISTRY.md` dopo il push, `learn promote` ha la guardia. Il playbook non ne ha bisogno, perché sta in `devflow/` |
 
-ADR da registrare: `0034-ai-anti-pattern-playbook.md` (0029–0033 sono già prenotati da 14, 16, 17, 18 e 19; in 14 e 16 c'è anche un conflitto sullo 0029).
+ADR da registrare: `0036-ai-anti-pattern-playbook.md`.
 
 ---
 
@@ -70,9 +70,15 @@ Percorso di promozione: instinct ripetuto → voce di playbook → (se ricorre a
 
 ### 2.2 Struttura del file
 
-Creato da `devflow.setup` (e da `devflow.init`) da un nuovo template `PLAYBOOK.template.md`:
+Creato da `devflow.setup` (e da `devflow.init`) da un nuovo template `PLAYBOOK.template.md` (rispetta il contratto degli indici di [13](13-analisi-architettura-design-docs.md) §2.2: frontmatter YAML `summary`/`read_when`/`updated` e riga nell'indice `devflow/README.md`):
 
 ```markdown
+---
+summary: Project AI anti-pattern playbook with verified fixes
+read_when: Before planning, implementing, or reviewing code in touched paths (via playbook.sh query)
+updated: 2026-12-05
+---
+
 # AI Playbook
 
 <!-- devflow-managed:start:playbook-intro -->
@@ -288,7 +294,7 @@ Indicatore principale per `devflow.metrics`: **tasso di ricomparsa** = `recurren
 | `hooks/post-edit-instinct-context.sh` (o nuovo hook + `hooks.json`) | Iniezione per `Scope` una volta per sessione → `run-hook-tests.sh` |
 | `hooks/session-start.sh` | Riga facoltativa sulle `candidate` |
 | `scripts/metrics.sh`, `skills/devflow-metrics/SKILL.md` | Eventi e tasso di ricomparsa |
-| `docs/adr/0034-ai-anti-pattern-playbook.md` | Nuovo ADR |
+| `docs/adr/0036-ai-anti-pattern-playbook.md` | Nuovo ADR |
 
 ## 8. Roadmap
 

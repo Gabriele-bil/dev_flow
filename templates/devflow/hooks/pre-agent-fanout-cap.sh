@@ -47,7 +47,7 @@ df_gitignore ".devflow-fanout-state.json"
 if (( COUNT > MAX_FANOUT )); then
   REASON="Blocked: agent fan-out cap ($MAX_FANOUT) exceeded within ${WINDOW_MS}ms.
 
-devflow.ship's thorough profile tops out at $MAX_FANOUT reviewer agents. Wait for the current batch's results before dispatching more, or reduce scope to the profile's actual agent count."
+devflow.ship dispatches at most 2 reviewer agents per run (hook safety ceiling: $MAX_FANOUT Agent calls per ${WINDOW_MS}ms). Wait for the current batch's results before dispatching more, or reduce scope."
   df_deny "$REASON"
   exit 0
 fi

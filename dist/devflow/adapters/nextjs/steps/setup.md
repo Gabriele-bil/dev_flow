@@ -47,3 +47,17 @@ Baseline project: `create-next-app` defaults (App Router, TypeScript, Tailwind 4
 - `@playwright/test`
 
 i18n library: none by default. Add one only when `constitution.md` requires i18n, and record the choice in `REGISTRY.md`.
+
+## Setup: config commands
+
+Default values written by `devflow.setup` into `devflow/config.md` → `## Commands`:
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `pnpm lint` |
+| analyze | `pnpm exec tsc --noEmit` |
+| test | `pnpm test -- --passWithNoTests --watchAll=false` |
+| debug-pattern | `console\.log\(:*.ts,*.tsx` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `3000` |

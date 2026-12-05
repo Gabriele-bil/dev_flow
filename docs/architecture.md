@@ -119,6 +119,7 @@ Quality tooling on the plugin itself:
 | Structural lint (frontmatter, sections, style) | `bash templates/devflow/scripts/validate-skills.sh --strict` |
 | Adapter contract & deprecated APIs lint | `bash templates/devflow/scripts/validate-adapters.sh` |
 | Documentation link & command integrity | `bash templates/devflow/scripts/validate-doc-links.sh` |
+| Plugin ADR integrity | `bash templates/devflow/scripts/validate-adrs.sh` |
 | Trigger routing + description collisions (Tier-2 evals) | `bash templates/devflow/scripts/run-evals.sh` |
 | Hook behavioral tests | `bash templates/devflow/scripts/run-hook-tests.sh` |
 | Rebuild | `bash scripts/build-plugin.sh` |

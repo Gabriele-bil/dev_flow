@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # Skill: devflow.run
 
-**Arguments:** `$ARGUMENTS` — empty → use `--from implement --until test` on the feature resolved with `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve`.
+**Arguments:** `$ARGUMENTS` — empty → use `--from implement --until test` on the feature resolved with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve`.
 
 ## Quick Start
 
@@ -28,7 +28,7 @@ Opt-in gated autonomy. Execute middle pipeline (implement → beautify → test)
 
 ## Autonomy policy
 
-Run-mode contract (marker, autonomy table `run` column, decision flags, discrepancy classes, disarm): `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`. Commit/push/PR and config edits never unattended here.
+Run-mode contract (marker, autonomy table `run` column, decision flags, discrepancy classes, disarm): `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`. Commit/push/PR and config edits never unattended here.
 
 ## When NOT to Use
 
@@ -40,7 +40,7 @@ Run-mode contract (marker, autonomy table `run` column, decision flags, discrepa
 
 ## Input contract
 
-- [ ] Feature resolved — explicit `NNN_name` argument, else `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
+- [ ] Feature resolved — explicit `NNN_name` argument, else `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 - [ ] `task.md` + `plan.md` exist at `devflow/features/[NNN]_[feature-name]/`
 - [ ] `plan.md` **Status** satisfies the `--from` step's input contract (`implement` → `ready`; `beautify` → `implemented`; `test` → `beautified` or `implemented`)
 - [ ] No active `.devflow-run.json` (stale marker from crashed run → confirm deletion with user, or route `devflow.resume`)
@@ -63,32 +63,32 @@ Ambiguity → defensible default + flag in plan.md ## Decision flags (you review
 Proceed? (yes / no)
 ```
 
-On yes: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.run --from <from> --until <until> --feature <NNN_name>` (exit 2 = stale marker → ask the user: delete (`run disarm`) or `devflow.resume`).
+On yes: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" run arm --orchestrator devflow.run --from <from> --until <until> --feature <NNN_name>` (missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → ask the user: delete (`run disarm`) or `devflow.resume`).
 
 ### Step 1 - Chain steps
 
-Run each step from `--from` to `--until` in order, honoring each input contract. Implement, beautify and test each run in their own `step-runner` subagent per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Step dispatch** (on Antigravity, mirror active steps live with `update_steps` when available):
+Run each step from `--from` to `--until` in order, honoring each input contract. Implement, beautify and test each run in their own `step-runner` subagent per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` → **Step dispatch** (on Antigravity, mirror active steps live with `update_steps` when available):
 
 1. `devflow-implement` — full workflow
 2. `devflow-beautify` — **certain improvements** only; opinable proposals become decision flags, never applied. `quick` profile (`plan.md` `**Complexity:**`) → skipped (⏭), test follows implement
 3. `devflow-test` — full workflow including Step 6b goal-backward verification
-4. `$HOME/.gemini/config/plugins/devflow/skills/devflow-ship/SKILL.md` — only with `--until ship`, executed here (it dispatches the reviewers); fan-out + synthesis, never Step 5 route to `devflow.pr`
+4. `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-ship/SKILL.md` — only with `--until ship`, executed here (it dispatches the reviewers); fan-out + synthesis, never Step 5 route to `devflow.pr`
 
 Chain rules:
 
-- Between steps: no user prompt. Keep each step's `RESULT:` line (`ok | stopped | failed | human`) and `REPORT:` block for the Step 3 consolidated report; nothing else from the subagent enters this context. Missing `RESULT:` line (truncated/max-turns) → check `devflow-state.sh status` per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` and **never redispatch the same step automatically**.
+- Between steps: no user prompt. Keep each step's `RESULT:` line (`ok | stopped | failed | human`) and `REPORT:` block for the Step 3 consolidated report; nothing else from the subagent enters this context. Missing `RESULT:` line (truncated/max-turns) → check `devflow-state.sh status` per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` and **never redispatch the same step automatically**.
 - `RESULT: human` → stop run, disarm, surface `Action required:` as a decision needed (not a failure).
 - Step input contract fails mid-chain → stop run (Step 3), report failed check; never force a step.
-- Failures inside a step follow `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
-- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff per `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` → **Handoff file**, stop run, tell user: restart + `devflow.resume`.
+- Failures inside a step follow `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
+- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file**), stop run, tell user: restart + `devflow.resume`.
 
 ### Step 2 - Decision flags (forward-motion)
 
-Never block on ambiguity while armed — defensible default + `plan.md` `## Decision flags` entry, format and precedence per `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` → **Decision flags**. Major discrepancies stop the run per its **Discrepancy classes**.
+Never block on ambiguity while armed — defensible default + `plan.md` `## Decision flags` entry, format and precedence per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` → **Decision flags**. Major discrepancies stop the run per its **Discrepancy classes**.
 
 ### Step 3 - Disarm + consolidated report
 
-Disarm on every exit path: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" run disarm`. Then `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" report` — it computes the Feature, Files, Checks, Verification and Flags lines from `plan.md`, the verification stamps and `verification.md`; paste them as printed, never recount by hand. Report:
+Disarm on every exit path: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" run disarm`. Then `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" report` — it computes the Feature, Files, Checks, Verification and Flags lines from `plan.md`, the verification stamps and `verification.md`; paste them as printed, never recount by hand. Report:
 
 ```text
 🤖 devflow.run [complete | paused for human decision | stopped]: [from] → [last step executed]
@@ -117,8 +117,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `plan.md`, `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` |
-| Reads | `$HOME/.gemini/config/plugins/devflow/references/run-mode.md` (run-mode contract), `$HOME/.gemini/config/plugins/devflow/references/state-machine.md` (handoff format), `$HOME/.gemini/config/plugins/devflow/references/escalation-ladder.md` (failure bounds) |
+| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `plan.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` (run-mode contract), `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (handoff format), `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure bounds) |
 | Writes | `.devflow-run.json` — armed Step 0, deleted Step 3 (every exit path) |
 | Writes | `plan.md` — `## Decision flags` entries |
 | Executes | `devflow-implement`, `devflow-beautify`, `devflow-test` skills in order (+ `devflow-ship` with `--until ship`) |

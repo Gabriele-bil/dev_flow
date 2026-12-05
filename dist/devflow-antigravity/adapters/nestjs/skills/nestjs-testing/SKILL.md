@@ -31,5 +31,5 @@ Project rules for unit and e2e tests of NestJS code. Layout, commands and covera
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-test` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nestjs/ADAPTER.md`, `steps/test.md`, `references/testing-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `steps/test.md`, `references/testing-patterns.md` |
 | Related | `nestjs-architecture` (DI shape under test), `nestjs-database` (repository mocks per ORM), `nestjs-security` (guard tests) |

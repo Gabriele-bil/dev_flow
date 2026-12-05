@@ -1,7 +1,7 @@
 ---
 name: discover
-description: "Guides architectural discovery for greenfield applications or complex features, compares technical options, and records decisions in ADRs. Use when exploring architecture choices, evaluating trade-offs, or before devflow.setup or devflow.task."
-argument-hint: "[--app <name>] [--feature <slug>] [topic-or-scope]"
+description: "Guides architectural discovery for greenfield applications or complex features, compares technical options, and records or supersedes ADRs (`--supersede ADR-NNN`). Use when exploring architecture choices, evaluating trade-offs, contradicting an accepted ADR, or before devflow.setup or devflow.task."
+argument-hint: "[--app <name>] [--feature <slug>] [--supersede ADR-NNN] [topic-or-scope]"
 effort: high
 ---
 
@@ -38,9 +38,10 @@ Before proceeding, verify:
 
 ### Step 1 — Detect discovery mode
 
-1. Check project root:
+1. Check project root and flags:
+   - `--supersede ADR-NNN`: locate `docs/adr/ADR-NNN-*.md` (stop if missing), read its Context and Decision Outcome to capture what changed, and preserve `NNN` to mark superseded in Step 6.
    - No `constitution.md` / `docs/product.md`, or user prompt indicates new project ("create app", "new project", "choose stack") → **Greenfield App Mode**.
-   - `constitution.md` or `docs/product.md` exists, or `--feature <slug>` passed → **Feature Architecture Mode**.
+   - `constitution.md` or `docs/product.md` exists, or `--feature <slug>` / `--supersede` passed → **Feature Architecture Mode**.
 2. Monorepo check: read `@devflow/config.md`. If `## Apps` table present:
    - Validate `--app <name>` against table or prompt user with `AskUserQuestion`.
    - Scope architecture analysis to resolved app.
@@ -92,13 +93,19 @@ Generate 2–3 distinct, viable architectural options grounded in the confirmed 
 
 ### Step 6 — Write Architecture Decision Record (ADR)
 
-1. Determine ADR number:
+1. Determine ADR number (`MMM`):
    - Check `docs/adr/ADR-*.md`. Find highest 3-digit prefix (`NNN`).
    - If none exist, start with `001`. Next is `max + 1` zero-padded.
 2. Create directory `docs/adr/` if missing.
-3. Write `docs/adr/ADR-[NNN]-[title-slug].md` using template from `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md`.
-   - Record Multi-Axis Context Analysis, Decision Drivers, Considered Options (all 2–3), Decision Outcome, Consequences, Blueprint diagram, and Next Steps.
-4. Update or create `docs/adr/README.md` index table with columns: `ADR | Title | Status | Date | Scope`.
+3. Choose template by scope:
+   - **Feature Architecture** → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template-lite.md`
+   - **Greenfield System Architecture / Major Refactor** → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md`
+4. Write `docs/adr/ADR-[MMM]-[title-slug].md` with **`**Status:** Proposed`** initially (`**Supersedes:** ADR-NNN` when `--supersede ADR-NNN`, else `—`).
+5. Lifecycle transition:
+   - **Interactive:** ask user with `AskUserQuestion` to confirm adopting `ADR-MMM` now. On explicit confirmation, set `**Status:** Accepted`; if deferred, keep `**Status:** Proposed`.
+   - **Run mode (`.devflow-run.json` present):** keep `**Status:** Proposed` and record a `## Decision flags` entry (`Proposed ADR-MMM awaiting human review`).
+6. On `--supersede ADR-NNN`: update `docs/adr/ADR-NNN-*.md` `**Status:**` to `Superseded by ADR-MMM` (with clickable/relative reference if needed).
+7. Update or create `docs/adr/README.md` index table with columns: `ADR | Title | Status | Date | Scope` (reflecting the new ADR's final `Status` and the old ADR's `Superseded by ADR-MMM` status).
 
 ### Step 7 — Pipeline handoff
 
@@ -123,6 +130,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `devflow/config.md`, existing code modules |
 | Reads (references) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `docs/adr/ADR-[NNN]-[title-slug].md`, `docs/adr/README.md` |
+| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template-lite.md` (`Scope: Feature Architecture`); `docs/adr/ADR-NNN-*.md` (`--supersede`); `.devflow-run.json`; `references/anti-patterns.md` (when unsure / retry) |
+| Writes | `docs/adr/ADR-[MMM]-[title-slug].md` (`Proposed`, or `Accepted` after confirmation), `docs/adr/ADR-[NNN]-*.md` (`--supersede` → `Superseded by ADR-MMM`), `docs/adr/README.md` |
 | Leads to | `devflow.setup` (greenfield app) or `devflow.task` (feature) |

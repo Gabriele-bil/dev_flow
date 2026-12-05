@@ -297,6 +297,27 @@ for FILE in "${SKILL_FILES[@]}"; do
     fi
   fi
 
+  # ── Cross-file contract checks (ADR 0021 / 0022 / 0023) ──────────────────────
+  if [[ "$REL" == "skills/devflow-auto/SKILL.md" ]]; then
+    grep -q 'task-reviewer' "$FILE" || FILE_ERRORS+=("ADR 0022: devflow-auto must dispatch task-reviewer")
+    grep -q 'plan-reviewer' "$FILE" || FILE_ERRORS+=("ADR 0022: devflow-auto must dispatch plan-reviewer")
+    grep -q 'step boundaries' "$PLUGIN_ROOT/references/run-mode.md" || FILE_ERRORS+=("ADR 0021: references/run-mode.md must allow devflow.auto step-boundary commit/push")
+    grep -q 'step-boundary' "$FILE" || FILE_ERRORS+=("ADR 0021: devflow-auto must document step-boundary commit/push")
+    grep -q 'Working tree clean' "$PLUGIN_ROOT/skills/devflow-pr/SKILL.md" || FILE_ERRORS+=("ADR 0021: devflow-pr must handle clean tree (commit-if-dirty)")
+    if grep -qE 'devflow\.auto.*task → plan' "$PLUGIN_ROOT/references/run-mode.md"; then
+      FILE_ERRORS+=("ADR 0022: references/run-mode.md devflow.auto must split task and plan into separate step-runners")
+    fi
+  fi
+  if [[ "$REL" == "skills/devflow-resume/SKILL.md" ]]; then
+    grep -qE '^disallowed-tools:.*Write.*Edit' "$FILE" || FILE_ERRORS+=("ADR 0023: devflow-resume must keep disallowed-tools: Write, Edit")
+    grep -q 'never executes inline\|never executes another skill inline\|Do \*\*not\*\* execute the next pipeline skill' "$FILE" || FILE_ERRORS+=("ADR 0023: devflow-resume must hand off command instead of executing skills inline")
+    grep -q 'handoff consume' "$FILE" || FILE_ERRORS+=("ADR 0023/0031: devflow-resume must use devflow-state.sh handoff consume instead of deleting handoff.md")
+    if grep -qE 'rm -f .*handoff\.md' "$FILE"; then
+      FILE_ERRORS+=("ADR 0031: devflow-resume must not delete handoff.md with rm -f")
+    fi
+    grep -q 'handoff write' "$PLUGIN_ROOT/references/escalation-ladder.md" || FILE_ERRORS+=("ADR 0023: references/escalation-ladder.md Level 5 must persist stuck-report via handoff write")
+  fi
+
   # ── Base-ref regression check (--base <git-ref>) ─────────────────────────────
   check_base_regression "$FILE" "$REL" "0"
 

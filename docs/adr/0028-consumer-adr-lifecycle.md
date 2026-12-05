@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/skills/devflow-discover/SKILL.md` Step 6 (no initial status stated); `skills/devflow-discover/references/adr-template.md`; `devflow-init` roadmap tasks carry `**ADRs:**`, manual tasks do not; plan consistency check axis F (LLM only); `## Decision flags` reach the PR body but never an ADR
-- **Enforced by:** pending: `devflow-state.sh lint` test for ADR references; doctor test for the index
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`lint task`/`lint plan` ADR checks), `templates/devflow/scripts/test-doctor.sh` (`Consumer ADRs` index + `--fix` checks), `templates/devflow/scripts/validate-skills.sh`, `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -25,11 +25,3 @@
 
 - Description changes to `discover` and `orientation.md` affect routing: `run-evals.sh` must pass.
 - Existing consumer ADRs without a status are reported by doctor, not rewritten.
-
-## Implementation
-
-- `skills/devflow-discover/SKILL.md` + references (`adr-template.md` `Supersedes` field, new `adr-template-lite.md`).
-- `skills/devflow-task/SKILL.md` and task template; `scripts/devflow-state.sh lint`.
-- `skills/devflow-ship/SKILL.md`, `skills/devflow-pr/SKILL.md`, `references/orientation.md`, `references/run-mode.md`.
-- `scripts/doctor.sh`.
-- `validate-skills.sh --strict`, `run-evals.sh`, `run-hook-tests.sh`, `build-plugin.sh`.

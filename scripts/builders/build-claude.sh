@@ -14,7 +14,7 @@ rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR/.claude-plugin"
 
 # Copia directory
-for DIR in skills adapters hooks agents references templates; do
+for DIR in skills adapters hooks agents references; do
   SRC="$TEMPLATE_DIR/$DIR"
   if [ -d "$SRC" ]; then
     cp -r "$SRC" "$DIST_DIR/$DIR"

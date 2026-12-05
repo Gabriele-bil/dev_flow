@@ -49,6 +49,6 @@ Dev deps from `steps/setup.md`: `jest`, `jest-environment-jsdom`, `@testing-libr
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-test` via `steps/implement.md` → skill load decision matrix (`**/*.test.ts(x)`, `**/__tests__/**`, `e2e/**`) |
-| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/steps/test.md`, `references/testing-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/steps/test.md`, `references/testing-patterns.md` |
 | Writes | Jest + RTL specs, Playwright specs |
 | Related | `nextjs-components`, `nextjs-server`, `nextjs-forms`, `nextjs-state` |

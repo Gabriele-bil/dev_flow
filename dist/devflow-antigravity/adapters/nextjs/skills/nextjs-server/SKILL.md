@@ -69,6 +69,6 @@ Project rules for server code: data fetching, caching under Cache Components, Se
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`app/api/**`, `**/actions.ts`, `'use server'`, `'use cache'`) |
-| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/ADAPTER.md`, `references/server-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/ADAPTER.md`, `references/server-patterns.md` |
 | Writes | Server Components, Server Actions, Route Handlers |
 | Related | `nextjs-architecture`, `nextjs-components`, `nextjs-forms` |

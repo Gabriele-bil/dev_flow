@@ -52,6 +52,9 @@ bash -n templates/devflow/hooks/<script>.sh
 
 # Verify paths/scripts referenced in README/CONTRIBUTING/docs actually exist
 bash templates/devflow/scripts/validate-doc-links.sh
+
+# Validate plugin ADRs (headers, status enum, supersede links, README index)
+bash templates/devflow/scripts/validate-adrs.sh
 ```
 
 ## What NOT to do

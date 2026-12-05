@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/references/run-mode.md` line 27 ("`git commit` / `push` / open PR — only via `devflow-pr`"); `templates/devflow/skills/devflow-auto/SKILL.md` lines 55 and 59 (status commit and push done both by `devflow-pr` Step 6 and by auto Step 2)
-- **Enforced by:** pending: run-mode contract test or `validate-skills.sh` check that the run-mode table and `devflow-auto` agree
+- **Enforced by:** `templates/devflow/scripts/validate-skills.sh` (cross-file ADR 0021 contract check between `references/run-mode.md`, `skills/devflow-auto/SKILL.md`, and `skills/devflow-pr/SKILL.md`)
 
 ## Context
 
@@ -28,10 +28,3 @@ Under `devflow.auto`, the orchestrator (main thread, not the step-runner) commit
 - Pushes go only to the feature branch from `task.md` `**Branch:**`; `pre-bash-destructive-guard.sh` already blocks force-push to main/master and `--no-verify`.
 - Consumer pre-commit hooks run on every step commit: a failing hook is a step failure handled by the escalation ladder, not bypassed.
 - Auto Step 2's own status commit disappears; the duplicate is gone.
-
-## Implementation
-
-- `templates/devflow/references/run-mode.md`: split the commit/push row — `devflow.auto` orchestrator allowed (feature branch, step boundaries); `devflow.run` unchanged.
-- `templates/devflow/skills/devflow-auto/SKILL.md`: add the step-boundary commit+push; remove the Step 2 status commit; I/O table.
-- `templates/devflow/skills/devflow-pr/SKILL.md`: commit-if-dirty and push-if-ahead.
-- `validate-skills.sh --strict`, `run-evals.sh` if descriptions change, `build-plugin.sh`.

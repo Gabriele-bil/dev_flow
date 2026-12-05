@@ -237,9 +237,11 @@ install_antigravity() {
       agy plugin validate --strict "$TARGET_DIR" || warn "agy validation reported notices (see above)"
     fi
   fi
+  local STATUSLINE_CMD="~/.gemini/config/plugins/devflow/scripts/agy-statusline.sh"
+  [ "$SCOPE" = "workspace" ] && STATUSLINE_CMD="$TARGET_DIR/scripts/agy-statusline.sh"
   echo ""
   echo "  Optional statusLine in ~/.gemini/antigravity-cli/settings.json:"
-  echo "    \"statusLine\": { \"type\": \"command\", \"command\": \"~/.gemini/config/plugins/devflow/scripts/agy-statusline.sh\", \"stack_with_default\": true }"
+  echo "    \"statusLine\": { \"type\": \"command\", \"command\": \"$STATUSLINE_CMD\", \"stack_with_default\": true }"
 }
 
 # ── Install / Configure: Claude Code ────────────────────────────────────────
