@@ -764,6 +764,12 @@ references:
     description: >-
       PM/Lead review gate and finding-validator challenge protocol shared by
       devflow-task and devflow-plan
+  - id: project-layout
+    path: references/project-layout.md
+    description: >-
+      Consumer project layout 3.0 contract — root allowlist, devflow/ tree,
+      frontmatter and recursive README.md index rules, single-app vs monorepo
+      paths, and v2-to-v3 legacy path mapping
 hooks:
   - event: SessionStart
     script: hooks/session-start.sh
