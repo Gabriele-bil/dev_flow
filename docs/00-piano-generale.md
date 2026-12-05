@@ -14,8 +14,8 @@ Questo documento non ripete il contenuto delle analisi: stabilisce **in che ordi
 | [11](11-analisi-adr.md) | ADR del plugin + ADR consumer (livello B) | Chiuse | 0000, 0020–0026, 0028 scritti; 0001–0019 retroattivi da scrivere | No |
 | [12](12-analisi-metriche.md) | Metriche, telemetria v2 | Chiuse (P0+P1) | 0027 scritto | No |
 | [13](13-analisi-architettura-design-docs.md) | Layout `devflow/` con indici, `ARCHITECTURE.md`, `DESIGN.md` | Chiuse (D1–D19) | 2 ADR da scrivere | **Sì → 3.0.0** |
-| [14](14-analisi-naming-e-struttura-skill.md) | Nomi al gerundio, `references/ scripts/ assets/`, terza persona | **Aperte (D1–D6)** | da scrivere (rinomina) | **Sì (parte A core) → 3.0.0** |
-| [15](15-analisi-references-scripts-assets-per-skill.md) | Dettaglio per skill della parte B/C di 14 | **Aperte (E1–E4)** | — | No |
+| [14](14-analisi-naming-e-struttura-skill.md) | Struttura `references/ scripts/ assets/`, terza persona (gerundio scartato) | Chiuse (D1–D6) | — (non breaking) | No |
+| [15](15-analisi-references-scripts-assets-per-skill.md) | Dettaglio per skill di `14` | Chiuse (E1–E4) | — | No |
 | [16](16-analisi-orchestratore-implementazione-parallela.md) | Orchestratore di slice in parallelo | Chiuse | da scrivere | No |
 | [17](17-analisi-doc-keeper.md) | `doc-keeper` + `devflow.docs` | Chiuse | da scrivere | No |
 | [18](18-analisi-pr-risk-scoring.md) | Score di rischio della PR, label, automerge | Chiuse | da scrivere | No |
@@ -36,7 +36,6 @@ flowchart TD
     C15["15 PR1 / 14-C<br/>terza persona"]
     B15["15 PR2–4 / 14-B<br/>spostamenti + script"]
     L13["13 fasi 1–4<br/>layout 3.0"]
-    A14["14-A<br/>gerundio"]
     H21["21<br/>handoff"]
     O16["16 fasi 2–3<br/>orchestratore"]
     E19["19 fase 1<br/>smoke e2e"]
@@ -54,8 +53,7 @@ flowchart TD
     M1 -->|eventi| H21
     LOCK --> O16
     C15 --> B15
-    B15 -->|"i file si spostano una volta sola"| A14
-    A14 --> L13
+    B15 --> L13
     L13 -->|"path nuovi, setup riscritto"| P20
     L13 -->|"path nuovi, indici"| D17
     L13 -->|"setup genera risk-policy.json"| R18
@@ -70,7 +68,7 @@ Dipendenze dure (senza queste il lavoro va rifatto):
 1. **0021/0022 → 16, 19, 17, 20, 21 in run mode.** Tutte riscrivono `run-mode.md` → *Step dispatch*. Prima va stabilizzato il modello "orchestratore che lancia agenti tra due step-runner" (0022), poi ci si appendono gli altri.
 2. **0023 ↔ 21.** 21 emenda 0023 (handoff non cancellato, resume non obbligatorio). Implementarli separatamente vuol dire riscrivere `devflow-resume` due volte: vanno fatti insieme.
 3. **12 P1 (envelope v2) → telemetria di 18, 20, 21, 16.** `risk.jsonl` e gli eventi di playbook/handoff nascono già in v2.
-4. **14-B/15 → 14-A.** 15 lo dice esplicitamente: la rinomina va dopo gli spostamenti, così i file si muovono una volta.
+4. **14-C → 14-B/15.** La terza persona (PR1, cambia il routing) va misurata da sola negli eval prima degli spostamenti di 15 PR2–4.
 5. **13 fase 2 → 17, 20, 18.** 17 lavora su `docs/product.md` (diventa `devflow/context/product.md`) e sugli indici; 20 e 18 aggiungono file in `devflow/` e passi a `setup`, che 13 riscrive per la migrazione.
 6. **16 (interattivo) → 17 fase 2 e 20 fase 4.** Il doc-keeper è il nodo finale del grafo; il playbook inietta voci nei brief delle slice.
 
@@ -78,23 +76,23 @@ Dipendenze morbide (conviene, non è obbligatorio): 19 fase 1 prima di 18 (il se
 
 ---
 
-## 3. Cose da chiudere prima di iniziare (fase 0)
+## 3. Cose chiuse in Fase 0
 
-| # | Problema | Dove | Proposta |
+| # | Problema | Dove | Decisione applicata |
 | --- | --- | --- | --- |
-| P1 | **Numerazione ADR in conflitto**: 14 e 16 prenotano entrambi 0029; 13 chiede due ADR senza numero; 19 dà due nomi diversi alla 0033 | 13 §6, 14 §2.6, 16 §0, 19 §0 | Riassegnare nell'ordine di questo piano (tabella §6) |
-| P2 | **Decisioni aperte di 14 (D1–D6) e 15 (E1–E4)** | 14 §0, 15 §0 | Decidere prima della fase 2; senza D6 non parte nemmeno la PR della terza persona |
-| P3 | **Chi aggiorna `ARCHITECTURE.md`**: 13 D12 dice `ship` (prima dello stamp), 17 D1 dice doc-keeper a fine implement | 13 §3.2, 17 §2 | Proprietario unico. Raccomandazione: `ship` resta proprietario (è già escluso dall'hash per D19); nella doc map di 17 `ARCHITECTURE.md` ha `Mode: propose` |
-| P4 | **Roadmap non allineate alle decisioni**: 18 §9 cita ancora `devflow.risk --dry-run`, CI e `glab` (esclusi da D5/D6; lo shadow si fa con `labels: false`); 17 §8 cita il template GitHub Actions (escluso da D5); 19 §8 cita FAIL da `standard`, ripetizione 3× e la fase 3 (tutti decaduti) | 17, 18, 19 | Fa fede la §0 di ogni doc; correggere le roadmap per non indurre in errore chi implementa |
-| P5 | `risk.jsonl` è fuori dal perimetro dell'ADR 0027 | 12 §7 | Va nell'ADR di 18, non in un emendamento della 0027 |
-| P6 | **Sezioni nuove in `devflow/config.md`**: `## Commands` (0024), `Layout version` (13), `## Parallelism` (16), `## Docs` (17), `## Sessions` (21), più `devflow/risk-policy.json` (18) e `devflow/playbook.md` (20) | vari | Regola comune: ogni sezione è facoltativa, chiave mancante = default (come già deciso per 0024). Solo `Layout version` richiede migrazione; le altre si aggiungono con `setup` senza bump di layout |
-| P7 | `devflow/playbook.md` deve rispettare il contratto degli indici di 13 (frontmatter `summary`/`read_when`/`updated`, riga in `devflow/README.md`) | 13 §2.2, 20 §2.2 | Aggiornare il template di 20 quando lo si scrive |
+| P1 | **Numerazione ADR in conflitto** | 13 §6, 14 §2.6, 16 §0, 19 §0 | Riassegnati `0029–0037` nell'ordine di questo piano (tabella §6; niente ADR di rinomina dopo D1) |
+| P2 | **Decisioni di 14 (D1–D6) e 15 (E1–E4)** | 14 §0, 15 §0 | **Chiuso (2026-12-05)**: `14-A` (gerundio) scartato (D1–D4 decaduti); `D5–D6` accettati; `E1=b, E2=a+b, E3=skill+hook nella stessa PR, E4=b` |
+| P3 | **Chi aggiorna `ARCHITECTURE.md`** | 13 §3.2, 17 §2 | `ship` resta proprietario (prima dello stamp, escluso dall'hash per D19); nella doc map di 17 `ARCHITECTURE.md` ha `Mode: propose` |
+| P4 | **Roadmap non allineate alle decisioni** | 17, 18, 19 | Roadmap riallineate alle rispettive §0 (rimossi `devflow.risk --dry-run`, CI/`glab`, GitHub Actions di esempio, FAIL da `standard`, ripetizione 3×, fase 3 di 19) |
+| P5 | `risk.jsonl` è fuori dal perimetro dell'ADR 0027 | 12 §7 | Va nell'ADR `0037` (doc 18), non in un emendamento della 0027 |
+| P6 | **Sezioni nuove in `devflow/config.md`** | vari | Regola comune: ogni sezione è facoltativa, chiave mancante = default. Solo `Layout version` richiede migrazione; le altre si aggiungono con `setup` senza bump di layout |
+| P7 | `devflow/playbook.md` e contratto degli indici di 13 | 13 §2.2, 20 §2.2 | Il template di 20 includerà frontmatter `summary`/`read_when`/`updated` e riga in `devflow/README.md` |
 
 Fase 0 produce solo documenti nel repo del plugin:
 
 - correzioni P1–P7 nei doc di analisi;
-- ADR `Accepted` (con `## Implementation`, come 0020–0028) per tutte le decisioni già chiuse: 13 (×2), 16, 17, 18, 19 (×2), 20, 21. 14 solo dopo P2;
-- `scripts/validate-adrs.sh` (da ADR 0000), così ogni ADR successivo è validato.
+- ADR `Accepted` (con `## Implementation`, come 0020–0028) per tutte le decisioni chiuse: 13 (×2), 21, 16, 19 (×2), 17, 20, 18 (`0029–0037`);
+- `templates/devflow/scripts/validate-adrs.sh` (da ADR 0000), così ogni ADR successivo è validato.
 
 ---
 
@@ -120,7 +118,7 @@ Obiettivo: chiudere i bug di [10](flows/10-stato-attuale.md) e mettere le fondam
 
 ### Fase 2 — Ristrutturazione delle skill (non breaking)
 
-Obiettivo: dare a ogni skill la struttura `references/ scripts/ assets/` **prima** che le funzionalità di 16–21 aggiungano file nuove alle skill, così nessun file si sposta due volte. Richiede P2.
+Obiettivo: dare a ogni skill la struttura `references/ scripts/ assets/` e la terza persona **prima** che le funzionalità di 16–21 aggiungano nuovi file alle skill, così nessun file si sposta due volte.
 
 | Ordine | Lavoro | Note |
 | --- | --- | --- |
@@ -129,7 +127,7 @@ Obiettivo: dare a ogni skill la struttura `references/ scripts/ assets/` **prima
 | 2.3 | 15 PR3 (script esistenti nelle skill: `board.sh`, `doctor.sh`, `review-packet.sh`, `status-json.sh`) | `run-hook-tests.sh` per l'hook di `board.sh` |
 | 2.4 | 15 PR4 (script operativi nuovi: `instincts.sh`, `worktree.sh`, `open-pr.sh`, `managed-blocks.sh`) | `managed-blocks.sh` servirà a 13, 17 e 20 |
 | 2.5 | Giro manuale di `devflow.run` su un progetto di prova | Rischio 3 di 15: il modello smette di leggere ciò che è stato spostato |
-| ∥ | 15 PR5 (script `check-*.sh` delle core) | Binario continuo: `check-plan.sh` va esteso quando 16 e 19 cambiano il plan template |
+| ∥ | 15 PR5 (script `check-*.sh` delle core + relativi hook async nella stessa PR) | Binario continuo: `check-plan.sh` va esteso quando 16 e 19 cambiano il plan template |
 | ∥ | 15 PR6 (adapter, una PR per stack) | Binario continuo, anche durante le fasi 3–4 |
 
 ### Fase 3 — Release 3.0.0 (breaking, una sola migrazione)
@@ -139,12 +137,10 @@ Obiettivo: tutte le modifiche che rompono il consumer escono insieme, così `set
 | Ordine | Lavoro | Note |
 | --- | --- | --- |
 | 3.1 | 13 fase 1 (`project-layout.md`, `docs-index.sh`, `validate-consumer-paths.sh`, regola index-first) | Invisibile al consumer |
-| 3.2 | 14-A adapter (rinomina delle skill degli adapter) | Non sono comandi slash: non breaking, ma conviene farla qui |
-| 3.3 | 14-A core (gerundio, mappa passo → skill in `manifest.json`, alias in `metrics.sh`/`board.sh`, check in `doctor`) | Se P2 decide di non rinominare, si salta |
-| 3.4 | 13 fase 2 (audit dei path D15, cambio path, `Layout version`, migrazione in `setup`, check in `doctor`) | L'audit gira dopo 3.3, così l'inventario dei path è definitivo |
-| 3.5 | 13 fase 3 (`ARCHITECTURE.md`, aggiornamento in `ship` prima dello stamp, esclusione dall'hash) | Applica P3 |
-| 3.6 | 13 fase 4 (`DESIGN.md`/`PRODUCT.md`, primo task: prova di impeccable in monorepo, D17) | Se D17 fallisce si riapre D2 di 13 e la release aspetta |
-| 3.7 | README, CHANGELOG di migrazione, aggiornamento di `flows/01` | |
+| 3.2 | 13 fase 2 (audit dei path D15, cambio path, `Layout version`, migrazione in `setup`, check in `doctor`) | — |
+| 3.3 | 13 fase 3 (`ARCHITECTURE.md`, aggiornamento in `ship` prima dello stamp, esclusione dall'hash) | Applica P3 |
+| 3.4 | 13 fase 4 (`DESIGN.md`/`PRODUCT.md`, primo task: prova di impeccable in monorepo, D17) | Se D17 fallisce si riapre D2 di 13 e la release aspetta |
+| 3.5 | README, CHANGELOG di migrazione, aggiornamento di `flows/01` | |
 
 ### Fase 4 — Funzionalità della pipeline (3.x, non breaking)
 
@@ -184,12 +180,12 @@ Questi file vengono modificati da più analisi. L'ordine del §4 serve soprattut
 | File | Toccato da | Ordine di modifica |
 | --- | --- | --- |
 | `references/run-mode.md` (*Step dispatch*, righe di autonomia) | 0021, 0022, 0028, 16, 17, 18, 19, 20, 21 | 1.2 → 1.8 → 4.2 (riga Risk) → **4.7 blocco unico** → 4.8 |
-| `skills/devflow-pr/SKILL.md` | 0021, 0028, 13, 17, 18, 20, 21 | 1.2 → 1.8 → 3.x path → 4.1 → 4.2 (Step 5b) → 4.4 → 4.6a |
-| `skills/devflow-implement/SKILL.md` | 13, 16, 17, 19, 20, 21 | 3.x → 4.4 → 4.5 (Step 4) → 4.6a (Step 1) → 4.6b (Step 7c) → 4.7 |
-| `skills/devflow-setup/` + `config-template.md` | 0024, 13, 17, 18, 20, 21 | 1.4 → 3.4 (migrazione) → 4.2 → 4.4 → 4.6a → 4.6b |
+| `skills/devflow-pr/SKILL.md` | 0021, 0028, 13, 17, 18, 20, 21 | 1.2 → 1.8 → 3.2 path → 4.1 → 4.2 (Step 5b) → 4.4 → 4.6a |
+| `skills/devflow-implement/SKILL.md` | 13, 16, 17, 19, 20, 21 | 3.2 → 4.4 → 4.5 (Step 4) → 4.6a (Step 1) → 4.6b (Step 7c) → 4.7 |
+| `skills/devflow-setup/` + `config-template.md` | 0024, 13, 17, 18, 20, 21 | 1.4 → 3.2 (migrazione) → 4.2 → 4.4 → 4.6a → 4.6b |
 | `scripts/devflow-state.sh` | 0020, 0021, 0023/21, 0027, 0028, 16, 17 | 1.1 → 1.3 → 1.5 (lock: dopo, tutto passa dal lock) → 1.7 → 1.8 → 4.1 |
-| `skills/devflow-plan/references/plan-template.md` + `consistency-check.md` | 13 (`Architecture impact`), 16 (`deps:`, wave), 19 (`## Test plan`) | 3.5 → 4.3 → 4.5; `check-plan.sh` (15 PR5) segue ciascuno |
-| `skills/devflow-ship/SKILL.md` | 0027, 0028, 13, 20, 21 | 1.7 → 1.8 → 3.5 → 4.4 → 4.6a |
+| `skills/devflow-plan/references/plan-template.md` + `consistency-check.md` | 13 (`Architecture impact`), 16 (`deps:`, wave), 19 (`## Test plan`) | 3.3 → 4.3 → 4.5; `check-plan.sh` (15 PR5) segue ciascuno |
+| `skills/devflow-ship/SKILL.md` | 0027, 0028, 13, 20, 21 | 1.7 → 1.8 → 3.3 → 4.4 → 4.6a |
 | `skills/devflow-resume/SKILL.md` + `orientation.md` | 0023, 21 | **1.3 una volta sola** (la nota di 0023 "orientation invariato" è superata da 21 D7) |
 | `hooks/session-start.sh`, `pre-compact.sh` | 21, 20 (facoltativo), F5 | 1.9 (F5) → 4.4 |
 | `scripts/metrics.sh` | 0027, 18, 20, 21 | 1.6 → 1.7 → poi solo nuove sezioni |
@@ -203,16 +199,15 @@ Questi file vengono modificati da più analisi. L'ordine del §4 serve soprattut
 | --- | --- | --- | --- |
 | 0029 | Consumer layout 3.0 senza supporto ai vecchi path | 13 | fase 0 |
 | 0030 | DevFlow scrive `DESIGN.md`/`PRODUCT.md` quando impeccable non può | 13 | fase 0 |
-| 0031 | Nomi delle skill al gerundio, id dei passi invariati | 14 | dopo P2 |
-| 0032 | Handoff tra sessioni (emenda 0023) | 21 | fase 0 |
-| 0033 | Orchestrazione parallela delle slice | 16 | fase 0 |
-| 0034 | Smoke e2e per feature | 19 | fase 0 |
-| 0035 | Separazione del `test-author` | 19 | fase 0 |
-| 0036 | `doc-keeper` e doc map | 17 | fase 0 |
-| 0037 | Playbook degli anti-pattern | 20 | fase 0 |
-| 0038 | Score di rischio della PR e automerge nativo (include `risk.jsonl`) | 18 | fase 0 |
+| 0031 | Handoff tra sessioni (emenda 0023) | 21 | fase 0 |
+| 0032 | Orchestrazione parallela delle slice | 16 | fase 0 |
+| 0033 | Smoke e2e per feature | 19 | fase 0 |
+| 0034 | Separazione del `test-author` | 19 | fase 0 |
+| 0035 | `doc-keeper` e doc map | 17 | fase 0 |
+| 0036 | Playbook degli anti-pattern | 20 | fase 0 |
+| 0037 | Score di rischio della PR e automerge nativo (include `risk.jsonl`) | 18 | fase 0 |
 
-I numeri seguono l'ordine di implementazione del §4. Vanno corretti i riferimenti nei doc 13, 14, 16–21.
+I numeri seguono l'ordine di implementazione del §4. Riferimenti allineati nei doc 13, 16–21.
 
 ---
 
@@ -221,7 +216,7 @@ I numeri seguono l'ordine di implementazione del §4. Vanno corretti i riferimen
 Da `CLAUDE.md` del plugin, da applicare a ogni passo del piano:
 
 - `validate-skills.sh --strict` dopo ogni modifica a una `SKILL.md`;
-- `run-evals.sh` se cambiano description o trigger (critico in 2.1, 3.2–3.3 e per i nuovi comandi/agenti di 16–20);
+- `run-evals.sh` se cambiano description o trigger (critico in 2.1 e per i nuovi comandi/agenti di 16–20);
 - `run-hook-tests.sh` se cambiano hook o script;
 - `validate-doc-links.sh` se si spostano path citati nei doc (fase 2 e 3);
 - `validate-adrs.sh` (dalla fase 0);
@@ -231,9 +226,9 @@ Da `CLAUDE.md` del plugin, da applicare a ogni passo del piano:
 
 ## 8. Riepilogo
 
-1. **Fase 0** — chiudere P1–P7, scrivere gli ADR delle decisioni già prese, `validate-adrs.sh`.
+1. **Fase 0** — chiusi P1–P7, ADR `0029–0037` scritti, `validate-adrs.sh`.
 2. **Fase 1 (2.3.x)** — ADR 0020–0028 + 21 fase 1 + lock di 16 + metriche P0/P1: bug corretti e fondamenta per tutto il resto.
 3. **Fase 2** — struttura `references/ scripts/ assets/` e terza persona (15/14-B/C), prima che arrivino file nuovi.
-4. **Fase 3 (3.0.0)** — layout di 13 + rinomina di 14-A in un'unica migrazione.
+4. **Fase 3 (3.0.0)** — layout, `ARCHITECTURE.md` e `DESIGN.md`/`PRODUCT.md` di 13 in un'unica migrazione.
 5. **Fase 4 (3.x)** — 17 product-status, 18 shadow, 19 e2e, 21 handoff, 16 orchestratore, 20 playbook, 17 doc-keeper, 19 test-author in interattivo; poi un solo blocco per il run mode; poi label e automerge di 18.
 6. **Fase 5** — rifinitura guidata dai dati.

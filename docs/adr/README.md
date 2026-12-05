@@ -18,6 +18,15 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0026](0026-antigravity-plugin-paths-resolved-at-runtime.md) | Antigravity plugin paths are resolved at runtime, one build for every scope | Accepted | 2026-12-04 | build |
 | [0027](0027-telemetry-schema-v2.md) | Telemetry schema v2: outcome events from deterministic scripts | Accepted | 2026-12-04 | telemetry |
 | [0028](0028-consumer-adr-lifecycle.md) | Lifecycle of the ADRs DevFlow writes in consumer projects | Accepted | 2026-12-04 | state |
+| [0029](0029-consumer-layout-v3-no-legacy-paths.md) | Consumer layout 3.0 without legacy path fallback | Accepted | 2026-12-05 | state |
+| [0030](0030-devflow-writes-design-and-product-fallback.md) | DevFlow writes `DESIGN.md` and `PRODUCT.md` when impeccable cannot | Accepted | 2026-12-05 | foundation |
+| [0031](0031-session-handoff.md) | Session handoff at pipeline boundaries (amends 0023) | Accepted | 2026-12-05 | state |
+| [0032](0032-parallel-slice-orchestration.md) | Parallel slice orchestration in implement and run mode | Accepted | 2026-12-05 | autonomy |
+| [0033](0033-e2e-smoke-per-feature.md) | Smoke E2E per feature and testability contract | Accepted | 2026-12-05 | quality |
+| [0034](0034-test-author-separation.md) | Separate `test-author` subagent from implementation | Accepted | 2026-12-05 | quality |
+| [0035](0035-doc-keeper.md) | `doc-keeper` agent, doc map, and `devflow-docs` (`audit`/`sync`) | Accepted | 2026-12-05 | state |
+| [0036](0036-ai-anti-pattern-playbook.md) | Project AI anti-pattern playbook (`devflow/playbook.md`) | Accepted | 2026-12-05 | learning |
+| [0037](0037-pr-risk-scoring.md) | PR risk scoring, labeling, and native automerge | Accepted | 2026-12-05 | autonomy |
 
 All ADRs above are decided but not yet implemented: each has an `## Implementation` section and a `pending:` entry in **Enforced by**.
 

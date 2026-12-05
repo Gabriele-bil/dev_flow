@@ -10,16 +10,16 @@ Relazioni: nell'orchestratore di [16](16-analisi-orchestratore-implementazione-p
 
 | # | Punto | Decisione |
 | --- | --- | --- |
-| D1 | Quando gira nella pipeline | **A fine implement, prima di test** (dopo l'ultima wave e il registry). Mai dopo test: invaliderebbe gli stamp (§1.3). Nel fix loop di ship gira in delta dentro `implement --fix` |
+| D1 | Quando gira nella pipeline | **A fine implement, prima di test** (dopo l'ultima wave e il registry). Mai dopo test: invaliderebbe gli stamp (§1.3). Nel fix loop di ship gira in delta dentro `implement --fix`. Proprietaria unica di `ARCHITECTURE.md` resta `devflow.ship` (doc 13 D12): nella doc map `ARCHITECTURE.md` ha `Mode: propose` |
 | D2 | Cosa può scrivere | Solo i path dichiarati nella **doc map** in `devflow/config.md` (`## Docs`), più le sezioni `devflow-managed` dei file di contesto. Fuori map: solo proposte nel body della PR |
 | D3 | ADR | **Mai modificare un ADR esistente né crearne uno.** Propone un nuovo ADR o un supersede in `docs-proposals.md` → body della PR |
 | D4 | CHANGELOG | **Gestito quando il progetto non usa un generatore**: il doc-keeper aggiorna la sezione `## [Unreleased]` (formato Keep a Changelog). Con release-please / changesets / conventional-changelog rilevati da setup → `Mode: off` |
 | D5 | Manutenzione nel tempo | Comando `devflow.docs` con `audit` (read-only) e `sync` (branch `doc/…` → PR). **Esclusi**: workflow CI di esempio e avviso in `session-start.sh` |
 | D6 | Run mode | Scritture nei doc `sync`/`managed` della doc map ammesse in `run` e `auto` |
 
-Conseguenze sul resto del documento: la riga `CHANGELOG.md` dell'esempio di doc map (§2.2) diventa `Kind: changelog · Mode: sync` quando non c'è un generatore; §4.3 riduce la periodicità a `devflow.docs audit` lanciato a mano o da schedulazioni dell'host; spariscono dalle modifiche per file `hooks/session-start.sh` e il template GitHub Actions.
+Conseguenze sul resto del documento: la riga `CHANGELOG.md` dell'esempio di doc map (§2.2) diventa `Kind: changelog · Mode: sync` quando non c'è un generatore; `ARCHITECTURE.md` resta `Mode: propose` (proprietà di `devflow.ship`, doc 13 D12); §4.3 riduce la periodicità a `devflow.docs audit` lanciato a mano o da schedulazioni dell'host; spariscono dalle modifiche per file `hooks/session-start.sh` e il template GitHub Actions.
 
-ADR da registrare: `0030-doc-keeper.md`.
+ADR da registrare: `0035-doc-keeper.md`.
 
 ---
 
@@ -78,7 +78,7 @@ Scritta da `devflow.setup` (proposta automatica + conferma), letta dal doc-keepe
 | README.md | package.json, .env.example, src/cli/** | readme | sync |
 | docs/api.md | src/**/*.controller.ts | api | sync |
 | docs/product.md | devflow/features/** | product-status | managed |
-| docs/architecture.md | src/core/** | architecture | propose |
+| ARCHITECTURE.md | src/core/** | architecture | propose |
 | docs/adr/ | — | adr | propose |
 | CHANGELOG.md | — | changelog | off |
 ```
@@ -184,11 +184,7 @@ Applica le azioni dell'audit su un branch `doc/NNN_docs-sync`, poi segue la pipe
 
 ### 4.3 Periodicità
 
-DevFlow non ha uno scheduler proprio (vincolo markdown + bash). Opzioni, tutte opzionali e lato consumer:
-
-- un workflow GitHub Actions di esempio (`adapters/common/templates/docs-audit.yml`) che lancia `docs-drift.sh` (solo la parte deterministica, nessun LLM) e apre una issue se il drift supera una soglia;
-- un hook leggero: `session-start.sh` mostra una riga "docs audit vecchio di N giorni" se `devflow/docs-audit.md` è più vecchio di una soglia;
-- schedulazioni dell'host (es. task programmati di Claude Code) per lanciare `devflow.docs audit`.
+DevFlow non ha uno scheduler proprio (vincolo markdown + bash). L'esecuzione periodica usa `devflow.docs audit` lanciato a mano o da schedulazioni dell'host (es. task programmati); per D5 restano esclusi un workflow CI di esempio e l'avviso in `session-start.sh`.
 
 ---
 
@@ -226,12 +222,11 @@ DevFlow non ha uno scheduler proprio (vincolo markdown + bash). Opzioni, tutte o
 | `skills/devflow-pr/SKILL.md` | Step 6 aggiorna product-status; sezione `## Documentation` nel body |
 | `skills/devflow-setup/SKILL.md` + `references/config-template.md` | Sezione `## Docs` (proposta automatica della map) |
 | `references/run-mode.md` | Nuova riga di autonomia |
-| `hooks/session-start.sh` | (opzionale) riga di audit vecchio |
 | `agent.yaml`, `evals/` | Trigger del nuovo comando; controllo collisioni con `devflow.discover` e `devflow.learn` |
 
 ## 8. Roadmap
 
 1. **Product status** — `devflow-state.sh product-status` chiamato da implement (in progress) e pr (shipped). Deterministico, nessun agente: chiude subito la lacuna più costosa (§1.2 punto 1).
-2. **Doc map + doc-keeper in implement** (interattivo), modalità `sync`/`managed`/`propose`.
-3. **Run mode** — nodo nell'orchestratore o dispatch tra step-runner; riga di autonomia; ADR 0030.
-4. **`devflow.docs audit`/`sync`** + `docs-drift.sh` + template GitHub Actions.
+2. **Doc map + doc-keeper in implement** (interattivo), modalità `sync`/`managed`/`propose` (`ARCHITECTURE.md` in `propose`).
+3. **Run mode** — nodo nell'orchestratore o dispatch tra step-runner; riga di autonomia; ADR 0035.
+4. **`devflow.docs audit`/`sync`** + `docs-drift.sh` (senza template GitHub Actions, escluso da D5).

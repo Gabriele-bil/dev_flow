@@ -22,7 +22,7 @@ Tutti i punti aperti sono chiusi; tutte le raccomandazioni sono state accettate.
 
 Effetto delle decisioni di [19](19-analisi-test-author-e2e.md): il `test-author` **non** gira in parallelo alle slice; scrive tutti i test dopo l'implementazione. Nell'orchestratore resta quindi un solo nodo "dopo l'ultima wave" per il `doc-keeper`; il test-author appartiene a `devflow.test`.
 
-Le decisioni vanno registrate come ADR (proposta: `0029-parallel-slice-orchestration.md`), perché cambiano il contratto di `run-mode.md` → **Step dispatch** e la tabella di `model-selection.md`.
+Le decisioni vanno registrate come ADR (`0032-parallel-slice-orchestration.md`), perché cambiano il contratto di `run-mode.md` → **Step dispatch** e la tabella di `model-selection.md`.
 
 ---
 
@@ -287,6 +287,6 @@ Gate dopo le modifiche: `validate-skills.sh --strict`, `run-evals.sh` (nuovo age
 
 1. **Fondamenta** — lock in `devflow-state.sh`, `waves`, lint di disgiunzione. Nessun cambio di comportamento visibile.
 2. **Interattivo** — `slice-implementer` + Step 4 orchestrato in `devflow.implement`, wave sequenziali. Misurare su 3–5 feature reali.
-3. **Run mode** — implement nel contesto dell'orchestratore in `run`/`auto`; aggiornamento di `run-mode.md` e ADR 0029.
+3. **Run mode** — implement nel contesto dell'orchestratore in `run`/`auto`; aggiornamento di `run-mode.md` e ADR 0032.
 4. **Agganci** — `doc-keeper` ([17](17-analisi-doc-keeper.md)) come nodo finale del grafo. Il `test-author` ([19](19-analisi-test-author-e2e.md)) non è un nodo: gira in `devflow.test` dopo l'implementazione (decisione D2 di 19).
 5. **Ottimizzazione** — scheduling a disponibilità invece che a wave, se la telemetria lo giustifica.

@@ -21,7 +21,7 @@ Relazioni: l'orchestratore di [16](16-analisi-orchestratore-implementazione-para
 | D9 | `devflow.auto` a contesto pieno | **Prosegue** fino a pr, affidandosi alla compattazione dell'host. Nessuna uscita dedicata |
 | D10 | Fallback | Fallback deterministico che scrive il solo blocco State se la sessione chiude senza handoff dopo l'ultimo cambio di stato; mai sopra un handoff narrativo più recente. Vincolo dell'host (§3.4): SessionEnd ha un budget di 1,5 s che gli hook di plugin non possono alzare, quindi il fallback deve essere sincrono e leggerissimo, oppure spostato nello Stop hook |
 
-ADR da registrare: `0035-session-handoff.md`. Emenda `0023-resume-diagnoses-and-hands-off.md` su due punti: l'handoff non viene più cancellato alla lettura (D6) e resume non è più il passaggio obbligato per ripartire (D7).
+ADR da registrare: `0031-session-handoff.md`. Emenda `0023-resume-diagnoses-and-hands-off.md` su due punti: l'handoff non viene più cancellato alla lettura (D6) e resume non è più il passaggio obbligato per ripartire (D7).
 
 ---
 
@@ -296,7 +296,7 @@ Misura per `devflow.metrics` (retro della feature): token totali per feature e c
 | `skills/devflow-pr/SKILL.md` | Cancellazione dell'archivio `.handoffs/` |
 | `scripts/metrics.sh`, `skills/devflow-metrics/SKILL.md` | Eventi e confronto tra policy |
 | `evals/` | Descrizione di `devflow.resume` aggiornata → `run-evals.sh` |
-| `docs/adr/0035-session-handoff.md` | Nuovo ADR; emenda 0023 (consume invece di delete) |
+| `docs/adr/0031-session-handoff.md` | Nuovo ADR; emenda 0023 (consume invece di delete) |
 
 ## 8. Roadmap
 

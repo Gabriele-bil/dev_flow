@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** contradictions between skills, references and scripts collected in the 2026-12-04 analysis (`clarified` state, commit rules in `devflow.auto`, stack-specific hooks); `feat!` commits of 2026-11-05 whose rationale lives only in commit messages
-- **Enforced by:** pending: new script validate-adrs.sh in templates/devflow/scripts
+- **Enforced by:** `templates/devflow/scripts/validate-adrs.sh`
 
 ## Context
 
@@ -35,7 +35,4 @@ Plugin architecture decisions live in docs/adr/NNNN-slug.md (4 digits, distinct 
 
 ## Implementation
 
-- New validate-adrs.sh in templates/devflow/scripts + entry in `CLAUDE.md` → Useful commands.
-- `templates/devflow/CONTRIBUTING.md`: section "Architecture decisions" with the trigger list.
-- New PR template (.github/pull_request_template.md): checkbox "Changes a contract? → ADR in docs/adr/".
 - Write ADRs 0001–0019 (backlog in `README.md`).
