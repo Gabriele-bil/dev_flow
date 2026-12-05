@@ -7,6 +7,7 @@ Used by `devflow.setup` Step 1 — overwrite `@devflow/config.md` with one of th
 ```markdown
 # DevFlow Configuration
 
+**Layout version:** 3
 **Adapter:** <adapter>  
 **Adapter root:** `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/`
 
@@ -32,6 +33,7 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 ```markdown
 # DevFlow Configuration
 
+**Layout version:** 3
 **Mode:** monorepo
 
 ## Apps

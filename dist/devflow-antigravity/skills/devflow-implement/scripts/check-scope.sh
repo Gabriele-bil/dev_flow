@@ -7,7 +7,7 @@ export LC_ALL=C
 usage() {
   cat <<'EOF'
 Usage: check-scope.sh [path/to/plan.md] [--base <branch>]
-Compares committed + uncommitted changes (excluding devflow/ and docs/adr/) against plan.md File List.
+Compares committed + uncommitted changes (excluding devflow/) against plan.md File List.
 Exit: 0 = no out-of-scope files, 1 = out-of-scope files present, 2 = usage error
 EOF
 }
@@ -59,7 +59,7 @@ grep -E '^### [0-9]+\.' "$PLAN" | grep -oE '`[^`]+`' | tr -d '`' | sort -u > "$P
   git diff --name-only 2>/dev/null || true
   git diff --cached --name-only 2>/dev/null || true
   git ls-files --others --exclude-standard 2>/dev/null || true
-} | grep -vE '^(devflow/|docs/adr/|\.)' | sort -u > "$TOUCHED_TMP" || true
+} | grep -vE '^(devflow/|\.)' | sort -u > "$TOUCHED_TMP" || true
 
 OUT_OF_SCOPE=$(comm -13 "$PLANNED_TMP" "$TOUCHED_TMP" || true)
 NOT_TOUCHED=$(comm -23 "$PLANNED_TMP" "$TOUCHED_TMP" || true)

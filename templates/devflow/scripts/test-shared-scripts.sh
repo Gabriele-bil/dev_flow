@@ -20,10 +20,10 @@ bash "$ADR_SH" --help >/dev/null && bash "$DAG_SH" --help >/dev/null
 assert_eq "T1: --help exits 0" "$?" "0"
 
 setup
-mkdir -p "$T/docs/adr"
-assert_eq "T2a: empty dir -> 001" "$(bash "$ADR_SH" "$T/docs/adr")" "001"
-touch "$T/docs/adr/ADR-002-storage.md"
-assert_eq "T2b: slug path -> ADR-003-auth-flow.md" "$(bash "$ADR_SH" "$T/docs/adr" "Auth Flow")" "$T/docs/adr/ADR-003-auth-flow.md"
+mkdir -p "$T/devflow/adr"
+assert_eq "T2a: empty dir -> 001" "$(bash "$ADR_SH" "$T/devflow/adr")" "001"
+touch "$T/devflow/adr/ADR-002-storage.md"
+assert_eq "T2b: slug path -> ADR-003-auth-flow.md" "$(bash "$ADR_SH" "$T/devflow/adr" "Auth Flow")" "$T/devflow/adr/ADR-003-auth-flow.md"
 
 cat > "$T/good-bp.md" <<'EOF'
 | Task ID | Feature Directory | App | Lane | Blockers | Unlocks | Parallel-Safe |

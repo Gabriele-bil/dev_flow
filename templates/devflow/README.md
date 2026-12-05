@@ -14,7 +14,7 @@ Three commands from idea to reviewed plan (`/devflow:<step>` on Claude Code, `/d
 
 ```text
 you>  /devflow:setup
-      ✅ AGENTS.md + REGISTRY.md + constitution.md + docs/product.md generated (adapter: flutter)
+      ✅ devflow/config.md + AGENTS.md + devflow/context/ (registry, constitution, product) + devflow/README.md generated (adapter: flutter)
 
 you>  /devflow:task users can archive old projects
       ✅ Task created: devflow/features/007_archive-projects/task.md
@@ -32,7 +32,7 @@ Then `devflow.implement` (offers the optional beautify step at exit) → `devflo
 Full setup:
 
 1. **Active stack** — edit [`config.md`](config.md); set **Adapter** to `flutter`, `angular`, `nextjs`, or `nestjs`.
-2. **Run setup once** — execute `devflow.setup` to generate root `AGENTS.md` and `REGISTRY.md` for the consumer project.
+2. **Run setup once** — execute `devflow.setup` to generate `devflow/config.md`, root `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and the `devflow/` index tree for the consumer project.
 3. **Run the pipeline** — each step is a skill: `/devflow:<step>` on Claude Code (e.g. `/devflow:task`), `/devflow-<step>` on Antigravity CLI.
 4. **Enable code-review-graph** — one graph per repo, one MCP entry per client (Claude Code and/or Antigravity):
    - `pipx install code-review-graph`
@@ -59,7 +59,7 @@ Four adapters ship out of the box (plus shared common utilities):
 | `nextjs` | `pnpm lint`, `pnpm test`, `pnpm build` | Next.js 16+ · Zustand 5 · Tailwind v4 · shadcn/ui |
 | `nestjs` | `pnpm lint`, `pnpm test`, `pnpm build` | NestJS 11+/12+ · Express v5 · TypeORM · class-validator / Standard Schema · Swagger |
 
-Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP hints), `steps/` (per-step contract files — `setup.md`, `plan.md`, `implement.md`, `beautify.md`, `test.md`, `pr.md` — each pipeline skill loads only its own), `skills/` (technology skills), and `templates/` (setup templates for `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`).
+Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP hints), `steps/` (per-step contract files — `setup.md`, `plan.md`, `implement.md`, `beautify.md`, `test.md`, `pr.md` — each pipeline skill loads only its own), `skills/` (technology skills), and `templates/` (setup templates for `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`).
 
 **Add a stack:** copy `adapters/flutter/` to `adapters/<name>/`, replace `ADAPTER.md`, `steps/`, and `skills/`, then point `config.md` at `<name>`.
 
@@ -67,7 +67,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 `devflow.setup` is a standalone pre-pipeline command.
 
-- Target output (consumer root): `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`
+- Target output (consumer layout v3): `AGENTS.md`, `devflow/README.md`, `devflow/context/{registry,constitution,product}.md`
 - Default behavior: update only `devflow-managed` blocks and preserve user content outside those blocks
 - Force rewrite: pass `--force` to overwrite full file contents
 - Template resolution: adapter `templates/` first, then `skills/devflow-setup/assets/` fallback
@@ -95,7 +95,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.init` | Bootstrap a greenfield project end-to-end: multi-phase interview → evergreen tech scaffolding (Nx, Angular, Next.js, Flutter, NestJS) → DevFlow context + `ADR-001` → `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
 | `devflow.discover` | Explore architectural choices for app creation or complex features → comparative trade-offs + formal ADR |
 | `devflow.brainstorm` | Fuzzy idea → framed problem → distinct directions from `brainstormer` → chosen direction brief in `devflow/ideas/` for `devflow.task` |
-| `devflow.setup` | Generate `AGENTS.md`, `REGISTRY.md`, `constitution.md`, and `docs/product.md` from adapter templates |
+| `devflow.setup` | Generate `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and `devflow/` indexes |
 | `devflow.task` | Raw idea → structured task with HMW framing and verifiable subtasks; `task-reviewer` second read on larger or file-sourced tasks |
 | `devflow.plan` | `task.md` → file-ordered implementation plan with traceability; `plan-reviewer` lead review from `standard` up; optional consistency check (traceability, AC testability, terminology, constitution/ADR alignment) |
 | `devflow.blueprint` | Large idea → multi-PR blueprint with dependency graph + adversarial review |
@@ -132,7 +132,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |
 | PostToolUse / PostToolUseFailure | `observe.sh post` | Logs tool results to `.devflow-observe.jsonl`; one telemetry row per call (duration, output size, skill/MCP/subagent, exit code, error category) to `.devflow-metrics/tools.jsonl` |
 | PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail |
-| PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check |
+| PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check and refreshes `devflow/**/README.md` indexes |
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
 | PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse |
@@ -172,7 +172,8 @@ Stack-agnostic checklists and guides in `references/`:
 | `invest-criteria.md` | INVEST quality criteria and vertical slicing rules for `devflow.task` and `devflow.init` |
 | `mcp-catalog.md` | Authoritative MCP server catalog across adapters and client configs |
 | `model-selection.md` | Haiku / Sonnet / Opus guide per pipeline step |
-| `orientation.md` | Session-start routing tree mapping project state to the active entry point |
+| `orientation.md` | Session-start routing tree and layout version check mapping project state to the active entry point |
+| `project-layout.md` | Consumer layout v3 contract: file tree, YAML frontmatter schema (`owner`), and recursive index rules |
 | `run-mode.md` | Run-mode contract shared by `devflow.run` and `devflow.auto` |
 | `security-checklist.md` | OWASP Top 10, auth, input validation, secrets baseline |
 | `security-threat-model.md` | AI agent threat model — prompt injection, state corruption, supply chain |

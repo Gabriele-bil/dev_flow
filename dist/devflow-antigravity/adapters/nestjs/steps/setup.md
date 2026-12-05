@@ -7,6 +7,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/templates/AGENTS.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/templates/ARCHITECTURE.template.md`
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/templates/REGISTRY.template.md`
 
 Template intent:
@@ -14,7 +15,7 @@ Template intent:
 - `AGENTS.template.md`: short operational rules + "touching X → read skill Y" list. No `@`-imports — skills load by trigger, never in every session.
 - `REGISTRY.template.md`: compact pattern registry and core conventions.
 
-Record the ORM, validation and test-runner choices (`ADAPTER.md` → Project choices) in `constitution.md` → `## Key decisions` during the questionnaire.
+Record the ORM, validation and test-runner choices (`ADAPTER.md` → Project choices) in `devflow/context/constitution.md` → `## Key decisions` during the questionnaire.
 
 Output must stay token-lean, imperative, filler-free.
 

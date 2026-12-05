@@ -281,27 +281,40 @@ else
   REMEDIATIONS+=("Install code-review-graph (pipx install code-review-graph, then install --platform claude-code|antigravity --no-skills --no-instructions -y) — see references/mcp-catalog.md")
 fi
 
-# Design skill (impeccable) — UI adapters only; absent → DESIGN.md-only fallback
+# Design skill (impeccable) — UI adapters only (single-app or monorepo with >=1 UI app)
+_HAS_UI_APP=false
 case "$DETECTED_ADAPTER" in
-  angular|nextjs|flutter)
-    IMPECCABLE_AT=""
-    for d in "$WORKSPACE_ROOT/.claude/skills/impeccable" "$HOME/.claude/skills/impeccable" \
-             "$WORKSPACE_ROOT/.agents/skills/impeccable" "$WORKSPACE_ROOT/.agent/skills/impeccable" \
-             "$HOME/.gemini/config/skills/impeccable"; do
-      [[ -f "$d/SKILL.md" ]] && { IMPECCABLE_AT="$d"; break; }
-    done
-    if [[ -z "$IMPECCABLE_AT" ]] && grep -q '"impeccable@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
-      IMPECCABLE_AT="Claude Code plugin"
-    fi
-    if [[ -n "$IMPECCABLE_AT" ]]; then
-      CLI_RESULTS+=("impeccable|OK|$IMPECCABLE_AT")
-    else
-      CLI_RESULTS+=("impeccable|OPTIONAL|Missing — UI design falls back to DESIGN.md tokens")
-      WARNINGS=$((WARNINGS + 1))
-      REMEDIATIONS+=("Run devflow.setup (auto-installs impeccable for UI adapters) or install manually (/plugin marketplace add pbakaus/impeccable, then /plugin install impeccable@impeccable — or npx impeccable install) — enables design generation for [ui] files")
-    fi
-    ;;
+  angular|nextjs|flutter) _HAS_UI_APP=true ;;
 esac
+if [[ -n "$CONFIG_FILE" ]] && grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+  if awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE" | grep -qiE '\|[[:space:]]*(angular|nextjs|flutter)[[:space:]]*\|'; then
+    _HAS_UI_APP=true
+  fi
+fi
+
+IMPECCABLE_AT=""
+if [[ "$_HAS_UI_APP" == true ]]; then
+  for d in "$WORKSPACE_ROOT/.claude/skills/impeccable" "$HOME/.claude/skills/impeccable" \
+           "$WORKSPACE_ROOT/.agents/skills/impeccable" "$WORKSPACE_ROOT/.agent/skills/impeccable" \
+           "$HOME/.gemini/config/skills/impeccable"; do
+    [[ -f "$d/SKILL.md" ]] && { IMPECCABLE_AT="$d"; break; }
+  done
+  if [[ -z "$IMPECCABLE_AT" ]] && grep -q '"impeccable@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
+    IMPECCABLE_AT="Claude Code plugin"
+  fi
+  if [[ -n "$IMPECCABLE_AT" ]]; then
+    CLI_RESULTS+=("impeccable|OK|$IMPECCABLE_AT")
+  else
+    CLI_RESULTS+=("impeccable|OPTIONAL|Missing — UI design falls back to DevFlow DESIGN.md/PRODUCT.md")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run devflow.setup (auto-installs impeccable for UI adapters) or install manually (/plugin marketplace add pbakaus/impeccable, then /plugin install impeccable@impeccable — or npx impeccable install)")
+  fi
+fi
+
+# Optional Mermaid renderer (mmdc) — bash fallback always active; never inflates warnings
+if command -v mmdc >/dev/null 2>&1; then
+  CLI_RESULTS+=("mmdc|OK|$(command -v mmdc)")
+fi
 
 # ── Section 5: Pipeline & Repository Health ──────────────────────────────────
 PIPELINE_RESULTS=()
@@ -513,8 +526,41 @@ if [[ -n "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md"
   fi
 fi
 
+# Layout version & root allowlist check (D1, D6, ADR 0029)
+if [[ -n "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  LAYOUT_VER=$(sed -nE 's/^\*\*Layout version:\*\*[[:space:]]*([0-9]+).*/\1/p' "$CONFIG_FILE" | head -1)
+  if [[ -z "$LAYOUT_VER" || "$LAYOUT_VER" -lt 3 ]] 2>/dev/null; then
+    PIPELINE_RESULTS+=("Layout Version|FAIL|Obsolete DevFlow layout in devflow/config.md (expected Layout version: 3)")
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to upgrade project layout to v3")
+  else
+    PIPELINE_RESULTS+=("Layout Version|OK|v${LAYOUT_VER}")
+  fi
+elif [[ -f "$WORKSPACE_ROOT/constitution.md" || -f "$WORKSPACE_ROOT/REGISTRY.md" || -f "$WORKSPACE_ROOT/docs/product.md" || -d "$WORKSPACE_ROOT/docs/adr" || -f "$WORKSPACE_ROOT/.devflow/config.md" ]]; then
+  PIPELINE_RESULTS+=("Layout Version|FAIL|Legacy DevFlow v2 files detected without Layout version 3")
+  CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+  REMEDIATIONS+=("Run /devflow.setup to migrate legacy v2 layout to v3")
+fi
+
+# Root Markdown allowlist check (D1)
+ROOT_CLUTTER=()
+for rmd in "$WORKSPACE_ROOT"/*.md; do
+  [[ -f "$rmd" ]] || continue
+  rb=$(basename "$rmd")
+  case "$rb" in
+    AGENTS.md|README.md|CHANGELOG.md|LICENSE.md|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|ARCHITECTURE.md) ;;
+    *) ROOT_CLUTTER+=("$rb") ;;
+  esac
+done
+if [[ ${#ROOT_CLUTTER[@]} -gt 0 ]]; then
+  _CLUTTER_STR=$(IFS=', '; echo "${ROOT_CLUTTER[*]}")
+  PIPELINE_RESULTS+=("Root Markdown Allowlist|WARN|Unexpected root Markdown file(s): $_CLUTTER_STR (D1)")
+  WARNINGS=$((WARNINGS + 1))
+  REMEDIATIONS+=("Run /devflow.setup to migrate/clean extra root Markdown files ($_CLUTTER_STR) — only AGENTS.md, README.md, CHANGELOG.md, LICENSE, CONTRIBUTING.md, DESIGN.md, PRODUCT.md, ARCHITECTURE.md belong in root")
+fi
+
 # Consumer ADRs check (ADR 0028): index sync, numbering gaps/dupes, missing Status
-_ADR_DIR="$WORKSPACE_ROOT/docs/adr"
+_ADR_DIR="$WORKSPACE_ROOT/devflow/adr"
 _HAS_CONSUMER_ADRS=false
 if [[ -d "$_ADR_DIR" ]]; then
   for _af in "$_ADR_DIR"/ADR-*.md; do
@@ -524,12 +570,13 @@ if [[ -d "$_ADR_DIR" ]]; then
 fi
 if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
   _write_consumer_adr_index() {
-    local idx="$_ADR_DIR/README.md" f base aid ttl st dt scp
+    local idx="$_ADR_DIR/README.md" f base aid ttl st dt scp tok
     {
-      echo "# Architecture Decision Records"
+      echo "<!-- devflow-managed:start:index -->"
+      echo "# Architecture Decision Records — Index"
       echo ""
-      echo "| ADR | Title | Status | Date | Scope |"
-      echo "| --- | --- | --- | --- | --- |"
+      echo "| ADR | Title | Status | Date | Scope | ~Tokens |"
+      echo "| --- | --- | --- | --- | --- | --- |"
       for f in "$_ADR_DIR"/ADR-*.md; do
         [[ -f "$f" ]] || continue
         base=$(basename "$f")
@@ -543,8 +590,10 @@ if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
         [[ -n "$dt" ]] || dt="—"
         scp=$(awk '/^\*\*Scope:\*\*|^- \*\*Scope:\*\*/{sub(/.*\*\*Scope:\*\*[[:space:]]*/, ""); sub(/<!--.*/, ""); gsub(/^[[:space:]\*`]+|[[:space:]\*`]+$/, ""); print; exit}' "$f" 2>/dev/null)
         [[ -n "$scp" ]] || scp="—"
-        printf '| [%s](%s) | %s | %s | %s | %s |\n' "$aid" "$base" "$ttl" "$st" "$dt" "$scp"
+        tok=$(awk '{ w += NF } END { printf "%d", int(w * 1.33 + 0.5) }' "$f" 2>/dev/null || echo 0)
+        printf '| [%s](%s) | %s | %s | %s | %s | %s |\n' "$aid" "$base" "$ttl" "$st" "$dt" "$scp" "$tok"
       done
+      echo "<!-- devflow-managed:end:index -->"
     } > "$idx"
   }
 
@@ -574,7 +623,7 @@ if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
       _ADR_ISSUES+=("$_base missing **Status:**")
     fi
     if [[ -f "$_ADR_DIR/README.md" ]] && ! grep -qF "ADR-${_num}" "$_ADR_DIR/README.md" 2>/dev/null; then
-      _ADR_ISSUES+=("ADR-${_num} missing from docs/adr/README.md")
+      _ADR_ISSUES+=("ADR-${_num} missing from devflow/adr/README.md")
       _ADR_INDEX_DIRTY=true
     fi
   done
@@ -589,13 +638,13 @@ if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
     done
   fi
   if [[ ! -f "$_ADR_DIR/README.md" ]]; then
-    _ADR_ISSUES+=("missing docs/adr/README.md index")
+    _ADR_ISSUES+=("missing devflow/adr/README.md index")
     _ADR_INDEX_DIRTY=true
   else
     while IFS= read -r _rnum; do
       [[ -n "$_rnum" ]] || continue
       if ! printf ' %s ' "$_ADR_SEEN_NUMS" | grep -qF " ${_rnum#ADR-} "; then
-        _ADR_ISSUES+=("docs/adr/README.md lists missing $_rnum")
+        _ADR_ISSUES+=("devflow/adr/README.md lists missing $_rnum")
         _ADR_INDEX_DIRTY=true
       fi
     done < <(grep -oE 'ADR-[0-9]{3,}' "$_ADR_DIR/README.md" 2>/dev/null | sort -u)
@@ -603,7 +652,7 @@ if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
 
   if [[ "$FIX_MODE" == true && "$_ADR_INDEX_DIRTY" == true ]]; then
     _write_consumer_adr_index
-    REMEDIATIONS+=("Auto-fix: Regenerated docs/adr/README.md from $_ADR_COUNT ADR file(s)")
+    REMEDIATIONS+=("Auto-fix: Regenerated devflow/adr/README.md from $_ADR_COUNT ADR file(s)")
     # Re-evaluate remaining non-index issues (gaps, dupes, missing status)
     _REMAINING=()
     for _iss in "${_ADR_ISSUES[@]}"; do
@@ -612,18 +661,152 @@ if [[ "$_HAS_CONSUMER_ADRS" == true ]]; then
         *) _REMAINING+=("$_iss") ;;
       esac
     done
-    _ADR_ISSUES=("${_REMAINING[@]}")
+    if [[ ${#_REMAINING[@]} -gt 0 ]]; then
+      _ADR_ISSUES=("${_REMAINING[@]}")
+    else
+      _ADR_ISSUES=()
+    fi
   fi
 
   if [[ ${#_ADR_ISSUES[@]} -eq 0 ]]; then
-    PIPELINE_RESULTS+=("Consumer ADRs|OK|$_ADR_COUNT ADR(s) indexed cleanly in docs/adr/README.md")
+    PIPELINE_RESULTS+=("Consumer ADRs|OK|$_ADR_COUNT ADR(s) indexed cleanly in devflow/adr/README.md")
   else
     _JOINED=$(IFS='; '; echo "${_ADR_ISSUES[*]}")
     PIPELINE_RESULTS+=("Consumer ADRs|WARN|$_JOINED")
     WARNINGS=$((WARNINGS + 1))
     if [[ "$_ADR_INDEX_DIRTY" == true ]]; then
-      REMEDIATIONS+=("Run 'devflow.doctor --fix' to regenerate docs/adr/README.md")
+      REMEDIATIONS+=("Run 'devflow.doctor --fix' to regenerate devflow/adr/README.md")
     fi
+  fi
+fi
+
+# Docs indexes check (D8, D9)
+DOCS_INDEX_SH="$PLUGIN_ROOT/scripts/docs-index.sh"
+[[ -f "$DOCS_INDEX_SH" ]] || DOCS_INDEX_SH="$WORKSPACE_ROOT/templates/devflow/scripts/docs-index.sh"
+if [[ -d "$WORKSPACE_ROOT/devflow" && -f "$DOCS_INDEX_SH" ]]; then
+  if bash "$DOCS_INDEX_SH" --check --root "$WORKSPACE_ROOT" >/dev/null 2>&1; then
+    PIPELINE_RESULTS+=("Docs Indexes|OK|All devflow/ README.md indexes and frontmatter valid")
+  elif [[ "$FIX_MODE" == true ]]; then
+    bash "$DOCS_INDEX_SH" --root "$WORKSPACE_ROOT" >/dev/null 2>&1 || true
+    if bash "$DOCS_INDEX_SH" --check --root "$WORKSPACE_ROOT" >/dev/null 2>&1; then
+      PIPELINE_RESULTS+=("Docs Indexes|OK|Regenerated devflow/ README.md indexes")
+      REMEDIATIONS+=("Auto-fix: Regenerated recursive devflow/ README.md indexes")
+    else
+      _IDX_ERR=$(bash "$DOCS_INDEX_SH" --check --root "$WORKSPACE_ROOT" 2>&1 | head -3 | tr '\n' '; ')
+      PIPELINE_RESULTS+=("Docs Indexes|WARN|Issues remain after index regen: $_IDX_ERR")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Add YAML frontmatter (summary, read_when, updated) + > Index backlinks to flagged devflow/ docs")
+    fi
+  else
+    _IDX_ERR=$(bash "$DOCS_INDEX_SH" --check --root "$WORKSPACE_ROOT" 2>&1 | head -3 | tr '\n' '; ')
+    PIPELINE_RESULTS+=("Docs Indexes|WARN|Index/frontmatter issues: $_IDX_ERR")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run 'devflow.doctor --fix' or 'docs-index.sh' to regenerate devflow/ README.md indexes")
+  fi
+fi
+
+# Architecture docs check: presence, Mermaid syntax, Verified at drift (D12, D13)
+VALIDATE_MERMAID_SH="$PLUGIN_ROOT/scripts/validate-mermaid.sh"
+[[ -f "$VALIDATE_MERMAID_SH" ]] || VALIDATE_MERMAID_SH="$WORKSPACE_ROOT/templates/devflow/scripts/validate-mermaid.sh"
+if [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  if command -v mmdc >/dev/null 2>&1; then
+    PIPELINE_RESULTS+=("Mermaid Validator|OK|mmdc + bash structural validation active")
+  else
+    PIPELINE_RESULTS+=("Mermaid Validator|INFO|bash structural validation active (optional mmdc not installed)")
+  fi
+
+  _ARCH_FILES=()
+  [[ -f "$WORKSPACE_ROOT/ARCHITECTURE.md" ]] && _ARCH_FILES+=("$WORKSPACE_ROOT/ARCHITECTURE.md")
+  if grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+    while IFS='|' read -r _ c_app c_path _; do
+      c_app=$(printf '%s' "$c_app" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//')
+      c_path=$(printf '%s' "$c_path" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//;s#^\./##;s#/$##')
+      [[ -z "$c_app" || "$c_app" == "App" || "$c_app" == ---* || -z "$c_path" ]] && continue
+      [[ -f "$WORKSPACE_ROOT/$c_path/ARCHITECTURE.md" ]] && _ARCH_FILES+=("$WORKSPACE_ROOT/$c_path/ARCHITECTURE.md")
+    done < <(awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE")
+  fi
+
+  if [[ ${#_ARCH_FILES[@]} -eq 0 ]]; then
+    PIPELINE_RESULTS+=("Architecture|WARN|Missing ARCHITECTURE.md — run /devflow.setup to generate")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate ARCHITECTURE.md with system diagram and boundaries")
+  else
+    _ARCH_WARNS=()
+    for _af in "${_ARCH_FILES[@]}"; do
+      _arel="${_af#"$WORKSPACE_ROOT/"}"
+      if [[ -f "$VALIDATE_MERMAID_SH" ]] && ! bash "$VALIDATE_MERMAID_SH" --no-mmdc "$_af" >/dev/null 2>&1; then
+        _ARCH_WARNS+=("$_arel has invalid Mermaid diagram")
+      fi
+      _vsha=$(sed -nE 's/^\*\*Verified at:\*\*[[:space:]]*([0-9a-fA-F]{6,40}).*/\1/p' "$_af" | head -1)
+      if [[ -z "$_vsha" ]]; then
+        _ARCH_WARNS+=("$_arel missing **Verified at:** commit SHA")
+      elif git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        if git rev-parse --verify "${_vsha}^{commit}" >/dev/null 2>&1; then
+          _changed_since=$(git diff --name-only "$_vsha"..HEAD -- . ':!devflow' ':!*.md' 2>/dev/null | head -1 || true)
+          if [[ -n "$_changed_since" ]]; then
+            _ARCH_WARNS+=("$_arel Verified at $_vsha is behind HEAD (architecture drift)")
+          fi
+        else
+          _ARCH_WARNS+=("$_arel Verified at $_vsha not found in git history")
+        fi
+      fi
+    done
+    if [[ ${#_ARCH_WARNS[@]} -eq 0 ]]; then
+      PIPELINE_RESULTS+=("Architecture|OK|${#_ARCH_FILES[@]} ARCHITECTURE.md file(s) valid and up to date")
+    else
+      _AJOIN=$(IFS='; '; echo "${_ARCH_WARNS[*]}")
+      PIPELINE_RESULTS+=("Architecture|WARN|$_AJOIN")
+      WARNINGS=$((WARNINGS + 1))
+      REMEDIATIONS+=("Refresh stale/invalid ARCHITECTURE.md via /devflow.setup or update diagram + **Verified at:** SHA")
+    fi
+  fi
+fi
+
+# Design context check (ADR 0030, D4): DESIGN.md, PRODUCT.md, ui-guidelines.md for UI apps
+if [[ "$_HAS_UI_APP" == true && -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  _DESIGN_MISSING=()
+  _GUIDELINES_MISSING=()
+  _DESIGN_DEVFLOW_OWNED=false
+
+  [[ -f "$WORKSPACE_ROOT/DESIGN.md" ]] || _DESIGN_MISSING+=("DESIGN.md")
+  [[ -f "$WORKSPACE_ROOT/PRODUCT.md" ]] || _DESIGN_MISSING+=("PRODUCT.md")
+  [[ -f "$WORKSPACE_ROOT/DESIGN.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/DESIGN.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+  [[ -f "$WORKSPACE_ROOT/PRODUCT.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/PRODUCT.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+
+  if grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+    while IFS='|' read -r _ c_app c_path c_ad _; do
+      c_app=$(printf '%s' "$c_app" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//')
+      c_path=$(printf '%s' "$c_path" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//;s#^\./##;s#/$##')
+      c_ad=$(printf '%s' "$c_ad" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//' | tr '[:upper:]' '[:lower:]')
+      [[ -z "$c_app" || "$c_app" == "App" || "$c_app" == ---* || -z "$c_path" ]] && continue
+      case "$c_ad" in angular|nextjs|flutter) ;; *) continue ;; esac
+      [[ -f "$WORKSPACE_ROOT/$c_path/DESIGN.md" ]] || _DESIGN_MISSING+=("$c_path/DESIGN.md")
+      [[ -f "$WORKSPACE_ROOT/$c_path/PRODUCT.md" ]] || _DESIGN_MISSING+=("$c_path/PRODUCT.md")
+      [[ -f "$WORKSPACE_ROOT/devflow/design/apps/$c_app.md" ]] || _GUIDELINES_MISSING+=("devflow/design/apps/$c_app.md")
+      [[ -f "$WORKSPACE_ROOT/$c_path/DESIGN.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/$c_path/DESIGN.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+      [[ -f "$WORKSPACE_ROOT/$c_path/PRODUCT.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/$c_path/PRODUCT.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+    done < <(awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE")
+  else
+    [[ -f "$WORKSPACE_ROOT/devflow/design/ui-guidelines.md" ]] || _GUIDELINES_MISSING+=("devflow/design/ui-guidelines.md")
+  fi
+
+  if [[ ${#_DESIGN_MISSING[@]} -gt 0 ]]; then
+    _DMISS=$(printf '%s, ' "${_DESIGN_MISSING[@]}"); _DMISS="${_DMISS%, }"
+    PIPELINE_RESULTS+=("Design Context|FAIL|Missing $_DMISS — run /devflow.setup (ADR 0030)")
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate missing DESIGN.md / PRODUCT.md")
+  elif [[ ${#_GUIDELINES_MISSING[@]} -gt 0 ]]; then
+    _GMISS=$(printf '%s, ' "${_GUIDELINES_MISSING[@]}"); _GMISS="${_GMISS%, }"
+    PIPELINE_RESULTS+=("Design Context|WARN|DESIGN.md + PRODUCT.md present; missing $_GMISS")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate stack UI guidelines ($_GMISS)")
+  else
+    PIPELINE_RESULTS+=("Design Context|OK|DESIGN.md, PRODUCT.md, and ui-guidelines present for UI app(s)")
+  fi
+
+  if [[ "$_DESIGN_DEVFLOW_OWNED" == true && -n "$IMPECCABLE_AT" ]]; then
+    PIPELINE_RESULTS+=("Design Ownership|INFO|DevFlow fallback (owner: devflow) active with impeccable installed — consider /impeccable init + /impeccable document")
+    REMEDIATIONS+=("Consider replacing DevFlow fallback DESIGN.md/PRODUCT.md with /impeccable init + /impeccable document")
   fi
 fi
 
@@ -641,7 +824,7 @@ if [[ "$CONTEXT_MODE" == true ]]; then
     echo $(( (b + 3) / 4 ))
   }
   # 1. Governing docs in workspace
-  for doc in "CLAUDE.md" "AGENTS.md" "constitution.md" "REGISTRY.md" "docs/product.md"; do
+  for doc in "AGENTS.md" "devflow/context/constitution.md" "devflow/context/registry.md" "devflow/context/product.md" "devflow/README.md"; do
     DOC_PATH="$WORKSPACE_ROOT/$doc"
     [[ -f "$DOC_PATH" ]] || continue
     BYTES=$(wc -c < "$DOC_PATH" | tr -d ' ')
@@ -653,16 +836,16 @@ if [[ "$CONTEXT_MODE" == true ]]; then
       C_NOTE="$BYTES bytes (>24,000 byte Antigravity cap)"
       WARNINGS=$((WARNINGS + 1))
       REMEDIATIONS+=("Trim $doc ($BYTES > 24,000 bytes — Antigravity truncates single rule files over 24 KB)")
-    elif [[ ( "$doc" == "CLAUDE.md" || "$doc" == "AGENTS.md" ) && $TOK -gt 2000 ]]; then
+    elif [[ "$doc" == "AGENTS.md" && $TOK -gt 2000 ]]; then
       C_STAT="WARN"
       C_NOTE="$BYTES bytes (>2000 tok budget)"
       WARNINGS=$((WARNINGS + 1))
-      REMEDIATIONS+=("Trim $doc (~$TOK est. tokens > 2000): move reference detail to docs/ or skills")
-    elif [[ "$doc" == "REGISTRY.md" && $TOK -gt 3000 ]]; then
+      REMEDIATIONS+=("Trim $doc (~$TOK est. tokens > 2000): move reference detail to devflow/docs/ or skills")
+    elif [[ "$doc" == "devflow/context/registry.md" && $TOK -gt 3000 ]]; then
       C_STAT="WARN"
       C_NOTE="$BYTES bytes (>3000 tok budget)"
       WARNINGS=$((WARNINGS + 1))
-      REMEDIATIONS+=("Trim REGISTRY.md (~$TOK est. tokens > 3000): keep one-line pattern pointers")
+      REMEDIATIONS+=("Trim devflow/context/registry.md (~$TOK est. tokens > 3000): keep one-line pattern pointers")
     fi
     record_ctx "$doc" "$C_STAT" "$TOK" "$C_NOTE"
   done

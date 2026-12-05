@@ -2,7 +2,7 @@
 
 ## Planning discipline
 
-Until `plan.md` is written and saved: no code/test/asset changes. Read `task.md`, `constitution.md`, `REGISTRY.md`, sources, and MCP docs as needed. Deliverable: `plan.md` only (plus `data-model.md` when triggered).
+Until `plan.md` is written and saved: no code/test/asset changes. Read `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, sources, and MCP docs as needed. Deliverable: `plan.md` only (plus `data-model.md` when triggered).
 
 ## Vertical slicing (> 5 files)
 
@@ -12,7 +12,7 @@ For plans with ≤5 files, slicing is optional — note in Overview if sequentia
 
 ## Dependency ordering
 
-Order **File List** bottom-up per `constitution.md` and the adapter plan step file (`steps/plan.md`) → **Dependency ordering**. `constitution.md` wins for layout; adapter wins for stack tooling. Deviations for vertical slices → note in **Architecture decisions**.
+Order **File List** bottom-up per `devflow/context/constitution.md` and the adapter plan step file (`steps/plan.md`) → **Dependency ordering**. `devflow/context/constitution.md` wins for layout; adapter wins for stack tooling. Deviations for vertical slices → note in **Architecture decisions**.
 
 ## Parallelization (multi-session / multi-agent)
 

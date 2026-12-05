@@ -6,6 +6,7 @@ Shared algorithm for resolving "the active adapter" (+ its working directory). E
 
 Read `@devflow/config.md`.
 
+- Missing `@devflow/config.md`, or missing `**Layout version:**` / value `< 3` → **hard stop**: `Obsolete DevFlow layout → run /devflow.setup to upgrade` (legacy 2.x paths are unsupported).
 - `## Apps` heading present → **monorepo mode**.
 - Absent, `**Adapter:**` field present → **single-app mode** (today's shape, unchanged).
 

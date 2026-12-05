@@ -41,6 +41,7 @@ Run-mode contract (marker, autonomy table `run` column, decision flags, discrepa
 
 ## Input contract
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
 - [ ] Feature resolved — explicit `NNN_name` argument, else `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 - [ ] `task.md` + `plan.md` exist at `devflow/features/[NNN]_[feature-name]/`
 - [ ] `plan.md` **Status** satisfies the `--from` step's input contract (`implement` → `ready`; `beautify` → `implemented`; `test` → `beautified` or `implemented`)

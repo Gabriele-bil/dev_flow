@@ -12,7 +12,7 @@
 
 ## Certain improvements (apply directly)
 
-- Deterministic low-risk style fixes defined by `constitution.md` / adapter conventions
+- Deterministic low-risk style fixes defined by `devflow/context/constitution.md` / adapter conventions
 - Hardcoded visual styles with a design-system equivalent (`DESIGN.md` or tokens)
 - Imports violating repo import conventions; naming violations against project conventions
 - Obvious logic leaking into presentation layer

@@ -17,7 +17,7 @@ Constraint-safe, responsive layouts on project breakpoints (`AppBreakpointWidth`
 
 ## Rules
 
-- **Breakpoints:** branch with `LayoutBuilder` + `AppBreakpointConstraints` (on `BoxConstraints`) or `AppBreakpointWidth` (on `double`) from `lib/core/layout/app_breakpoints.dart` (or the path in `constitution.md`). No width literals (`> 600`) in features. Every new screen covers compact / medium / expanded.
+- **Breakpoints:** branch with `LayoutBuilder` + `AppBreakpointConstraints` (on `BoxConstraints`) or `AppBreakpointWidth` (on `double`) from `lib/core/layout/app_breakpoints.dart` (or the path in `devflow/context/constitution.md`). No width literals (`> 600`) in features. Every new screen covers compact / medium / expanded.
 - **Responsive vs adaptive:** same tree flexing (`Expanded`, `Flexible`, `Wrap`) when content only reflows; different tree (bottom nav ↔ `NavigationRail`) when navigation or density changes.
 - **Sibling spacing:** `Row(spacing:)` / `Column(spacing:)` with `AppLayout` tokens. `SizedBox` only for one-off asymmetric gaps — never between every child.
 - **Scrolling:** one primary scrollable per region. Scrollable inside `Column`/`Row` → wrap in `Expanded` (or bounded `SizedBox`). Nested scrollables avoided; when unavoidable, inner list `shrinkWrap: true` + `NeverScrollableScrollPhysics`, short lists only.
@@ -38,7 +38,7 @@ Constraint-safe, responsive layouts on project breakpoints (`AppBreakpointWidth`
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/pages/*.dart`, `*/screens/*.dart`, `*/widgets/*.dart`, `lib/core/layout/**`, overflow fix |
-| Reads | `lib/core/layout/app_breakpoints.dart`, `constitution.md`, `references/layout-recipes.md` |
+| Reads | `lib/core/layout/app_breakpoints.dart`, `devflow/context/constitution.md`, `references/layout-recipes.md` |
 | Runs | `@devflow/adapters/flutter/skills/flutter-layout/scripts/check-layout.sh` |
 | Invoked by | `devflow.implement` (UI screens), `devflow.beautify` (responsive layout axis) |
 | Related skills | `flutter-theme` (spacing + sizing tokens) |

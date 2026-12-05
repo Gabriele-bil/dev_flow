@@ -59,6 +59,10 @@ out=$(run_hook "$D/src/billing/pay.spec.ts")
 [ -z "$out" ] && assert "spec file exempt" pass || assert "spec file exempt (got '$out')" fail
 out=$(run_hook "$D/devflow/features/001_login/plan.md")
 [ -z "$out" ] && assert "plan.md exempt" pass || assert "plan.md exempt (got '$out')" fail
+out=$(run_hook "$D/ARCHITECTURE.md")
+[ -z "$out" ] && assert "root ARCHITECTURE.md exempt" pass || assert "root ARCHITECTURE.md exempt (got '$out')" fail
+out=$(run_hook "$D/apps/web/DESIGN.md")
+[ -z "$out" ] && assert "app DESIGN.md exempt" pass || assert "app DESIGN.md exempt (got '$out')" fail
 
 echo "--- T4: plan not in implementing → silent ---"
 sed -i.bak 's/implementing/implemented/' "$D/devflow/features/001_login/plan.md"

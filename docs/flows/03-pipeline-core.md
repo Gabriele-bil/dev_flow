@@ -54,7 +54,7 @@ task.md: draft → done   (clarified = legacy, solo lettura)
 
 - **Scopo:** trasformare un'idea grezza in un `task.md` Agile orientato al prodotto (Goal, user story Connextra, use case verticali con Read/Write separati, acceptance criteria BDD Gherkin, stati async espliciti). Primo step della pipeline.
 - **Trigger:** `/devflow.task`, richiesta di scrivere una task spec / user story per una nuova feature, avvio di una nuova pipeline. Non per richieste dirette di modifica codice ("aggiungi X al file Y").
-- **Quando NON usarla:** esiste già un `task.md` non `done` per la feature (modificarlo); l'idea coincide con una feature già **implemented** in `<progetto>/docs/product.md`; l'utente fornisce direttamente un piano/dettagli implementativi (→ `devflow.plan`); l'idea non ha ancora attore o problema concreto (→ `devflow.brainstorm`).
+- **Quando NON usarla:** esiste già un `task.md` non `done` per la feature (modificarlo); l'idea coincide con una feature già **implemented** in `devflow/context/product.md`; l'utente fornisce direttamente un piano/dettagli implementativi (→ `devflow.plan`); l'idea non ha ancora attore o problema concreto (→ `devflow.brainstorm`).
 
 ### Contratto di input
 
@@ -74,7 +74,7 @@ flowchart TD
     S1b -->|"assente"| S1c["AskUserQuestion: quale app?"] --> S2
     S1b -->|"sconosciuto"| S1d["Elenca app valide, richiedi"] --> S1b
     S1b -->|"valido"| S2
-    S2["Step 2 - Read context<br/>docs/product.md, constitution.md, REGISTRY.md,<br/>docs/adr/, DESIGN.md"] --> S3
+    S2["Step 2 - Read context<br/>devflow/context/product.md, devflow/context/constitution.md, devflow/context/registry.md,<br/>devflow/adr/, DESIGN.md"] --> S3
     S3{"Step 3 - Classify input<br/>+ anti-hallucination"}
     S3 -->|"brainstorm-scale"| BR(["Stop → devflow.brainstorm"])
     S3 -->|"chiaro"| S5
@@ -96,7 +96,7 @@ flowchart TD
     S8{"Step 8 - Verification checklist<br/>tutto OK?"}
     S8 -->|"no"| EX["Leggi examples.md, correggi"] --> S8
     S8 -->|"sì"| S9["Step 9 - Scrivi task.md<br/>+ devflow-state.sh sync NNN"]
-    S9 --> S10["Step 10 - Aggiorna docs/product.md<br/>Feature status → in-progress"]
+    S9 --> S10["Step 10 - Aggiorna devflow/context/product.md<br/>Feature status → in-progress"]
     S10 --> S11(["Step 11 - Notify<br/>(notify-template.md) → devflow.plan"])
 ```
 
@@ -105,7 +105,7 @@ flowchart TD
 | Tipo | Path | Step |
 | --- | --- | --- |
 | Letto | `devflow/config.md` (tabella `## Apps`) | 1 |
-| Letto | `<progetto>/docs/product.md` (sempre), `constitution.md`, `REGISTRY.md`, `docs/adr/`, `DESIGN.md` / `<progetto>/docs/design.md` | 2 |
+| Letto | `devflow/context/product.md` (sempre), `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/adr/`, `DESIGN.md` | 2 |
 | Letto (cond.) | `.devflow-run.json` (switch run mode) | 4, 5b |
 | Letto (cond.) | `.devflow-state.json` (`next_feature_number`), altrimenti scan di `devflow/features/` | 6 |
 | Letto | `assets/task-template.md` | 5, 9 |
@@ -115,7 +115,7 @@ flowchart TD
 | Letto (cond.) | `skills/devflow-task/references/anti-patterns.md` | dubbio / retry |
 | Scritto | `devflow/features/[NNN]_[feature-name]/task.md` | 9 |
 | Scritto | `.devflow-state.json` (merge via `sync`) | 9 |
-| Scritto | `<progetto>/docs/product.md` (solo blocco `devflow-managed:feature-status`) | 10 |
+| Scritto | `devflow/context/product.md` (solo blocco `devflow-managed:feature-status`) | 10 |
 | Side effect | branch git `<type>/<NNN>_<name>` creato da `origin/<default>` (fallback `HEAD` offline) | 7 |
 
 ### Transizioni di stato
@@ -229,11 +229,11 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 | --- | --- | --- |
 | Letto | `devflow/features/[NNN]_[feature-name]/task.md` | contract, 4 |
 | Letto | `@devflow/references/adapter-resolution.md`, `adapters/<adapter>/ADAPTER.md`, `adapters/<adapter>/steps/plan.md` | 0 |
-| Letto | `constitution.md` (intero) | 0b, 1 |
-| Letto | `REGISTRY.md`, `adapters/common/skills/common-clean-code/SKILL.md`, `docs/adr/`, technology skills | 1, 3 |
+| Letto | `devflow/context/constitution.md` (intero) | 0b, 1 |
+| Letto | `devflow/context/registry.md`, `adapters/common/skills/common-clean-code/SKILL.md`, `devflow/adr/`, technology skills | 1, 3 |
 | Letto | `@devflow/references/token-economy.md` | 1 |
 | Letto | `@devflow/references/complexity-scoring.md` | 4d |
-| Letto (cond.) | `DESIGN.md` / `<progetto>/docs/design.md`, `@devflow/references/design-skill.md` | 4e |
+| Letto (cond.) | `DESIGN.md` / `DESIGN.md`, `@devflow/references/design-skill.md` | 4e |
 | Letto (cond.) | `.devflow-run.json` | 4f, 5, 5b |
 | Letto (cond.) | `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/references/anti-patterns.md` | 4c, 5b, retry |
 | Scritto | `devflow/features/[NNN]_[feature-name]/plan.md` (template `skills/devflow-plan/assets/plan-template.md`) | 5 |
@@ -293,7 +293,7 @@ flowchart TD
     FX -->|"sì"| FXE["set plan implementing<br/>scope = file dei finding"] --> I0
     FX -->|"no"| I0
     I0["Step 0 - Resolve adapter<br/>ADAPTER.md + steps/implement.md"] --> I1
-    I1["Step 1 - Read docs<br/>plan.md, constitution.md, REGISTRY.md<br/>[ui]: impeccable o DESIGN.md"] --> RU{"Reuse pre-check:<br/>candidato ≥70% non deciso nel piano?"}
+    I1["Step 1 - Read docs<br/>plan.md, devflow/context/constitution.md, devflow/context/registry.md<br/>[ui]: impeccable o DESIGN.md"] --> RU{"Reuse pre-check:<br/>candidato ≥70% non deciso nel piano?"}
     RU -->|"sì"| SURF(["Stop, segnala all'utente"])
     RU -->|"no"| I2["Step 2 - MCP usage"]
     I2 --> I3{"Step 3 - Branch"}
@@ -343,14 +343,14 @@ Codegen/format/analyze: max 3 tentativi materialmente diversi (Level 1) → Leve
 | --- | --- | --- |
 | Letto | `plan.md`, `task.md` (`**Branch:**`), `.devflow-state.json` | contract, 1, 3 |
 | Letto | `adapter-resolution.md`, `ADAPTER.md`, `adapters/<stack>/steps/implement.md` | 0 |
-| Letto | `constitution.md`, `REGISTRY.md`, un esempio in-repo per pattern | 1 |
-| Letto (cond.) | `DESIGN.md` / `<progetto>/docs/design.md`, `design-skill.md` (batch `[ui]`) | 1 |
+| Letto | `devflow/context/constitution.md`, `devflow/context/registry.md`, un esempio in-repo per pattern | 1 |
+| Letto (cond.) | `DESIGN.md` / `DESIGN.md`, `design-skill.md` (batch `[ui]`) | 1 |
 | Letto (cond.) | `.devflow-run.json` | 1, 4, 8 |
 | Scritto | tutti i file della File List | 4 |
 | Scritto | `plan.md`: marker `[done]`, `**Status:**`, `## Deviations`, `## Decision flags` (run mode) | 4, 7b, 8 |
 | Scritto | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` (via `checkpoint`) | bordo slice |
 | Scritto (cond.) | `devflow/features/[NNN]_[feature-name]/handoff.md` | context pressure |
-| Scritto | `REGISTRY.md` | 7 |
+| Scritto | `devflow/context/registry.md` | 7 |
 | Scritto | `.devflow-verify/<name>.log` + stamp (via `verify-stamp.sh`) | 6 |
 | Side effect | tag git `devflow-checkpoint/<branch>/implement` | 4 |
 
@@ -396,7 +396,7 @@ flowchart TD
     S0(["Entrata da implement Step 8 / devflow.run / devflow.auto"]) --> IC{"Input contract OK?"}
     IC -->|"no"| STOP0(["Stop, report"])
     IC -->|"sì"| B0["Step 0 - Resolve adapter<br/>ADAPTER.md + steps/beautify.md"]
-    B0 --> B1["Step 1 - Read constitution.md, REGISTRY.md"]
+    B0 --> B1["Step 1 - Read devflow/context/constitution.md, devflow/context/registry.md"]
     B1 --> B2["Step 2 - Scope = solo file di implement"]
     B2 --> B2b["Step 2b - Legge prima i test presenti"]
     B2b --> B2c["Step 2c - Salta blocchi<br/>devflow-beautify-ignore-start/end (solo FYI)"]
@@ -427,8 +427,8 @@ flowchart TD
 | Letto | file del summary di implement (o entry `[done]`) | 2 |
 | Letto | `plan.md` (`**Complexity:**`) | contract, 3 |
 | Letto | `adapter-resolution.md`, `ADAPTER.md`, `adapters/<stack>/steps/beautify.md` | 0 |
-| Letto | `constitution.md`, `REGISTRY.md` | 1 |
-| Letto (cond.) | `DESIGN.md` / `<progetto>/docs/design.md`, `.devflow-run.json`, `skills/devflow-beautify/references/analysis-axes.md`, `skills/devflow-beautify/references/anti-patterns.md` | 3, 4 |
+| Letto | `devflow/context/constitution.md`, `devflow/context/registry.md` | 1 |
+| Letto (cond.) | `DESIGN.md` / `DESIGN.md`, `.devflow-run.json`, `skills/devflow-beautify/references/analysis-axes.md`, `skills/devflow-beautify/references/anti-patterns.md` | 3, 4 |
 | Scritto | miglioramenti ai soli file esistenti (nessun file nuovo) | 4 |
 | Scritto | `plan.md` `**Status:** beautified`, `## Decision flags` (run mode) | 4, 6 |
 
@@ -470,7 +470,7 @@ flowchart TD
     S0(["/devflow.test [plan] [--changed files]"]) --> IC{"Input contract OK?"}
     IC -->|"no"| STOP0(["Stop, nessun file di test scritto"])
     IC -->|"sì"| T0["Step 0 - Resolve adapter<br/>ADAPTER.md + steps/test.md"]
-    T0 --> T1["Step 1 - Read constitution.md, REGISTRY.md"]
+    T0 --> T1["Step 1 - Read devflow/context/constitution.md, devflow/context/registry.md"]
     T1 --> T2["Step 2 - Scope per profilo<br/>quick: happy + 1 regressione per AC<br/>standard: + ≥1 error path per surface<br/>thorough: + edge case (testing-patterns.md)"]
     T2 --> T2b{"Step 2b - Coverage gap check<br/>run mode?"}
     T2b -->|"interattivo"| INV["Riporta inventario gap"] --> T3
@@ -518,7 +518,7 @@ Profondità per profilo: `quick` → L1–L3; `standard` → L1–L3 + L4 se def
 | --- | --- | --- |
 | Letto | file del summary implement/beautify, `plan.md` (Complexity, Traceability), `task.md` (Acceptance criteria) | 2, 3, 6b |
 | Letto | `adapter-resolution.md`, `ADAPTER.md`, `adapters/<stack>/steps/test.md` | 0 |
-| Letto | `constitution.md`, `REGISTRY.md` | 1 |
+| Letto | `devflow/context/constitution.md`, `devflow/context/registry.md` | 1 |
 | Letto (opt.) | `@devflow/references/testing-patterns.md`, `.devflow-test-summary.json` (solo cross-check) | 2, 3 |
 | Letto (cond.) | `verification.md` esistente (`--changed`) | 6b |
 | Scritto | file di test (path per `adapters/<stack>/steps/test.md`) | 3–6 |
@@ -664,7 +664,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 | Scritto | `.devflow-review-packet.md` (gitignored, via `review-packet.sh`) | 1, 4b |
 | Scritto | `.devflow-run.json` (`ship_grader_iteration_count`, run mode) | 4b |
 | Scritto | `plan.md`: `## Decision flags` (eccezioni), `**Lessons:**`, `**Status:** shipped` + `**Shipped tree:**` | 4, 5 |
-| Scritto (cond.) | `.devflow-instincts.yaml`, `REGISTRY.md` (Lessons `run`) | 5 |
+| Scritto (cond.) | `.devflow-instincts.yaml`, `devflow/context/registry.md` (Lessons `run`) | 5 |
 | Scritto | `.devflow-state.json` (via `devflow-state.sh`) | 5 |
 
 ### Transizioni di stato

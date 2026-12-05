@@ -22,9 +22,9 @@ WORKSPACE_ROOT="$DF_WORKSPACE"
 REL_PATH="${FILE_PATH#"$WORKSPACE_ROOT/"}"
 BASENAME="$(basename "$FILE_PATH")"
 
-# Skip DevFlow artifacts, docs, registries, and test files
+# Skip DevFlow artifacts, allowed root/app docs, and test files (D1)
 case "$REL_PATH" in
-  devflow/*|.devflow*|docs/*|REGISTRY.md|registry.md|AGENTS.md|CLAUDE.md|CHANGELOG.md|test/*|tests/*|e2e/*|integration_test/*|.maestro/*)
+  devflow/*|.devflow*|AGENTS.md|README.md|CHANGELOG.md|LICENSE|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|ARCHITECTURE.md|*/DESIGN.md|*/PRODUCT.md|*/ARCHITECTURE.md|test/*|tests/*|e2e/*|integration_test/*|.maestro/*)
     exit 0
     ;;
 esac

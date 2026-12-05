@@ -33,6 +33,7 @@ Polish `devflow.implement` output: readability/simplification, project conventio
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow-setup`)
 - [ ] `devflow.implement` has run and its summary lists at least one file created/modified
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
 - [ ] Analyze clean: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while implement's stamp is fresh)
@@ -53,8 +54,8 @@ Resolve adapter, adapter root, and app working directory per `${DEVFLOW_PLUGIN_R
 
 Read before starting:
 
-- `constitution.md`
-- `REGISTRY.md`
+- `devflow/context/constitution.md`
+- `devflow/context/registry.md`
 
 ### Step 2 - Scope
 
@@ -74,9 +75,9 @@ Beautify polishes; it does not review. Correctness, security and performance bel
 
 Stack-specific checks: adapter beautify step file and technology skills. Review **every** in-scope file against all axes; collect all findings before applying changes.
 
-Axes: readability/simplification · conventions (naming, imports, layering per `constitution.md`) · UI consistency · responsiveness/layout · accessibility basics (labels, alt text, focus, semantics — full correctness, security, and accessibility review stays in `devflow.ship`).
+Axes: readability/simplification · conventions (naming, imports, layering per `devflow/context/constitution.md`) · UI consistency · responsiveness/layout · accessibility basics (labels, alt text, focus, semantics — full correctness, security, and accessibility review stays in `devflow.ship`).
 
-**UI consistency source:** `DESIGN.md` (or `docs/design.md`) present in project root → axis checks token compliance (palette, typography, spacing) against it instead of generic guidelines; hardcoded value with a DESIGN.md token equivalent = Required finding. Absent → generic guidelines, zero behavior change.
+**UI consistency source:** for UI features (`angular`, `nextjs`, `flutter`), read `DESIGN.md` (monorepo: root `DESIGN.md` + `<app>/DESIGN.md`) AND `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`) to verify token compliance, mandatory loading/empty/error states, i18n, and accessibility rules; any hardcoded value with a `DESIGN.md` token equivalent = Required finding.
 
 **Depth profile:** read `**Complexity:**` from `plan.md` (per `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`; missing → `standard`). `quick` → beautify does not run (When NOT to Use). `standard` / `thorough` → all 5 axes.
 
@@ -128,9 +129,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | files from `devflow.implement` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
-| Reads | `constitution.md`, `REGISTRY.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md` (depth profile) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/analysis-axes.md`, `references/accessibility-checklist.md` (a11y axis), `references/improvement-rules.md` (Step 4), `assets/report-template.md` (Step 6), `references/anti-patterns.md` (when unsure / retry) |
+| Reads (conditional) | `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) — UI consistency, states, and a11y rules; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/analysis-axes.md`, `references/accessibility-checklist.md` (a11y axis), `references/improvement-rules.md` (Step 4), `assets/report-template.md` (Step 6), `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Writes | improvements to existing files only (no new files) |
 | Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates) |

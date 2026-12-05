@@ -40,8 +40,9 @@ Transform a large objective into a multi-PR blueprint. Output: dependency graph,
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing or `< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
 - [ ] Objective is concrete enough to decompose into steps (not vague like "improve performance")
-- [ ] `constitution.md` and `docs/product.md` are readable (or at least one of them)
+- [ ] `devflow/context/constitution.md` and `devflow/context/product.md` are readable (or at least one of them)
 
 If objective is too vague → stop, ask one clarifying question, wait for answer.
 
@@ -53,9 +54,10 @@ Read in order:
 
 | Source | Role |
 | -------- | ------ |
-| `docs/product.md` | Domain, actors, implemented vs planned features |
-| `constitution.md` | Stack, layering rules, conventions |
-| `REGISTRY.md` | Shared patterns, existing modules |
+| `devflow/context/product.md` | Domain, actors, implemented vs planned features |
+| `devflow/context/constitution.md` | Stack, layering rules, conventions |
+| `devflow/context/registry.md` | Shared patterns, existing modules |
+| `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`) | System/app boundaries, data flow, integration points (if present) |
 | `.devflow-state.json` (if present) | Current pipeline state, feature numbering |
 
 ### Step 2 — Decompose into steps
@@ -119,7 +121,7 @@ Maximum two adversarial review rounds. If critical issues persist after two roun
 
 ### Step 7 — Write blueprint file
 
-Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md`.
+Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md` (include YAML frontmatter + backlink), then refresh the index with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/plans`.
 
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 
@@ -142,7 +144,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `.devflow-state.json`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md`, `assets/blueprint-template.md`, `assets/notify-template.md` |
+| Reads | `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-state.json`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md`, `assets/blueprint-template.md`, `assets/notify-template.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Dispatches | `plan-reviewer`, mode `blueprint`, `model: opus` (adversarial review, Step 6) |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh` |

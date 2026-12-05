@@ -25,13 +25,13 @@ Used by `devflow.init` Step 1 — structured elicitation protocol to capture pro
 - **Question:** Should `devflow.init` scaffold live technology project files and install stack packages in addition to DevFlow specs?
 - **Options:**
   - `(Recommended) Full Bootstrap (Tech Stack + DevFlow Context + All Tasks)` — runs `@latest` stack CLI generators (Nx, Angular, Next.js, Flutter, NestJS), creates architectural layer folders/barrels, and installs adapter dependencies
-  - `DevFlow Specs & Context Only` — creates `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`, `ADR-001`, `project-blueprint.md`, and all `task.md` files without running stack CLI generators
+  - `DevFlow Specs & Context Only` — creates `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`, `ADR-001`, `project-blueprint.md`, and all `task.md` files without running stack CLI generators
 
 ---
 
 ## Phase A — Product & Scope Discovery
 
-Goal: extract complete functional inventory and actors to drive `docs/product.md` and `001..NNN` task decomposition.
+Goal: extract complete functional inventory and actors to drive `devflow/context/product.md` and `001..NNN` task decomposition.
 
 ### QA.1 — Project Identity & Core Domain
 - Collect or confirm `project-name` (`kebab-case` slug, e.g. `acme-commerce`), `product-domain` (1-2 sentences), and `primary-outcome` (measurable user/business value).
@@ -55,6 +55,15 @@ Goal: extract complete functional inventory and actors to drive `docs/product.md
   - `(Recommended) Standard Web/Mobile Async` — skeleton loading states, disabled submit controls during in-flight mutations, inline retry on error, and explicit empty-state fallbacks
   - `Optimistic UI + Real-time Streams` — instant local state updates with rollback on failure plus live WebSocket/Supabase/SSE subscriptions
   - `Offline-First + Background Sync` — local cache persistence with queued mutation replay when connectivity returns
+
+### QA.5 — Brand Direction & Visual Tone (D14 — UI projects/apps only)
+- **Question:** What brand voice and visual tone best represent this product (`DESIGN.md` / `PRODUCT.md` seed)?
+- **Options:**
+  - `(Recommended) Clean Editorial / Focused` — restrained palette, clear hierarchy, high scannability for everyday task completion
+  - `Crisp Technical / Dense` — compact spacing, tabular precision, high information density for power users
+  - `Warm & Approachable` — softer surfaces, friendly copy tone, welcoming onboarding
+  - `Bold & Expressive` — distinctive brand accent, high contrast display typography
+- Optionally capture preferred primary hex accent or `default`; stored for DevFlow fallback `DESIGN.md` when `impeccable document` has no code to scan yet.
 
 ---
 
@@ -91,7 +100,7 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
 
 ## Phase C — Engineering Conventions, Quality Gates & Run Mode Defaults
 
-Goal: lock in `constitution.md` rules, `REGISTRY.md` baseline patterns, test thresholds, and optional MCP client output.
+Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry.md` baseline patterns, test thresholds, and optional MCP client output.
 
 ### QC.1 — Architectural Layering & Import Discipline
 - **Question:** Confirm architectural layering and import boundary convention for the selected stack(s):
@@ -113,3 +122,10 @@ Goal: lock in `constitution.md` rules, `REGISTRY.md` baseline patterns, test thr
   - `Claude Code (.mcp.json)`
   - `Antigravity (~/.gemini/config/mcp_config.json snippet)`
   - `Skip MCP config generation`
+
+### QC.4 — UI Component Library (D14 — per UI app: Angular, Next.js, Flutter; skip NestJS)
+- Ask once per declared UI app after its adapter is resolved:
+  - **Next.js (`nextjs`):** `(Recommended) shadcn/ui + Tailwind CSS` | `MUI / Chakra UI` | `Headless / Custom Tailwind`
+  - **Angular (`angular`):** `(Recommended) Angular Material + CDK` | `PrimeNG` | `Angular ARIA + Custom CSS`
+  - **Flutter (`flutter`):** `(Recommended) Material 3 ThemeData` | `Cupertino / Adaptive` | `Custom Design System Theme`
+- Recorded in `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) and `DESIGN.md` (`owner: devflow`).

@@ -28,7 +28,7 @@ Fast path for critical bugs and regressions: compact `task.md` + `plan.md`, regr
 ## Input contract
 
 - [ ] Bug description in `$ARGUMENTS` (symptom, error, or broken behavior) — empty → ask
-- [ ] `devflow/config.md` present; monorepo → target **App** known (ask — never guess)
+- [ ] `devflow/config.md` present with `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow-setup to upgrade`); monorepo → target **App** known (ask — never guess)
 - [ ] Working tree has no unrelated source/config changes (stash or commit first)
 
 Any item fails → stop, report check, touch nothing.

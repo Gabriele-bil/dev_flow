@@ -26,7 +26,7 @@ Implement all files in `plan.md` per architecture conventions. Third DevFlow ste
 ## Core Principles
 
 - **Ethos** — spec-first · traceability · vertical slices · token-lean (caveman-compress); pipeline-wide, defined in the plugin's `ETHOS.md`
-- **reuse-first** — before writing any file, verify shared folder and `REGISTRY.md`; extend over duplicate, always
+- **reuse-first** — before writing any file, verify shared folder and `devflow/context/registry.md`; extend over duplicate, always
 
 ## When NOT to Use
 
@@ -41,6 +41,7 @@ DevFlow artifacts (e.g. `devflow/features/*/task.md`, `devflow/features/*/plan.m
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow:setup`)
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
 - [ ] `plan.md` **Status** ∈ `ready` | `implementing` (`implementing` = resume at first `[pending]` entry) — or any of `implemented` | `beautified` | `tested` | `shipped` **with** `--fix` (re-entry mode)
 - [ ] `plan.md` has a non-empty `## File List` section (at least one `###` file entry)
@@ -75,13 +76,14 @@ Resolve adapter, adapter root, and app working directory per `${CLAUDE_PLUGIN_RO
 Always read before starting:
 
 - `devflow/features/[NNN]_[feature-name]/plan.md`
-- `constitution.md`
-- `REGISTRY.md`
+- `devflow/context/constitution.md`
+- `devflow/context/registry.md`
 
 Conditional — current batch touches **File List** entries tagged `[ui]` (set by `devflow.plan`):
 
-- impeccable design skill available → invoke it per `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` → **Implement brief** (run mode → its **Run mode** section) before writing those files; impeccable reads `DESIGN.md` itself
-- Not available → `DESIGN.md` (or `docs/design.md`) present: load as UI constraints alongside `constitution.md` (palette, typography, spacing tokens). Absent → skip, zero behavior change
+- Read `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) for token locations, shared component library, mandatory async/a11y/i18n rules.
+- impeccable design skill available → invoke it per `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` → **Implement brief** (run mode → its **Run mode** section; monorepo → work in `<app-path>` cwd), passing `ui-guidelines.md` constraints; impeccable reads `DESIGN.md` itself
+- Not available → load `DESIGN.md` (monorepo: root `DESIGN.md` + `<app>/DESIGN.md`) alongside `devflow/design/ui-guidelines.md` and `devflow/context/constitution.md`
 
 Read `references/context-loading.md` for reuse pre-check (≥70% shared candidate stops before coding), minimal context loading, index-first exploration (`${CLAUDE_PLUGIN_ROOT}/references/token-economy.md`), and adapter `steps/implement.md` skill load matrix.
 
@@ -115,10 +117,10 @@ Implement all files from the plan in the exact order defined in the **File List*
 
 Each file must:
 
-- Follow architecture and naming conventions from `constitution.md`
-- Reuse existing patterns from `REGISTRY.md` where applicable
-- **Shared components first (non-negotiable):** honour Step 1 reuse decisions. Confirm shared folder and `REGISTRY.md` were checked before writing any widget, component, or service class; extend or parameterise instead of duplicating. Write new generic elements directly to the shared folder and propose a `REGISTRY.md` entry in Step 7.
-- Use relative imports pointing to the nearest barrel file (or the import style mandated by `constitution.md`)
+- Follow architecture and naming conventions from `devflow/context/constitution.md`
+- Reuse existing patterns from `devflow/context/registry.md` where applicable
+- **Shared components first (non-negotiable):** honour Step 1 reuse decisions. Confirm shared folder and `devflow/context/registry.md` were checked before writing any widget, component, or service class; extend or parameterise instead of duplicating. Write new generic elements directly to the shared folder and propose a `devflow/context/registry.md` entry in Step 7.
+- Use relative imports pointing to the nearest barrel file (or the import style mandated by `devflow/context/constitution.md`)
 - Be complete; do not leave placeholder comments such as `// TODO` or `// implement this`
 - **Trace to plan (scope fidelity):** every file and function traces to a **File List** or **Traceability** entry — build only what the acceptance criteria require. Urge to add a "while I'm here" improvement → log it via `devflow.learn`; do not write it
 - **Log deviations at settle time:** the moment a confined deviation from `plan.md` is settled, append `- \`[file]\`: [planned] → [actual] — [reason]` to `plan.md` `## Deviations` immediately (create heading on first entry; cite `[instinct:<id>]` when an injected instinct changed the decision); on resume, a logged deviation outranks the plan text it deviates from. Any **shape-changing** workaround (adds unplanned files/areas, alters a contract later slices/ACs rely on, delivers other than the 4-part brief, or abandons the prescribed approach) → stop immediately and escalate per `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` Level 4/5
@@ -155,7 +157,7 @@ Before Step 7, confirm every item in the **Pre-handoff checklist** section of th
 
 ### Step 7 - Registry update
 
-After all files implemented, update `REGISTRY.md` for every element written to shared folder or identified as reusable. Mandatory entries (shared components/helpers) written immediately; proposed entries (new patterns) only after user confirmation. Templates and rule: `assets/registry-update-template.md`.
+After all files implemented, update `devflow/context/registry.md` for every element written to shared folder or identified as reusable. Mandatory entries (shared components/helpers) written immediately; proposed entries (new patterns) only after user confirmation. Templates and rule: `assets/registry-update-template.md`.
 
 ### Step 7b - Reconcile deviations in plan.md
 
@@ -184,14 +186,14 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `constitution.md`, `REGISTRY.md`, `references/context-loading.md`, `references/build-discipline.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available) or `DESIGN.md` / `docs/design.md` — UI design for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `mark-done`, `checkpoint`, `handoff`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
 | Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file) |
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (state-machine.md → Checkpoint file) |
-| Writes | `REGISTRY.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
+| Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
 | Next step | optional beautify (Step 8 offer → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md`), then `devflow.test` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

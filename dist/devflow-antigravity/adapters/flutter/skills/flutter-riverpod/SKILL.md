@@ -69,7 +69,7 @@ Notifier, keepAlive and test code: [`references/riverpod-patterns.md`](reference
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/providers/*.dart`, `*_provider.dart`, `*_notifier.dart`, widgets rendering `AsyncValue` |
-| Reads | `constitution.md` (Riverpod conventions), `REGISTRY.md` (provider patterns), `references/riverpod-patterns.md`, `assets/notifier.dart` |
+| Reads | `devflow/context/constitution.md` (Riverpod conventions), `devflow/context/registry.md` (provider patterns), `references/riverpod-patterns.md`, `assets/notifier.dart` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/scripts/codegen.sh`, `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-riverpod/scripts/check-riverpod.sh` |
 | Invoked by | `devflow.plan` (Riverpod Providers section), `devflow.implement` (providers + async UI) |
 | Related skills | `flutter-models` (`mock()`), `flutter-supabase` (repositories), `common-state-patterns` (scope choice) |

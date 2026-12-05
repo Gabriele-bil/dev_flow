@@ -74,7 +74,7 @@ case "$SUBCMD" in
         [ -n "$pf" ] && [ -e "$pf" ] && git add -- "$pf"
       done < <(grep -E '^### [0-9]+\.' "$FDIR/plan.md" 2>/dev/null | grep -oE '`[^`]+`' | tr -d '`' | sort -u || true)
     fi
-    git diff --quiet -- REGISTRY.md 2>/dev/null || git add -- REGISTRY.md
+    [ -f devflow/context/registry.md ] && { git diff --quiet -- devflow/context/registry.md 2>/dev/null || git add -- devflow/context/registry.md; }
 
     if git diff --cached --quiet; then
       echo "ERROR: dirty expected files exist but nothing staged" >&2
@@ -145,7 +145,7 @@ case "$SUBCMD" in
     FDIR="devflow/features/$FEATURE"
     [ -f "$FDIR/plan.md" ] && git add -- "$FDIR/plan.md"
     [ -f "$FDIR/task.md" ] && git add -- "$FDIR/task.md"
-    [ -f REGISTRY.md ] && ! git diff --quiet -- REGISTRY.md 2>/dev/null && git add -- REGISTRY.md
+    [ -f devflow/context/registry.md ] && ! git diff --quiet -- devflow/context/registry.md 2>/dev/null && git add -- devflow/context/registry.md
     if [ -f devflow/board/board-data.js ]; then
       git add -- devflow/board/board-data.js devflow/board/board-data.json 2>/dev/null || true
     fi

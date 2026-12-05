@@ -19,14 +19,14 @@ pipeline:
       description: >-
         Interactive architectural discovery for greenfield app creation or
         complex features: explores technical alternatives, evaluates trade-offs,
-        and generates formal ADR in docs/adr/
+        and generates formal ADR in devflow/adr/
     - id: setup
       command: /devflow:setup
       skill: devflow-setup
       description: >-
-        Generate or update AGENTS.md, REGISTRY.md, constitution.md, and
-        docs/product.md in the consumer project root from adapter templates with
-        a mandatory full questionnaire
+        Generate or update AGENTS.md and devflow/context/{registry,constitution,product}.md
+        in the consumer project from adapter templates with a mandatory full questionnaire
+        (or migrate legacy v2 layout to v3)
     - id: brainstorm
       command: /devflow:brainstorm
       skill: devflow-brainstorm
@@ -99,7 +99,7 @@ pipeline:
       skill: devflow-learn
       description: >-
         Manage local and team instincts — log, search, list, check (Rigor
-        check_cmd/ratchet), prune, boost, promote to team store and REGISTRY.md
+        check_cmd/ratchet), prune, boost, promote to team store and devflow/context/registry.md
     - command: /devflow:resume
       skill: devflow-resume
       description: >-
@@ -226,9 +226,9 @@ skills:
     - id: devflow-setup
       path: skills/devflow-setup/SKILL.md
       description: >-
-        Generates or updates AGENTS.md, REGISTRY.md, constitution.md, and
-        docs/product.md in the consumer project root from adapter templates
-        using token-lean managed sections and a mandatory questionnaire
+        Generates or updates AGENTS.md and devflow/context/{registry,constitution,product}.md
+        from adapter templates using token-lean managed sections, full questionnaire,
+        and atomic v2-to-v3 layout migration
     - id: devflow-task
       path: skills/devflow-task/SKILL.md
       description: >-
@@ -270,7 +270,7 @@ skills:
         Manage local (.devflow-instincts.yaml) and team
         (.devflow-instincts.shared.yaml) instincts. Sub-commands: log, search,
         list, check (run Rigor check_cmd with optional ratchet_max), prune,
-        boost, promote (team store + REGISTRY.md)
+        boost, promote (team store + devflow/context/registry.md)
     - id: devflow-resume
       path: skills/devflow-resume/SKILL.md
       description: >-
@@ -764,6 +764,12 @@ references:
     description: >-
       PM/Lead review gate and finding-validator challenge protocol shared by
       devflow-task and devflow-plan
+  - id: project-layout
+    path: references/project-layout.md
+    description: >-
+      Consumer project layout 3.0 contract — root allowlist, devflow/ tree,
+      frontmatter and recursive README.md index rules, single-app vs monorepo
+      paths, and v2-to-v3 legacy path mapping
 hooks:
   - event: SessionStart
     script: hooks/session-start.sh

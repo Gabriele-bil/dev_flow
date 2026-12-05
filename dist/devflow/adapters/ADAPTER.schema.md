@@ -24,8 +24,10 @@ adapters/<adapter>/
 │   └── pr.md                   # devflow.pr
 ├── templates/                  # Scaffolding templates applied by devflow.setup
 │   ├── AGENTS.template.md      # Consumer root AGENTS.md template
+│   ├── ARCHITECTURE.template.md# System/app architecture overview + Mermaid template
 │   ├── REGISTRY.template.md    # Shared patterns and conventions
 │   ├── CONSTITUTION.template.md# Architecture & layout baseline
+│   ├── UI-GUIDELINES.template.md # [O] Stack UI implementation guidelines (required for UI adapters)
 │   └── PRODUCT.template.md     # [O] Product status template (fallback in devflow-setup)
 └── skills/                     # Stack-specific technology skills
     └── <stack>-<topic>/SKILL.md
@@ -117,8 +119,10 @@ Applied by `devflow.setup` during consumer project initialization.
 | Template | Type | Purpose |
 | --- | :---: | --- |
 | `AGENTS.template.md` | `[R]` | Operating rules, required MCP baseline, and active technology skill pointers |
+| `ARCHITECTURE.template.md` | `[R]` | Technical architecture overview, Mermaid component diagram (~20 nodes max), and boundaries |
 | `REGISTRY.template.md` | `[R]` | Stack-specific shared patterns, architecture rules, and folder conventions |
 | `CONSTITUTION.template.md` | `[R]` | Core stack declarations, architecture layers, and non-negotiable principles |
+| `UI-GUIDELINES.template.md` | `[O]` | Required for UI adapters (`angular`, `flutter`, `nextjs`) — token-to-code mapping, shared library, states, a11y |
 | `PRODUCT.template.md` | `[O]` | Initial product status and feature registry template |
 
 ---

@@ -28,7 +28,7 @@ Diagnose and recover an interrupted, drifted, or `blocked` pipeline at the exact
 
 ## Input contract
 
-- [ ] `devflow/config.md` exists (adapter known; monorepo: `plan.md`'s App resolves in `## Apps` — `@devflow/references/adapter-resolution.md`)
+- [ ] `devflow/config.md` exists with `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow.setup to upgrade`; adapter known; monorepo: `plan.md`'s App resolves in `## Apps` — `@devflow/references/adapter-resolution.md`)
 - [ ] `.devflow-state.json` exists OR at least one `devflow/features/*/plan.md` exists
 
 Both absent → stop: "Nothing to resume. Start with `/devflow.task` (or `/devflow.setup` on a new project)."

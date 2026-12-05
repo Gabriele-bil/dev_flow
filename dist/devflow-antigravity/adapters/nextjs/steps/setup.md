@@ -7,7 +7,9 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/AGENTS.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/ARCHITECTURE.template.md`
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/REGISTRY.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/templates/UI-GUIDELINES.template.md`
 
 Template intent:
 
@@ -46,7 +48,7 @@ Baseline project: `create-next-app` defaults (App Router, TypeScript, Tailwind 4
 - `ts-node`
 - `@playwright/test`
 
-i18n library: none by default. Add one only when `constitution.md` requires i18n, and record the choice in `REGISTRY.md`.
+i18n library: none by default. Add one only when `devflow/context/constitution.md` requires i18n, and record the choice in `devflow/context/registry.md`.
 
 ## Setup: config commands
 

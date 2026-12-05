@@ -5,7 +5,8 @@
 <!-- devflow-managed:end:stack -->
 
 <!-- devflow-managed:start:rules -->
-- Read `constitution.md` and `REGISTRY.md` before planning.
+- Read `devflow/context/constitution.md` and `devflow/context/registry.md` before planning.
+- Docs: read `devflow/README.md` first (index-first); `PRODUCT.md` is design brief, `devflow/context/product.md` is product spec.
 - Server Component default — no `'use client'` unless hooks/browser API/event handlers required.
 - State standard: Zustand for global client state. No server data in stores. URL state for filters/pagination.
 - Run quality commands after edit batches: `pnpm lint`, `pnpm test -- --passWithNoTests --watchAll=false`, `pnpm build`.

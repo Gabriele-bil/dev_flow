@@ -7,7 +7,7 @@ export LC_ALL=C
 usage() {
   cat <<'EOF'
 Usage: next-adr-number.sh [adr-dir] [title-slug]
-Scans <adr-dir> (default: docs/adr) for ADR-NNN-*.md and prints next NNN (or full path if slug passed).
+Scans <adr-dir> (default: devflow/adr) for ADR-NNN-*.md and prints next NNN (or full path if slug passed).
 EOF
 }
 
@@ -16,7 +16,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
-DIR="${1:-docs/adr}"
+DIR="${1:-devflow/adr}"
 SLUG="${2:-}"
 MAX=0
 

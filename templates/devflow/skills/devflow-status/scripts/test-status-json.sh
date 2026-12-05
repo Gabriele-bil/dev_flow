@@ -47,7 +47,7 @@ teardown
 # T3: healthy implementing plan -> exit 0, progress & next_step accurate
 setup
 mkdir -p devflow/features/001_login
-printf '# Config\n**Adapter:** flutter\n' > devflow/config.md
+printf '# Config\n**Layout version:** 3\n**Adapter:** flutter\n' > devflow/config.md
 cat > devflow/features/001_login/plan.md <<'EOF'
 # Plan
 **Status:** implementing
@@ -70,7 +70,7 @@ teardown
 # T4: inconsistent state (implemented with pending files) -> exit 2
 setup
 mkdir -p devflow/features/001_login
-printf '# Config\n**Adapter:** angular\n' > devflow/config.md
+printf '# Config\n**Layout version:** 3\n**Adapter:** angular\n' > devflow/config.md
 cat > devflow/features/001_login/plan.md <<'EOF'
 # Plan
 **Status:** implemented

@@ -7,7 +7,7 @@
 | Asking open-ended essay questions | Paralyzes user and produces vague answers | Use bounded multi-choice questions with a recommended option |
 | Skipping multi-axis analysis | Misses critical non-functional constraints (scale, security, blast radius) | Systematically review the 6 discovery axes before formulating options |
 | Monolithic option dumping | Overwhelms user with unformatted text | Use structured comparison table followed by focused `AskUserQuestion` / `ask_question` |
-| Skipping existing code inspection | Re-invents existing modules or violates constitution conventions | Read `constitution.md` and inspect codebase before proposing options |
+| Skipping existing code inspection | Re-invents existing modules or violates constitution conventions | Read `devflow/context/constitution.md` and inspect codebase before proposing options |
 | Leaving ADR in draft without user decision | Unresolved decisions stall downstream pipeline | Run interactive Q&A loop to reach explicit Accepted status |
 
 ## Common Rationalizations

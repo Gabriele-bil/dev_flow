@@ -1,6 +1,6 @@
 # Registry Pattern Entry Template (`devflow.learn promote` / `devflow.pr` Step 6)
 
-Append under `## Conventions & Patterns` in `REGISTRY.md`:
+Append under `## Conventions & Patterns` in `devflow/context/registry.md`:
 
 ```markdown
 ### Pattern: <TRIGGER>

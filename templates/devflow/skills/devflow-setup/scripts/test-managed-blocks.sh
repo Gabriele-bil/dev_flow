@@ -75,6 +75,22 @@ EF="$T/ONLY_MANAGED.md"
 printf 'hello\n' | bash "$MB_SH" replace "$EF" only
 bash "$MB_SH" remove "$EF" only
 assert_eq "T5b: empty file deleted after remove" "$([ -f "$EF" ] && echo yes || echo no)" "no"
+
+# T6: frontmatter adds and idempotently updates YAML frontmatter + backlink
+FMF="$T/doc.md"
+printf '# Guide\nBody line.\n' > "$FMF"
+bash "$MB_SH" frontmatter "$FMF" "Project guide." "Onboarding." "2026-12-05" "devflow" --backlink "docs/README.md"
+if grep -qF "summary: Project guide." "$FMF" && grep -qF "> Index: [docs/README.md](README.md)" "$FMF" && grep -qF "Body line." "$FMF"; then
+  pass "T6a: frontmatter + backlink prepended"
+else
+  fail "T6a: frontmatter" "$(cat "$FMF")"
+fi
+bash "$MB_SH" frontmatter "$FMF" "Updated guide." "Always." "2026-12-06" "user" --backlink "docs/README.md"
+if [ "$(grep -c '^summary:' "$FMF")" = "1" ] && grep -qF "summary: Updated guide." "$FMF" && [ "$(grep -c '^> Index:' "$FMF")" = "1" ]; then
+  pass "T6b: frontmatter update is idempotent"
+else
+  fail "T6b: frontmatter update" "$(cat "$FMF")"
+fi
 teardown
 
 echo ""

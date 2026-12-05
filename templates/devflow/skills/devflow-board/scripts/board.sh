@@ -10,7 +10,7 @@
 #       to devflow/board/index.html (deterministic, identical UI everywhere).
 #     - Generates devflow/board/board-data.js (window.__DEVFLOW_BOARD_DATA__)
 #       and devflow/board/board-data.json from devflow/features/**,
-#       devflow/plans/project-blueprint.md, docs/adr/*.md, .devflow-state.json,
+#       devflow/plans/project-blueprint.md, devflow/adr/*.md, .devflow-state.json,
 #       .devflow-metrics/turns.jsonl, and .devflow-metrics/timings.jsonl.
 #   --sync:
 #     - Fast incremental sync invoked by hooks or user.
@@ -201,7 +201,7 @@ if [[ -f "$TIMINGS_FILE" && -s "$TIMINGS_FILE" ]]; then
   ALL_TIMINGS_JSON=$(jq -s '.' "$TIMINGS_FILE" 2>/dev/null || echo "[]")
 fi
 
-# Parse global documents: devflow/plans/project-blueprint.md & docs/adr/*.md
+# Parse global documents: devflow/plans/project-blueprint.md & devflow/adr/*.md
 BLUEPRINT_MD=""
 BLUEPRINT_PATH=""
 if [[ -f "$WORKSPACE_ROOT/devflow/plans/project-blueprint.md" ]]; then
@@ -217,7 +217,7 @@ fi
 
 ADRS_TMP=$(mktemp)
 echo "[]" > "$ADRS_TMP"
-if [[ -d "$WORKSPACE_ROOT/docs/adr" ]]; then
+if [[ -d "$WORKSPACE_ROOT/devflow/adr" ]]; then
   while IFS= read -r adr_file; do
     [[ -z "$adr_file" || ! -f "$adr_file" ]] && continue
     adr_base=$(basename "$adr_file")
@@ -233,7 +233,7 @@ if [[ -d "$WORKSPACE_ROOT/docs/adr" ]]; then
        --rawfile content "$adr_file" \
        '. + [{id: $id, title: $title, path: $path, status: $status, content: $content}]' \
        "$ADRS_TMP" > "${ADRS_TMP}.next" && mv "${ADRS_TMP}.next" "$ADRS_TMP"
-  done < <(find "$WORKSPACE_ROOT/docs/adr" -maxdepth 1 -name "*.md" 2>/dev/null | sort)
+  done < <(find "$WORKSPACE_ROOT/devflow/adr" -maxdepth 1 -name "*.md" 2>/dev/null | sort)
 fi
 ADRS_JSON=$(cat "$ADRS_TMP")
 rm -f "$ADRS_TMP"

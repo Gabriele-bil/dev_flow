@@ -67,14 +67,15 @@ teardown
 
 # T3: promote + verified-tree guard + check ratchet
 setup
-printf '# Registry\n\n## Conventions & Patterns\n' > REGISTRY.md
+mkdir -p devflow/context
+printf '# Registry\n\n## Conventions & Patterns\n' > devflow/context/registry.md
 bash "$INSTINCTS_SH" log --trigger "never use raw sql" --action "Use parameterized queries" --domain db --confidence 0.90 --check-cmd "echo 0" --ratchet-max 0 >/dev/null
 bash "$INSTINCTS_SH" promote "never-use-raw-sql" >/dev/null
 lcnt=$(yq '.instincts | length' .devflow-instincts.yaml)
 scnt=$(yq '.instincts | length' .devflow-instincts.shared.yaml)
 assert_eq "T3a: local removed after promote" "$lcnt" "0"
 assert_eq "T3b: shared has promoted entry" "$scnt" "1"
-if grep -qF "### Pattern: never use raw sql" REGISTRY.md; then pass "T3c: REGISTRY.md updated"; else fail "T3c: REGISTRY.md" "missing pattern"; fi
+if grep -qF "### Pattern: never use raw sql" devflow/context/registry.md; then pass "T3c: registry.md updated"; else fail "T3c: registry.md" "missing pattern"; fi
 
 out=$(bash "$INSTINCTS_SH" check)
 assert_eq "T3d: check passes when count <= ratchet_max" "$?" "0"
@@ -85,8 +86,8 @@ printf '{"feature":"001_x"}\n' > .devflow-state.json
 printf '# Plan\n**Status:** tested\n' > devflow/features/001_x/plan.md
 bash "$INSTINCTS_SH" log --trigger "always check null" --action "Guard null" --confidence 0.90 >/dev/null
 bash "$INSTINCTS_SH" promote "always-check-null" >/dev/null
-if grep -qF "always-check-null" devflow/features/001_x/plan.md && ! grep -qF "always check null" REGISTRY.md; then
-  pass "T3e: verified-tree guard defers REGISTRY.md to plan.md"
+if grep -qF "always-check-null" devflow/features/001_x/plan.md && ! grep -qF "always check null" devflow/context/registry.md; then
+  pass "T3e: verified-tree guard defers registry.md to plan.md"
 else
   fail "T3e: verified-tree guard" "did not defer cleanly"
 fi

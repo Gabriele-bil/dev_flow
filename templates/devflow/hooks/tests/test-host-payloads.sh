@@ -171,6 +171,25 @@ done
   && assert "a.ts recorded despite data.ts, duplicates skipped" pass \
   || assert "a.ts recorded despite data.ts ($(cat "$WS/.devflow-changed-files.tmp"))" fail
 
+echo "--- T6: post-edit-accumulate regenerates devflow/ README.md indexes ---"
+mkdir -p "$WS/devflow/docs/runbooks"
+cat > "$WS/devflow/docs/runbooks/deploy.md" <<'EOF'
+---
+summary: Deploy checklist.
+read_when: Before deploying.
+updated: 2026-12-05
+---
+> Index: [runbooks/README.md](README.md)
+
+# Deploy
+EOF
+jq -cn --arg cwd "$WS" --arg f "$WS/devflow/docs/runbooks/deploy.md" '{hook_event_name:"PostToolUse",cwd:$cwd,tool_name:"Write",tool_input:{file_path:$f}}' \
+  | bash "$HOOKS_DIR/post-edit-accumulate.sh"
+[ -f "$WS/devflow/docs/runbooks/README.md" ] && grep -qF "deploy.md" "$WS/devflow/docs/runbooks/README.md" \
+  && [ -f "$WS/devflow/README.md" ] \
+  && assert "post-edit-accumulate updates nested and root devflow indexes" pass \
+  || assert "post-edit-accumulate index regeneration failed" fail
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

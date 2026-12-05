@@ -102,7 +102,7 @@
         "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "bash \"hooks/lib/async-run.sh\" 5 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-accumulate.sh\"'",
+            "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-accumulate.sh\"'",
             "timeout": 5
           }
         ]

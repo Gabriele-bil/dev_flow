@@ -41,12 +41,20 @@ Before writing any `task.md` file, construct and verify the inter-task Directed 
 Write `devflow/plans/project-blueprint.md` using this structure:
 
 ```markdown
+---
+summary: Master project initialization blueprint and task dependency DAG.
+read_when: Checking project-wide task order or parallel workstreams.
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [plans/README.md](README.md)
+
 # Project Blueprint — [Project Name]
 
 **ID:** BLUEPRINT-INIT
 **Date:** [YYYY-MM-DD]
 **Status:** approved
-**ADRs:** docs/adr/ADR-001-initial-architecture.md
+**ADRs:** devflow/adr/ADR-001-initial-architecture.md
 **Tasks:** [N] total · [P] parallel-safe
 
 ---
@@ -101,15 +109,15 @@ Write `devflow/plans/project-blueprint.md` using this structure:
    - Write `**Branch:** feat/[NNN]_[slug]` in each `task.md` header; `devflow.implement` Step 3 creates and switches to that branch when implementation starts for that task.
 2. **Complete Specification per Task (No Stubs):**
    - Every `devflow/features/[NNN]_[slug]/task.md` MUST be a complete, self-contained specification conforming to `${DEVFLOW_PLUGIN_ROOT}/assets/task-template.md`:
-     - Header with `**ID:** TASK-[NNN]`, `**Date:**`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` (monorepo only), `**ADRs:** docs/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, and `**Unlocks:**`.
+     - Header with `**ID:** TASK-[NNN]`, `**Date:**`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` (monorepo only), `**ADRs:** devflow/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, and `**Unlocks:**`.
      - `## Goal & Value` (`Problem` + `Objective`, zero empty boosters).
      - `## User Story` (strictly Connextra format with human/external actor).
      - `## Use Cases & Scenarios` (`UC-1` Happy Path + `UC-2`/`UC-3` Edge/Error cases; Read vs Write isolated).
      - `## Acceptance Criteria` (`AC-1 (UC-1)`..`AC-N`, strict BDD Gherkin `GIVEN ... WHEN ... THEN ...`, single `When`, explicit async loading/disabled-submit/error/empty states).
      - `## Scope Boundaries` (`In scope` / `Out of scope`).
      - `## Assumptions & Risks` (`Assumptions` / `Risks`).
-3. **Update `docs/product.md` Feature Status Table:**
-   - Populate every generated task `001..NNN` into the `<!-- devflow-managed:start:feature-status -->` table in `docs/product.md` with status `planned` and blocker notes (e.g., `Blocked by TASK-001`).
+3. **Update `devflow/context/product.md` Feature Status Table:**
+   - Populate every generated task `001..NNN` into the `<!-- devflow-managed:start:feature-status -->` table in `devflow/context/product.md` with status `planned` and blocker notes (e.g., `Blocked by TASK-001`).
 
 ---
 
@@ -117,6 +125,6 @@ Write `devflow/plans/project-blueprint.md` using this structure:
 
 Because the `PostToolUse` hook `hooks/post-task-create.sh` fires on every `Write` to `devflow/features/[NNN]_*/task.md` and sets `next_feature_number` to `NNN + 1`, writing `001` through `NNN` sequentially leaves `.devflow-state.json` without `feature` pointing to `001`.
 
-**Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `docs/product.md` have been written, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
+**Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `devflow/context/product.md` have been written, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
 
 Remove temporary `.devflow-init-answers.tmp` if present.

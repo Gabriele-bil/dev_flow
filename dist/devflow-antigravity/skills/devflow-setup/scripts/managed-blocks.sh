@@ -18,6 +18,8 @@ Subcommands:
       Verify all managed markers in <file> are properly paired (exit 0/1).
   list <file>
       Print managed section IDs found in <file>.
+  frontmatter <file> <summary> <read_when> <updated> [owner] [--backlink <index-rel>]
+      Ensure YAML frontmatter (and optional > Index: backlink) at top of <file>.
   -h, --help
       Show this help.
 EOF
@@ -100,7 +102,61 @@ case "$SUBCMD" in
       case "$1" in
         --append) APPEND_OK=true; shift ;;
         --conflict-headings) CONFLICT_HEADINGS="$2"; shift 2 ;;
-        *) CONTENT_SRC="$1"; shift ;;
+        frontmatter)
+    FILE="${1:-}"
+    SUMMARY="${2:-}"
+    READ_WHEN="${3:-}"
+    UPDATED="${4:-}"
+    if [[ -z "$FILE" || -z "$SUMMARY" || -z "$READ_WHEN" || -z "$UPDATED" ]]; then
+      echo "ERROR: frontmatter requires <file> <summary> <read_when> <updated> [owner] [--backlink <index-rel>]" >&2
+      exit 2
+    fi
+    shift 4
+    OWNER=""
+    BACKLINK=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --backlink) BACKLINK="${2:-}"; shift 2 ;;
+        *) [ -z "$OWNER" ] && OWNER="$1"; shift ;;
+      esac
+    done
+    [ -f "$FILE" ] || { mkdir -p "$(dirname "$FILE")"; : > "$FILE"; }
+    FM_TMP=$(mktemp)
+    {
+      printf '%s\n' "---"
+      printf 'summary: %s\n' "$SUMMARY"
+      printf 'read_when: %s\n' "$READ_WHEN"
+      printf 'updated: %s\n' "$UPDATED"
+      [ -n "$OWNER" ] && printf 'owner: %s\n' "$OWNER"
+      printf '%s\n' "---"
+      if [ -n "$BACKLINK" ]; then
+        printf '> Index: [%s](README.md)\n\n' "$BACKLINK"
+      fi
+    } > "$FM_TMP"
+    BODY_TMP=$(mktemp)
+    if head -1 "$FILE" 2>/dev/null | grep -qE '^---[[:space:]]*$'; then
+      awk '
+        NR == 1 { fm = 1; next }
+        fm && /^---[[:space:]]*$/ { fm = 0; after = 1; next }
+        fm { next }
+        after && /^>[[:space:]]*(Index|Indice):[[:space:]]*\[.*\]\(.*README\.md\)/ { after = 0; skip_blank = 1; next }
+        skip_blank && /^[[:space:]]*$/ { skip_blank = 0; next }
+        { after = 0; skip_blank = 0; print }
+      ' "$FILE" > "$BODY_TMP"
+    else
+      awk '
+        NR == 1 && /^>[[:space:]]*(Index|Indice):[[:space:]]*\[.*\]\(.*README\.md\)/ { skip_blank = 1; next }
+        skip_blank && /^[[:space:]]*$/ { skip_blank = 0; next }
+        { skip_blank = 0; print }
+      ' "$FILE" > "$BODY_TMP"
+    fi
+    OUT=$(mktemp "${FILE}.XXXXXX")
+    cat "$FM_TMP" "$BODY_TMP" > "$OUT"
+    mv "$OUT" "$FILE"
+    rm -f "$FM_TMP" "$BODY_TMP"
+    ;;
+
+  *) CONTENT_SRC="$1"; shift ;;
       esac
     done
 
@@ -199,6 +255,60 @@ case "$SUBCMD" in
     else
       mv "$OUT" "$FILE"
     fi
+    ;;
+
+  frontmatter)
+    FILE="${1:-}"
+    SUMMARY="${2:-}"
+    READ_WHEN="${3:-}"
+    UPDATED="${4:-}"
+    if [[ -z "$FILE" || -z "$SUMMARY" || -z "$READ_WHEN" || -z "$UPDATED" ]]; then
+      echo "ERROR: frontmatter requires <file> <summary> <read_when> <updated> [owner] [--backlink <index-rel>]" >&2
+      exit 2
+    fi
+    shift 4
+    OWNER=""
+    BACKLINK=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --backlink) BACKLINK="${2:-}"; shift 2 ;;
+        *) [ -z "$OWNER" ] && OWNER="$1"; shift ;;
+      esac
+    done
+    [ -f "$FILE" ] || { mkdir -p "$(dirname "$FILE")"; : > "$FILE"; }
+    FM_TMP=$(mktemp)
+    {
+      printf '%s\n' "---"
+      printf 'summary: %s\n' "$SUMMARY"
+      printf 'read_when: %s\n' "$READ_WHEN"
+      printf 'updated: %s\n' "$UPDATED"
+      [ -n "$OWNER" ] && printf 'owner: %s\n' "$OWNER"
+      printf '%s\n' "---"
+      if [ -n "$BACKLINK" ]; then
+        printf '> Index: [%s](README.md)\n\n' "$BACKLINK"
+      fi
+    } > "$FM_TMP"
+    BODY_TMP=$(mktemp)
+    if head -1 "$FILE" 2>/dev/null | grep -qE '^---[[:space:]]*$'; then
+      awk '
+        NR == 1 { fm = 1; next }
+        fm && /^---[[:space:]]*$/ { fm = 0; after = 1; next }
+        fm { next }
+        after && /^>[[:space:]]*(Index|Indice):[[:space:]]*\[.*\]\(.*README\.md\)/ { after = 0; skip_blank = 1; next }
+        skip_blank && /^[[:space:]]*$/ { skip_blank = 0; next }
+        { after = 0; skip_blank = 0; print }
+      ' "$FILE" > "$BODY_TMP"
+    else
+      awk '
+        NR == 1 && /^>[[:space:]]*(Index|Indice):[[:space:]]*\[.*\]\(.*README\.md\)/ { skip_blank = 1; next }
+        skip_blank && /^[[:space:]]*$/ { skip_blank = 0; next }
+        { skip_blank = 0; print }
+      ' "$FILE" > "$BODY_TMP"
+    fi
+    OUT=$(mktemp "${FILE}.XXXXXX")
+    cat "$FM_TMP" "$BODY_TMP" > "$OUT"
+    mv "$OUT" "$FILE"
+    rm -f "$FM_TMP" "$BODY_TMP"
     ;;
 
   *)

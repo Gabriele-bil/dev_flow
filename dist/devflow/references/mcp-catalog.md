@@ -129,7 +129,7 @@ code-review-graph install --platform antigravity --no-skills --no-instructions -
 code-review-graph build
 ```
 
-- `--no-skills` / `--no-instructions`: DevFlow owns routing (`token-economy.md`) and the managed `AGENTS.md`; the bundled review/explore skills would collide with `devflow.ship` and duplicate instructions in `CLAUDE.md` / `AGENTS.md`.
+- `--no-skills` / `--no-instructions`: DevFlow owns routing (`token-economy.md`) and the managed `AGENTS.md`; the bundled review/explore skills would collide with `devflow.ship` and duplicate instructions in `AGENTS.md`.
 - Keep `--steering` off (adds tokens on every Grep/Read).
 - Freshness: the git hooks (`pre-commit`, `post-checkout`, `post-merge`, `post-rewrite`) run `code-review-graph update` and are client-agnostic, so they keep the graph current for Antigravity sessions too. Stale graph mid-session → `code-review-graph update --brief`.
 - Tool budget: add `"env": { "CRG_TOOLS": "get_minimal_context_tool,query_graph_tool,semantic_search_nodes_tool,get_impact_radius_tool,get_review_context_tool,detect_changes_tool" }` to each `code-review-graph` entry — six read-only tools instead of 30. `install` leaves hand-edited entries untouched.

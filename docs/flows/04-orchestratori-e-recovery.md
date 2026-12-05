@@ -81,7 +81,7 @@ Dove uno step si fermerebbe (ambiguità, conflitto con codice/registry, migliora
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedenza: repo precedent > `constitution.md` > convenzione adapter (per `devflow.task`: repo precedent > `<progetto>/docs/product.md` > lettura conservativa → `## Assumptions & Risks`). Nessun precedente per comportamento di prodotto → comportamento più conservativo (fail closed / no-op) + flag. I flag emergono in `devflow.ship` (**Open Decision Flags**) e nel body della PR.
+Precedenza: repo precedent > `devflow/context/constitution.md` > convenzione adapter (per `devflow.task`: repo precedent > `devflow/context/product.md` > lettura conservativa → `## Assumptions & Risks`). Nessun precedente per comportamento di prodotto → comportamento più conservativo (fail closed / no-op) + flag. I flag emergono in `devflow.ship` (**Open Decision Flags**) e nel body della PR.
 
 ### Discrepancy classes
 
@@ -391,7 +391,7 @@ sequenceDiagram
 | `@devflow/references/run-mode.md`, `state-machine.md`, `escalation-ladder.md`, `adapter-resolution.md` | letti | 0–2 |
 | `.devflow-run.json` | **scritto** (Step 0), `feature` aggiornato dal step-runner, `ship_grader_iteration_count` da ship; **cancellato** (Step 2) | 0, 1, 2 |
 | `.gitignore` | append `.devflow-run.json` | 0 |
-| `devflow/features/[NNN]_[name]/task.md`, `plan.md`, `<progetto>/docs/product.md` | scritti dagli step task/plan | 1.1 |
+| `devflow/features/[NNN]_[name]/task.md`, `plan.md`, `devflow/context/product.md` | scritti dagli step task/plan | 1.1 |
 | file della File List, `verification.md`, `.checkpoint.json`, `.devflow-state.json` | scritti dagli step | 1.2 |
 | `plan.md` `## Decision flags`, `## Deviations`, `**Lessons:**` | scritti | 1 |
 | `.checkpoint.json`, `handoff.md` | cancellati da `devflow-pr` prima dello staging | 1.3 |

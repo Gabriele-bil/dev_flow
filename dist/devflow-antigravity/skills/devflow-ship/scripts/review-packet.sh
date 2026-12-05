@@ -3,9 +3,9 @@
 # first: changed files, diff (committed + uncommitted + new files, against the
 # base branch), acceptance criteria, plan excerpts, verification stamps and the
 # project rules. Every agent reads the packet instead of re-running git diff
-# and re-reading task.md, plan.md and constitution.md. Identical on both hosts.
+# and re-reading task.md, plan.md and devflow/context/constitution.md. Identical on both hosts.
 # Fresh-eyes isolation rule: packet includes spec artefacts (task.md, plan.md,
-# constitution.md, stamps, diff) only — never pass authoring-session reasoning,
+# devflow/context/constitution.md, stamps, diff) only — never pass authoring-session reasoning,
 # chat transcripts, or scratch files.
 #
 # Usage (from the project root):
@@ -103,9 +103,10 @@ if [ "$DIFF_BYTES" -gt $((MAX_KB * 1024)) ]; then
 fi
 
 # ── Project rules ─────────────────────────────────────────────────────────────
-first_existing() { local f; for f in "$@"; do [ -f "$f" ] && { echo "$f"; return; }; done; }
-CONSTITUTION=$(first_existing constitution.md devflow/constitution.md docs/constitution.md)
-REGISTRY=$(first_existing REGISTRY.md devflow/REGISTRY.md docs/REGISTRY.md registry.md devflow/registry.md docs/registry.md)
+CONSTITUTION="devflow/context/constitution.md"
+[ -f "$CONSTITUTION" ] || CONSTITUTION=""
+REGISTRY="devflow/context/registry.md"
+[ -f "$REGISTRY" ] || REGISTRY=""
 REGISTRY_HITS=""
 if [ -n "$REGISTRY" ] && [ -n "$NAMES" ]; then
   while IFS= read -r p; do
@@ -156,7 +157,7 @@ STAMPS=$(bash "$PLUGIN_ROOT/scripts/verify-stamp.sh" show --relevant 2>/dev/null
   elif [ -n "$CONSTITUTION" ]; then
     echo "- $CONSTITUTION ($(wc -c < "$CONSTITUTION" | tr -d ' ') bytes) — open the sections for your axis"
   else
-    echo "- no constitution.md"
+    echo "- no devflow/context/constitution.md"
   fi
   if [ -n "$REGISTRY" ]; then
     echo; echo "### $REGISTRY — entries matching changed files"; echo

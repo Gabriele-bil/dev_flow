@@ -2,7 +2,7 @@
 
 Run before Step 1:
 
-1. Read `constitution.md` in full.
+1. Read `devflow/context/constitution.md` in full.
 2. Extract each `MUST` / `MUST NOT` rule.
 3. Evaluate each against the planned approach.
 4. On violation, emit a **Constitution Violation Report**:
