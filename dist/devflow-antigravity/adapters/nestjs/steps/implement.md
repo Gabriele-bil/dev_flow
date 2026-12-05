@@ -20,7 +20,7 @@ Only place where adapter skill triggers live. Match each file in the current bat
 | `*.spec.ts`, `*.e2e-spec.ts`, `test/**` | `nestjs-testing` |
 | `*.gateway.ts`, `*.processor.ts`, `health/**`, files with `@MessagePattern`, `@EventPattern`, `@nestjs/bullmq`, `@nestjs/terminus` | `nestjs-microservices` |
 
-Common skill paths: `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/<name>/SKILL.md`. Adapter skill paths: `ADAPTER.md` → Technology skills. Load only skills triggered by the current batch.
+Common skill paths: `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`. Adapter skill paths: `ADAPTER.md` → Technology skills. Load only skills triggered by the current batch.
 
 ## Implement: commands and checklist
 

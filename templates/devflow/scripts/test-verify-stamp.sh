@@ -132,6 +132,16 @@ assert_contains "no git: still runs" "$(vs run lint -- true)" "✓ lint: pass"
 assert_contains "no git: never fresh" "$(vs run lint -- true)" "✓ lint: pass"
 cd / && rm -rf "$T"
 
+# Envelope v2 checks.jsonl emission
+setup
+vs run test -- sh -c 'echo "Tests:       1 failed, 9 passed, 10 total"' >/dev/null
+chk_line=$(tail -1 .devflow-metrics/checks.jsonl 2>/dev/null || true)
+assert_equals "checks.jsonl emitted with schema 2" "$(printf '%s' "$chk_line" | jq -r '.schema')" "2"
+assert_equals "checks.jsonl check=test" "$(printf '%s' "$chk_line" | jq -r '.check')" "test"
+assert_equals "checks.jsonl passed=9" "$(printf '%s' "$chk_line" | jq -r '.passed')" "9"
+assert_equals "checks.jsonl failed=1" "$(printf '%s' "$chk_line" | jq -r '.failed')" "1"
+teardown
+
 echo ""
 echo "verify-stamp: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

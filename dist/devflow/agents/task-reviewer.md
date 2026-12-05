@@ -71,4 +71,4 @@ TASK REVIEW: <LGTM | ISSUES> · <R> required · <N> nit
 | Reads | raw input + draft (inline), attached source file (if a path), `docs/product.md`, cited ADRs |
 | Writes | nothing |
 | Returns | `TASK REVIEW:` line + one line per issue |
-| Dispatched by | `devflow-task` Step 5b |
+| Dispatched by | `devflow-task` Step 5b, `devflow-auto` Step 1 (between `task` and `plan` step-runners) |

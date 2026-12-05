@@ -14,25 +14,25 @@ Index only. Triggers (file path / content → skill) live in one place: `steps/i
 
 | Skill | Covers |
 | ------ | ------ |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-architecture/SKILL.md` | App structure, route groups, segment files, parallel/intercepting routes, `proxy.ts`, boundary placement |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-server/SKILL.md` | Server Components, `'use cache'` / `cacheLife` / `cacheTag`, invalidation, Server Actions, Route Handlers |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-components/SKILL.md` | Client Components, React 19 hooks, serializable props, hydration errors |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-state/SKILL.md` | Zustand stores, selectors, `persist`, store tests |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-ui/SKILL.md` | shadcn/ui, Tailwind 4 tokens (`@theme inline`), CVA, dark mode, responsive |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-forms/SKILL.md` | React Hook Form + Zod 4 + shadcn `Field`, Server Action submit |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-testing/SKILL.md` | Jest + RTL units, Playwright E2E, coverage config |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-metadata/SKILL.md` | Metadata API, OG images, `robots.ts`, `sitemap.ts`, viewport |
-| `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/skills/nextjs-performance/SKILL.md` | `next/image` (`preload`, `sizes`), `next/font`, `next/script`, bundle analysis |
-| `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-state-patterns/SKILL.md` | State scope decision (local / lifted / store) |
-| `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-web-interface-guidelines/SKILL.md` | UI accessibility and UX audit rules |
-| `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` | Naming language, file size, duplication, dependency direction |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-architecture/SKILL.md` | App structure, route groups, segment files, parallel/intercepting routes, `proxy.ts`, boundary placement |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-server/SKILL.md` | Server Components, `'use cache'` / `cacheLife` / `cacheTag`, invalidation, Server Actions, Route Handlers |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-components/SKILL.md` | Client Components, React 19 hooks, serializable props, hydration errors |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-state/SKILL.md` | Zustand stores, selectors, `persist`, store tests |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-ui/SKILL.md` | shadcn/ui, Tailwind 4 tokens (`@theme inline`), CVA, dark mode, responsive |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-forms/SKILL.md` | React Hook Form + Zod 4 + shadcn `Field`, Server Action submit |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-testing/SKILL.md` | Jest + RTL units, Playwright E2E, coverage config |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-metadata/SKILL.md` | Metadata API, OG images, `robots.ts`, `sitemap.ts`, viewport |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-performance/SKILL.md` | `next/image` (`preload`, `sizes`), `next/font`, `next/script`, bundle analysis |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-state-patterns/SKILL.md` | State scope decision (local / lifted / store) |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-web-interface-guidelines/SKILL.md` | UI accessibility and UX audit rules |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` | Naming language, file size, duplication, dependency direction |
 
 ## MCP (when available)
 
 - Required baseline for this adapter:
   - `context7`
   - `sequential-thinking` (MCP server: <https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking>)
-  - `code-review-graph` (code graph MCP — setup in `$HOME/.gemini/config/plugins/devflow/references/mcp-catalog.md`; index-first exploration, blast radius)
+  - `code-review-graph` (code graph MCP — setup in `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`; index-first exploration, blast radius)
 - Native to Next.js:
   - Next.js DevTools MCP — `next-devtools-mcp` (connects to Next.js 16+ dev server `/_next/mcp`)
 - Testing & verification:

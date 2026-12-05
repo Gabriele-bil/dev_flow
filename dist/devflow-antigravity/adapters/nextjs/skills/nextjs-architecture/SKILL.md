@@ -66,6 +66,6 @@ Folders/files `kebab-case`; components `PascalCase` function names; Server Actio
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`app/**` segment files, `proxy.ts`) |
-| Reads | `$HOME/.gemini/config/plugins/devflow/adapters/nextjs/ADAPTER.md`, `references/architecture-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/ADAPTER.md`, `references/architecture-patterns.md` |
 | Writes | Route segments, layouts, `proxy.ts`, folder layout |
 | Related | `nextjs-server`, `nextjs-components` |

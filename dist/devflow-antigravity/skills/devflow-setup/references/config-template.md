@@ -8,9 +8,23 @@ Used by `devflow.setup` Step 1 — overwrite `@devflow/config.md` with one of th
 # DevFlow Configuration
 
 **Adapter:** <adapter>  
-**Adapter root:** `devflow/adapters/<adapter>/`
+**Adapter root:** `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/`
 
-Pipeline skills read this file first, then load `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP) plus `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/<step>.md` for the active step's commands, plan sections, and checklists.
+Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP) plus `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/<step>.md` for the active step's commands, plan sections, and checklists.
+
+## Commands
+
+<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. -->
+
+| Key | Value |
+| --- | --- |
+| format | `<format>` |
+| lint | `<lint>` |
+| analyze | `<analyze>` |
+| test | `<test>` |
+| debug-pattern | `<debug-pattern>` |
+| protected-configs | `<protected-configs>` |
+| dev-port | `<dev-port>` |
 ```
 
 ## Monorepo
@@ -24,8 +38,34 @@ Pipeline skills read this file first, then load `$HOME/.gemini/config/plugins/de
 
 | App | Path | Adapter | Adapter root |
 | --- | --- | --- | --- |
-| web | `apps/web/` | nextjs | `devflow/adapters/nextjs/` |
-| mobile | `apps/mobile/` | flutter | `devflow/adapters/flutter/` |
+| web | `apps/web/` | nextjs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/` |
+| mobile | `apps/mobile/` | flutter | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/` |
 
-Pipeline skills resolve the active app from the current feature's `plan.md`/`task.md` **App:** field, look up its row above for adapter + path, then load `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/<step>.md`. All adapter shell commands run with working directory = that app's Path. Resolution algorithm: `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md`.
+Pipeline skills resolve the active app from the current feature's `plan.md`/`task.md` **App:** field, look up its row above for adapter + path, then load `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) plus `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/<step>.md`. All adapter shell commands run with working directory = that app's Path. Resolution algorithm: `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`.
+
+## Commands
+
+### web
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `pnpm lint` |
+| analyze | `pnpm exec tsc --noEmit` |
+| test | `pnpm test -- --passWithNoTests --watchAll=false` |
+| debug-pattern | `console\.log\(:*.ts,*.tsx` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `3000` |
+
+### mobile
+
+| Key | Value |
+| --- | --- |
+| format | `dart format {files:*.dart}` |
+| lint | — |
+| analyze | `dart analyze` |
+| test | `flutter test` |
+| debug-pattern | `print\(:*.dart` |
+| protected-configs | `analysis_options.yaml` |
+| dev-port | `8080` |
 ```

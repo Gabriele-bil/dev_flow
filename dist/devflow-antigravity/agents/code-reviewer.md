@@ -66,13 +66,13 @@ Read tests first — they reveal intent and coverage.
 
 ### 4. Security
 
-Skip this axis when the dispatch roster includes `security-auditor` (`standard`/`thorough` fan-out) — report `Security axis: delegated to security-auditor`. Review it when dispatched alone (`quick` profile, `devflow.hotfix`, direct invocation).
+Skip this axis when the dispatch roster includes `security-auditor` (`standard`/`thorough` fan-out) — report `Security axis: delegated to security-auditor`. Review it when dispatched alone (`quick` profile, standalone/direct invocation).
 
 - User/external input validated at boundaries before use in logic, storage, queries
 - No secrets, tokens, or keys in code, logs, or git
 - Auth/authorization checks present where needed
 - Queries parameterized; output encoded
-- Full checklist: `$HOME/.gemini/config/plugins/devflow/references/security-checklist.md`
+- Full checklist: `${DEVFLOW_PLUGIN_ROOT}/references/security-checklist.md`
 
 ### 5. Performance
 
@@ -154,6 +154,5 @@ Use dev-flow taxonomy throughout the report:
 ## Composition
 
 - **Invoke directly:** user asks for review of specific change or PR
-- **Invoke via:** `devflow.hotfix` Step 5 (alone — all seven axes)
 - **Invoke via:** `devflow.ship` fan-out per complexity profile — `quick`: `code-reviewer` alone; `standard` / `thorough`: + `security-auditor`
 - **Do not invoke other personas.** Flag security/test concerns in your report; orchestration belongs to `devflow.ship`, not personas

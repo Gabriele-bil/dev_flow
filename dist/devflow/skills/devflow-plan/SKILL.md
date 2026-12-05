@@ -58,7 +58,7 @@ If any item fails → stop, report which check failed, do not write `plan.md`.
 
 ## Input
 
-Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature past `ready` without `--revise` → stop, report status. With `--revise <findings>` (re-entry from `devflow.ship`): confirm reset with user when `plan.md` Status ∈ `implemented | beautified | tested | shipped`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan ready [NNN]`.
+Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask) (never highest `NNN`). Resolved feature past `ready` without `--revise` → stop, report status. With `--revise <findings>` (re-entry from `devflow.ship` or mid-implement reset): confirm reset with user, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan ready [NNN]` when `plan.md` Status ∈ `implemented | beautified | tested | shipped` (use `--force` if Status == `implementing`).
 
 ## Workflow
 
@@ -170,7 +170,7 @@ Read by `devflow.implement` (routes `[ui]` batches to impeccable, else loads DES
 **Trigger:** Step 4d profile `standard` or `thorough`, not run mode. `quick` → skip. Run mode (`.devflow-run.json` present) → skip: plan runs inside a step-runner, which cannot dispatch subagents; Step 5b covers it.
 
 1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with: mode `plan`, full draft `plan.md` inline, `task.md` path, Complexity profile.
-2. `LGTM` → Step 5. Any `critical` / `major` → challenge pass: dispatch `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` (mode `plan`, draft + numbered `critical`/`major` list). `DISCARDED` → drop and list in Step 6 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (`AskUserQuestion`). `minor` → fix inline, no re-dispatch.
+2. `LGTM` → Step 5 (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" gate [NNN] --gate plan-review --verdict lgtm --findings 0`). Any `critical` / `major` → challenge pass: dispatch `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` (mode `plan`, draft + numbered `critical`/`major` list). `DISCARDED` → drop and list in Step 6 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (`AskUserQuestion`). `minor` → fix inline, no re-dispatch. Log `gate [NNN] --gate plan-review --verdict issues --findings <confirmed>`.
 3. Max two rounds. If draft changed for a confirmed finding, re-dispatch `plan-reviewer` with the new draft only (never earlier findings; a re-raised finding matching a discarded one keeps its outcome unless it cites new evidence). Critical/major left after round two → record under **Open questions**, ask user before Step 5.
 
 ### Step 5 - Write plan file
@@ -189,7 +189,7 @@ Format rules:
 
 ### Step 5b - Consistency check (optional)
 
-Read-only cross-check of `task.md` + `plan.md` + `constitution.md` + ADRs — passes, severity, report: `references/consistency-check.md`.
+Read-only cross-check of `task.md` + `plan.md` + `constitution.md` + ADRs — passes, severity, report: `references/consistency-check.md` (log result via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" gate [NNN] --gate consistency --verdict pass|fail --findings <N>`).
 - Interactive: ask `Run consistency check before implement? (Recommended for standard/thorough)`. Yes → run, report; Critical/Required → fix `plan.md` (or `task.md`), re-run failing passes. No → skip.
 - Run mode (`devflow.auto`): always run. Critical → stop (major discrepancy); Required → fix `plan.md` or waiver in `## Decision flags`.
 
@@ -234,7 +234,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (Step 1 — index-first exploration) |
 | Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/references/plan-anti-patterns.md` (when unsure / retry); `references/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `sync`) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
 | Reads (conditional) | `docs/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`) |

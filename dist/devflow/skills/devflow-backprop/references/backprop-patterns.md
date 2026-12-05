@@ -14,7 +14,7 @@ Decision order: check existing ACs first, then subtasks, then declare missing re
 
 ## Gap families
 
-Tag every backprop with one family. Family drives the instinct domain (`backprop-[family]`) and the 3+ systemic rule.
+Tag every backprop with one family. Family drives the instinct domain (`backprop-[family]`) and the 2+ systemic rule.
 
 | Family | Typical escaped bug | Standard clarify question it suggests |
 | --- | --- | --- |
@@ -27,12 +27,12 @@ Tag every backprop with one family. Family drives the instinct domain (`backprop
 
 Failure fits no family → tag `other` with a 2-3 word label; recurring `other` labels become new families (propose adding a row here).
 
-## Systemic rule (3+)
+## Systemic rule (2+)
 
-3+ instincts sharing a `backprop-[family]` domain in `.devflow-instincts.yaml` → the gap is systemic to this project, not incidental:
+2+ instincts sharing a `backprop-[family]` domain in `.devflow-instincts.yaml` → the gap is systemic to this project, not incidental:
 
 1. Propose the family's standard question (table above, adapted to project vocabulary) as a standing `devflow.task` Step 4 clarification question.
-2. On user acceptance: log as instinct — `domain: clarify`, `trigger: "clarifying any task.md"`, `action: "ask: [question]"`, confidence 0.9. The `session-start-learnings` hook injects it; clarify's 8D scan picks it up.
+2. On user acceptance: log as instinct — `domain: clarify`, `trigger: "clarifying any task.md"`, `action: "ask: [question]"`, confidence 0.9. The `session-start-learnings` hook injects it; `devflow.task` Step 4 picks it up.
 
 ## Worked example
 

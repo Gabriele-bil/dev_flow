@@ -163,6 +163,17 @@ grep -q "devflow not configured" "$OUT" \
   || assert "unconfigured project config warns" fail
 rm -rf "$D"
 
+# T7: SessionStart compact mode emits post-compaction snapshot reminder
+echo "--- T7: SessionStart compact mode restores snapshot ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow/features/003_auth"
+printf '{"next_step":"devflow.implement","feature":"003_auth","plan_status":"implementing","progress":{"done":2,"pending":1,"total":3},"pending_files":["src/c.ts"]}' > "$D/.devflow-state.json"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"compact"}' | bash "$HOOK" --compact >"$OUT" 2>&1) || true
+grep -q "post-compaction restored: status=implementing, progress=2/3, next files: src/c.ts" "$OUT" \
+  && assert "compact session-start includes saved snapshot" pass \
+  || assert "compact session-start includes saved snapshot" fail
+rm -rf "$D"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 
 echo ""

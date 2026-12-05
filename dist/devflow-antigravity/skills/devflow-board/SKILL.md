@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 Run `/devflow-board [--open] [--sync] [--port <port>] [--json]`.
 
-- First run initializes `devflow/board/index.html` from `$HOME/.gemini/config/plugins/devflow/skills/devflow-board/assets/board-template.html` and writes `devflow/board/board-data.js` + `devflow/board/board-data.json`
+- First run initializes `devflow/board/index.html` from `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-board/assets/board-template.html` and writes `devflow/board/board-data.js` + `devflow/board/board-data.json`
 - Subsequent runs or hook invocations (`board.sh --sync`) refresh `devflow/board/board-data.js` in place without recreating `index.html`
 - `--open`: open `devflow/board/index.html` in system browser; `--port <N>`: serve over local read-only HTTP; `--json`: emit compiled JSON payload to stdout
 
@@ -37,7 +37,7 @@ Generate and synchronize a deterministic, portable, strictly read-only HTML proj
 Before proceeding, verify:
 
 - [ ] `jq` is installed (`command -v jq >/dev/null 2>&1`) — if missing, stop and provide `brew install jq` remediation
-- [ ] Canonical template `$HOME/.gemini/config/plugins/devflow/skills/devflow-board/assets/board-template.html` and generator `$HOME/.gemini/config/plugins/devflow/scripts/board.sh` exist
+- [ ] Canonical template `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-board/assets/board-template.html` and generator `${DEVFLOW_PLUGIN_ROOT}/scripts/board.sh` exist
 - [ ] If `--port <port>` is passed, `<port>` is numeric and not already bound by another process
 
 If any item fails → stop, report which check failed, do not write partial board artifacts.
@@ -58,18 +58,18 @@ Inspect `$ARGUMENTS` for optional flags:
 Run `board.sh`:
 
 ```bash
-bash "$HOME/.gemini/config/plugins/devflow/scripts/board.sh" $ARGUMENTS
+bash "${DEVFLOW_PLUGIN_ROOT}/scripts/board.sh" $ARGUMENTS
 ```
 
 What `board.sh` executes deterministically:
 
-1. **Template Initialization:** On first run (or when `devflow/board/index.html` is absent), copies `$HOME/.gemini/config/plugins/devflow/skills/devflow-board/assets/board-template.html` byte-for-byte to `devflow/board/index.html`. Never generates custom per-project HTML/CSS.
+1. **Template Initialization:** On first run (or when `devflow/board/index.html` is absent), copies `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-board/assets/board-template.html` byte-for-byte to `devflow/board/index.html`. Never generates custom per-project HTML/CSS.
 2. **Artifact & Telemetry Parsing:** Scans `devflow/features/[NNN]_*/` (`task.md`, `plan.md`, `verification.md`), `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, and `.devflow-metrics/timings.jsonl`.
 3. **Kanban & Dependency DAG Computation:**
    - Assigns each task to one of 5 read-only columns (`Draft / Clarified`, `Planned / Ready`, `In Progress`, `Implemented / Verified`, `PR Opened / Done`).
    - Resolves `**Blockers:**` and `**Unlocks:**`, marks blocked vs ready tasks, and computes the topological **Critical Path**.
 4. **Command Timing & Lead Time Aggregation:**
-   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `clarify`, `plan`, `analyze`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
+   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
    - Computes total active development duration (`sum(duration_sec)`) and overall task lead time (`task.md` creation to `done` / `pr-opened`).
 5. **Manifest Emission:** Atomically writes `devflow/board/board-data.js` (`window.__DEVFLOW_BOARD_DATA__`) and `devflow/board/board-data.json`.
 
@@ -91,7 +91,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `$HOME/.gemini/config/plugins/devflow/skills/devflow-board/assets/board-template.html`, `devflow/features/*/task.md`, `plan.md`, `verification.md`, `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-board/assets/board-template.html`, `devflow/features/*/task.md`, `plan.md`, `verification.md`, `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
 | Writes | `devflow/board/index.html` (initial setup), `devflow/board/board-data.js`, `devflow/board/board-data.json` (initial + `--sync`) |
-| Executes | `$HOME/.gemini/config/plugins/devflow/scripts/board.sh` |
+| Executes | `${DEVFLOW_PLUGIN_ROOT}/scripts/board.sh` |
 | Related | `devflow.status`, `devflow.metrics`, `hooks/stop-metrics.sh`, `hooks/post-task-create.sh`, `hooks/post-edit-accumulate.sh` |

@@ -174,7 +174,7 @@ cmd_run() {
   mkdir -p "$(dirname "$log")"
 
   # .gitignore first: editing it after stamping would make the stamp stale
-  [ -n "$HAS_JQ" ] && df_gitignore "$STAMP_FILE" "$LOG_DIR/"
+  [ -n "$HAS_JQ" ] && { df_gitignore "$STAMP_FILE" "$LOG_DIR/"; df_metrics_dir >/dev/null 2>&1 || true; }
   local tree
   tree=$(tree_hash)
   if [ -z "$force" ] && [ -n "$tree" ] && [ "$(stamp_get "$name" status)" = pass ] \
@@ -184,11 +184,15 @@ cmd_run() {
     return 0
   fi
 
-  local start=$SECONDS rc secs c status reason="" reason_file
+  local start=$SECONDS start_ms end_ms dur_ms rc secs c status reason="" reason_file
+  start_ms=$(df_now_ms 2>/dev/null || echo 0)
   local abs_log; case "$log" in /*) abs_log="$log" ;; *) abs_log="$PWD/$log" ;; esac
   reason_file=$(mktemp "${TMPDIR:-/tmp}/devflow-reason.XXXXXX") || usage "mktemp failed"
   ( cd "$cwd" && run_limited "$limit" "$stall" "$reason_file" "$abs_log" "$@" )
   rc=$?
+  end_ms=$(df_now_ms 2>/dev/null || echo 0)
+  dur_ms=0
+  if [ "$end_ms" -ge "$start_ms" ] 2>/dev/null; then dur_ms=$((end_ms - start_ms)); fi
   reason=$(cat "$reason_file" 2>/dev/null || true)
   rm -f "$reason_file"
   secs=$((SECONDS - start))
@@ -204,10 +208,33 @@ cmd_run() {
   fi
 
   if [ -n "$HAS_JQ" ]; then
+    local now_at check_kind stalled_b="false" p_cnt="null" f_cnt="null" s_cnt="null" chk_row
+    now_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     tree=$(tree_hash)  # after the run: formatters and codegen change files
     df_json_update "$STAMP_FILE" '.checks[$n] = {status: $s, exit: $rc, tree: $t, cwd: $cwd, cmd: $cmd, at: $at, secs: $secs, counts: $c, log: $log}' \
       --arg n "$name" --arg s "$status" --argjson rc "$rc" --arg t "$tree" --arg cwd "$cwd" --arg cmd "$*" \
-      --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson secs "$secs" --arg c "$c" --arg log "$log"
+      --arg at "$now_at" --argjson secs "$secs" --arg c "$c" --arg log "$log"
+    check_kind="${name%%[:@]*}"
+    [ "$status" = "stalled" ] && stalled_b="true"
+    if [ -n "$c" ]; then
+      p_cnt=$(printf '%s' "$c" | sed -nE 's/^([0-9]+) passed.*/\1/p')
+      f_cnt=$(printf '%s' "$c" | sed -nE 's/.* · ([0-9]+) failed.*/\1/p')
+      s_cnt=$(printf '%s' "$c" | sed -nE 's/.* · ([0-9]+) skipped.*/\1/p')
+      [ -n "$p_cnt" ] || p_cnt="null"
+      [ -n "$f_cnt" ] || f_cnt="null"
+      [ -n "$s_cnt" ] || s_cnt="null"
+    fi
+    if command -v df_metric >/dev/null 2>&1; then
+      chk_row=$(jq -cn \
+        --arg ts "$now_at" --arg chk "$check_kind" --arg nm "$name" --arg st "$status" \
+        --argjson rc "$rc" --argjson ms "$dur_ms" --argjson stalled "$stalled_b" \
+        --argjson passed "$p_cnt" --argjson failed "$f_cnt" --argjson skipped "$s_cnt" \
+        --arg tree "$tree" \
+        '{ts:$ts, check:$chk, name:$nm, status:$st, exit_code:$rc, duration_ms:$ms, stalled:$stalled,
+          passed:$passed, failed:$failed, skipped:$skipped, tree:(if $tree != "" then $tree else null end)}
+         | with_entries(select(.value != null))' 2>/dev/null) || true
+      [ -n "$chk_row" ] && df_metric checks "$chk_row"
+    fi
   fi
 
   if [ $rc -eq 0 ]; then

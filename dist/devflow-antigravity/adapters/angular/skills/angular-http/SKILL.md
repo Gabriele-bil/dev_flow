@@ -32,6 +32,6 @@ Detail + examples (placement, API table, interceptor, upload, testing): [referen
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active HTTP/service/interceptor files, `$HOME/.gemini/config/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active HTTP/service/interceptor files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md` |
 | Writes     | New or refactored Angular HTTP services and interceptors          |
 | Invoked by | `devflow.implement`, `devflow.beautify`                           |

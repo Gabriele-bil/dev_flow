@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/references/state-machine.md` (line 80: "read, never written"); `templates/devflow/scripts/devflow-state.sh` (line 124 accepts `draft>clarified`); `feat!` 2026-11-05 removing the clarify command
-- **Enforced by:** pending: test in `templates/devflow/scripts/test-*` that `devflow-state.sh set task clarified` exits 2
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`set: task draft -> clarified refused (read-only)`); `templates/devflow/scripts/devflow-state.sh` (`legal()`)
 
 ## Context
 
@@ -25,8 +25,3 @@ The former clarify command was folded into `devflow.task`. The state machine say
 
 - Legacy features with `clarified` keep working (`next_step` = `devflow.plan`).
 - No skill may write `clarified`; `state-machine.md` needs no change.
-
-## Implementation
-
-- `templates/devflow/scripts/devflow-state.sh`: remove `"draft>clarified"` from the legal transition case.
-- Test for the rejection; run `bash templates/devflow/scripts/run-hook-tests.sh`, then `bash scripts/build-plugin.sh`.

@@ -107,7 +107,7 @@ Load only: plan (**File List** + decisions), `constitution.md`, `REGISTRY.md`, a
 
 **Long sessions / session resume:** at each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff. A file written but not yet marked is re-checked, not rewritten, on resume. When resuming an interrupted session: run `devflow.resume` (first-class entry point — reads state, cross-checks markers, confirms position). Fallback without state: re-read `plan.md`, find the first `[pending]` entry, confirm resume position to the user before continuing. Never re-implement a `[done]` file unless explicitly asked.
 
-**Context-pressure handoff:** host compaction warning, or >20 files into a large plan → write `devflow/features/[NNN]_[feature-name]/handoff.md` per `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file** (current slice, next action, open decisions, errors tried), then tell user: restart session + `devflow.resume`. Cheap insurance — a handoff written one file early beats context death mid-file.
+**Context-pressure handoff:** host compaction warning, or >20 files into a large plan → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step devflow.implement --next devflow.implement --reason context-pressure --body -` (extended schema: `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file**), then tell user: restart session + `devflow.resume`. Cheap insurance — a handoff written one file early beats context death mid-file.
 
 ### Step 2 - MCP usage
 
@@ -224,7 +224,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `constitution.md`, `REGISTRY.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `references/registry-update-template.md`, `references/notify-template.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
 | Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available) or `DESIGN.md` / `docs/design.md` — UI design for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `drift`, `set`, `mark-done`, `checkpoint`, `branch`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `mark-done`, `checkpoint`, `handoff`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
 | Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file) |

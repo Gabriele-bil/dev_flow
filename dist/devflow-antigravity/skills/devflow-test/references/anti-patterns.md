@@ -14,6 +14,6 @@
 | Flaky test fixed with `retry(3)` | Fix root cause; use deterministic setup |
 | Happy-path-only tests | ≥1 error path per public function (`standard`+ profiles; `quick` = happy + regression per AC) |
 | Pasting test output into the report | Stamp lines carry counts + log path; the log is the evidence (`token-economy.md`) |
-| Skipping `testing-patterns.md` for novel scenarios | Read `$HOME/.gemini/config/plugins/devflow/references/testing-patterns.md` first |
+| Skipping `testing-patterns.md` for novel scenarios | Read `${DEVFLOW_PLUGIN_ROOT}/references/testing-patterns.md` first |
 | Skipping verification because tests pass | Tests are forward-looking; Step 6b proves each AC exists, is real, is wired |
 | Setting `tested` with FAIL verdicts in verification.md | FAIL = not tested; fix or route to `devflow.backprop` |

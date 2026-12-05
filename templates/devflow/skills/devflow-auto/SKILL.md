@@ -44,19 +44,20 @@ Any item fails → stop, report, do not arm.
 
 ### Step 0 - Arm
 
-Arm immediately (no confirmation): `bash "@devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
+Arm immediately (no confirmation): `bash "@devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
 
 ### Step 1 - Chain
 
 Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `@devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`; on Antigravity, track stages live with `update_steps` when available); ship and pr run here.
 
-1. `devflow-task` (arguments: the idea text, `--app`) → `devflow-plan` — **one** step-runner (group `task → plan`, feature `none yet`; the runner sets `run feature` after task). Plan Step 5b consistency check always runs: Critical → stop; Required → plan fix or waiver flag. Feature for the next dispatch = the `feature:` field of its `RESULT:` line.
-2. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: implement → (beautify, only with `--beautify`) → test (incl. Step 6b) dispatched, then `@devflow/skills/devflow-ship/SKILL.md` here.
-3. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `@devflow/skills/devflow-pr/SKILL.md`; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. In `devflow-pr` Step 6, after PR creation and setting terminal statuses (`plan` `pr-opened`, `task` `done`), a follow-up commit and push (`chore: update task and plan status to pr-opened`) is performed so the PR includes the final status.
+1. `devflow-task` (arguments: idea text, `--app`) — own `step-runner` (feature `none yet`; runner sets `run feature` after task). After `RESULT: ok`, if `task-reviewer` trigger applies (`devflow-task` Step 5b: ≥ 3 use cases or attached file/ticket), launch `@devflow/agents/task-reviewer.md` here (+ `@devflow/agents/finding-validator.md` on `required` findings): `CONFIRMED (proven)` → re-dispatch `step-runner` (`devflow-task`) to apply fixes; `CONFIRMED (suspected)` → defensible default in `task.md` `## Assumptions & Risks`. Commit `devflow/features/<feature>/` (and `docs/product.md` if changed) and push feature branch (`task.md` `**Branch:**`).
+2. `devflow-plan` (arguments: `devflow/features/<feature>/task.md`) — own `step-runner`. Plan Step 5b consistency check always runs: Critical → stop; Required → plan fix or waiver flag. After `RESULT: ok`, if `plan-reviewer` trigger applies (`devflow-plan` Step 4f: `plan.md` `**Complexity:**` is `standard` or `thorough`), launch `@devflow/agents/plan-reviewer.md` here (`model: opus` on `thorough`, + `@devflow/agents/finding-validator.md` on `critical`/`major`): `CONFIRMED` `critical` → stop (major discrepancy); `CONFIRMED` `major` → re-dispatch `step-runner` to fix `plan.md` or record waiver in `## Decision flags` (max 2 rounds; unresolved critical/major after round 2 → stop). Commit `devflow/features/<feature>/` and push feature branch.
+3. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: `implement` → (`beautify`, only with `--beautify`) → `test` (incl. Step 6b) in separate `step-runner` dispatches. After **each** step-runner returns `RESULT: ok` and status is written, orchestrator stages expected files (`plan.md` File List + `devflow/features/<feature>/`, never `git add .` or `--no-verify`), commits to feature branch, and pushes (failing pre-commit hook → `@devflow/references/escalation-ladder.md`). Then execute `@devflow/skills/devflow-ship/SKILL.md` here; commit and push any remaining tracked changes after `shipped` status is written.
+4. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `@devflow/skills/devflow-pr/SKILL.md` once at end; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. `devflow-pr` commits only if dirty, pushes only if ahead, opens PR, sets terminal statuses (`plan` `pr-opened`, `task` `done`), and performs the single final status commit and push.
 
-### Step 2 - Ensure clean tree, disarm + report
+### Step 2 - Verify clean tree, disarm + report
 
-Verify clean working tree: if any status or pipeline files (`plan.md`, `task.md`, `devflow/features/[NNN]_[feature-name]/`) were modified and remain uncommitted, stage them, commit (`chore: update task and plan status to pr-opened`), and push to the feature branch so that the PR contains the final statuses and zero modified files remain at the end of `devflow.auto`.
+Verify clean working tree (`git status --porcelain`): `devflow-pr` Step 6 already committed and pushed terminal statuses (`pr-opened`/`done`), so never perform a duplicate status commit here; if unexpected dirty files remain (e.g. stopped mid-run or unstaged artifacts), list them in the final report.
 
 Disarm on every exit path: `bash "@devflow/scripts/devflow-state.sh" run disarm`. Then `bash "@devflow/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
 
@@ -76,7 +77,7 @@ Steps:         task · plan · implement · [beautify] · test · ship · pr  [�
 | --- | --- |
 | Asking the user mid-chain | Collect idea/app/stale-marker decisions before Step 0 |
 | Silent defaults | Every autonomous choice → `## Decision flags` → PR body |
-| Leaving modified `plan.md` or `task.md` at end of run | Commit and push status updates to the feature branch so worktree is clean |
+| Leaving modified `plan.md` or `task.md` at end of run | Commit/push at step boundaries (`devflow-auto`), and let `devflow-pr` Step 6 do the single terminal status commit |
 
 Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
 
@@ -85,7 +86,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `@devflow/references/run-mode.md`, `@devflow/references/state-machine.md` (handoff format), `@devflow/references/escalation-ladder.md`, `@devflow/references/adapter-resolution.md` |
-| Executes | `devflow-task` → `devflow-plan` (one step-runner), then `devflow-run` chain (`devflow-implement`, `devflow-beautify` with `--beautify`, `devflow-test`, `devflow-ship`) → `devflow-pr` |
+| Dispatches | `step-runner` (`devflow-task`, `devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`), `task-reviewer`, `plan-reviewer`, `finding-validator` (between `task`/`plan` step-runners) |
+| Executes | `devflow-ship` → `devflow-pr` (in orchestrator context) |
+| Runs | step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |
 | Writes | `.devflow-run.json` (armed Step 0, `feature` set by the step-runner after task, deleted Step 2); feature artifacts via chained skills |
 | Output | Opened PR with autonomous decisions & discrepancies section |
 | Related | `devflow-run` (middle pipeline only), `devflow-resume` |

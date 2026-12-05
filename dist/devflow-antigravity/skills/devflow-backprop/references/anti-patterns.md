@@ -17,4 +17,4 @@
 | "Just fix the bug, updating the spec is bureaucracy" | Unfixed spec reproduces the gap in the next feature; the fix is 2 lines of task.md |
 | "The AC sort of covers it" | AC that didn't catch the bug is by definition incomplete — tighten it |
 | "Regression test later, fix now" | Untested fix regresses silently; failing-test-first is the proof the gap is closed |
-| "One-off bug, not worth logging" | Families repeat — the 3+ rule only works if every gap is logged |
+| "One-off bug, not worth logging" | Families repeat — the 2+ rule only works if every gap is logged |

@@ -247,7 +247,10 @@ if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ] && [ "$LOG_FILE" != "off" ]; the
          + $extra
          | with_entries(select(.value != null))' 2>/dev/null) || true
       df_rotate "$LOG_FILE" 2097152
-      [ -n "$ENTRY" ] && df_append "$LOG_FILE" "$ENTRY"
+      if [ -n "$ENTRY" ]; then
+        ENTRY=$(df_envelope_json "$ENTRY") || true
+        df_append "$LOG_FILE" "$ENTRY"
+      fi
     fi
   fi
 fi
@@ -291,7 +294,10 @@ if [ "$TIMINGS_FILE" != "off" ] && [ "$LOG_FILE" != "off" ]; then
         estimated_cost_usd: $cost
       } | with_entries(select(.value != null))' 2>/dev/null) || true
     df_rotate "$TIMINGS_FILE" 2097152
-    [ -n "$ENTRY" ] && df_append "$TIMINGS_FILE" "$ENTRY"
+    if [ -n "$ENTRY" ]; then
+      ENTRY=$(df_envelope_json "$ENTRY") || true
+      df_append "$TIMINGS_FILE" "$ENTRY"
+    fi
   fi
 fi
 

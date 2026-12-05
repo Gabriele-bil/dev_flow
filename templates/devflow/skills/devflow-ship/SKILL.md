@@ -80,8 +80,8 @@ Merge, dedupe (same `file:line` → one entry, list reviewers; keep higher `Rewo
 (omit when none)
 
 ### Open Decision Flags
-(from plan.md ## Decision flags — omit when none)
-- F[N] — [decision]; alternatives: [...]; files: [...]
+(from plan.md ## Decision flags — omit when none; tag flags touching module boundaries, contracts, or dependencies with `[adr-candidate]`)
+- F[N] — [decision]; alternatives: [...]; files: [...] `[adr-candidate (when boundary/contract/dependency)]`
 
 ### Discarded by validator
 (omit when none — Step 3b)
@@ -97,7 +97,7 @@ Any **Critical** or **Required** in the report → dispatch `@devflow/agents/fin
 
 ### Step 4 - Gate decision
 
-Route by the **highest** `Rework:` target among confirmed blocking findings (`spec > plan > implement`):
+Record the ship synthesis in telemetry (`bash "@devflow/scripts/devflow-state.sh" review-log --reviewers <r1,r2> --critical <C> --required <R> --optional <N> --discarded <D> --rework <spec|plan|implement|none> --iteration <iter>`), then route by the **highest** `Rework:` target among confirmed blocking findings (`spec > plan > implement`):
 
 | Confirmed target / findings | Action |
 | --- | --- |
@@ -148,7 +148,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`), `verification.md` in `devflow/features/[NNN]_[feature-name]/`; `@devflow/references/complexity-scoring.md`, `@devflow/references/adapter-resolution.md`, `@devflow/references/token-economy.md` |
 | Reads (conditional) | `.devflow-run.json` (`until`/`orchestrator`, grader budget); `references/anti-patterns.md` |
-| Runs | `@devflow/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `@devflow/scripts/metrics.sh --retro` (Step 5 Lessons) |
+| Runs | `@devflow/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `@devflow/scripts/metrics.sh --retro` (Step 5 Lessons); `@devflow/scripts/devflow-state.sh` (`review-log`, `set plan shipped`, `run bump`) |
 | Dispatches | `code-reviewer` (+ `security-auditor` on `standard`/`thorough`), parallel; `finding-validator` on Critical/Required (Step 3b); Step 4b chains `devflow.implement --fix` → `devflow.test` (run mode: one step-runner) |
 | Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Registry promotions` + `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Step 5 `run`) — never `REGISTRY.md` (deferred to `devflow.pr` Step 6) |
 | Routes to | `devflow-pr` on gate pass |

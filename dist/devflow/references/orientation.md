@@ -19,7 +19,8 @@ No devflow/config.md?
   greenfield, empty repo → devflow.init
   existing code          → devflow.setup
 Stack / architecture undecided?          → devflow.discover
-.devflow-run.json, handoff.md, plan Status implementing/blocked, or state inconsistent? → devflow.resume
+Plan contradicts an accepted ADR?       → devflow.discover --supersede ADR-NNN
+.devflow-run.json, plan Status blocked, handoff.md incoherent, or state inconsistent? → devflow.resume
 Urgent bug, root cause known, ≤3 files?  → devflow.hotfix
 Raw idea, no task.md:
   no concrete actor / problem yet        → devflow.brainstorm

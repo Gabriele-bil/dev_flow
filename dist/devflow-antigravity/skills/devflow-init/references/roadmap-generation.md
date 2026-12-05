@@ -7,7 +7,7 @@ Used by `devflow.init` Step 4 — rules for decomposing a greenfield project int
 ## 1. Full Project Decomposition Rules (`001` to `NNN`)
 
 1. **INVEST & Vertical Slice Discipline:**
-   - Every task `001..NNN` must satisfy INVEST criteria (`$HOME/.gemini/config/plugins/devflow/skills/devflow-task/references/invest-criteria.md`) and deliver an observable, testable increment (`$HOME/.gemini/config/plugins/devflow/skills/devflow-task/references/story-splitting.md`).
+   - Every task `001..NNN` must satisfy INVEST criteria (`${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/references/invest-criteria.md`) and deliver an observable, testable increment (`${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/references/story-splitting.md`).
    - Isolate Read/View flows from Write/Mutation flows where complexity warrants separate PRs.
 2. **Contracts & Foundation First (`001`):**
    - Task `001` MUST establish shared foundations: core domain contracts, authentication/session boundaries, base database schema/migrations, or app shell routing required by downstream tasks.
@@ -38,7 +38,7 @@ Before writing any `task.md` file, construct and verify the inter-task Directed 
 
 ## 3. Master Roadmap Artifact (`devflow/plans/project-blueprint.md`)
 
-Write `devflow/plans/project-blueprint.md` using this structure (adapted from `$HOME/.gemini/config/plugins/devflow/skills/devflow-blueprint/references/blueprint-template.md`):
+Write `devflow/plans/project-blueprint.md` using this structure (adapted from `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-blueprint/references/blueprint-template.md`):
 
 ```markdown
 # Project Blueprint — [Project Name]
@@ -100,7 +100,7 @@ Write `devflow/plans/project-blueprint.md` using this structure (adapted from `$
    - All `devflow/features/[NNN]_[slug]/task.md` files are written on `main` so the entire project roadmap is committed and visible from the default branch.
    - Write `**Branch:** feat/[NNN]_[slug]` in each `task.md` header; `devflow.implement` Step 3 creates and switches to that branch when implementation starts for that task.
 2. **Complete Specification per Task (No Stubs):**
-   - Every `devflow/features/[NNN]_[slug]/task.md` MUST be a complete, self-contained specification conforming to `$HOME/.gemini/config/plugins/devflow/skills/devflow-task/references/task-template.md`:
+   - Every `devflow/features/[NNN]_[slug]/task.md` MUST be a complete, self-contained specification conforming to `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/references/task-template.md`:
      - Header with `**ID:** TASK-[NNN]`, `**Date:**`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` (monorepo only), `**ADRs:** docs/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, and `**Unlocks:**`.
      - `## Goal & Value` (`Problem` + `Objective`, zero empty boosters).
      - `## User Story` (strictly Connextra format with human/external actor).
@@ -117,6 +117,6 @@ Write `devflow/plans/project-blueprint.md` using this structure (adapted from `$
 
 Because the `PostToolUse` hook `hooks/post-task-create.sh` fires on every `Write` to `devflow/features/[NNN]_*/task.md` and sets `next_feature_number` to `NNN + 1`, writing `001` through `NNN` sequentially leaves `.devflow-state.json` without `feature` pointing to `001`.
 
-**Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `docs/product.md` have been written, run `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
+**Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `docs/product.md` have been written, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
 
 Remove temporary `.devflow-init-answers.tmp` if present.

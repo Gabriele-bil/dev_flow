@@ -125,7 +125,12 @@ out=$(st set plan beautified --force)
 assert_contains "set: --force allows user-confirmed reset" "$out" "ready → beautified"
 st set plan ready >/dev/null
 st set plan wip >/dev/null; assert_equals "set: unknown status refused" "$?" "2"
-out=$(st set task "done")
+feature 016_draft draft
+out=$(st set task clarified 016); rc=$?
+assert_equals "set: task draft -> clarified refused (read-only)" "$rc" "2"
+assert_contains "set: task clarified refusal explained" "$out" "not a legal transition"
+assert_contains "set: task draft -> done allowed" "$(st set task done 016)" "task.md: draft → done"
+out=$(st set task "done" 004)
 assert_contains "set: task status" "$out" "task.md: clarified → done"
 assert_equals "set: task_status cached" "$(jq -r .task_status .devflow-state.json)" "done"
 ROWS=$(wc -l < .devflow-metrics/features.jsonl 2>/dev/null | tr -d ' ')
@@ -311,6 +316,296 @@ assert_contains "lint: catches missing backticks" "$out" "missing backticked pat
 assert_contains "lint: catches missing marker" "$out" "missing [pending] or [done] marker"
 assert_contains "lint: catches unmapped Traceability row" "$out" "Traceability row maps to no File List path"
 assert_contains "lint: catches missing slice verification target" "$out" "Slice 1 names no verification target"
+teardown
+
+# ── handoff write|show|consume|lint ──────────────────────────────────────────
+setup
+feature 017_hoff draft implementing
+st checkpoint 017 --step devflow.implement --slice "Slice 1" --decision "repo pattern" >/dev/null
+out=$(st handoff write 017 --step devflow.implement --next devflow.implement --reason context-pressure --body - <<'EOF'
+## Done this session
+- Implemented `src/a.ts`
+## Next action
+/devflow.implement — Slice 1 `src/b.ts`
+## Read first
+- `devflow/features/017_hoff/plan.md`
+## Carry forward
+- Keep API sync
+## Open questions
+- [ ] Confirm timeout threshold
+- [x] Resolved question
+## Dead ends
+- Avoided polling loop — CPU spike
+EOF
+)
+assert_contains "handoff write: reports line count and reason" "$out" "reason: context-pressure"
+HOFF="devflow/features/017_hoff/handoff.md"
+assert_contains "handoff write: generated State includes plan status" "$(cat "$HOFF")" "Plan status: implementing → next: /devflow.implement"
+assert_contains "handoff write: generated State includes checkpoint decision" "$(cat "$HOFF")" "Checkpoint decisions: repo pattern"
+assert_contains "handoff write: Consumed initialized to —" "$(grep -m1 '^\*\*Consumed:\*\*' "$HOFF")" "**Consumed:** —"
+assert_contains "handoff show --section next" "$(st handoff show 017 --section next)" "/devflow.implement — Slice 1"
+assert_contains "handoff show --section carry" "$(st handoff show 017 --section carry)" "Keep API sync"
+assert_contains "handoff lint: valid handoff passes" "$(st handoff lint 017)" "handoff lint: ok"
+
+# Rewriting carries forward unresolved Open questions & Dead ends, drops resolved [x]
+st handoff write 017 --step devflow.implement --next devflow.test --reason planned-boundary --body - >/dev/null <<'EOF'
+## Done this session
+- Finished Slice 1
+## Next action
+/devflow.test
+## Read first
+- `devflow/features/017_hoff/plan.md`
+## Open questions
+- [ ] New question
+EOF
+assert_contains "handoff rewrite: carries forward unresolved Open questions" "$(cat "$HOFF")" "Confirm timeout threshold"
+assert_contains "handoff rewrite: carries forward Dead ends" "$(cat "$HOFF")" "Avoided polling loop"
+if grep -qF "Resolved question" "$HOFF"; then
+  fail "handoff rewrite: resolved [x] should not be carried forward" "still present"
+else
+  pass "handoff rewrite: resolved [x] dropped"
+fi
+
+# Consume marks timestamp without deleting file
+out=$(st handoff consume 017)
+assert_contains "handoff consume: reports consumed" "$out" "handoff consumed:"
+[ -f "$HOFF" ] && pass "handoff consume: file preserved" || fail "handoff consume: file preserved" "file deleted"
+assert_contains "handoff consume: Consumed timestamp set" "$(grep -m1 '^\*\*Consumed:\*\*' "$HOFF")" "20"
+
+# Invalid reason refused (exit 2)
+st handoff write 017 --reason bogus >/dev/null; assert_equals "handoff write: invalid reason exits 2" "$?" "2"
+
+# Level 5 blocked stuck-report persisted in handoff.md
+st handoff write 017 --step devflow.implement --next devflow.resume --reason blocked --body - >/dev/null <<'EOF'
+## Done this session
+- 🛑 BLOCKED: devflow.implement on 017_hoff — missing auth fixture
+## Next action
+/devflow.resume 017_hoff
+## Read first
+- `devflow/features/017_hoff/plan.md`
+EOF
+assert_contains "handoff blocked: stuck-report stored" "$(st handoff show 017)" "🛑 BLOCKED: devflow.implement on 017_hoff"
+assert_contains "handoff blocked: lint passes" "$(st handoff lint 017)" "handoff lint: ok"
+
+# Budget >60 lines fails lint (exit 2)
+{
+  printf '## Done this session\n- line\n## Next action\n/devflow.test\n## Read first\n- plan.md\n## Dead ends\n'
+  i=1; while [ "$i" -le 55 ]; do printf -- '- dead end %d\n' "$i"; i=$((i + 1)); done
+} | st handoff write 017 --step devflow.implement --next devflow.test --reason blocked --body - >/dev/null
+out=$(st handoff lint 017); rc=$?
+assert_equals "handoff lint: >60 lines exits 2" "$rc" "2"
+assert_contains "handoff lint: explains budget violation" "$out" "exceeds 60-line budget"
+teardown
+
+# ── config-cmd (ADR 0024) ────────────────────────────────────────────────────
+setup
+mkdir -p devflow
+cat > devflow/config.md <<'EOF'
+**Mode:** monorepo
+
+## Apps
+
+| App | Path | Adapter | Adapter root |
+| --- | --- | --- | --- |
+| api | apps/api | nestjs | apps/api |
+| web | apps/web | nextjs | apps/web |
+
+## Commands
+
+### api
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `npm run lint` |
+| dev-port | `3000` |
+
+### web
+
+| Key | Value |
+| --- | --- |
+| lint | `pnpm lint` |
+| dev-port | `3001` |
+EOF
+assert_equals "config-cmd: reads app key" "$(st config-cmd lint api)" "npm run lint"
+assert_equals "config-cmd: reads second app dev-port" "$(st config-cmd dev-port web)" "3001"
+st config-cmd format api >/dev/null; assert_equals "config-cmd: dash treated as skip (exit 1)" "$?" "1"
+st config-cmd nonexistent api >/dev/null; assert_equals "config-cmd: missing key exits 1" "$?" "1"
+teardown
+
+# ── waves, disjointness lint, concurrent mark-done (16 fase 1) ────────────────
+setup
+mkdir -p devflow
+printf '**Adapter:** nextjs\n' > devflow/config.md
+mkdir -p devflow/features/018_dag
+cat > devflow/features/018_dag/task.md <<'EOF'
+# Task
+**Status:** draft
+**Branch:** feat/018_dag
+EOF
+cat > devflow/features/018_dag/plan.md <<'EOF'
+# Plan
+**Status:** ready
+
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/types.ts`, `src/api.ts`, `src/ui.tsx`, `src/app.tsx` |
+
+## File List
+**Slice 1 — Contracts** (deps: none)
+### 001. `src/types.ts` - create [pending]
+- **Test:** `src/types.test.ts` — pnpm test src/types.test.ts
+**Slice 2 — API** (deps: 1)
+### 002. `src/api.ts` - create [pending]
+- **Test:** `src/api.test.ts` — pnpm test src/api.test.ts
+**Slice 3 — UI** (deps: 1)
+### 003. `src/ui.tsx` - create [pending]
+- **Test:** `src/ui.test.tsx` — pnpm test src/ui.test.tsx
+**Slice 4 — Integration** (deps: 2, 3)
+### 004. `src/app.tsx` - modify [pending]
+### 005. `src/types.ts` - modify [pending]
+- **Test:** `src/app.test.tsx` — pnpm test src/app.test.tsx
+EOF
+assert_equals "waves: prints topological wave summary" "$(st waves 018)" "Parallel waves: 1 → {2, 3} → 4"
+assert_equals "waves --json: wave arrays" "$(st waves 018 --json | jq -c .waves)" "[[1],[2,3],[4]]"
+assert_contains "lint: ancestor + descendant sharing file allowed" "$(st lint plan 018)" "lint: ok"
+
+# Overlapping files in parallel slices (2 and 3) -> lint exits 2
+cat > devflow/features/018_dag/plan.md <<'EOF'
+# Plan
+**Status:** ready
+
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/types.ts`, `src/router.ts` |
+
+## File List
+**Slice 1 — Contracts** (deps: none)
+### 001. `src/types.ts` - create [pending]
+- **Test:** pnpm test
+**Slice 2 — API** (deps: 1)
+### 002. `src/router.ts` - modify [pending]
+- **Test:** pnpm test
+**Slice 3 — UI** (deps: 1)
+### 003. `src/router.ts` - modify [pending]
+- **Test:** pnpm test
+EOF
+out=$(st lint plan 018); rc=$?
+assert_equals "lint: parallel slices sharing file exits 2" "$rc" "2"
+assert_contains "lint: names overlapping slices and file" "$out" "parallel slices 2 and 3 share file \`src/router.ts\`"
+
+# Cyclic deps -> waves and lint exit 2
+cat > devflow/features/018_dag/plan.md <<'EOF'
+# Plan
+**Status:** ready
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/a.ts` |
+## File List
+**Slice 1 — A** (deps: 2)
+### 001. `src/a.ts` - create [pending]
+- **Test:** pnpm test
+**Slice 2 — B** (deps: 1)
+### 002. `src/b.ts` - create [pending]
+- **Test:** pnpm test
+EOF
+st waves 018 >/dev/null; assert_equals "waves: cycle exits 2" "$?" "2"
+out=$(st lint plan 018); rc=$?
+assert_equals "lint: cycle exits 2" "$rc" "2"
+assert_contains "lint: explains cycle" "$out" "cyclic slice dependency"
+teardown
+
+# Concurrent mark-done writes protected by lock -> both become [done]
+setup
+feature 019_conc draft implementing
+(st mark-done src/b.ts --feature 019 >/dev/null) & p1=$!
+(st mark-done src/c.ts --feature 019 >/dev/null) & p2=$!
+wait "$p1" "$p2"
+assert_equals "concurrent mark-done: src/b.ts is [done]" "$(grep -c '`src/b.ts`.*\[done\]' devflow/features/019_conc/plan.md)" "1"
+assert_equals "concurrent mark-done: src/c.ts is [done]" "$(grep -c '`src/c.ts`.*\[done\]' devflow/features/019_conc/plan.md)" "1"
+assert_equals "concurrent mark-done: progress 3/3" "$(jq -c .progress .devflow-state.json)" '{"done":3,"pending":0,"total":3}'
+teardown
+
+# Telemetry v2 emissions: verifications, review-log, backprop, gate, runs, branch attribution
+setup
+feature 020_tel clarified implemented
+TREE=$(bash "$SCRIPT_DIR/verify-stamp.sh" tree)
+cat > devflow/features/020_tel/verification.md <<VEOF
+# Verification
+**Tree:** $TREE
+**Result:** PASS
+
+| AC | Check | Verdict |
+|---|---|---|
+| AC-1 | test | PASS |
+| AC-2 | lint | PARTIAL |
+VEOF
+st set plan tested 020 >/dev/null
+vrow=$(tail -1 .devflow-metrics/verifications.jsonl)
+assert_equals "verifications.jsonl schema 2" "$(printf '%s' "$vrow" | jq -r '.schema')" "2"
+assert_equals "verifications.jsonl pass=1" "$(printf '%s' "$vrow" | jq -r '.pass')" "1"
+assert_equals "verifications.jsonl feature_source=artifact" "$(printf '%s' "$vrow" | jq -r '.feature_source')" "artifact"
+
+st review-log 020 --reviewers code-reviewer,security-auditor --critical 1 --required 2 --optional 3 --discarded 1 --rework 2 --iteration 1 >/dev/null
+rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
+assert_equals "reviews.jsonl required=2" "$(printf '%s' "$rrow" | jq -r '.required')" "2"
+assert_equals "reviews.jsonl discarded=1" "$(printf '%s' "$rrow" | jq -r '.discarded_by_validator')" "1"
+
+st backprop 020 --ac AC-2 --gap edge_case >/dev/null
+assert_equals "backprop event in features.jsonl" "$(grep '"event":"backprop"' .devflow-metrics/features.jsonl | tail -1 | jq -r '.ac_id')" "AC-2"
+
+st gate 020 --gate plan-review --verdict issues --findings 3 >/dev/null
+assert_equals "gate event in features.jsonl" "$(grep '"event":"gate"' .devflow-metrics/features.jsonl | tail -1 | jq -r '.findings')" "3"
+
+st run arm --orchestrator devflow.auto --feature 020_tel --from draft --until pr >/dev/null
+assert_contains "run arm created run_id" "$(jq -r '.run_id // empty' .devflow-run.json)" "run_"
+st run bump >/dev/null
+st run disarm --result complete --steps 5 >/dev/null
+assert_equals "runs.jsonl recorded arm + bump + disarm" "$(wc -l < .devflow-metrics/runs.jsonl | tr -d ' ')" "3"
+
+# Git branch attribution sets feature_source=branch for non-artifact events
+git checkout -qb feat/020_tel
+bash "$SCRIPT_DIR/verify-stamp.sh" run lint --force -- true >/dev/null
+crow=$(tail -1 .devflow-metrics/checks.jsonl)
+assert_equals "branch attribution sets feature=020_tel" "$(printf '%s' "$crow" | jq -r '.feature')" "020_tel"
+assert_equals "branch attribution sets feature_source=branch" "$(printf '%s' "$crow" | jq -r '.feature_source')" "branch"
+teardown
+
+# Consumer ADR lint checks (ADR 0028)
+setup
+feature 021_adr draft ready
+cat >> devflow/features/021_adr/plan.md <<'PEOF'
+
+## Traceability
+| Use Case | AC | File(s) |
+| --- | --- | --- |
+| UC-1 | AC-1 | `src/a.ts` |
+PEOF
+mkdir -p docs/adr
+cat > docs/adr/ADR-001-auth-jwt.md <<'AEOF'
+# ADR-001: Auth JWT
+- **Status:** Accepted
+AEOF
+cat > docs/adr/ADR-002-old-session.md <<'AEOF'
+# ADR-002: Old Session
+- **Status:** Superseded by ADR-001
+AEOF
+sed -i.bak 's/^\*\*Status:\*\* draft/**ADRs:** ADR-001\n**Status:** draft/' devflow/features/021_adr/task.md
+assert_contains "lint task: valid Accepted ADR passes" "$(st lint task 021)" "lint: ok"
+assert_contains "lint plan: with valid ADR in task passes" "$(st lint plan 021)" "lint: ok"
+
+sed -i.bak 's/\*\*ADRs:\*\* ADR-001/**ADRs:** ADR-999/' devflow/features/021_adr/task.md
+out=$(st lint task 021); rc=$?
+assert_equals "lint task: unknown ADR fails exit 2" "$rc" "2"
+assert_contains "lint task: names missing ADR-999" "$out" "ADR-999"
+
+sed -i.bak 's/\*\*ADRs:\*\* ADR-999/**ADRs:** ADR-002/' devflow/features/021_adr/task.md
+out=$(st lint plan 021); rc=$?
+assert_equals "lint plan: Superseded ADR in task fails exit 2" "$rc" "2"
+assert_contains "lint plan: reports Superseded status" "$out" "Superseded"
 teardown
 
 echo ""

@@ -70,7 +70,7 @@ What `board.sh` executes deterministically:
    - Assigns each task to one of 5 read-only columns (`Draft / Clarified`, `Planned / Ready`, `In Progress`, `Implemented / Verified`, `PR Opened / Done`).
    - Resolves `**Blockers:**` and `**Unlocks:**`, marks blocked vs ready tasks, and computes the topological **Critical Path**.
 4. **Command Timing & Lead Time Aggregation:**
-   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `clarify`, `plan`, `analyze`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
+   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
    - Computes total active development duration (`sum(duration_sec)`) and overall task lead time (`task.md` creation to `done` / `pr-opened`).
 5. **Manifest Emission:** Atomically writes `devflow/board/board-data.js` (`window.__DEVFLOW_BOARD_DATA__`) and `devflow/board/board-data.json`.
 

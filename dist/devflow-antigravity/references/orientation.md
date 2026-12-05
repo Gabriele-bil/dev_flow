@@ -10,7 +10,7 @@ init ─────────────────────────
 
 Each step `devflow.<step>` is a skill the user runs as a slash command: `devflow.plan` is `/devflow-plan`, `devflow.ship` is `/devflow-ship` — suggest steps in that form.
 
-Statuses + transitions: `$HOME/.gemini/config/plugins/devflow/references/state-machine.md`. Active feature: `bash "$HOME/.gemini/config/plugins/devflow/scripts/devflow-state.sh" resolve` (`status` for one line with next step). `plan.md` Status wins over `.devflow-state.json`.
+Statuses + transitions: `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`. Active feature: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (`status` for one line with next step). `plan.md` Status wins over `.devflow-state.json`.
 
 ## Decision tree (first match wins)
 
@@ -19,7 +19,8 @@ No devflow/config.md?
   greenfield, empty repo → devflow.init
   existing code          → devflow.setup
 Stack / architecture undecided?          → devflow.discover
-.devflow-run.json, handoff.md, plan Status implementing/blocked, or state inconsistent? → devflow.resume
+Plan contradicts an accepted ADR?       → devflow.discover --supersede ADR-NNN
+.devflow-run.json, plan Status blocked, handoff.md incoherent, or state inconsistent? → devflow.resume
 Urgent bug, root cause known, ≤3 files?  → devflow.hotfix
 Raw idea, no task.md:
   no concrete actor / problem yet        → devflow.brainstorm
@@ -39,11 +40,11 @@ Bug escaped a passing pipeline           → devflow.backprop
 "Where am I?"                            → devflow.status
 ```
 
-Opt-in autonomy, explicit command only: `/devflow-run` (implement → test unattended), `/devflow-auto` (idea → PR). Contract: `$HOME/.gemini/config/plugins/devflow/references/run-mode.md`.
+Opt-in autonomy, explicit command only: `/devflow-run` (implement → test unattended), `/devflow-auto` (idea → PR). Contract: `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`.
 
 ## Rules
 
 - User orchestrates; only `ship`, `run`, `auto`, `hotfix` chain other skills.
 - Every entry skill checks its input contract — never skip a step or bypass a contract.
-- Adapter + app: `$HOME/.gemini/config/plugins/devflow/references/adapter-resolution.md` (all steps except task/setup).
-- Code-index MCP available → index-first exploration per `$HOME/.gemini/config/plugins/devflow/references/token-economy.md`.
+- Adapter + app: `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md` (all steps except task/setup).
+- Code-index MCP available → index-first exploration per `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md`.

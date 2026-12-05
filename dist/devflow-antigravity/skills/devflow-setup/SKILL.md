@@ -25,7 +25,7 @@ Create or refresh global AI context files (`AGENTS.md`, `REGISTRY.md`) and produ
 
 ## Input
 
-- Optional `$ARGUMENTS`: `--force` (overwrite full files), `--mcp` (emit client-specific MCP configuration block per `$HOME/.gemini/config/plugins/devflow/references/mcp-catalog.md`)
+- Optional `$ARGUMENTS`: `--force` (overwrite full files), `--mcp` (emit client-specific MCP configuration block per `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`)
 
 ## Managed block format (required)
 
@@ -53,29 +53,29 @@ Never edit user content outside managed blocks unless `--force` is set.
    - If `next.config.js`, `next.config.mjs`, or `next.config.ts` exists, or `next` is in `package.json`, adapter is `nextjs`.
    - If `nest-cli.json` exists, or `@nestjs/core` is in `package.json`, adapter is `nestjs`.
 2. If the stack cannot be detected automatically, ask the user: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait for their choice.
-3. Overwrite `@devflow/config.md` with the resolved adapter — template: `references/config-template.md` § Single app.
+3. Overwrite `@devflow/config.md` using `references/config-template.md` § Single app, filling `## Commands` from `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` → **Setup: config commands**.
 
 **Monorepo:**
 
 1. Loop: ask for one app's name (kebab-case) + path (relative, e.g. `apps/web/`) at a time; after each, ask "add another app?" — repeat until user stops. Require ≥2 declared apps (1 app → fall back to single-app flow). Apps are **declared explicitly by the user** — never auto-scan the repo tree or infer apps from folder names.
 2. For each declared app, run the single-app detection heuristic scoped to that app's directory (e.g. `<path>/pubspec.yaml`); if undetectable, ask the user for that app's stack.
-3. Overwrite `@devflow/config.md` with the Apps table — template: `references/config-template.md` § Monorepo.
+3. Overwrite `@devflow/config.md` using `references/config-template.md` § Monorepo, filling `## Commands` (`### <app>`) per declared app from its `steps/setup.md` → **Setup: config commands**.
 
 **Both modes — build adapter contract paths:**
-`$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) and `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/setup.md` (setup templates + dependencies). Monorepo builds a list of `(app, adapter, adapter_root)` tuples and repeats Steps 2–7c per app unless noted.
+`${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) and `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` (setup templates + dependencies). Monorepo builds a list of `(app, adapter, adapter_root)` tuples and repeats Steps 2–7c per app unless noted.
 
 ### Step 2 - Load contract and templates
 
 Monorepo: repeat this step once per declared app, using that app's own adapter.
 
 1. Read adapter contract files (core + setup step file).
-2. Read `Setup dependencies` section from `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/steps/setup.md` and extract:
+2. Read `Setup dependencies` section from `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` and extract:
    - JavaScript package list (runtime + dev where applicable)
    - Flutter package list (`dependencies`, `dev_dependencies` if explicitly declared)
    - Optional adapter notes for setup installs
 3. Resolve template directory in this order:
-   - `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/templates/` (preferred)
-   - `$HOME/.gemini/config/plugins/devflow/skills/devflow-setup/templates/` (fallback)
+   - `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/templates/` (preferred)
+   - `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/templates/` (fallback)
 4. Read all templates from chosen directory:
    - `AGENTS.template.md`
    - `REGISTRY.template.md`
@@ -131,7 +131,7 @@ Build final values for template placeholders from:
 | existing `docs/product.md` | product/app hints for continuity | no |
 | Adapter-defined project manifests (for example language/package manifests) | package/project name | no |
 | `@devflow/config.md` | adapter id (single-app) or Apps table (monorepo) | yes |
-| `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` + `steps/setup.md` | stack commands, key rules — per app in monorepo | yes |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` + `steps/setup.md` | stack commands, key rules — per app in monorepo | yes |
 | **Mandatory questionnaire answers** | all unresolved placeholders | yes |
 
 If a value cannot be inferred, keep a literal placeholder token:
@@ -209,7 +209,7 @@ Skip an entry already present. No `.gitignore` → create one with both entries 
 
 After successful file writes, install dependencies declared in the active adapter `Setup dependencies` section. Single-app: install from the consumer project root. Monorepo: install once per declared app, from that app's own directory (its own `package.json`/`pubspec.yaml` lives there, not at repo root). Full rules: `references/dependency-install.md`.
 
-**Design context (Step 7d):** UI adapter (`angular`, `nextjs`, `flutter` — any declared app in monorepo) → follow `$HOME/.gemini/config/plugins/devflow/references/design-skill.md` → **Routing by step** (`devflow.setup` row): impeccable not available → install it automatically at project scope (**Install** — npx or plugin CLI, no question); then `PRODUCT.md` / `DESIGN.md` missing → offer `/impeccable init` + `/impeccable document`. Never write `PRODUCT.md` / `DESIGN.md` from DevFlow templates. Run mode or `nestjs`-only → skip.
+**Design context (Step 7d):** UI adapter (`angular`, `nextjs`, `flutter` — any declared app in monorepo) → follow `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` → **Routing by step** (`devflow.setup` row): impeccable not available → install it automatically at project scope (**Install** — npx or plugin CLI, no question); then `PRODUCT.md` / `DESIGN.md` missing → offer `/impeccable init` + `/impeccable document`. Never write `PRODUCT.md` / `DESIGN.md` from DevFlow templates. Run mode or `nestjs`-only → skip.
 
 ### Step 8 - Notify user
 
@@ -227,7 +227,7 @@ Before final response:
 - [ ] unresolved values listed as `[TODO: fill]`
 - [ ] constitution.md layer table has at least one row per adapter layer (per declared app, in monorepo)
 - [ ] all constitution `{{placeholder}}` tokens are resolved or marked `[TODO: fill]`
-- [ ] monorepo: `@devflow/config.md` Apps table has ≥2 rows, each with a distinct Path; single-app: unchanged 2-field shape
+- [ ] `@devflow/config.md`: `## Commands` populated from `steps/setup.md`; monorepo Apps table ≥2 rows, distinct Path; single-app 2-field header
 
 ## Anti-Patterns
 
@@ -242,8 +242,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `references/config-template.md`, `$HOME/.gemini/config/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode, adapter + fallback templates |
-| Reads (conditional) | `$HOME/.gemini/config/plugins/devflow/skills/devflow-setup/references/setup-anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
-| Writes | `AGENTS.md`, `REGISTRY.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
+| Reads | `@devflow/config.md`, `references/config-template.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode, adapter + fallback templates |
+| Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/references/setup-anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
+| Writes | `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
 | Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
 | Next step | `devflow.task` |

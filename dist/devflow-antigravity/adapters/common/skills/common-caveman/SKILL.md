@@ -69,6 +69,6 @@ Resume caveman right after a normal-prose exception.
 | | |
 | --- | --- |
 | Reads | Current response / pending output |
-| Invoked by | User request; core skills' "caveman-compress" principle via `$HOME/.gemini/config/plugins/devflow/references/token-economy.md` |
+| Invoked by | User request; core skills' "caveman-compress" principle via `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` |
 | Writes | Compressed rewrite — same content, ~75% fewer tokens |
 | Next step | None — single invocation |

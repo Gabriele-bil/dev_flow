@@ -113,7 +113,7 @@ The brief must be self-contained: a new agent handed only this section and the p
 
 ### Step 6 — Adversarial review gate
 
-Before writing the final file, dispatch `$HOME/.gemini/config/plugins/devflow/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
+Before writing the final file, dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
 
 Then:
 

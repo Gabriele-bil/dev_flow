@@ -58,6 +58,15 @@ p=$(parse claude/post-failure.json)
 [ "$(field "$p" err)" = "true" ] && assert "PostToolUseFailure → is_error true" pass || assert "PostToolUseFailure → is_error true" fail
 p=$(parse claude/pre-agent.json)
 [ "$(field "$p" tool)" = "subagent" ] && assert "Agent → subagent" pass || assert "Agent → subagent" fail
+p=$(printf '{"hook_event_name":"PostToolUse","cwd":"%s","tool_name":"Grep","tool_input":{"pattern":"foo"}}' "$WS" \
+  | (cd /tmp && bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "explore" ] && assert "Grep → explore" pass || assert "Grep → explore ($p)" fail
+p=$(printf '{"hook_event_name":"PostToolUse","cwd":"%s","tool_name":"AskUserQuestion","tool_input":{}}' "$WS" \
+  | (cd /tmp && bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "ask" ] && assert "AskUserQuestion → ask" pass || assert "AskUserQuestion → ask ($p)" fail
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"ask_question","args":{}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "ask" ] && assert "agy ask_question → ask" pass || assert "agy ask_question ($p)" fail
 
 echo "--- T2: Antigravity payloads ---"
 p=$(parse antigravity/stop.json DEVFLOW_EVENT=Stop)
@@ -88,6 +97,8 @@ p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"mc
   && assert "agy eager mcp_<server>_<tool> → DF_MCP_SERVER" pass || assert "agy eager mcp ($p)" fail
 
 echo "--- T3: guards deny in each host's format ---"
+mkdir -p "$WS/devflow"
+printf '**Adapter:** nextjs\n\n## Commands\n| Key | Value |\n| --- | --- |\n| protected-configs | `tsconfig.json, tsconfig.*.json` |\n' > "$WS/devflow/config.md"
 out=$(fixture claude/pre-bash.json | bash "$HOOKS_DIR/pre-bash-destructive-guard.sh")
 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
   && assert "Claude Code: permissionDecision deny" pass || assert "Claude Code deny ($out)" fail
@@ -121,6 +132,7 @@ out2=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreIn
   || assert "Antigravity PreInvocation queue not cleared ($out2)" fail
 
 echo "--- T4: every hook × every fixture: exit 0, no echo, JSON or nothing ---"
+rm -rf "$WS/devflow"
 HOOK_ARGS=(
   "session-start.sh" "session-start-learnings.sh" "pre-config-protect.sh" "pre-scope-guard.sh"
   "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "pre-invocation.sh"

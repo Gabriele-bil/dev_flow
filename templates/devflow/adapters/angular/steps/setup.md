@@ -39,3 +39,17 @@ Baseline project: `ng new <name> --package-manager=pnpm --style=css` (Angular v2
 - `@playwright/test` — E2E (`steps/test.md`, `angular-testing`)
 
 i18n library: none by default. Add one only when `constitution.md` requires i18n, and record the choice in `REGISTRY.md`.
+
+## Setup: config commands
+
+Default values written by `devflow.setup` into `devflow/config.md` → `## Commands`:
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `pnpm run lint` |
+| analyze | `pnpm exec tsc --noEmit` |
+| test | `pnpm run test -- --watch=false` |
+| debug-pattern | `console\.log\(:*.ts` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `4200` |

@@ -13,7 +13,7 @@ UI rules: shadcn/ui primitives, Tailwind v4 CSS-first tokens, CVA variants, dark
 
 - File matches no row of `steps/implement.md` → skill load decision matrix
 - Form field wiring and validation → `nextjs-forms`
-- Accessibility/UX audit of finished UI → `$HOME/.gemini/config/plugins/devflow/adapters/common/skills/common-web-interface-guidelines/SKILL.md`
+- Accessibility/UX audit of finished UI → `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-web-interface-guidelines/SKILL.md`
 
 ## Baseline
 

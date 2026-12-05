@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/skills/devflow-auto/SKILL.md` line 53 (task → plan in **one** step-runner); `templates/devflow/agents/step-runner.md` (subagents cannot launch subagents); analysis F2
-- **Enforced by:** pending: check in `validate-skills.sh` that `devflow-auto` dispatches `task-reviewer` and `plan-reviewer`
+- **Enforced by:** `templates/devflow/scripts/validate-skills.sh` (checks that `skills/devflow-auto/SKILL.md` dispatches `task-reviewer` and `plan-reviewer` and `references/run-mode.md` splits `task` and `plan`)
 
 ## Context
 
@@ -27,10 +27,3 @@
 - One more step-runner dispatch and two reviewer runs per autonomous feature: higher token cost, measured by `subagents.jsonl`.
 - The interactive and autonomous paths apply the same gates.
 - On Antigravity the reviewers use `invoke_subagent` like the other fan-outs.
-
-## Implementation
-
-- `templates/devflow/skills/devflow-auto/SKILL.md` Step 1: dispatch order, reviewer launch, findings hand-off, I/O table.
-- `templates/devflow/references/run-mode.md` → Step dispatch: groups for `devflow.auto`.
-- `templates/devflow/agents/task-reviewer.md`, `plan-reviewer.md`: list `devflow.auto` among callers.
-- `validate-skills.sh --strict`, `build-plugin.sh`.

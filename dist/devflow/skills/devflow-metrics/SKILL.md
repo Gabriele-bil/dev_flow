@@ -1,7 +1,7 @@
 ---
 name: metrics
 description: Display the local telemetry dashboard — token savings, estimated cost per feature, command durations (which pipeline step takes longest), context-window use and compactions, context injected by devflow hooks, tool/skill/subagent usage, pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing, plugin usage, or running devflow.metrics.
-argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>]"
+argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>] [--compare <v1> <v2>] [--export ndjson|csv [--out <path>]]"
 disallowed-tools: Write, Edit, NotebookEdit
 ---
 
@@ -23,7 +23,8 @@ Aggregate and visualize the local telemetry folder `.devflow-metrics/` (gitignor
 - **Feature lifecycle & funnel**: features started vs completed, completion rate, planned vs touched files, code delta (LOC added/deleted, test LOC).
 - **Workflow feedback**: user experience notes recorded at feature completion.
 - **Usage**: sessions by source/host/plugin version/model/adapter, prompts, share of slash commands, devflow commands typed.
-- **Quality & stability**: first-pass tool invocation success (`pass@1`), retry loop counts, re-reads of the same file, checks run outside `verify-stamp.sh`, and tool calls per pipeline step, from `observe.sh`.
+- **Quality & stability**: tool execution success (`tool_success_rate`, excluding no-match search / expected fail-first), retry loop counts, re-reads of the same file, checks run outside `verify-stamp.sh`, and tool calls per pipeline step, from `observe.sh`.
+- **Velocity & queries**: feature lead time, time per status, agent vs human wait time (`features.jsonl`), API calls, human interventions (`ask` + free prompts), explore/edit ratio, and per-MCP latency/error rate.
 
 File-by-file schema: `references/telemetry-schema.md`.
 
@@ -55,6 +56,8 @@ Identify flags from user invocation:
 - `--feature <name>`: isolate metrics and turn breakdowns to a single feature
 - `--since <YYYY-MM-DD>`: only rows from that date on (before/after a skill change)
 - `--retro <feature>`: deterministic per-feature run-health score (0–100 across 6 weighted dimensions), top 5 detector hits, and **Candidate instincts** (feeds `devflow.pr` / `devflow.ship` Lessons step; combine with `--json` for machine output)
+- `--compare <v1> <v2>`: compare plugin versions across tokens, cost, context, explore/semantic tool mix, lead time, and outcomes
+- `--export ndjson|csv [--out <path>]`: write normalized local export (v1 + v2 rows) to stdout or a local file
 
 ### Step 2 — Execute metrics script
 
@@ -70,7 +73,7 @@ When presenting or inspecting dashboard numbers:
 
 1. **Context Reduction %**: values >50% indicate bash output filter is effectively suppressing terminal noise.
 2. **Cache Read Ratio**: high percentages (>40%) indicate prompt cache reuse across consecutive turns.
-3. **Pass@1 Rate**: percentages >90% indicate clean tool execution with minimal command failures.
+3. **Tool Success Rate**: percentages >90% indicate clean tool execution with minimal command failures (alias `pass_at_1_rate` kept in JSON for compatibility).
 4. **Retry Loops**: any non-zero count highlights friction points in test or build commands.
 5. **Context per turn / compactions**: a command whose avg context approaches the window, or frequent auto-compactions, is loading too much — candidate for on-demand references or subagent fan-out.
 6. **Injected by hooks**: tokens devflow adds to every session before any work; growth here is a fixed cost on every turn.
@@ -93,6 +96,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-metrics/` (`turns`, `timings`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `model-switch` `.jsonl`), `.devflow-observe.jsonl`, `.devflow-learnings.jsonl`, `.devflow-test-summary.json` |
+| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
 | Executes | `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh` |
 | Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md` |

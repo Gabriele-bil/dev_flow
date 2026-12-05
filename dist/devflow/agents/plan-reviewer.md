@@ -87,4 +87,4 @@ PLAN REVIEW: <LGTM | ISSUES> · <C> critical · <M> major · <m> minor
 | Reads | draft (inline), `task.md` (`plan` mode), `constitution.md`, `REGISTRY.md`, cited ADRs, cited source files (ranges) |
 | Writes | nothing |
 | Returns | `PLAN REVIEW:` line + one line per issue |
-| Dispatched by | `devflow-plan` Step 4f, `devflow-blueprint` Step 6 |
+| Dispatched by | `devflow-plan` Step 4f, `devflow-blueprint` Step 6, `devflow-auto` Step 1 (after `plan` step-runner) |

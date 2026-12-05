@@ -318,6 +318,8 @@ assert_contains "churn ≥4: id contains churn prefix" ".devflow-instincts.yaml"
 assert_contains "churn ≥4: trigger mentions file" ".devflow-instincts.yaml" "auth_provider"
 assert_yaml_field "churn ≥4: initial confidence is 0.5" ".devflow-instincts.yaml" \
   '.instincts[0].confidence' "0.5"
+assert_yaml_field "churn ≥4: scope is local" ".devflow-instincts.yaml" \
+  '.instincts[0].scope' "local"
 teardown
 
 # T13: churn on .dart file → domain is flutter

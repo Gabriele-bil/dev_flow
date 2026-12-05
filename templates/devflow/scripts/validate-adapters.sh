@@ -115,6 +115,15 @@ for ADAPTER_PATH in "${ADAPTER_DIRS[@]}"; do
     if ! grep -qE '^## Setup dependencies' "$SETUP_MD"; then
       ADAPTER_WARNINGS+=("steps/setup.md missing recommended section: '## Setup dependencies'")
     fi
+    if ! grep -qE '^## Setup: config commands' "$SETUP_MD"; then
+      ADAPTER_ERRORS+=("steps/setup.md missing required section: '## Setup: config commands'")
+    else
+      for CMD_KEY in format lint analyze test debug-pattern protected-configs dev-port; do
+        if ! grep -qE "^\|[[:space:]]*${CMD_KEY}[[:space:]]*\|" "$SETUP_MD"; then
+          ADAPTER_ERRORS+=("steps/setup.md '## Setup: config commands' missing required key: $CMD_KEY")
+        fi
+      done
+    fi
   fi
 
   # ── 4. Check steps/plan.md ───────────────────────────────────────────────────

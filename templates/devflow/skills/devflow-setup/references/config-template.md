@@ -8,9 +8,23 @@ Used by `devflow.setup` Step 1 — overwrite `@devflow/config.md` with one of th
 # DevFlow Configuration
 
 **Adapter:** <adapter>  
-**Adapter root:** `devflow/adapters/<adapter>/`
+**Adapter root:** `@devflow/adapters/<adapter>/`
 
 Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP) plus `@devflow/adapters/<adapter>/steps/<step>.md` for the active step's commands, plan sections, and checklists.
+
+## Commands
+
+<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. -->
+
+| Key | Value |
+| --- | --- |
+| format | `<format>` |
+| lint | `<lint>` |
+| analyze | `<analyze>` |
+| test | `<test>` |
+| debug-pattern | `<debug-pattern>` |
+| protected-configs | `<protected-configs>` |
+| dev-port | `<dev-port>` |
 ```
 
 ## Monorepo
@@ -24,8 +38,34 @@ Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADA
 
 | App | Path | Adapter | Adapter root |
 | --- | --- | --- | --- |
-| web | `apps/web/` | nextjs | `devflow/adapters/nextjs/` |
-| mobile | `apps/mobile/` | flutter | `devflow/adapters/flutter/` |
+| web | `apps/web/` | nextjs | `@devflow/adapters/nextjs/` |
+| mobile | `apps/mobile/` | flutter | `@devflow/adapters/flutter/` |
 
 Pipeline skills resolve the active app from the current feature's `plan.md`/`task.md` **App:** field, look up its row above for adapter + path, then load `@devflow/adapters/<adapter>/ADAPTER.md` (core) plus `@devflow/adapters/<adapter>/steps/<step>.md`. All adapter shell commands run with working directory = that app's Path. Resolution algorithm: `@devflow/references/adapter-resolution.md`.
+
+## Commands
+
+### web
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `pnpm lint` |
+| analyze | `pnpm exec tsc --noEmit` |
+| test | `pnpm test -- --passWithNoTests --watchAll=false` |
+| debug-pattern | `console\.log\(:*.ts,*.tsx` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `3000` |
+
+### mobile
+
+| Key | Value |
+| --- | --- |
+| format | `dart format {files:*.dart}` |
+| lint | — |
+| analyze | `dart analyze` |
+| test | `flutter test` |
+| debug-pattern | `print\(:*.dart` |
+| protected-configs | `analysis_options.yaml` |
+| dev-port | `8080` |
 ```

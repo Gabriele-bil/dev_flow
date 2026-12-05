@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `scripts/builders/build-antigravity.sh` (translation of `hooks.json` drops `async`); `templates/devflow/hooks/hooks.json` (`observe.sh` on every tool call, `post-fetch-cache.sh`, metrics hooks all `async: true`); analysis F10
-- **Enforced by:** pending: builder test that every `async: true` hook in `hooks.json` is wrapped as background in the generated agy `hooks.json`, and that no guard is
+- **Enforced by:** `templates/devflow/hooks/tests/test-antigravity-build.sh` (T1 async stdin + non-blocking execution, T2 every `async: true` hook wrapped and sync guards unwrapped); `templates/devflow/scripts/test-learning-hooks.sh` & `hooks/tests/` lock checks
 
 ## Context
 
@@ -27,9 +27,3 @@ Antigravity hook configuration has no `async` flag, so the builder drops it and 
 - Background hooks cannot return output to Antigravity; this matches Claude Code, where async hook output is ignored too.
 - Concurrent background writes rely on the existing `df_lock`/`df_unlock` helpers; any hook that writes shared state without a lock must adopt them.
 - Measuring the effect needs hook timing (opt-in `hooks.jsonl`, see 0027 follow-ups).
-
-## Implementation
-
-- `scripts/builders/build-antigravity.sh`: wrapper generation in the `hooks.json` translation; small launcher in `hooks/lib/`.
-- Review lock usage in hooks that write `.devflow-observe-state.json` and `.devflow-metrics/`.
-- `run-hook-tests.sh`, `bash scripts/build-plugin.sh`, `agy plugin validate --strict`.

@@ -67,6 +67,7 @@ Propose, then apply after approval:
 - **missing requirement** → add subtask + AC; large scope → route to `devflow.task` instead
 - Update `plan.md` **Traceability** row(s) for the new/changed AC
 - Append entry to `task.md` → `## Notes`: `[YYYY-MM-DD] backprop: [gap class / family] — [1-line summary]`
+- Record deterministic escape event: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" backprop [NNN] --ac <AC-ID> --gap <class>`
 
 ### Step 5 — Regression test
 
@@ -107,6 +108,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md` (Traceability) |
 | Reads | `references/backprop-patterns.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/test.md` (Test conventions) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`backprop`) |
 | Writes | `task.md` — AC added/tightened, `## Notes` backprop entry |
 | Writes | `plan.md` — Traceability row for changed AC |
 | Writes | regression test file per adapter conventions |

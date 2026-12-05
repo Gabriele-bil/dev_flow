@@ -129,8 +129,8 @@ elif [ "$EVENT" = "post" ]; then
 
   ENTRY=$(jq -cn \
     --arg ts "$TS" --arg event "$EVENT" --arg tool "$TOOL" --arg kind "$KIND" \
-    --arg session "$SESSION" --argjson is_error "$IS_ERROR" \
-    '{ts: $ts, event: $event, tool: $tool, kind: $kind, session: $session, is_error: $is_error}
+    --arg session "$SESSION" --arg feature "$FEATURE" --argjson is_error "$IS_ERROR" \
+    '{ts: $ts, event: $event, tool: $tool, kind: $kind, session: $session, feature: $feature, is_error: $is_error}
      | with_entries(select(.value != ""))' 2>/dev/null) || true
   [ -n "$ENTRY" ] && df_append "$LOG_FILE" "$ENTRY"
 

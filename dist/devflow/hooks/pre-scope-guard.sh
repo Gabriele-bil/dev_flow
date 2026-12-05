@@ -34,18 +34,26 @@ case "$BASENAME" in
     ;;
 esac
 
-# Resolve active plan.md
+# Resolve active plan.md (state first, then devflow-state.sh resolve → lowest open NNN)
 PLAN_FILE=""
-STATE_FILE="$WORKSPACE_ROOT/.devflow-state.json"
+STATE_FILE="${DEVFLOW_STATE_FILE:-$WORKSPACE_ROOT/.devflow-state.json}"
 if [[ -f "$STATE_FILE" ]]; then
   FEATURE_PATH="$(jq -r '.feature_path // empty' "$STATE_FILE" 2>/dev/null || true)"
+  FN="$(jq -r '.feature // .active_feature // empty' "$STATE_FILE" 2>/dev/null || true)"
   if [[ -n "$FEATURE_PATH" && -f "$WORKSPACE_ROOT/$FEATURE_PATH/plan.md" ]]; then
     PLAN_FILE="$WORKSPACE_ROOT/$FEATURE_PATH/plan.md"
+  elif [[ -n "$FN" && -f "$WORKSPACE_ROOT/devflow/features/$FN/plan.md" ]]; then
+    PLAN_FILE="$WORKSPACE_ROOT/devflow/features/$FN/plan.md"
   fi
 fi
 
+if [[ -z "$PLAN_FILE" && -x "$HOOK_DIR/../scripts/devflow-state.sh" && -d "$WORKSPACE_ROOT/devflow/features" ]]; then
+  RF="$(DEVFLOW_STATE_FILE="$STATE_FILE" bash "$HOOK_DIR/../scripts/devflow-state.sh" resolve 2>/dev/null || true)"
+  [[ -n "$RF" && -f "$WORKSPACE_ROOT/devflow/features/$RF/plan.md" ]] && PLAN_FILE="$WORKSPACE_ROOT/devflow/features/$RF/plan.md"
+fi
+
 if [[ -z "$PLAN_FILE" && -d "$WORKSPACE_ROOT/devflow/features" ]]; then
-  PLAN_FILE="$(find "$WORKSPACE_ROOT/devflow/features" -maxdepth 2 -name "plan.md" 2>/dev/null | sort | tail -n 1 || true)"
+  PLAN_FILE="$(find "$WORKSPACE_ROOT/devflow/features" -maxdepth 2 -name "plan.md" -type f 2>/dev/null | sort | head -n 1 || true)"
 fi
 
 [[ -z "$PLAN_FILE" || ! -f "$PLAN_FILE" ]] && exit 0
