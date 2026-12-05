@@ -1,5 +1,35 @@
 # Changelog
 
+## [3.0.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.2.0...devflow-v3.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Consumer Layout v3 (ADR 0029 — no legacy fallback):** Consumer context and ADRs move under `devflow/`:
+  * `REGISTRY.md` → `devflow/context/registry.md`
+  * `constitution.md` → `devflow/context/constitution.md`
+  * `docs/product.md` → `devflow/context/product.md`
+  * `docs/adr/` → `devflow/adr/`
+  * `CLAUDE.md` / `GEMINI.md` are no longer generated (root `AGENTS.md` is the sole agent instructions file; optional `@AGENTS.md` stub is preserved or cleaned up on migration).
+  * Legacy fallback `docs/design.md` is removed; UI projects use root/per-app `DESIGN.md`, `PRODUCT.md`, and `devflow/design/ui-guidelines.md` (or `devflow/design/apps/<app>.md` in monorepo).
+  * `devflow/config.md` now requires `**Layout version:** 3`; skills refuse obsolete layouts and stop with instructions to run `/devflow.setup` (never migrates automatically inside run mode).
+
+### Migration Guide (2.x → 3.0.0)
+
+1. Ensure git working tree is clean (`git status`).
+2. Run **`/devflow.setup`** interactively in your consumer repository (do **not** start `/devflow.run` or `/devflow.auto` before migrating).
+3. Review the previewed atomic migration plan and confirm:
+   * `devflow.setup` moves `REGISTRY.md`, `constitution.md`, `docs/product.md`, and `docs/adr/` using `git mv`, rewrites relative links, prepends YAML frontmatter + index backlinks, updates `devflow/config.md` (`**Layout version:** 3`), generates recursive `devflow/**/README.md` indexes, drafts `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), and ensures `DESIGN.md`, `PRODUCT.md`, and `devflow/design/ui-guidelines.md` for UI apps.
+4. Run **`/devflow.doctor`** to verify `Layout Version: v3`, `Docs Indexes`, `Architecture`, and `Design Context` report clean health.
+
+### Features
+
+* **layout:** Canonical v3 consumer layout contract (`references/project-layout.md`), recursive `scripts/docs-index.sh` (`--check`, YAML frontmatter `summary`/`read_when`/`updated`/`owner`, D8/D9/D11), index-first `token-economy.md` rule, `scripts/inventory-consumer-paths.sh`, and CI guard `scripts/validate-consumer-paths.sh`
+* **migration:** Atomic `git mv` 2.x → 3.0.0 migration in `devflow.setup` (`references/migration.md`, `managed-blocks.sh frontmatter`), `.gitignore` tracking check in `ensure-gitignore.sh`, async index regeneration in `hooks/post-edit-accumulate.sh`, and single-app + monorepo v3 fixture tests (`test-v3-fixtures.sh`)
+* **architecture:** `ARCHITECTURE.template.md` (root + per-adapter stack templates), Step 3c in `devflow.setup`, `devflow.init` initial `ARCHITECTURE.md`, `## Architecture impact` gate in `plan-template.md` / `check-plan.sh` / `consistency-check.md`, `devflow.discover` & `devflow.ship` automatic sync before verification stamp, D19 doc exclusions in `verify-stamp.sh`, bash + optional `mmdc` Mermaid validator (`scripts/validate-mermaid.sh`), and `Verified at` drift detection in `devflow.doctor`
+* **design:** Guaranteed `DESIGN.md` & `PRODUCT.md` per UI app (`impeccable` preferred; DevFlow `owner: devflow` fallback when unavailable, greenfield, declined, or run mode — ADR 0030, verified D17 on monorepo), stack `UI-GUIDELINES.template.md` for Angular/Flutter/Next.js, D14 brand/tone + UI component library questions in `devflow.init`, `[ui]` gating in `plan`, brief injection in `implement` / `beautify`, `doctor` `FAIL` guard + `ship` advisory
+* **skills:** Standardized skill directories across all 23 core skills (`references/`, `scripts/`, `assets/`), deterministic `devflow-doctor` diagnostics (`doctor.sh` JSON + `--fix`), and consumer ADR lifecycle checks (ADR 0028)
+
 ## [2.2.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.1.0...devflow-v2.2.0) (2026-11-10)
 
 

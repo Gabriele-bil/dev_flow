@@ -69,11 +69,15 @@ Skills are the only entry point (2.0.0): there are no command wrappers. Each ste
 | File | Role | Read by |
 | ------ | ------ | --------- |
 | `AGENTS.md` | Global agent operating rules (token-lean, setup-managed sections; `CLAUDE.md`/`GEMINI.md` optional `@AGENTS.md` stubs) | setup + all steps (as host memory/context) |
+| `ARCHITECTURE.md` | Technical architecture overview, Mermaid diagram (~20 nodes), and `Verified at` SHA (root + `<app>/ARCHITECTURE.md` in monorepo) | plan, reviewer, blueprint, discover, ship |
+| `DESIGN.md` & `PRODUCT.md` | Visual design system (`DESIGN.md`) and design brief (`PRODUCT.md`) — written by `impeccable` or DevFlow fallback (`owner: devflow`) per UI app | task, plan, implement (`[ui]`), beautify |
+| `devflow/README.md` | Index-first documentation map (`~Tokens` + summaries across `devflow/**/README.md`) | all steps (index-first exploration) |
 | `devflow/context/registry.md` | Shared patterns and conventions summary | setup + plan → pr |
-| `devflow/context/constitution.md` | Architecture, stack, layout | setup + plan → pr |
-| `devflow/context/product.md` | Product / feature status | setup + task |
+| `devflow/context/constitution.md` | Architecture, stack, layout (`Layout version: 3` in `devflow/config.md`) | setup + plan → pr |
+| `devflow/context/product.md` | Domain/feature roadmap & actor specs (distinct from root `PRODUCT.md` design brief) | setup + task |
+| `devflow/design/ui-guidelines.md` | Stack UI implementation guidelines (theme token path, shared libs, states, a11y, i18n; `devflow/design/apps/<app>.md` in monorepo) | plan (`[ui]`), implement, beautify |
 
-`devflow.setup` manages `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes using adapter templates. By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files.
+`devflow.setup` manages `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/design/ui-guidelines.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes (plus `DESIGN.md`/`PRODUCT.md` fallbacks when `impeccable` cannot run). By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files. Upgrading from 2.x? Run `/devflow.setup` (interactive) for atomic `git mv` migration — v3 drops legacy root path fallbacks (ADR 0029).
 
 ---
 
@@ -134,29 +138,42 @@ dev_flow/
 │       │   ├── accessibility-checklist.md
 │       │   ├── adapter-resolution.md
 │       │   ├── complexity-scoring.md
+│       │   ├── dependency-dag.md
+│       │   ├── design-skill.md
+│       │   ├── discovery-axes.md
 │       │   ├── escalation-ladder.md
+│       │   ├── invest-criteria.md
+│       │   ├── lead-review.md
 │       │   ├── mcp-catalog.md
 │       │   ├── model-selection.md
 │       │   ├── orientation.md
+│       │   ├── project-layout.md
 │       │   ├── run-mode.md
 │       │   ├── security-checklist.md
 │       │   ├── security-threat-model.md
 │       │   ├── state-machine.md
-│       │   ├── status-schema.md
+│       │   ├── story-splitting.md
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
 │       │   └── verification-levels.md
 │       └── scripts/
 │           ├── board.sh
 │           ├── check-adapter-versions.sh
+│           ├── check-dag.sh
 │           ├── devflow-state.sh
+│           ├── docs-index.sh
 │           ├── doctor.sh
+│           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
+│           ├── next-adr-number.sh
 │           ├── review-packet.sh
 │           ├── run-evals.sh
 │           ├── run-hook-tests.sh
 │           ├── validate-adapters.sh
+│           ├── validate-adrs.sh
+│           ├── validate-consumer-paths.sh
 │           ├── validate-doc-links.sh
+│           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh
 ├── dist/
@@ -288,7 +305,7 @@ Use `code-review-graph` for blast-radius aware reviews with one setup:
 
 ### Recommended companion skill: impeccable (UI design)
 
-Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow hands UI design to it — `devflow.setup` installs it automatically at project scope when the adapter has a UI (`npx impeccable install`, or the `claude plugin` CLI when Node is missing) and offers `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`); `devflow.plan` tags UI files `[ui]`; `devflow.implement` invokes impeccable for those batches. Install failed or skipped → `[ui]` files follow `DESIGN.md` tokens only; `devflow.doctor` flags it.
+Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow coordinates UI design with it — `devflow.setup` installs it automatically at project scope when Node or Claude plugin CLI is available (`npx impeccable install` / `claude plugin`), runs `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`) interactively (root and per UI app in monorepo), and writes compatible DevFlow fallbacks (`owner: devflow`) plus `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) whenever `impeccable` is unavailable, declined, greenfield, or in run mode (ADR 0030). `devflow.plan` tags `[ui]` files and loads `ui-guidelines.md`; `devflow.implement` passes them to `impeccable` (or reads `DESIGN.md` directly); `devflow.beautify` verifies compliance; `devflow.doctor` / `devflow.ship` flag missing files or suggest `/impeccable document`.
 
 Manual install:
 
@@ -337,10 +354,12 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`accessibility-checklist.md`](templates/devflow/skills/devflow-beautify/references/accessibility-checklist.md) | WCAG 2.1 AA checklist (`devflow-beautify`) — keyboard, screen readers, touch targets |
 | [`adapter-resolution.md`](templates/devflow/references/adapter-resolution.md) | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | [`complexity-scoring.md`](templates/devflow/references/complexity-scoring.md) | Feature complexity score (0–20) → `quick` / `standard` / `thorough` depth profiles |
+| [`design-skill.md`](templates/devflow/references/design-skill.md) | `impeccable` integration, `DESIGN.md`/`PRODUCT.md` fallback ownership (`owner: devflow`), and monorepo per-app routing |
 | [`escalation-ladder.md`](templates/devflow/references/escalation-ladder.md) | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
 | [`mcp-catalog.md`](templates/devflow/references/mcp-catalog.md) | MCP server catalog across adapters — universal baseline, stack-specific, client configs |
 | [`model-selection.md`](templates/devflow/references/model-selection.md) | Haiku / Sonnet / Opus guide per pipeline step |
-| [`orientation.md`](templates/devflow/references/orientation.md) | Session-start routing tree mapping project state to the active pipeline entry point |
+| [`orientation.md`](templates/devflow/references/orientation.md) | Session-start routing tree mapping project state and layout version to the active pipeline entry point |
+| [`project-layout.md`](templates/devflow/references/project-layout.md) | Consumer layout v3 contract, root allowlist, YAML frontmatter schema, and recursive index rules |
 | [`run-mode.md`](templates/devflow/references/run-mode.md) | Run-mode contract shared by `devflow.run` and `devflow.auto` |
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |

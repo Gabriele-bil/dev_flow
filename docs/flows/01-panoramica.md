@@ -1,6 +1,6 @@
 # 01 — Panoramica del plugin DevFlow
 
-DevFlow (`templates/devflow/manifest.json`, versione **2.2.0**) è un plugin per **Claude Code** e **Antigravity CLI** che implementa una pipeline di sviluppo *spec-driven*:
+DevFlow (`templates/devflow/manifest.json`, versione **3.0.0**) è un plugin per **Claude Code** e **Antigravity CLI** che implementa una pipeline di sviluppo *spec-driven*:
 idea → task → plan → implement → [beautify] → test → ship → PR.
 
 Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
@@ -16,9 +16,9 @@ Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
 | Skill core della pipeline (`devflow.*`) | `templates/devflow/skills/devflow-*/SKILL.md` | 23 |
 | Subagent | `templates/devflow/agents/*.md` | 7 (`code-reviewer`, `security-auditor`, `finding-validator`, `task-reviewer`, `plan-reviewer`, `brainstormer`, `step-runner`) |
 | Hook lifecycle | `templates/devflow/hooks/*.sh` + `hooks.json` | 24 script + `lib/` |
-| Reference condivise | `templates/devflow/references/*.md` | 16 |
+| Reference condivise | `templates/devflow/references/*.md` | 20 |
 | Adapter di stack | `templates/devflow/adapters/{angular,flutter,nestjs,nextjs}` + `common` | 4 stack + 1 comune (39 skill di adapter) |
-| Script di supporto | `templates/devflow/scripts/*.sh` | 20 |
+| Script di supporto | `templates/devflow/scripts/*.sh` | 25 |
 | Eval di routing | `templates/devflow/evals/cases/*.json` | 23 (una per skill) |
 | Build | `scripts/build-plugin.sh` + `scripts/builders/*` | → `dist/devflow`, `dist/devflow-antigravity` |
 
@@ -178,8 +178,8 @@ Albero v3 del progetto consumer (`**Layout version:** 3`, ADR 0029 — nessun fa
 <progetto>/
 ├── AGENTS.md                           ← devflow.setup / init (contesto agent unico; CLAUDE.md/GEMINI.md solo stub opzionali)
 ├── ARCHITECTURE.md                     ← panoramica tecnica (root; in monorepo anche <app>/ARCHITECTURE.md)
-├── DESIGN.md                           ← design system (impeccable o fallback devflow; in monorepo per-app UI)
-├── PRODUCT.md                          ← brief prodotto/design di impeccable (distinto da devflow/context/product.md)
+├── DESIGN.md                           ← design system (impeccable o fallback devflow owner: devflow; in monorepo per-app UI)
+├── PRODUCT.md                          ← brief prodotto/design di impeccable o fallback devflow (distinto da devflow/context/product.md)
 ├── devflow/
 │   ├── README.md                       ← indice root devflow/ (~token + descrizioni; docs-index.sh)
 │   ├── config.md                       ← devflow.setup (**Layout version:** 3, adapter, comandi, MCP)
@@ -188,6 +188,10 @@ Albero v3 del progetto consumer (`**Layout version:** 3`, ADR 0029 — nessun fa
 │   │   ├── constitution.md             ← principi non negoziabili, letto da plan (Constitution Gate)
 │   │   ├── product.md                  ← devflow.setup / init (visione di prodotto, utenti, obiettivi)
 │   │   └── registry.md                 ← setup; aggiornato da implement, ship, learn (--promote)
+│   ├── design/                         ← linee guida UI per stack (letti da plan/implement/beautify)
+│   │   ├── README.md                   ← indice design/ (+ puntatori a DESIGN.md e PRODUCT.md)
+│   │   ├── ui-guidelines.md            ← regole UI stack (single-app; oppure apps/<app>.md in monorepo)
+│   │   └── apps/<app>.md               ← linee guida UI per app UI (solo monorepo)
 │   ├── adr/ADR-NNN-*.md (+ README.md)  ← devflow.discover / init
 │   ├── ideas/[slug].md (+ README.md)   ← devflow.brainstorm
 │   ├── plans/project-blueprint.md      ← devflow.init (+ README.md)
@@ -220,17 +224,17 @@ Legenda: **W** = crea/scrive, **U** = aggiorna, **R** = legge, **D** = cancella.
 
 | Skill | task.md | plan.md | verification.md | .checkpoint / handoff | .devflow-state.json | .devflow-run.json | registry.md | Altro |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| setup | | | | | | | W | config.md (`Layout version: 3`), AGENTS.md, context/*, ARCHITECTURE.md, devflow/**/README.md |
-| init | W (roadmap) | | | | W | | W | ADR-001 (`devflow/adr/`), project-blueprint.md, ARCHITECTURE.md, DESIGN.md/PRODUCT.md, scaffold |
+| setup | | | | | | | W | config.md (`Layout version: 3`), AGENTS.md, context/*, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, devflow/**/README.md |
+| init | W (roadmap) | | | | W | | W | ADR-001 (`devflow/adr/`), project-blueprint.md, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, scaffold |
 | brainstorm | | | | | | | | devflow/ideas/ W (+ README.md) |
-| discover | | | | | | | R | devflow/adr/ W (+ README.md) |
-| blueprint | | | | | | | R | devflow/plans/ W (+ README.md) |
+| discover | | | | | | | R | devflow/adr/ W (+ README.md), ARCHITECTURE.md U |
+| blueprint | | | | | | | R | ARCHITECTURE.md R, devflow/plans/ W (+ README.md) |
 | task | W | | | | U (sync) | | R | context/{constitution,product}.md R, DESIGN.md R |
-| plan | R | W / U (--revise) | invalida | | U | | R | data-model.md W, DESIGN.md R |
-| implement | R | U (status, [done], Deviations) | | W | U | R | U | DESIGN.md R, codice |
-| beautify | R | U | | | U | R | R | DESIGN.md R |
+| plan | R | W / U (--revise) | invalida | | U | | R | data-model.md W, ARCHITECTURE.md R, DESIGN.md & ui-guidelines.md R |
+| implement | R | U (status, [done], Deviations) | | W | U | R | U | DESIGN.md & ui-guidelines.md R, codice |
+| beautify | R | U | | | U | R | R | DESIGN.md & ui-guidelines.md R |
 | test | R | U | W | W (retry) | U | R | R | test-summary W |
-| ship | R | U (shipped, Lessons) | R | | U | R/U (bump) | U | review-packet W, instincts W |
+| ship | R | U (shipped, Lessons) | R | | U | R/U (bump) | U | review-packet W, instincts W, ARCHITECTURE.md U (prima dello stamp) |
 | pr | U (done) | U (pr-opened) | | D | U | | R | board, commit/push/PR |
 | run / auto | (auto: via step) | via step | via step | | U | W / D | | |
 | hotfix | W | W | W | | U | | | |

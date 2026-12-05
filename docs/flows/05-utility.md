@@ -10,7 +10,7 @@ Sorgenti: `templates/devflow/skills/devflow-{status,doctor,metrics,board,learn,w
 | `devflow-doctor` | `devflow.doctor [--json] [--fix] [--context]` | solo con `--fix` | `skills/devflow-doctor/scripts/doctor.sh` | no (`disable-model-invocation: true`) |
 | `devflow-metrics` | `devflow.metrics [--json] [--feature] [--since] [--retro]` | no (`disallowed-tools: Write, Edit, NotebookEdit`) | `scripts/metrics.sh` | sì |
 | `devflow-board` | `devflow.board [--open] [--sync] [--port] [--json]` | sì (`devflow/board/`) | `skills/devflow-board/scripts/board.sh` | no (`disable-model-invocation: true`) |
-| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote]` | sì (instincts, `REGISTRY.md`) | `skills/devflow-learn/scripts/instincts.sh` | sì |
+| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote]` | sì (instincts, `devflow/context/registry.md`) | `skills/devflow-learn/scripts/instincts.sh` | sì |
 | `devflow-worktree` | `devflow.worktree [create\|remove\|list] [feature]` | sì (`.devflow-worktrees.json`) | `skills/devflow-worktree/scripts/worktree.sh` | no (`disable-model-invocation: true`, `effort: low`) |
 
 ---
@@ -149,7 +149,7 @@ flowchart TD
    - `~/.gemini/config/config.json` con `.plugins["devflow"].enabled == false` → WARN, rimedio `agy plugin enable devflow`.
    - `~/.gemini/antigravity-cli/settings.json`: JSON invalido → FAIL critico; `modelProvider=gemini` senza `GEMINI_API_KEY` → FAIL; chiave impostata senza `modelProvider=gemini` → WARN; `artifactReviewPolicy=always-proceed` → INFO; `disableSlashCommands=true` → WARN (blocca `/devflow-*` in `-p`); nessuna `statusLine.command` → INFO che segnala `scripts/agy-statusline.sh`.
 7. **Startup Context Audit (`--context`).** Stima token = `(byte + 3) / 4`.
-   - Documenti governanti: `CLAUDE.md`, `AGENTS.md`, `constitution.md`, `REGISTRY.md`, `<progetto>/docs/product.md`. Soglie: `AGENTS.md` > 24.000 byte (cap per singolo file di regole Antigravity); `CLAUDE.md`/`AGENTS.md` > 2000 token; `REGISTRY.md` > 3000 token.
+   - Documenti governanti: `AGENTS.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/README.md`. Soglie: `AGENTS.md` > 24.000 byte (cap per singolo file di regole Antigravity) o > 2000 token; `devflow/context/registry.md` > 3000 token. Plus check layout v3 (`**Layout version:** 3`), indici ricorsivi (`docs-index.sh --check`), `ARCHITECTURE.md` drift (`Verified at` + `validate-mermaid.sh`), `DESIGN.md`/`PRODUCT.md` + `ui-guidelines.md` su app UI.
    - Descrizioni delle skill core (su Claude Code solo la riga `description:`; su Antigravity tutto il frontmatter + path).
    - Skill di adapter + `common` (su Antigravity conteggiate 0: non scansionate all'avvio).
    - Solo Antigravity: frontmatter degli agenti (`agents/*.md` + `.agents/agents/*.md`) e regole (`rules/*.md` + `.agents/rules/*.md`; file interi se `trigger: always_on` o assente).
@@ -162,7 +162,7 @@ flowchart TD
 | Tipo | File |
 | --- | --- |
 | Letti | config MCP (`mcp_config.json` vari, `.mcp.json`, `~/.claude.json`), `devflow/config.md`, `package.json`, `pubspec.yaml`, `components.json`, `.devflow-state.json`, `.gitignore`, `.devflow-instincts.yaml`, `~/.gemini/config/config.json`, `~/.gemini/antigravity-cli/settings.json`, `~/.claude/plugins/installed_plugins.json`, `PATH` |
-| Letti (`--context`) | `CLAUDE.md`, `AGENTS.md`, `constitution.md`, `REGISTRY.md`, `<progetto>/docs/product.md`, `skills/*/SKILL.md`, `adapters/*/skills/*/SKILL.md`, `agents/*.md`, `rules/*.md`, `.agents/{agents,rules}/*.md`, `.devflow-instincts*.yaml` |
+| Letti (`--context`) | `AGENTS.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/README.md`, `skills/*/SKILL.md`, `adapters/*/skills/*/SKILL.md`, `agents/*.md`, `rules/*.md`, `.agents/{agents,rules}/*.md`, `.devflow-instincts*.yaml` |
 | Scritti (solo `--fix`) | `.devflow-state.json` (→ `{}`), `.gitignore` (append) |
 | Cancellati | nessuno |
 
@@ -324,7 +324,7 @@ flowchart TD
     S1 --> S2["Step 2 — bash board.sh $ARGUMENTS"]
     S2 --> Q{"--sync --quiet e index.html assente?"}
     Q -->|sì| Z(["exit 0 silenzioso"])
-    Q -->|no| P["Parsing: features/*/task.md, plan.md, verification.md,<br/>project-blueprint.md, docs/adr/*.md,<br/>.devflow-state.json, turns.jsonl, timings.jsonl"]
+    Q -->|no| P["Parsing: features/*/task.md, plan.md, verification.md,<br/>project-blueprint.md, devflow/adr/*.md,<br/>.devflow-state.json, turns.jsonl, timings.jsonl"]
     P --> K["Kanban a 5 colonne + DAG<br/>Blockers/Unlocks + critical path"]
     K --> T["Aggregazione tempi per comando<br/>e lead time"]
     T --> H{"--sync e index.html esiste?"}
@@ -355,7 +355,7 @@ Tutti eseguono `board.sh --sync --quiet` solo se `devflow/board/index.html` esis
 
 | Hook | Evento | Condizione aggiuntiva |
 | --- | --- | --- |
-| `post-edit-accumulate.sh` | PostToolUse `Write\|Edit\|MultiEdit` (async, timeout 5s) | path modificato sotto `devflow/features/`, `devflow/plans/`, `docs/adr/`, `.devflow-state.json` o `.devflow-metrics/` |
+| `post-edit-accumulate.sh` | PostToolUse `Write\|Edit\|MultiEdit` (async, timeout 5s) | path modificato sotto `devflow/features/`, `devflow/plans/`, `devflow/adr/`, `.devflow-state.json` o `.devflow-metrics/` |
 | `post-task-create.sh` | PostToolUse `Write` (async, timeout 5s) | creazione di un task |
 | `stop-metrics.sh` | Stop (async, timeout 10s) | dopo aver scritto `turns`/`timings` |
 
@@ -363,7 +363,7 @@ Tutti eseguono `board.sh --sync --quiet` solo se `devflow/board/index.html` esis
 
 | Tipo | File |
 | --- | --- |
-| Letti | `skills/devflow-board/assets/board-template.html`, `devflow/features/*/{task,plan,verification}.md`, `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
+| Letti | `skills/devflow-board/assets/board-template.html`, `devflow/features/*/{task,plan,verification}.md`, `devflow/plans/project-blueprint.md`, `devflow/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
 | Scritti | `devflow/board/index.html` (prima volta o senza `--sync`), `devflow/board/board-data.js`, `devflow/board/board-data.json`, `.gitignore` (append) |
 | Cancellati | nessuno (i `.tmp` vengono rinominati) |
 
@@ -381,7 +381,7 @@ Gestisce la memoria persistente del progetto sotto forma di **istinti** (regole 
 
 - **Locali** — `.devflow-instincts.yaml` (gitignored): apprendimenti della macchina e segnali di churn rilevati automaticamente.
 - **Condivisi** — `.devflow-instincts.shared.yaml` (committato): gotcha architetturali del team.
-- **Registry** — `REGISTRY.md` sezione `## Conventions & Patterns`: pattern leggibili.
+- **Registry** — `devflow/context/registry.md` sezione `## Conventions & Patterns`: pattern leggibili.
 - Su Antigravity il `/learn` nativo scrive `.agents/rules/` o `.agents/skills/`; `devflow.learn` gestisce solo i file sopra e i ratchet `check_cmd`.
 
 ### Quando usarla / quando NO
@@ -402,7 +402,7 @@ Guardie: `yq` e `jq` installati, altrimenti stop. Argomento vuoto → `list`.
 | `prune` | Rimuove locali con confidenza < 0.3 (team protetti) |
 | `prune --stale` | Propone (senza cancellare) locali iniettati ≥ 20 volte in `.devflow-metrics/instincts.jsonl` e mai citati come `[instinct:<id>]` nei `plan.md` |
 | `boost <id>` | +0.1 di confidenza (cap 0.95), prima nel locale poi nel condiviso |
-| `promote <id>` | Sposta un istinto locale nello store condiviso; flag `--force` (salta soglia 0.85), `--registry` (append a `REGISTRY.md`), `--rule` (scrive `.agents/rules/<id>.md` con `trigger: glob` e `globs` come stringa separata da virgole) |
+| `promote <id>` | Sposta un istinto locale nello store condiviso; flag `--force` (salta soglia 0.85), `--registry` (append a `devflow/context/registry.md`), `--rule` (scrive `.agents/rules/<id>.md` con `trigger: glob` e `globs` come stringa separata da virgole) |
 
 ### Flusso
 
@@ -425,7 +425,7 @@ flowchart TD
     P1 --> P2["Step 2 — confidence >= 0.85?<br/>altrimenti avvisa e conferma"]
     P2 --> P3["Step 3 — Crea shared se manca"]
     P3 --> P4["Step 4 — Sposta: scope=team, promoted_at"]
-    P4 --> P5["Step 5 — Opz. REGISTRY.md<br/>(--registry o conferma) e --rule"]
+    P4 --> P5["Step 5 — Opz. devflow/context/registry.md<br/>(--registry o conferma) e --rule"]
 ```
 
 ### Hook correlati (dettagli in `07-hooks.md`)
@@ -438,8 +438,8 @@ flowchart TD
 
 | Tipo | File |
 | --- | --- |
-| Letti | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` e `devflow/features/*/plan.md` (`prune --stale`) |
-| Scritti | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md`, `.agents/rules/<id>.md` (`--rule`) |
+| Letti | `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` e `devflow/features/*/plan.md` (`prune --stale`) |
+| Scritti | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/context/registry.md`, `.agents/rules/<id>.md` (`--rule`) |
 | Cancellati | voci di istinto (prune, promote rimuove dal locale); nessun file |
 
 ### Script, agenti e reference

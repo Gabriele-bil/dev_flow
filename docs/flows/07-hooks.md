@@ -343,7 +343,7 @@ flowchart TD
 #### `post-edit-accumulate.sh` (async)
 - **Matcher**: `Write|Edit|MultiEdit` (agy: `edit_file|write_file`).
 - **W**: aggiunge `DF_FILE` a `.devflow-changed-files.tmp` (`DEVFLOW_CHANGED_FILES_TMP`), sotto lock e con dedup per riga intera.
-- **Effetto collaterale**: se esiste `devflow/board/index.html` e il path tocca `devflow/features/`, `devflow/plans/`, `docs/adr/`, `.devflow-state.json` o `.devflow-metrics/`, lancia `scripts/board.sh --sync --quiet`.
+- **Effetto collaterale**: se esiste `devflow/board/index.html` e il path tocca `devflow/features/`, `devflow/plans/`, `devflow/adr/`, `.devflow-state.json` o `.devflow-metrics/`, lancia `scripts/board.sh --sync --quiet`.
 
 #### `post-edit-instinct-context.sh`
 - **Matcher**: `Write|Edit|MultiEdit` (sync, 5 s).

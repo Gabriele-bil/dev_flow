@@ -153,13 +153,10 @@ bash scripts/install-plugin.sh [antigravity|agy|gemini|claude|claudecode|all] [o
 | `validate-adapters.sh [--strict]` | contratto di `ADAPTER.schema.md`: file/cartelle, sezioni richieste, dead reference in `ADAPTER.md`, skill raggiungibili dalla decision matrix, riga `Verified against`, API vietate da `deprecated-apis.txt`, raggiungibilità delle skill `common`; `--strict`: `{{mcp-baseline}}`, soglia numerica, blocchi bash vuoti (warning). Dettagli in [08-adapter.md](08-adapter.md) | CI, `scripts/create-adapter.sh`, sviluppatore |
 | `validate-doc-links.sh` | in `README.md`, `CONTRIBUTING.md`, `README.md`/`CONTRIBUTING.md`/`ETHOS.md`/`AGENTS.md` del plugin e tutti i `docs/**/*.md` (esclusi i due gap-analysis): link markdown, path in inline-code con estensione sh, md, json, yml, yaml (risolti contro: dir del doc, root repo, root plugin, `dist/devflow`; esclusi `devflow/...` del consumer) e menzioni `devflow.<verb>` che devono corrispondere a una skill | CI, sviluppatore |
 | `run-evals.sh` | eval Tier 2 deterministiche, nessun token: (1) collisione tra descrizioni delle skill core (similarità ≥75% errore, ≥50% warning); (2) routing dei trigger da `evals/cases/*.json`; (3) catalog drift `agent.yaml` ↔ filesystem (skill, skill di adapter, agenti, reference; path esistenti; `command: /devflow.<step>` con skill corrispondente). Compatibile bash 3.2 | CI, sviluppatore (dopo modifiche a description/trigger) |
-| `run-hook-tests.sh` | `bash -n` su tutti i `hooks/*.sh`, poi tutte le suite `hooks/tests/test-*.sh` (21), poi `test-learning-hooks.sh`, `test-metrics.sh`, `test-board.sh`, `test-devflow-state.sh`, `test-verify-stamp.sh`, `test-review-packet.sh` | CI, sviluppatore (dopo modifiche agli hook) |
-| `test-board.sh` | `board.sh`: generazione HTML, idempotenza `--sync`, critical path del DAG, telemetria timing | `run-hook-tests.sh` |
-| `test-devflow-state.sh` | `devflow-state.sh`: risoluzione feature, transizioni legali, marker File List, checkpoint, run marker | `run-hook-tests.sh` |
-| `test-learning-hooks.sh` | hook del sistema di "instinct" learning | `run-hook-tests.sh` |
-| `test-metrics.sh` | unit test di `metrics.sh` | `run-hook-tests.sh` |
-| `test-review-packet.sh` | `review-packet.sh`: diff vs base con file non committati/nuovi, esclusione `devflow/`, estratti spec, cap del diff | `run-hook-tests.sh` |
-| `test-verify-stamp.sh` | `verify-stamp.sh`: freschezza per tree, output di failure, parsing conteggio test, check/show | `run-hook-tests.sh` |
+| `run-hook-tests.sh` | `bash -n` su tutti i `hooks/*.sh`, poi tutte le suite `hooks/tests/test-*.sh`, `test-learning-hooks.sh`, `test-metrics.sh`, `test-devflow-state.sh`, `test-verify-stamp.sh`, `test-shared-scripts.sh`, `test-docs-index.sh`, `test-consumer-paths.sh`, `test-mermaid.sh` e tutte le `skills/*/scripts/test-*.sh` (inclusa `test-v3-fixtures.sh`) e `adapters/*/scripts/test-*.sh` | CI, sviluppatore |
+| `validate-consumer-paths.sh` | fallisce se in `templates/devflow/` compaiono path consumer legacy v2 non allowlistati (ADR 0029) | CI, sviluppatore |
+| `validate-mermaid.sh` | validazione sintassi Mermaid in bash (sempre) + rendering `mmdc` opzionale se installato | `devflow.setup`, `init`, `discover`, `ship`, `doctor` |
+| `validate-adrs.sh` | valida header, stati e indici ADR in `docs/adr/` | CI, sviluppatore |
 | `check-adapter-versions.sh` | confronto `Verified against` con npm/pub.dev (vedi [08-adapter.md](08-adapter.md)) | CI settimanale `adapter-freshness.yml` |
 
 #### Formato di `evals/cases/<skill>.json`

@@ -85,8 +85,8 @@ Read-only: Bash solo per ispezione (`git diff|log|show|status|blame`, `ls`, `cat
 
 ### Input
 
-- `.devflow-review-packet.md` (generato da `skills/devflow-ship/scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`constitution.md`.
-- Senza packet (uso diretto): `task.md`, `plan.md`, `constitution.md`, `REGISTRY.md`; prima i test.
+- `.devflow-review-packet.md` (generato da `skills/devflow-ship/scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`devflow/context/constitution.md`.
+- Senza packet (uso diretto): `task.md`, `plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`; prima i test.
 - Dal dispatch di ship: adapter e working dir dell'app, note del revisore, roster, regole di output di `token-economy.md`.
 
 Punti salienti degli assi: niente `silent-catch` (**Required**); "mirroring is not correctness"; nessun leak di ID interni o gergo tecnico nella UI (**Required**); *contract omissions* — quando cambia un contratto, `grep` del vecchio letterale su tutto il repo (**Required**); `size-budget` (file > 1.500 righe o > 400 righe nette aggiunte a un file).
@@ -168,7 +168,7 @@ Read-only; Bash solo per `git diff|show|blame|log`, `grep`/`rg`, `sed -n`, `wc`.
 
 ### Workflow e verdetti
 
-- `ship`: apre `file:line` ±20 righe; **CONFIRMED** se il codice mostra il difetto, **DISCARDED** solo con evidenza positiva (costrutto assente, già gestito, riga fuori dal diff, regola esente da `constitution.md`). Mai abbassare la severità; conferma o corregge il tag `Rework:`.
+- `ship`: apre `file:line` ±20 righe; **CONFIRMED** se il codice mostra il difetto, **DISCARDED** solo con evidenza positiva (costrutto assente, già gestito, riga fuori dal diff, regola esente da `devflow/context/constitution.md`). Mai abbassare la severità; conferma o corregge il tag `Rework:`.
 - `plan`/`task`: verifica che la citazione esista e provi il punto; **DISCARDED** (citazione mancante/errata, contraddetta, o opinione contro una decisione documentata), **CONFIRMED (proven)** (la fonte fissa errore e testo sostitutivo), **CONFIRMED (suspected)** (preoccupazione valida ma fix non univoco).
 
 ### Output
@@ -194,7 +194,7 @@ Read-only, **senza Bash** (servono solo documenti di prodotto).
 
 ### Input
 
-Input grezzo (testo dell'idea o path del file allegato), bozza completa di `task.md` inline, app target (monorepo). Legge `<progetto>/docs/product.md` e le ADR in `docs/adr/` solo se citate.
+Input grezzo (testo dell'idea o path del file allegato), bozza completa di `task.md` inline, app target (monorepo). Legge `devflow/context/product.md` e le ADR in `devflow/adr/` solo se citate.
 
 Assi: Source fidelity, Product overlap, Value, INVEST & split (> 5 scenari, Read e Write nello stesso use case), Acceptance criteria (più di un `When`, `Then` non osservabile, AC↔UC non mappati), States (loading, double-submit, errore, vuoto vs zero), Boundaries, Product-only. Ogni `required` deve avere una citazione verificabile.
 
@@ -224,9 +224,9 @@ Read-only; Bash solo per `git log|show|grep`, `grep`/`rg`, `sed -n`, `wc`, `ls`.
 
 ### Input
 
-Modalità (`plan` o `blueprint`), bozza inline, path della feature/obiettivo; in `plan` anche path di `task.md` e profilo `**Complexity:**`. Legge `constitution.md`, `REGISTRY.md`, `task.md`, ADR citate; verifica a campione (max 10 lookup) che i file `modify` esistano col simbolo indicato e che i `create` non duplichino qualcosa di esistente.
+Modalità (`plan` o `blueprint`), bozza inline, path della feature/obiettivo; in `plan` anche path di `task.md` e profilo `**Complexity:**`. Legge `devflow/context/constitution.md`, `devflow/context/registry.md`, `task.md`, ADR citate; verifica a campione (max 10 lookup) che i file `modify` esistano col simbolo indicato e che i `create` non duplichino qualcosa di esistente.
 
-Assi `plan`: Codebase fit, Reuse (≥ 70% coperto da `REGISTRY.md`), Contracts & slicing, Dependencies (`deps:`, `[P]`), Failure paths, Risk coverage, Testability, Readiness, Over-engineering. Assi `blueprint`: Missing dependencies, Wrong parallelization, Incomplete briefs, Scope inflation, Sequencing risk, Naming.
+Assi `plan`: Codebase fit, Reuse (≥ 70% coperto da `devflow/context/registry.md`), Contracts & slicing, Dependencies (`deps:`, `[P]`), Failure paths, Risk coverage, Testability, Readiness, Over-engineering. Assi `blueprint`: Missing dependencies, Wrong parallelization, Incomplete briefs, Scope inflation, Sequencing risk, Naming.
 
 ### Output
 
@@ -254,7 +254,7 @@ Pensatore divergente per un problema già inquadrato: genera direzioni di prodot
 
 ### Vincoli
 
-Read-only, **senza Bash**; nessuna esplorazione del codice oltre a confermare una capability citata in `<progetto>/docs/product.md`.
+Read-only, **senza Bash**; nessuna esplorazione del codice oltre a confermare una capability citata in `devflow/context/product.md`.
 
 ### Input
 
