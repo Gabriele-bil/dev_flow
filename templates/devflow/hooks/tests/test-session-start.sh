@@ -42,9 +42,9 @@ run_hook() {
 write_config() {
   local path="$1" state="$2"
   if [ "$state" = "configured" ]; then
-    printf '# DevFlow Configuration\n\n**Adapter:** flutter\n' > "$path"
+    printf '# DevFlow Configuration\n\n**Layout version:** 3\n**Adapter:** flutter\n' > "$path"
   else
-    printf '# DevFlow Configuration\n\n**Adapter:** [TODO: fill]\n' > "$path"
+    printf '# DevFlow Configuration\n\n**Layout version:** 3\n**Adapter:** [TODO: fill]\n' > "$path"
   fi
 }
 
@@ -172,6 +172,25 @@ printf '{"next_step":"devflow.implement","feature":"003_auth","plan_status":"imp
 grep -q "post-compaction restored: status=implementing, progress=2/3, next files: src/c.ts" "$OUT" \
   && assert "compact session-start includes saved snapshot" pass \
   || assert "compact session-start includes saved snapshot" fail
+rm -rf "$D"
+
+# T8: obsolete layout warning when Layout version missing/<3 or legacy files present
+echo "--- T8: obsolete layout detection ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow"
+printf '# DevFlow Configuration\n\n**Adapter:** flutter\n' > "$D/devflow/config.md"
+(cd "$D" && bash "$HOOK" </dev/null >"$OUT" 2>&1) || true
+grep -q "Obsolete DevFlow layout" "$OUT" \
+  && assert "missing Layout version triggers obsolete warning" pass \
+  || assert "missing Layout version triggers obsolete warning" fail
+rm -rf "$D"
+
+D=$(tmpdir)
+printf '# Constitution\n' > "$D/constitution.md" # legacy-ok
+(cd "$D" && bash "$HOOK" </dev/null >"$OUT" 2>&1) || true
+grep -q "Obsolete DevFlow layout" "$OUT" \
+  && assert "legacy v2 files trigger obsolete warning" pass \
+  || assert "legacy v2 files trigger obsolete warning" fail
 rm -rf "$D"
 
 # ── summary ───────────────────────────────────────────────────────────────────

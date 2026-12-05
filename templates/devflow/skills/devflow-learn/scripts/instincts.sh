@@ -6,7 +6,7 @@ export LC_ALL=C
 
 LOCAL_STORE="${DEVFLOW_LOCAL_INSTINCTS:-.devflow-instincts.yaml}"
 SHARED_STORE="${DEVFLOW_SHARED_INSTINCTS:-.devflow-instincts.shared.yaml}"
-REGISTRY_FILE="${DEVFLOW_REGISTRY_FILE:-REGISTRY.md}"
+REGISTRY_FILE="${DEVFLOW_REGISTRY_FILE:-devflow/context/registry.md}"
 
 usage() {
   cat <<'EOF'
@@ -18,7 +18,7 @@ Subcommands:
   search <query>                         Search shared + local stores (case-insensitive)
   list                                   List all instincts sorted by confidence desc
   promote <id> [--force] [--registry] [--no-registry] [--defer]
-                                         Promote local instinct to shared store (+ REGISTRY.md)
+                                         Promote local instinct to shared store (+ devflow/context/registry.md)
   prune [--stale]                        Remove local instincts <0.3 confidence (or list stale)
   boost <id>                             Increase confidence by +0.1 (cap 0.95)
   check                                  Run Rigor check_cmd rules in shared store
@@ -263,7 +263,7 @@ case "$SUBCMD" in
         if [ -f "$PFILE" ]; then
           grep -q '^## Registry promotions' "$PFILE" || printf '\n## Registry promotions\n' >> "$PFILE"
           printf -- '- %s: %s\n' "$ID" "$TRIG" >> "$PFILE"
-          echo "Promoted $ID to $SHARED_STORE (REGISTRY.md update deferred to $PFILE)."
+          echo "Promoted $ID to $SHARED_STORE (devflow/context/registry.md update deferred to $PFILE)."
           exit 0
         fi
       fi

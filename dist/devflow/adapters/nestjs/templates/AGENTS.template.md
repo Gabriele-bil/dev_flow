@@ -5,10 +5,11 @@
 <!-- devflow-managed:end:stack -->
 
 <!-- devflow-managed:start:rules -->
-- Read `constitution.md` and `REGISTRY.md` before planning.
+- Read `devflow/context/constitution.md` and `devflow/context/registry.md` before planning.
+- Docs: read `devflow/README.md` first (index-first); `devflow/context/product.md` is product spec.
 - Feature-module organization — no technical-layer grouping (no bare `controllers/`, `services/` folders).
 - Constructor injection only — no `ModuleRef.get()` service-locator pattern.
-- ORM, validation style and test runner: as recorded in `constitution.md` → Key decisions. Never mix ORMs.
+- ORM, validation style and test runner: as recorded in `devflow/context/constitution.md` → Key decisions. Never mix ORMs.
 - All input validated (DTO class + `ValidationPipe`, or `@Body({ schema })` + `StandardSchemaValidationPipe`). No raw `req.body` access.
 - All endpoints documented in OpenAPI (`@nestjs/swagger`).
 - Run quality commands after edit batches: `npm run lint`, `npm test -- --passWithNoTests`, `npm run build`.

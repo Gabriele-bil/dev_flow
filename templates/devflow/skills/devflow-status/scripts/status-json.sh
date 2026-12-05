@@ -48,6 +48,10 @@ command -v jq >/dev/null 2>&1 || {
   jq -n '{schema_version:1, health:"no-pipeline"}'
   exit 1
 }
+if ! bash "$DEVFLOW_STATE" check-layout >/dev/null 2>&1; then
+  jq -n '{schema_version:1, health:"inconsistent", error:"obsolete DevFlow layout — run /devflow.setup"}'
+  exit 2
+fi
 
 IS_MONOREPO=false
 grep -q '^## Apps' devflow/config.md 2>/dev/null && IS_MONOREPO=true

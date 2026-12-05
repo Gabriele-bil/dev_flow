@@ -6,7 +6,7 @@ Sole owner of how DevFlow hands UI design work to [impeccable](https://github.co
 
 - **Available** — skill `impeccable` listed among host's available skills (Claude Code: `impeccable` or `impeccable:impeccable`; Antigravity: `impeccable`)
 - **UI adapter** — `angular`, `nextjs`, `flutter` (impeccable covers web + native iOS/Android). `nestjs` → never applies
-- Not available → DESIGN.md-only behavior (`DESIGN.md` / `docs/design.md` tokens), zero behavior change. Never install mid-pipeline — only `devflow.setup` installs (**Install** below); `devflow.doctor` reports
+- Not available → DESIGN.md-only behavior (`DESIGN.md` tokens), zero behavior change. Never install mid-pipeline — only `devflow.setup` installs (**Install** below); `devflow.doctor` reports
 
 ## Install (devflow.setup, UI adapter only)
 
@@ -30,7 +30,7 @@ Automatic, no question — UI adapter chosen = consent. Once per repo (monorepo:
 | `PRODUCT.md` (root) | `/impeccable init` | Brand, audience, platform — impeccable's design context |
 | `DESIGN.md` (root) + `.impeccable/design.json` | `/impeccable document` | Visual system: palette, typography, spacing, components |
 
-`PRODUCT.md` ≠ `docs/product.md`: DevFlow's file holds features/domain; impeccable's holds design brief. Never merge, never write one from the other. DevFlow never edits either impeccable file — rerun the impeccable command instead.
+`PRODUCT.md` ≠ `devflow/context/product.md`: DevFlow's file holds features/domain; impeccable's holds design brief. Never merge, never write one from the other. DevFlow never edits either impeccable file — rerun the impeccable command instead.
 
 ## Routing by step
 
@@ -47,7 +47,7 @@ Commands never run from DevFlow: `live`, `generate` (browser loop, needs dev ser
 Invoke skill `impeccable` (bare request, no sub-command — impeccable routes new surfaces itself) with:
 
 - Target: `[ui]` File List entries of current batch (exact paths) + one-line goal from `plan.md`
-- Constraints: acceptance criteria touching UI, `constitution.md` layering, `REGISTRY.md` shared components to reuse
+- Constraints: acceptance criteria touching UI, `devflow/context/constitution.md` layering, `devflow/context/registry.md` shared components to reuse
 - Boundary: write only listed paths; no new dependencies; no files outside File List
 
 Ownership split:

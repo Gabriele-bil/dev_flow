@@ -1,6 +1,6 @@
 ---
 name: devflow-setup
-description: "Generates AGENTS.md, REGISTRY.md, docs/product.md and constitution.md from the adapter templates and a questionnaire. Use when running devflow.setup after install, or when the adapter, stack or product context changes."
+description: "Generates or updates AGENTS.md and devflow/context/{registry,constitution,product}.md from adapter templates using a questionnaire, or atomically migrates legacy v2 layouts to v3. Use when running devflow.setup after install, when upgrading layout version, or when the adapter, stack or product context changes."
 argument-hint: "[--force] [--mcp]"
 disable-model-invocation: true
 effort: medium
@@ -12,7 +12,7 @@ effort: medium
 
 ## Purpose
 
-Create or refresh global AI context files (`AGENTS.md`, `REGISTRY.md`) and product context (`docs/product.md`) in the consumer project root.
+Create or refresh global AI context files (`AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`), generate `devflow/` indexes, or migrate a legacy v2 layout to v3 (`@devflow/references/project-layout.md`).
 
 ## Core Principles
 
@@ -32,6 +32,14 @@ Create or refresh global AI context files (`AGENTS.md`, `REGISTRY.md`) and produ
 All generated sections use `<!-- devflow-managed:start:<section-id> -->...<!-- devflow-managed:end:<section-id> -->` markers (spec and conflict rules in `references/managed-blocks.md`). Never edit user content outside managed blocks unless `--force` is set.
 
 ## Workflow
+
+### Step 0 - Detect installation state & migrate legacy layout (D5, D6, D10)
+
+1. Check `.devflow-run.json`: if present AND legacy files exist (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `CLAUDE.md`, `GEMINI.md`, `.devflow/config.md`) OR `devflow/config.md` lacks `**Layout version:** 3` → **hard stop** (migration requires user confirmation; never run in run mode).
+2. Inspect state:
+   - `devflow/config.md` exists with `**Layout version:** 3` → **Refresh mode** (managed sections only unless `--force`); skip migration.
+   - `devflow/config.md` lacks `**Layout version:** 3` (or `< 3`) OR legacy files exist (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `.devflow/config.md`, `CLAUDE.md`, `GEMINI.md`) → **Migration mode**! Follow `references/migration.md`: ask user confirmation (declined → **STOP**), preview full move/delete/summary plan (D10), run `git mv` + link rewriting + `CLAUDE.md`/`GEMINI.md` merge/`git rm` + user docs → `devflow/docs/` + `managed-blocks.sh frontmatter`, then continue Steps 1–7d (skipping questions already answered by migrated files; asking all new/missing questions).
+   - Neither exists → **Fresh install** (Steps 1–8).
 
 ### Step 1 - Resolve mode, apps, and adapter(s)
 
@@ -83,7 +91,7 @@ Before rendering any file, run the complete questionnaire in `references/questio
 
 ### Step 3b - Codebase scan (optional, run after questionnaire)
 
-After collecting questionnaire answers, scan the live repo to ground REGISTRY.md in real patterns. Single-app: scan root = `.`. Monorepo: repeat this scan once per declared app, scan root = that app's Path — producing separate `pattern-1/2` and `naming-conventions` values per app instead of one global set.
+After collecting questionnaire answers, scan the live repo to ground `devflow/context/registry.md` in real patterns. Single-app: scan root = `.`. Monorepo: repeat this scan once per declared app, scan root = that app's Path — producing separate `pattern-1/2` and `naming-conventions` values per app instead of one global set.
 
 1. Run `Glob` on the adapter's primary feature directory relative to the scan root (e.g. `lib/features/*/` for Flutter, `src/app/*/` for Angular, `app/*/` or `src/app/*/` for Next.js) to enumerate existing feature/page folders
 2. Sample 2-3 existing file names from each folder to infer naming conventions in use
@@ -105,8 +113,8 @@ Build final values for template placeholders from:
 
 | Source | Extract | Required |
 | --- | --- | :---: |
-| `constitution.md` | architecture/layering, naming, default commands | no |
-| existing `docs/product.md` | product/app hints for continuity | no |
+| `devflow/context/constitution.md` | architecture/layering, naming, default commands | no |
+| existing `devflow/context/product.md` | product/app hints for continuity | no |
 | Adapter-defined project manifests (for example language/package manifests) | package/project name | no |
 | `@devflow/config.md` | adapter id (single-app) or Apps table (monorepo) | yes |
 | `@devflow/adapters/<adapter>/ADAPTER.md` + `steps/setup.md` | stack commands, key rules — per app in monorepo | yes |
@@ -128,9 +136,9 @@ Render all files by replacing `{{...}}` placeholders. Template files themselves 
 Monorepo-specific rendering (single-app: skip this block, render exactly as before):
 
 - **`AGENTS.md`**: replace the stack/adapter line with one pointer line — `**Apps:** see @devflow/config.md → Apps table` — never duplicate the Apps table here.
-- **`REGISTRY.md`**: replace the `format-cmd`/`analyze-cmd`/`test-cmd` lines with one pointer line — `Per-app commands: see @devflow/config.md → Apps table + adapters/<adapter>/steps/*.md`. The **Patterns** table keeps one row per observed pattern but gains a leading **App** column (from Step 3b's per-app scan) since patterns genuinely differ per app.
-- **`constitution.md`**: render one `<!-- devflow-managed:start:constitution-shared -->` block for cross-app rules (branch/commit conventions, engineering principles that don't vary by stack), then render the template **once per declared app** into its own `<!-- devflow-managed:start:constitution-<app-name> -->` block, headed `## App: <name> (<adapter>)`, using that app's placeholder values (layer table, naming, import conventions, key decisions). Do not merge apps into one block.
-- **`docs/product.md`**: Feature status table header gains an **App** column (left blank — see Step 5).
+- **`devflow/context/registry.md`**: replace the `format-cmd`/`analyze-cmd`/`test-cmd` lines with one pointer line — `Per-app commands: see @devflow/config.md → Apps table + adapters/<adapter>/steps/*.md`. The **Patterns** table keeps one row per observed pattern but gains a leading **App** column (from Step 3b's per-app scan) since patterns genuinely differ per app.
+- **`devflow/context/constitution.md`**: render one `<!-- devflow-managed:start:constitution-shared -->` block for cross-app rules (branch/commit conventions, engineering principles that don't vary by stack), then render the template **once per declared app** into its own `<!-- devflow-managed:start:constitution-<app-name> -->` block, headed `## App: <name> (<adapter>)`, using that app's placeholder values (layer table, naming, import conventions, key decisions). Do not merge apps into one block.
+- **`devflow/context/product.md`**: Feature status table header gains an **App** column (left blank — see Step 5).
 
 Token-efficiency & source-fidelity rules:
 
@@ -142,34 +150,41 @@ Token-efficiency & source-fidelity rules:
 Budget targets:
 
 - `AGENTS.md`: under ~300 tokens
-- `REGISTRY.md`: under ~600 tokens
-- `docs/product.md`: under ~700 tokens
-- `constitution.md`: under ~530 tokens
+- `devflow/context/registry.md`: under ~600 tokens
+- `devflow/context/product.md`: under ~700 tokens
+- `devflow/context/constitution.md`: under ~530 tokens
 
 ### Step 6b - Token budget check (after render, before write)
 
-Run `bash "@devflow/skills/devflow-setup/scripts/token-budget.sh" <AGENTS.md> <REGISTRY.md> <docs/product.md> <constitution.md>` (budgets: AGENTS ≤ 225w, REGISTRY ≤ 450w, PRODUCT ≤ 525w, CONSTITUTION ≤ 400w).
+Run `bash "@devflow/skills/devflow-setup/scripts/token-budget.sh" <AGENTS.md> <devflow/context/registry.md> <devflow/context/product.md> <devflow/context/constitution.md>` (budgets: AGENTS ≤ 225w, REGISTRY ≤ 450w, PRODUCT ≤ 525w, CONSTITUTION ≤ 400w).
 
 If over budget, trim in order: (1) replace long explanations with imperative fragments, (2) remove sentences starting with "This section..." or "Note that...", (3) deduplicate skill paths.
 
-Monorepo: budgets apply to each rendered file as a whole (all apps combined) — `constitution.md`'s per-app blocks share the ~530-token/~400-word budget; trim the largest app block first if over. Log final word counts in Step 8.
+Monorepo: budgets apply to each rendered file as a whole (all apps combined) — `devflow/context/constitution.md`'s per-app blocks share the ~530-token/~400-word budget; trim the largest app block first if over. Log final word counts in Step 8.
 
-### Step 7 - Write files
+### Step 7 - Write files & generate indexes
 
-Target location: consumer project root. Use `scripts/managed-blocks.sh` for all four files (`AGENTS.md`, `REGISTRY.md`, `docs/product.md`, `constitution.md`) unless `--force` overwrites the full file:
+Targets: `AGENTS.md` (root) and `devflow/context/{registry,product,constitution}.md`. Use `scripts/managed-blocks.sh` (`frontmatter` for `devflow/context/*.md` with `--backlink context/README.md`, then `replace`) unless `--force` overwrites the full file:
 
 ```bash
+bash "@devflow/skills/devflow-setup/scripts/managed-blocks.sh" frontmatter "devflow/context/constitution.md" "<summary>" "<read_when>" "<YYYY-MM-DD>" "devflow" --backlink "context/README.md"
 bash "@devflow/skills/devflow-setup/scripts/managed-blocks.sh" replace "<file>" "<section-id>" "<rendered-content-file>" --conflict-headings "<headings>"
 ```
 
-- file missing: creates file with fenced block (`docs/product.md` and `constitution.md`: always create if missing)
+- file missing: creates file with frontmatter (when inside `devflow/`) + fenced block (`devflow/context/product.md` and `devflow/context/constitution.md`: always create if missing)
 - file exists, no `--force`: replaces only the matching `<!-- devflow-managed:start:<section-id> -->...<!-- devflow-managed:end:<section-id> -->` block, preserving user content byte-for-byte
 - exit 3 (marker-less DevFlow-looking headings present): stop, list conflicts, ask user whether to replace with managed blocks (`--append` after confirmation) or abort — never duplicate sections (plugin `CONTRIBUTING.md` → **Managed-Section Discipline**)
-- file exists + `--force`: overwrite full file
+- file exists + `--force`: overwrite full file (preserving frontmatter + backlink for `devflow/context/*.md`)
 
-### Step 7b - Gitignore (runtime artifacts)
+After writing, generate and verify recursive indexes (D9, D11):
+```bash
+bash "@devflow/scripts/docs-index.sh"
+bash "@devflow/scripts/docs-index.sh" --check
+```
 
-Run `bash "@devflow/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json` and `.devflow-metrics/` are listed in `.gitignore`, creating `.gitignore` in git repos when absent).
+### Step 7b - Gitignore (runtime artifacts & doc tracking)
+
+Run `bash "@devflow/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json` and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded).
 
 ### Step 7c - Install adapter setup dependencies (required)
 
@@ -185,15 +200,16 @@ Respond using the template in `assets/notify-template.md`. If `--mcp` in `$ARGUM
 
 Before final response:
 
-- [ ] all four files exist in consumer root (AGENTS.md, REGISTRY.md, docs/product.md, constitution.md)
+- [ ] all four context files exist (`AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md`)
+- [ ] `devflow/context/*.md` carry valid frontmatter + backlink and `docs-index.sh --check` exits 0
 - [ ] managed markers are valid and paired
 - [ ] non-managed user content preserved (unless `--force`)
 - [ ] adapter setup dependencies installed (or explicit skip reason reported)
 - [ ] no verbose filler added
 - [ ] unresolved values listed as `[TODO: fill]`
-- [ ] constitution.md layer table has at least one row per adapter layer (per declared app, in monorepo)
+- [ ] `devflow/context/constitution.md` layer table has at least one row per adapter layer (per declared app, in monorepo)
 - [ ] all constitution `{{placeholder}}` tokens are resolved or marked `[TODO: fill]`
-- [ ] `@devflow/config.md`: `## Commands` populated from `steps/setup.md`; monorepo Apps table ≥2 rows, distinct Path; single-app 2-field header
+- [ ] `@devflow/config.md`: `**Layout version:** 3`, `## Commands` populated from `steps/setup.md`; monorepo Apps table ≥2 rows, distinct Path; single-app header complete
 
 ## Anti-Patterns
 
@@ -208,9 +224,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/managed-blocks.md`, `references/questionnaire.md`, `references/placeholder-map.md`, `references/dependency-install.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
+| Reads | `@devflow/config.md`, `@devflow/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/managed-blocks.md`, `references/migration.md`, `references/questionnaire.md`, `references/placeholder-map.md`, `references/dependency-install.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
 | Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
-| Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh` |
-| Writes | `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md` (consumer project root); `@devflow/config.md`; `.gitignore` (appends `.devflow-state.json` and `.devflow-metrics/` if missing) |
+| Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `@devflow/scripts/docs-index.sh` |
+| Writes | `AGENTS.md` (root), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**` (migrated user docs), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
 | Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
 | Next step | `devflow.task` |

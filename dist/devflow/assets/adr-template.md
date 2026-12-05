@@ -1,3 +1,11 @@
+---
+summary: [Short one-line summary of this architectural decision.]
+read_when: [When an agent should read this ADR (e.g. modifying affected subsystem).]
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [adr/README.md](README.md)
+
 # ADR-[NNN]: [Short Title of Architectural Decision]
 
 - **Status:** [Proposed | Accepted | Superseded by ADR-MMM | Deprecated]
@@ -83,4 +91,4 @@ Chosen option: **[Option N: Name]**, because [justification directly linking cho
 ## Next Steps in DevFlow
 
 - [ ] For greenfield app: Run `/devflow:setup` using the chosen stack configuration
-- [ ] For feature: Run `/devflow:task` referencing `docs/adr/ADR-[NNN]-[slug].md`
+- [ ] For feature: Run `/devflow:task` referencing `devflow/adr/ADR-[NNN]-[slug].md`

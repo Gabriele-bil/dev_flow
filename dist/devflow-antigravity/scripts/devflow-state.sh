@@ -4,6 +4,7 @@
 # Rules and schemas: references/state-machine.md (plan.md wins over the cache).
 #
 # Usage (from the project root; [F] = feature: NNN, NNN_name or a path inside it):
+#   devflow-state.sh check-layout          verify devflow/config.md Layout version >= 3 (exit 2 if obsolete)
 #   devflow-state.sh resolve [F]          active feature NNN_name (exit 1 → ask the user)
 #   devflow-state.sh status [F]           one line: statuses, next step, progress
 #   devflow-state.sh drift [F]            planned files modified in git since **Verified at:** sha
@@ -605,9 +606,9 @@ _adapter_test_targets() {
   grep -oiE '(^|[^[:alnum:]_])(playwright|maestro|vitest|jest)([^[:alnum:]_]|$)' "$test_md" 2>/dev/null | sed -E 's/^[^[:alnum:]]+//; s/[^[:alnum:]]+$//' | tr '[:upper:]' '[:lower:]' | sort -u || true
 }
 
-# _lint_adr_refs <file> — emit lint errors for ADR-NNN references missing in docs/adr/ or Superseded/Deprecated.
+# _lint_adr_refs <file> — emit lint errors for ADR-NNN references missing in devflow/adr/ or Superseded/Deprecated.
 _lint_adr_refs() {
-  local target_file="$1" adr_dir="docs/adr"
+  local target_file="$1" adr_dir="devflow/adr"
   [ -f "$target_file" ] || return 0
   local hits ln adr_id num matches f st_line
   hits=$(awk '
@@ -643,7 +644,7 @@ _lint_adr_refs() {
       done
     fi
     if [ -z "$matches" ]; then
-      printf '%s:%s: references unknown %s (no docs/adr/ADR-%s*.md found)\n' "$target_file" "$ln" "$adr_id" "$num"
+      printf '%s:%s: references unknown %s (no devflow/adr/ADR-%s*.md found)\n' "$target_file" "$ln" "$adr_id" "$num"
       continue
     fi
     st_line=$(awk '
@@ -1534,7 +1535,18 @@ cmd_run() {
   esac
 }
 
+cmd_check_layout() {
+  local cfg="devflow/config.md" ver=""
+  [ -f "$cfg" ] || die "devflow/config.md missing — run /devflow.setup" 2
+  ver=$(sed -nE 's/^\*\*Layout version:\*\*[[:space:]]*([0-9]+).*/\1/p' "$cfg" | head -1)
+  if [ -z "$ver" ] || [ "$ver" -lt 3 ] 2>/dev/null; then
+    die "Obsolete DevFlow layout (expected Layout version: 3) — run /devflow.setup to upgrade" 2
+  fi
+  echo "layout: v$ver"
+}
+
 case "$1" in
+  check-layout) cmd_check_layout ;;
   resolve) resolve_feature "$2" && echo || exit 1 ;;
   status) need_feature "$2"; status_line ;;
   drift) cmd_drift "$2" ;;

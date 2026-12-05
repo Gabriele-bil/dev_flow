@@ -7,7 +7,7 @@ export LC_ALL=C
 usage() {
   cat <<'EOF'
 Usage: token-budget.sh [project-root]
-Checks word budgets: AGENTS.md <= 225, REGISTRY.md <= 450, docs/product.md <= 525, constitution.md <= 400.
+Checks word budgets: AGENTS.md <= 225, devflow/context/registry.md <= 450, devflow/context/product.md <= 525, devflow/context/constitution.md <= 400.
 EOF
 }
 
@@ -37,8 +37,8 @@ check_file() {
 }
 
 check_file "AGENTS.md" 225
-check_file "REGISTRY.md" 450
-check_file "docs/product.md" 525
-check_file "constitution.md" 400
+check_file "devflow/context/registry.md" 450
+check_file "devflow/context/product.md" 525
+check_file "devflow/context/constitution.md" 400
 
 [ "$OVER" -eq 0 ] && exit 0 || exit 1

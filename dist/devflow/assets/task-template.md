@@ -106,7 +106,7 @@ Format rules:
 - **Product-only**: strictly functional and behavioral perspective; zero implementation detail (no class names, file paths, database schemas, or internal API routes).
 - **Goal & Value**: concise problem context and falsifiable outcome; no empty emphasis (`robust`, `seamless`, `comprehensive`) without a concrete mechanism.
 - **Reproduction (`fix/` tasks only)**: reproduce using existing project runners, smallest first (unit → integration → e2e); no tracked writes, side outputs only in scratch/gitignored paths; ask before touching shared/external state. Not reproduced → ask where it occurred (environment, data, version) in Step 4; never assume fixed or invalid.
-- **Source fidelity**: never invent metrics, SLAs, personas, or domain rules not grounded in user input or `docs/product.md`. Tag each Use Case and Acceptance Criterion with its origin (`(Idea)`, `(Ticket)`, `(Clarification)`, `(Default)`), and isolate every `(Default)` item in `## Assumptions & Risks`.
+- **Source fidelity**: never invent metrics, SLAs, personas, or domain rules not grounded in user input or `devflow/context/product.md`. Tag each Use Case and Acceptance Criterion with its origin (`(Idea)`, `(Ticket)`, `(Clarification)`, `(Default)`), and isolate every `(Default)` item in `## Assumptions & Risks`.
 - **User Story**: strictly Connextra format. Real persona (never tech role); intent-based action (no compound conjunctions); true value (no tautology).
 - **Use Cases**: at least 1 Happy Path (`UC-1`) and 1-2 Alternative/Error/Edge Case scenarios (`UC-2`, `UC-3`). Isolate Read/View from Action/Write.
 - **Acceptance criteria**: strict BDD Gherkin (`GIVEN ... WHEN ... THEN ...`), exactly one `When` per scenario. Mapped directly to Use Cases (e.g. `AC-1 (UC-1)`). Observable, falsifiable, binary pass/fail. Explicit async coverage (loading, disabled controls to prevent double submit, error recovery).
@@ -119,7 +119,7 @@ Format rules:
 - **Status**: `draft` (initial), `done` (pipeline complete). `clarified` = legacy value from older features, read as `draft`.
 - **Branch**: set automatically by `devflow.task` following `[feat/fix/chore/doc/ecc...]/[number-of-task-is-present]_[name]` (e.g. `feat/002_cart-checkout` or `fix/login-crash`). Never asked to the user.
 - **App**: present only in monorepo repos (`devflow/config.md` has a `## Apps` table); value must match an App name in that table exactly. Never present in single-app repos.
-- **ADRs**: optional path(s) to ADRs from `docs/adr/` governing or constraining this feature, or "none".
+- **ADRs**: optional path(s) to ADRs from `devflow/adr/` governing or constraining this feature, or "none".
 - **Blockers / Unlocks**: optional inter-task dependency fields populated by `devflow.init` for multi-task roadmaps. `**Blockers:**` lists prerequisite task IDs (`TASK-NNN` or `none`) that must reach `done` before planning/implementing this task; `**Unlocks:**` lists downstream task IDs (`TASK-MMM` or `none`) unblocked upon completion. Omit or set `none` for standalone single-feature tasks.
 
 See `@devflow/skills/devflow-task/references/examples.md` for full worked examples.

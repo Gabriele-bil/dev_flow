@@ -37,10 +37,10 @@ Per finding, in order:
 
 - **`ship` mode:**
   1. Open cited `file:line` (±20 lines; packet diff first). Missing file or line → check whether code moved (`grep -n` named symbol) before judging.
-  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per `constitution.md`). Uncertain → **CONFIRMED**. Never downgrade severity.
+  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per `devflow/context/constitution.md`). Uncertain → **CONFIRMED**. Never downgrade severity.
   3. Confirm or correct `Rework: implement | plan | spec` against `plan.md` File List and `task.md` ACs (`implement` = local fix within File List; `plan` = needs new files/contracts/slice order; `spec` = AC missing/wrong/untestable). Missing tag → assign it.
 - **`plan` / `task` mode:**
-  1. Open cited source (`path:line`, `task.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, raw input, cited ADRs, or re-run cited lookup command) and verify the quote/claim exists and proves the point; hunt for contradicting evidence in the draft or codebase.
+  1. Open cited source (`path:line`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, raw input, cited ADRs, or re-run cited lookup command) and verify the quote/claim exists and proves the point; hunt for contradicting evidence in the draft or codebase.
   2. Verdict:
      - **DISCARDED** — citation missing or misquoted, contradicted by source/codebase, or attacks a documented deliberate decision in the draft on opinion alone.
      - **CONFIRMED (proven)** — cited source settles both the mistake and the exact replacement text.
@@ -67,7 +67,7 @@ VALIDATION: <N> confirmed · <M> discarded
 
 | | |
 | --- | --- |
-| Reads | `ship`: `.devflow-review-packet.md`, cited files, `constitution.md` · `plan`: draft `plan.md`, `task.md`, `constitution.md`, `REGISTRY.md`, cited source ranges · `task`: raw input, draft `task.md`, `docs/product.md`, cited ADRs |
+| Reads | `ship`: `.devflow-review-packet.md`, cited files, `devflow/context/constitution.md` · `plan`: draft `plan.md`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, cited source ranges · `task`: raw input, draft `task.md`, `devflow/context/product.md`, cited ADRs |
 | Writes | nothing |
 | Returns | `VALIDATION:` line + one line per finding |
 | Dispatched by | `devflow-ship` Step 3b, `devflow-plan` Step 4f, `devflow-task` Step 5b, `devflow-auto` Step 1 |

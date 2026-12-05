@@ -35,7 +35,7 @@ Emit compact status dashboard. Answers "where am I in the pipeline?" — no step
 
 Order (plan.md authoritative, state file = derived cache):
 
-1. `devflow/config.md` — absent → Case C. Active adapter (single-app) or `## Apps` table (monorepo)
+1. `devflow/config.md` — absent → Case C. Verify `**Layout version:** 3` via `bash "@devflow/scripts/devflow-state.sh" check-layout` (missing or `< 3` → report `Obsolete DevFlow layout → run /devflow.setup to upgrade` and stop; no legacy path fallback per D6). Active adapter (single-app) or `## Apps` table (monorepo)
 2. Active feature — resolve with `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 3. Resolved feature's `plan.md` — `**Status:**`, `**App:**`, File List `[done]`/`[pending]` progress; no `plan.md` → `task.md` `**Status:**` (next step `devflow.plan`, or `devflow.task` when `[NEEDS CLARIFICATION]` markers open)
 4. `.devflow-state.json` — drift check only: its `plan_status` ≠ `plan.md` Status → add `Drift:` line (plan.md wins; `devflow.resume` resyncs)

@@ -5,7 +5,7 @@
 Best code = code never written. Before writing any code, stop at the first rung that holds:
 
 1. Needs to exist at all? Speculative need → skip (YAGNI).
-2. Already in codebase? Reuse helper/util/type/pattern (`REGISTRY.md` + shared folder — Step 1 pre-check).
+2. Already in codebase? Reuse helper/util/type/pattern (`devflow/context/registry.md` + shared folder — Step 1 pre-check).
 3. Stdlib covers it? Use stdlib.
 4. Native platform feature covers it? CSS over JS, DB constraint over app code.
 5. Already-installed dependency solves it? Never add a dependency for what a few lines do.

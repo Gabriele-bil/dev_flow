@@ -20,12 +20,12 @@ Turn structured task into detailed implementation plan. Read required docs, outp
 
 - **Planning discipline:** read-only until `plan.md` saved; deliverable `plan.md` (+ `data-model.md` when triggered).
 - **Vertical slicing:** mandatory for plans >5 files (≥2 slices, `(deps: ...)` per `assets/plan-template.md`); optional ≤5 files. Keep original Use Case/subtask wording in **Traceability**.
-- **Dependency ordering & parallelization:** bottom-up per `constitution.md` + `steps/plan.md`; lock shared contracts first, parallelize leaf work. Full rules: `references/planning-rules.md`.
+- **Dependency ordering & parallelization:** bottom-up per `devflow/context/constitution.md` + `steps/plan.md`; lock shared contracts first, parallelize leaf work. Full rules: `references/planning-rules.md`.
 
 ## Core Principles
 
 - **Ethos** — spec-first · traceability · vertical slices · token-lean (caveman-compress); pipeline-wide, defined in the plugin's `ETHOS.md`
-- **reuse-first** — always check `REGISTRY.md` and shared folders before planning new components; reuse or extend over duplicate
+- **reuse-first** — always check `devflow/context/registry.md` and shared folders before planning new components; reuse or extend over duplicate
 
 ## When NOT to Use
 
@@ -37,6 +37,7 @@ Turn structured task into detailed implementation plan. Read required docs, outp
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow-setup to upgrade`)
 - [ ] `task.md` exists at `devflow/features/[NNN]_[feature-name]/task.md`
 - [ ] `task.md` has non-empty goal section (`## Goal & Value` or `## Summary`) and functional requirements (`## Use Cases & Scenarios` or `## Subtasks`)
 - [ ] `task.md` Status is `draft` (or legacy `clarified`) with no `[NEEDS CLARIFICATION: ...]` markers — markers left → stop, route back to `devflow.task` to resolve them
@@ -57,16 +58,16 @@ Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "${DE
 
 ### Step 0b - Constitution Gate
 
-Read `constitution.md` in full and evaluate every `MUST`/`MUST NOT` rule per `references/constitution-gate.md` (Critical → stop before Step 1; Required → Open questions, stop before Step 5; never bypassed).
+Read `devflow/context/constitution.md` in full and evaluate every `MUST`/`MUST NOT` rule per `references/constitution-gate.md` (Critical → stop before Step 1; Required → Open questions, stop before Step 5; never bypassed).
 
 ### Step 1 - Read docs
 
 Always read:
 
-- `constitution.md` (architecture rules, conventions, stack)
-- `REGISTRY.md` (existing patterns and shared utilities)
+- `devflow/context/constitution.md` (architecture rules, conventions, stack)
+- `devflow/context/registry.md` (existing patterns and shared utilities)
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` (clean code, SOLID rules)
-- `docs/adr/` (if present) — inspect referenced ADRs or `docs/adr/README.md` to ensure planned architecture respects accepted decisions
+- `devflow/adr/` (if present) — inspect `devflow/adr/README.md` first (index-first) and open referenced ADRs to ensure planned architecture respects accepted decisions
 
 Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `${DEVFLOW_PLUGIN_ROOT}/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
 
@@ -80,7 +81,7 @@ Follow the **MCP** section of the active `ADAPTER.md` (tooling order and when to
 
 Before planning any file:
 
-1. **Read `REGISTRY.md`** in full — note every shared component, widget, utility, and pattern relevant to this feature.
+1. **Read `devflow/context/registry.md`** in full — note every shared component, widget, utility, and pattern relevant to this feature.
 2. **Scan the project's shared folder** (e.g. `lib/shared/`, `src/shared/`, `components/shared/`) — list components that partially or fully cover any UI need in this feature.
 3. **Decide for each candidate:** reuse as-is / extend / parameterise / create new. Document the decision under **Architecture decisions** in `plan.md`.
 4. **Plan new shared components:** if this feature introduces a UI pattern generic enough for reuse elsewhere, list it under its shared path in the **File List** from the start — not as an afterthought.
@@ -99,8 +100,8 @@ Analyze:
 - Bullets in active adapter plan step file (`steps/plan.md`) applying to this feature (state, UI, DB, i18n, responsive layout)
 - Edge cases, error states, and required DB/external-system edits
 - Architectural trade-offs: state the concrete mechanism and strongest real limitation/trade-off for each decision (never empty boosters like `scalable` or `seamless`); when multiple viable designs exist, trigger `ask_question` checkpoint and recommend an external grilling skill (e.g. `/grill-me`, if installed) for deep review
-- ADR alignment: verify architecture complies with decisions in `docs/adr/`; record in Architecture decisions
-- **Prior art & cascades:** prior art models shape, not content (check copied settings line-by-line; docs/ADRs outrank prior art); trace deleted symbols' last-users transitively (keep tests for surviving behavior); on renames/moves, grep docs, `AGENTS.md`/`CLAUDE.md`, CI, build scripts, and config across all case/separator variants and list every hit
+- ADR alignment: verify architecture complies with decisions in `devflow/adr/`; record in Architecture decisions
+- **Prior art & cascades:** prior art models shape, not content (check copied settings line-by-line; docs/ADRs outrank prior art); trace deleted symbols' last-users transitively (keep tests for surviving behavior); on renames/moves, grep docs, `AGENTS.md`, CI, build scripts, and config across all case/separator variants and list every hit
 - **Live-state & release compatibility:** for staged migrations/backfills/swaps, walk every stop point (step, abort, timeout, re-run) and residual state; for separately deployed parts (BE/FE, callers, schema/code), prefer backward-compatible additions with old defaults or state release order in **Architecture decisions**
 - **Overlapping work:** read-only check of open PRs (`gh pr list --search "<path>"` when `gh` available) and active branches touching planned paths; note overlaps in the entry (`references/anti-patterns.md` → **Planning Guardrails**)
 
@@ -127,7 +128,7 @@ Score feature per `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`: 5 s
 
 ### Step 4e - Design system detection (conditional)
 
-**Trigger:** feature has UI files AND (`DESIGN.md` (or `docs/design.md`) exists in consumer root OR impeccable design skill available per `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` → **Availability**).
+**Trigger:** feature has UI files AND (`DESIGN.md` exists in consumer root OR impeccable design skill available per `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` → **Availability**).
 
 If triggered:
 
@@ -159,7 +160,7 @@ Format rules:
 
 ### Step 5b - Consistency check (optional)
 
-Read-only cross-check of `task.md` + `plan.md` + `constitution.md` + ADRs — passes, severity, report: `references/consistency-check.md` (log result via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" gate [NNN] --gate consistency --verdict pass|fail --findings <N>`).
+Read-only cross-check of `task.md` + `plan.md` + `devflow/context/constitution.md` + ADRs — passes, severity, report: `references/consistency-check.md` (log result via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" gate [NNN] --gate consistency --verdict pass|fail --findings <N>`).
 - Interactive: ask `Run consistency check before implement? (Recommended for standard/thorough)`. Yes → run, report; Critical/Required → fix `plan.md` (or `task.md`), re-run failing passes. No → skip.
 - Run mode (`devflow.auto`): always run. Critical → stop (major discrepancy); Required → fix `plan.md` or waiver in `## Decision flags`.
 
@@ -182,7 +183,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md` |
-| Reads | `constitution.md`, `REGISTRY.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` |
 | Reads (adapter) | `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/plan.md`; technology skills per ADAPTER table |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` (Step 1 — index-first exploration) |
@@ -190,8 +191,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
-| Reads (conditional) | `docs/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md`, `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
+| Reads (conditional) | `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`) |
+| Reads (conditional) | `DESIGN.md`, `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |
 | Next step | `devflow.implement` |

@@ -172,23 +172,28 @@ flowchart LR
 
 ## File nel progetto consumer
 
-Albero dei file che il plugin crea e mantiene nel progetto dove viene usato:
+Albero v3 del progetto consumer (`**Layout version:** 3`, ADR 0029 — nessun fallback ai vecchi path):
 
 ```text
 <progetto>/
-├── AGENTS.md / CLAUDE.md / GEMINI.md   ← devflow.setup / init (contesto agent)
-├── REGISTRY.md                         ← setup; aggiornato da implement, ship, learn (promote)
-├── constitution.md                     ← principi non negoziabili, letto da plan (Constitution Gate)
-├── docs/product.md                     ← setup / init (contesto di prodotto)
-├── docs/design.md                      ← design tokens (letti da task/plan/implement/beautify)
-├── docs/adr/ADR-NNN-*.md (+ README.md) ← devflow.discover / init
+├── AGENTS.md                           ← devflow.setup / init (contesto agent unico; CLAUDE.md/GEMINI.md solo stub opzionali)
+├── ARCHITECTURE.md                     ← panoramica tecnica (root; in monorepo anche <app>/ARCHITECTURE.md)
+├── DESIGN.md                           ← design system (impeccable o fallback devflow; in monorepo per-app UI)
+├── PRODUCT.md                          ← brief prodotto/design di impeccable (distinto da devflow/context/product.md)
 ├── devflow/
-│   ├── config.md                       ← devflow.setup (adapter, comandi, MCP)
-│   ├── ideas/[slug].md                 ← devflow.brainstorm
-│   ├── plans/project-blueprint.md      ← devflow.init
+│   ├── README.md                       ← indice root devflow/ (~token + descrizioni; docs-index.sh)
+│   ├── config.md                       ← devflow.setup (**Layout version:** 3, adapter, comandi, MCP)
+│   ├── context/                        ← contesto di progetto stabile (YAML frontmatter owner + index)
+│   │   ├── README.md                   ← indice context/ (~token)
+│   │   ├── constitution.md             ← principi non negoziabili, letto da plan (Constitution Gate)
+│   │   ├── product.md                  ← devflow.setup / init (visione di prodotto, utenti, obiettivi)
+│   │   └── registry.md                 ← setup; aggiornato da implement, ship, learn (--promote)
+│   ├── adr/ADR-NNN-*.md (+ README.md)  ← devflow.discover / init
+│   ├── ideas/[slug].md (+ README.md)   ← devflow.brainstorm
+│   ├── plans/project-blueprint.md      ← devflow.init (+ README.md)
 │   ├── plans/[slug]-blueprint.md       ← devflow.blueprint
 │   ├── board/index.html, board-data.*  ← devflow.board
-│   └── features/NNN_name/
+│   └── features/NNN_name/ (+ README.md)
 │       ├── task.md                     ← devflow.task
 │       ├── plan.md                     ← devflow.plan (+ ogni step: status, [done], Deviations…)
 │       ├── data-model.md               ← devflow.plan (condizionale)
@@ -207,21 +212,23 @@ Albero dei file che il plugin crea e mantiene nel progetto dove viene usato:
 └── .devflow-verify/ , .devflow-verify.json ← stamp di verifica
 ```
 
+In un **monorepo**, ciascuna app ha il proprio namespace sotto `devflow/apps/<app>/` (`context/`, `features/`, `adr/`, `plans/`, `ideas/` e relativi `README.md`) oltre a `<app>/ARCHITECTURE.md`, `<app>/DESIGN.md` e `<app>/PRODUCT.md`.
+
 ### Matrice skill × artefatti
 
 Legenda: **W** = crea/scrive, **U** = aggiorna, **R** = legge, **D** = cancella. Ricavata da grep sui riferimenti nelle SKILL.md e dai contratti in `state-machine.md`; i dettagli per step sono nei documenti 02–05.
 
-| Skill | task.md | plan.md | verification.md | .checkpoint / handoff | .devflow-state.json | .devflow-run.json | REGISTRY.md | Altro |
+| Skill | task.md | plan.md | verification.md | .checkpoint / handoff | .devflow-state.json | .devflow-run.json | registry.md | Altro |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| setup | | | | | | | W | config.md, AGENTS.md, docs/product.md W |
-| init | W (roadmap) | | | | W | | W | ADR-001, project-blueprint.md, scaffold |
-| brainstorm | | | | | | | | devflow/ideas/ W |
-| discover | | | | | | | R | docs/adr/ W |
-| blueprint | | | | | | | R | devflow/plans/ W |
-| task | W | | | | U (sync) | | R | constitution/product R |
-| plan | R | W / U (--revise) | invalida | | U | | R | data-model.md W |
-| implement | R | U (status, [done], Deviations) | | W | U | R | U | codice |
-| beautify | R | U | | | U | R | R | design.md R |
+| setup | | | | | | | W | config.md (`Layout version: 3`), AGENTS.md, context/*, ARCHITECTURE.md, devflow/**/README.md |
+| init | W (roadmap) | | | | W | | W | ADR-001 (`devflow/adr/`), project-blueprint.md, ARCHITECTURE.md, DESIGN.md/PRODUCT.md, scaffold |
+| brainstorm | | | | | | | | devflow/ideas/ W (+ README.md) |
+| discover | | | | | | | R | devflow/adr/ W (+ README.md) |
+| blueprint | | | | | | | R | devflow/plans/ W (+ README.md) |
+| task | W | | | | U (sync) | | R | context/{constitution,product}.md R, DESIGN.md R |
+| plan | R | W / U (--revise) | invalida | | U | | R | data-model.md W, DESIGN.md R |
+| implement | R | U (status, [done], Deviations) | | W | U | R | U | DESIGN.md R, codice |
+| beautify | R | U | | | U | R | R | DESIGN.md R |
 | test | R | U | W | W (retry) | U | R | R | test-summary W |
 | ship | R | U (shipped, Lessons) | R | | U | R/U (bump) | U | review-packet W, instincts W |
 | pr | U (done) | U (pr-opened) | | D | U | | R | board, commit/push/PR |
@@ -229,8 +236,8 @@ Legenda: **W** = crea/scrive, **U** = aggiorna, **R** = legge, **D** = cancella.
 | hotfix | W | W | W | | U | | | |
 | resume | R | U (unblock, --force) | R | R / D (handoff) | U (sync) | R / D (stale) | | |
 | backprop | U (AC) | U (--fix) | R | | U | | | instincts |
-| status | R | R | | | R | R | | sola lettura |
-| doctor | | R | | | R | | R | diagnostica |
+| status | R | R | | | R | R | | sola lettura (+ controllo Layout version) |
+| doctor | | R | | | R | | R | diagnostica layout/indici (`--fix`) |
 | board | R | R | R | | | | | devflow/board/ W |
 | learn | | | | | | | U (promote) | instincts W |
 | worktree | | | | | | | | .devflow-worktrees.json W, git worktree |

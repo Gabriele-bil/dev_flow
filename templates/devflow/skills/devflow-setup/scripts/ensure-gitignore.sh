@@ -38,4 +38,13 @@ add_entry() {
 
 add_entry ".devflow-state.json" "# devflow runtime state"
 add_entry ".devflow-metrics/" "# devflow local telemetry"
+
+# D11: verify tracked documentation paths are not accidentally gitignored
+DOC_WARN=0
+for pat in "devflow" "devflow/" "devflow/**" "*.md" "ARCHITECTURE.md" "DESIGN.md" "PRODUCT.md" ".impeccable/design.json"; do
+  if grep -qxF "$pat" "$GI" 2>/dev/null; then
+    echo "WARN: $GI excludes '$pat' — remove this rule so DevFlow docs and indexes stay versioned in git (D11)." >&2
+    DOC_WARN=$((DOC_WARN + 1))
+  fi
+done
 echo "Verified $GI"

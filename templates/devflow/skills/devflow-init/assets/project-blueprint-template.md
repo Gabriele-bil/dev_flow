@@ -1,12 +1,20 @@
 # Project Blueprint Template (`devflow.init` Step 4.3)
 
 ```markdown
+---
+summary: Master project initialization blueprint and task dependency DAG.
+read_when: Checking project-wide task order or parallel workstreams.
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [plans/README.md](README.md)
+
 # Project Blueprint — [Project Name]
 
 **ID:** BLUEPRINT-INIT
 **Date:** [YYYY-MM-DD]
 **Status:** approved
-**ADRs:** docs/adr/ADR-001-initial-architecture.md
+**ADRs:** devflow/adr/ADR-001-initial-architecture.md
 **Tasks:** [N] total · [P] parallel-safe
 
 ---

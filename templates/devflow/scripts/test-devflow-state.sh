@@ -584,12 +584,12 @@ cat >> devflow/features/021_adr/plan.md <<'PEOF'
 | --- | --- | --- |
 | UC-1 | AC-1 | `src/a.ts` |
 PEOF
-mkdir -p docs/adr
-cat > docs/adr/ADR-001-auth-jwt.md <<'AEOF'
+mkdir -p devflow/adr
+cat > devflow/adr/ADR-001-auth-jwt.md <<'AEOF'
 # ADR-001: Auth JWT
 - **Status:** Accepted
 AEOF
-cat > docs/adr/ADR-002-old-session.md <<'AEOF'
+cat > devflow/adr/ADR-002-old-session.md <<'AEOF'
 # ADR-002: Old Session
 - **Status:** Superseded by ADR-001
 AEOF
@@ -606,6 +606,20 @@ sed -i.bak 's/\*\*ADRs:\*\* ADR-999/**ADRs:** ADR-002/' devflow/features/021_adr
 out=$(st lint plan 021); rc=$?
 assert_equals "lint plan: Superseded ADR in task fails exit 2" "$rc" "2"
 assert_contains "lint plan: reports Superseded status" "$out" "Superseded"
+teardown
+
+setup
+out=$(st check-layout); rc=$?
+assert_equals "check-layout: missing config fails exit 2" "$rc" "2"
+mkdir -p devflow
+printf '# Config\n**Adapter:** nextjs\n' > devflow/config.md
+out=$(st check-layout); rc=$?
+assert_equals "check-layout: missing Layout version fails exit 2" "$rc" "2"
+assert_contains "check-layout: advises /devflow.setup" "$out" "/devflow.setup"
+printf '# Config\n**Layout version:** 3\n**Adapter:** nextjs\n' > devflow/config.md
+out=$(st check-layout); rc=$?
+assert_equals "check-layout: Layout version 3 passes exit 0" "$rc" "0"
+assert_contains "check-layout: prints v3" "$out" "layout: v3"
 teardown
 
 echo ""

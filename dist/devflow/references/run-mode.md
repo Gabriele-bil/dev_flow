@@ -39,7 +39,7 @@ Where a step would pause (ambiguity, conflict with code/registry, opinable impro
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`; `devflow.discover` keeps new ADRs as `Proposed` + logs a decision flag). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** (flags touching boundaries, contracts, or dependencies tagged `[adr-candidate]`) and the PR body (**Suggested ADRs**).
+Precedence: repo precedent > `devflow/context/constitution.md` > adapter convention (`devflow.task`: repo precedent > `devflow/context/product.md` > conservative reading → `## Assumptions & Risks`; `devflow.discover` keeps new ADRs as `Proposed` + logs a decision flag). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** (flags touching boundaries, contracts, or dependencies tagged `[adr-candidate]`) and the PR body (**Suggested ADRs**).
 
 ## Discrepancy classes
 

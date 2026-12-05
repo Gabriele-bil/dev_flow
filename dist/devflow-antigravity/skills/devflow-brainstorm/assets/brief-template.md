@@ -3,6 +3,14 @@
 Written to `devflow/ideas/[slug].md`. Source document for `devflow.task` (or `devflow.blueprint` on size L) — product-only, no stack or file decisions.
 
 ```markdown
+---
+summary: Idea brief for [Direction name] (size [S|M|L]).
+read_when: Starting devflow.task or devflow.blueprint for [slug].
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [ideas/README.md](README.md)
+
 # Idea Brief — [Direction name]
 
 **Status:** chosen | open

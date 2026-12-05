@@ -27,8 +27,8 @@ Before reviewing:
 - `.devflow-review-packet.md` (project root) — when dispatched by `devflow.ship`, read it first: changed files, diff (new files included), acceptance criteria, plan excerpts, verification stamps, project rules. It replaces `git diff` and full reads of the files below; open them only for what the packet lacks. Standalone review (no packet): read them.
 - `devflow/features/[NNN]_[feature-name]/task.md` — acceptance criteria and scope
 - `devflow/features/[NNN]_[feature-name]/plan.md` — architecture decisions and traceability
-- `constitution.md` — naming, layering, file conventions
-- `REGISTRY.md` — approved patterns
+- `devflow/context/constitution.md` — naming, layering, file conventions
+- `devflow/context/registry.md` — approved patterns
 
 Read tests first — they reveal intent and coverage.
 
@@ -52,16 +52,16 @@ Read tests first — they reveal intent and coverage.
 
 ### 2. Readability
 
-- Names descriptive, consistent with `constitution.md`
+- Names descriptive, consistent with `devflow/context/constitution.md`
 - No deeply nested control flow — early returns preferred
 - Related code grouped; responsibilities separated
 - Another engineer understands without explanation
 
 ### 3. Architecture
 
-- Change follows patterns in `REGISTRY.md` or justifies a new one
+- Change follows patterns in `devflow/context/registry.md` or justifies a new one
 - Module boundaries maintained; no new circular dependencies
-- Dependencies flow correct direction per `constitution.md`
+- Dependencies flow correct direction per `devflow/context/constitution.md`
 - Abstraction level appropriate — not over-engineered, not too coupled
 
 ### 4. Security

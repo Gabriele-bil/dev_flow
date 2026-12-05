@@ -5,7 +5,8 @@
 <!-- devflow-managed:end:stack -->
 
 <!-- devflow-managed:start:rules -->
-- Read `constitution.md` and `REGISTRY.md` before planning.
+- Read `devflow/context/constitution.md` and `devflow/context/registry.md` before planning.
+- Docs: read `devflow/README.md` first (index-first); `PRODUCT.md` is design brief, `devflow/context/product.md` is product spec.
 - Follow layer order: migrations -> domain -> data -> providers -> UI.
 - No hardcoded user strings; use i18n system.
 - Run `{{format-cmd}}` then `{{analyze-cmd}}` after edit batches.

@@ -33,6 +33,7 @@ Write/run tests for current feature per active adapter **Test** section (unit/in
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow-setup`)
 - [ ] `devflow.implement` (and optionally `devflow.beautify`) has run for this feature
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
 - [ ] Analyze clean: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while beautify's stamp is fresh)
@@ -53,8 +54,8 @@ Resolve adapter, adapter root, and app working directory per `${DEVFLOW_PLUGIN_R
 
 Read before writing tests:
 
-- `constitution.md` — test naming, file placement and layering rules the new tests must follow
-- `REGISTRY.md` — existing test helpers, fixtures and mocks to reuse instead of re-creating
+- `devflow/context/constitution.md` — test naming, file placement and layering rules the new tests must follow
+- `devflow/context/registry.md` — existing test helpers, fixtures and mocks to reuse instead of re-creating
 
 ### Step 2 - Scope
 
@@ -133,7 +134,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | files from `devflow.implement` / `devflow.beautify` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
-| Reads | `constitution.md`, `REGISTRY.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md`, `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`, `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`, `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Reads (conditional) | `.devflow-run.json` (existence — run-mode switch); `references/anti-patterns.md` (when unsure / retry) |

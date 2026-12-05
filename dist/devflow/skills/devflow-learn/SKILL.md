@@ -1,6 +1,6 @@
 ---
 name: learn
-description: "Manages local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml): logs, searches, lists, checks, prunes, boosts and promotes them, with optional Rigor check_cmd and ratchet_max, to the team store and REGISTRY.md. Use when the user asks to log a finding, search learnings, run rigor checks, manage instincts or promote team patterns."
+description: "Manages local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml): logs, searches, lists, checks, prunes, boosts and promotes them, with optional Rigor check_cmd and ratchet_max, to the team store and devflow/context/registry.md. Use when the user asks to log a finding, search learnings, run rigor checks, manage instincts or promote team patterns."
 argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id>]"
 ---
 
@@ -16,8 +16,8 @@ Read, write, and maintain persistent instincts across local and team stores:
 
 - **Local instincts** (`.devflow-instincts.yaml`, gitignored): machine-specific learnings and auto-detected churn signals.
 - **Shared team instincts** (`.devflow-instincts.shared.yaml`, committed): shared architectural gotchas and conventions for the whole team.
-- **Conventions registry** (`REGISTRY.md`): human-readable architectural patterns and reusable components.
-- **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `REGISTRY.md`, and Rigor `check_cmd` ratchets.
+- **Conventions registry** (`devflow/context/registry.md`): human-readable architectural patterns and reusable components.
+- **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `devflow/context/registry.md`, and Rigor `check_cmd` ratchets.
 
 ## Core Principles
 
@@ -44,7 +44,7 @@ Record a manual instinct in `.devflow-instincts.yaml` (local store).
 
 #### Step 0 — Discoverability diagnosis (check existing rules first)
 
-Grep `constitution.md`, `REGISTRY.md`, `.devflow-instincts.shared.yaml`, and `.devflow-instincts.yaml` for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, or no deterministic `check_cmd`) and tighten/move that rule or attach `check_cmd` instead of duplicating.
+Grep `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.shared.yaml`, and `.devflow-instincts.yaml` for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, or no deterministic `check_cmd`) and tighten/move that rule or attach `check_cmd` instead of duplicating.
 
 #### Step 1 — Collect information (if not provided)
 
@@ -100,10 +100,10 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" list
 
 ### Sub-command: promote
 
-Promote a high-confidence local instinct to `.devflow-instincts.shared.yaml` (committed) and optionally `REGISTRY.md` (following `assets/registry-pattern.md`).
+Promote a high-confidence local instinct to `.devflow-instincts.shared.yaml` (committed) and optionally `devflow/context/registry.md` (following `assets/registry-pattern.md`; requires `devflow/config.md` `**Layout version:** 3` — obsolete layout → stop, `/devflow:setup`).
 
 - If confidence < `0.85` and `--force` not supplied: confirm with the user before passing `--force`.
-- **Verified-tree guard:** `instincts.sh promote` detects `plan.md` Status `tested` or `shipped` and appends to `plan.md` `## Registry promotions` instead of modifying `REGISTRY.md` (`devflow.pr` Step 6 applies it after push).
+- **Verified-tree guard:** `instincts.sh promote` detects `plan.md` Status `tested` or `shipped` and appends to `plan.md` `## Registry promotions` instead of modifying `devflow/context/registry.md` (`devflow.pr` Step 6 applies it after push).
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" promote "<ID>" [--force] [--registry|--no-registry]
@@ -159,7 +159,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/instincts.yaml`, `assets/registry-pattern.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/instincts.yaml`, `assets/registry-pattern.md` |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

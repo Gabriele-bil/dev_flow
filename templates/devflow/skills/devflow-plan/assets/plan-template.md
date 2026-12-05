@@ -8,7 +8,7 @@ Used by `devflow.plan` Step 5 — write `devflow/features/[NNN]_[feature-name]/p
 **ID:** PLAN-[NNN]
 **Task:** [link to task.md]
 **App:** [name] <!-- omit entire line in single-app repos (no ## Apps table in devflow/config.md) -->
-**ADRs:** [docs/adr/ADR-NNN-...md or "none"] <!-- copied from task.md or resolved during planning -->
+**ADRs:** [devflow/adr/ADR-NNN-...md or "none"] <!-- copied from task.md or resolved during planning -->
 **Date:** [YYYY-MM-DD]
 **Verified at:** [short-sha] ([YYYY-MM-DD])[, dirty tree] <!-- from git rev-parse --short HEAD at Step 5 -->
 **Status:** ready
@@ -153,7 +153,7 @@ After **Implementation checkpoints**, append **every extra plan section** requir
 <!-- Sections below are appended later by pipeline skills — never written by devflow.plan:
 ## Deviations        — devflow.implement Step 7b / escalation Level 3: `[file]`: [planned] → [actual] — [reason]
 ## Decision flags    — run mode only, format per @devflow/references/run-mode.md
-## Registry promotions — devflow.ship Step 5: `- <instinct id>: <pattern name>`; REGISTRY.md written by devflow.pr Step 6 (outside the verified tree)
+## Registry promotions — devflow.ship Step 5: `- <instinct id>: <pattern name>`; devflow/context/registry.md written by devflow.pr Step 6 (outside the verified tree)
 -->
 ```
 

@@ -35,7 +35,7 @@ Inspect `$ARGUMENTS`:
 
 - If `--json` is present: run `bash "@devflow/skills/devflow-doctor/scripts/doctor.sh" --json` (forward `--fix` and/or `--context` if also passed) directly and emit only the raw JSON payload with its exit code. Stop here.
 - If `--fix` is present: pass `--fix` to the diagnostic script to automatically repair safe runtime files (e.g. `.gitignore`, resetting corrupted `.devflow-state.json`).
-- If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`CLAUDE.md`/`AGENTS.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
+- If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`AGENTS.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/README.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
 
 ### Step 2 - Execute Environment Diagnostics
 
@@ -50,12 +50,13 @@ Run `bash "@devflow/skills/devflow-doctor/scripts/doctor.sh"` and capture its st
    - Active adapter binaries: `flutter`/`dart`, `node`/`pnpm`/`npm`/`ng`/`nest`.
    - Design skill (UI adapters only): `impeccable` — absent → `DEGRADED`, `[ui]` files fall back to `DESIGN.md` tokens (`@devflow/references/design-skill.md`).
 3. **Pipeline & State Integrity**:
-   - `config.md` validity and adapter resolution.
+   - `devflow/config.md` validity, `**Layout version:** 3` check (obsolete → `FAIL`, run `devflow.setup`), and adapter resolution.
+   - Root Markdown allowlist check (D1 — warns on extra root `*.md` such as `CLAUDE.md` / `GEMINI.md`), plus `docs-index.sh --check` recursive index validation (`--fix` regenerates indexes).
    - `.devflow-state.json` syntax and active feature synchronization.
    - Git working tree status (clean vs dirty) and active branch.
    - Project instincts count in `.devflow-instincts.yaml`.
 4. **Startup Context Audit (`--context` only)**:
-   - Estimated startup tokens (`bytes / 4`) for governing docs (`CLAUDE.md`/`AGENTS.md` >2000 token threshold, `REGISTRY.md` >3000 threshold, `constitution.md`, `docs/product.md`), core + adapter skill descriptions, recorded instincts (>25 threshold), and configured MCP server schema overhead.
+   - Estimated startup tokens (`bytes / 4`) for governing docs (`AGENTS.md` >2000 token threshold, `devflow/context/registry.md` >3000 threshold, `devflow/context/constitution.md`, `devflow/context/product.md`, `devflow/README.md`), core + adapter skill descriptions, recorded instincts (>25 threshold), and configured MCP server schema overhead.
    - Reversible trim suggestions for any source exceeding budget.
 
 ### Step 3 - Present Diagnostic Dashboard

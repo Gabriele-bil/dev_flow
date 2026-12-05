@@ -130,7 +130,7 @@ Drop: articles (`a`, `the`, `an`), hedging (`should`, `might`, `consider`, `try`
 Keep: technical terms exact, file paths exact, commands exact, all verbs, negations, conditions.
 
 **Wrong:** "You should consider reading the constitution file before starting to implement any code"
-**Right:** "Read `constitution.md` before implement"
+**Right:** "Read `devflow/context/constitution.md` before implement"
 
 **Wrong:** "It might be a good idea to avoid hardcoding color values in your components"
 **Right:** "No hardcoded color values — use design-system tokens"
@@ -199,7 +199,7 @@ Antigravity also has `PreInvocation` / `PostInvocation` (per model call). Payloa
 
 ## Managed-Section Discipline (writes into consumer files)
 
-Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `constitution.md`, settings):
+Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `devflow/context/constitution.md`, settings):
 
 - Wrap owned content in `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->`
 - Re-run replaces exactly the fenced region; user head/tail content preserved byte-for-byte; never append second copy

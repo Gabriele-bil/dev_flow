@@ -29,6 +29,7 @@ Pre-merge gate. Dispatch 1–2 review agents in parallel per depth profile → o
 
 Stop and report the failed check if any item is unmet.
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow:setup`)
 - [ ] `task.md`, `plan.md` exist in `devflow/features/[NNN]_[feature-name]/`; `plan.md` **Status** == `tested`
 - [ ] Tests still valid: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" check 'test*'` — stale or failing → code changed after `devflow.test`; stop, route `devflow.test`
 - [ ] `verification.md` present with zero FAIL verdicts and `**Tree:**` matching current `verify-stamp.sh tree`
@@ -53,7 +54,7 @@ Build the packet once, then dispatch the roster **simultaneously**:
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh" [NNN] --profile <profile> --roster "<agent names>"
 ```
 
-Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`constitution.md`), adapter + app working directory (`${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` output rules.
+Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`devflow/context/constitution.md`), adapter + app working directory (`${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` output rules.
 
 Agents: `${CLAUDE_PLUGIN_ROOT}/agents/code-reviewer.md`, `${CLAUDE_PLUGIN_ROOT}/agents/security-auditor.md` (with `${CLAUDE_PLUGIN_ROOT}/references/security-threat-model.md`). Read-only — a report claiming edits is invalid; discard, re-dispatch.
 
@@ -79,7 +80,7 @@ Before transitioning to `shipped`, record the feature's knowledge decision (`run
 - Inputs: `plan.md` `## Deviations` + `## Decision flags`, `[discarded]` approaches, ladder stuck-reports, Step 3b `finding-validator` discards, and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh" --retro [NNN]_[feature-name]` **Candidate instincts** (when telemetry exists).
 - **`run`** when there is: a new reusable module/interface constraint, surprising failure mode or diagnostic method, compatibility/data/security/ops pitfall, or reusable verification/recovery/rollback technique.
 - **`skip`** when there is: only a change list or routine test result, a one-off process detail, or something already documented.
-- Write `**Lessons:** run|skip — <reason>` into `plan.md`. On `run`: execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` `log` (Step 0 discoverability diagnosis first) for ≤3 instincts — interactive: user approves each; run mode: `confidence: 0.5`, `evidence: auto:<feature>`. Durable reusable patterns: `devflow.learn promote <id>` (shared instincts file only — outside the verified tree) and list each under `plan.md` `## Registry promotions` (`- <instinct id>: <pattern name>`); **never write `REGISTRY.md` here** — it is part of the verified tree, so `set plan shipped` would refuse (verification tree ≠ working tree). `devflow.pr` Step 6 writes the entries after the PR is pushed.
+- Write `**Lessons:** run|skip — <reason>` into `plan.md`. On `run`: execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` `log` (Step 0 discoverability diagnosis first) for ≤3 instincts — interactive: user approves each; run mode: `confidence: 0.5`, `evidence: auto:<feature>`. Durable reusable patterns: `devflow.learn promote <id>` (shared instincts file only — outside the verified tree) and list each under `plan.md` `## Registry promotions` (`- <instinct id>: <pattern name>`); **never write `devflow/context/registry.md` here** — it is part of the verified tree, so `set plan shipped` would refuse (verification tree ≠ working tree). `devflow.pr` Step 6 writes the entries after the PR is pushed.
 
 Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
 
@@ -104,5 +105,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads (conditional) | `.devflow-run.json` (`until`/`orchestrator`, grader budget); `references/anti-patterns.md` |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh --retro` (Step 5 Lessons); `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`review-log`, `set plan shipped`, `run bump`) |
 | Dispatches | `code-reviewer` (+ `security-auditor` on `standard`/`thorough`), parallel; `finding-validator` on Critical/Required (Step 3b); Step 4b chains `devflow.implement --fix` → `devflow.test` (run mode: one step-runner) |
-| Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Registry promotions` + `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Step 5 `run`) — never `REGISTRY.md` (deferred to `devflow.pr` Step 6) |
+| Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Registry promotions` + `## Decision flags` (documented exceptions); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Step 5 `run`) — never `devflow/context/registry.md` (deferred to `devflow.pr` Step 6) |
 | Routes to | `devflow-pr` on gate pass |

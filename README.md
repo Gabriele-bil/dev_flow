@@ -29,12 +29,12 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 
 | Step | Skill | Input → Output |
 | -------- | -------- | ---------------- |
-| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS) + `AGENTS.md` + `REGISTRY.md` + `constitution.md` + `ADR-001` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
-| `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → root `AGENTS.md` + `REGISTRY.md` |
+| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
+| `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md` |
 | `devflow.brainstorm` | [`templates/devflow/skills/devflow-brainstorm/SKILL.md`](templates/devflow/skills/devflow-brainstorm/SKILL.md) | Fuzzy idea → framed problem + distinct directions → `devflow/ideas/[slug].md` brief |
 | `devflow.task` | [`templates/devflow/skills/devflow-task/SKILL.md`](templates/devflow/skills/devflow-task/SKILL.md) | Idea → `devflow/features/[NNN]_[name]/task.md` |
 | `devflow.plan` | [`templates/devflow/skills/devflow-plan/SKILL.md`](templates/devflow/skills/devflow-plan/SKILL.md) | `task.md` → `plan.md` |
-| `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `docs/adr/` |
+| `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `devflow/adr/` |
 | `devflow.blueprint` | [`templates/devflow/skills/devflow-blueprint/SKILL.md`](templates/devflow/skills/devflow-blueprint/SKILL.md) | Large idea → multi-PR blueprint with dependency graph + adversarial review |
 | `devflow.auto` | [`templates/devflow/skills/devflow-auto/SKILL.md`](templates/devflow/skills/devflow-auto/SKILL.md) | Raw idea → full pipeline (`task → ... → pr`) in total autonomy to opened PR |
 | `devflow.implement` | [`templates/devflow/skills/devflow-implement/SKILL.md`](templates/devflow/skills/devflow-implement/SKILL.md) | `plan.md` → code on `feat \| fix \| …/[NNN]_[name]` |
@@ -49,7 +49,7 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 | `devflow.run` | [`templates/devflow/skills/devflow-run/SKILL.md`](templates/devflow/skills/devflow-run/SKILL.md) | Approved plan → implement → [beautify] → test unattended, stops before ship |
 | `devflow.backprop` | [`templates/devflow/skills/devflow-backprop/SKILL.md`](templates/devflow/skills/devflow-backprop/SKILL.md) | Escaped bug → spec gap classified, AC tightened, regression test |
 | `devflow.worktree` | [`templates/devflow/skills/devflow-worktree/SKILL.md`](templates/devflow/skills/devflow-worktree/SKILL.md) | Feature → isolated git worktree with port offset for parallel work |
-| `devflow.learn` | [`templates/devflow/skills/devflow-learn/SKILL.md`](templates/devflow/skills/devflow-learn/SKILL.md) | — → manage instincts (local vs shared team gotchas, promote to REGISTRY.md) |
+| `devflow.learn` | [`templates/devflow/skills/devflow-learn/SKILL.md`](templates/devflow/skills/devflow-learn/SKILL.md) | — → manage instincts (local vs shared team gotchas, promote to `devflow/context/registry.md`) |
 | `devflow.metrics` | [`templates/devflow/skills/devflow-metrics/SKILL.md`](templates/devflow/skills/devflow-metrics/SKILL.md) | — → telemetry dashboard (tokens/cost, step duration, pass@1, error categories, feature funnel) |
 | `devflow.board` | [`templates/devflow/skills/devflow-board/SKILL.md`](templates/devflow/skills/devflow-board/SKILL.md) | — → static, read-only, auto-updating HTML project board (`devflow/board/index.html`) with Kanban, Dependency DAG, Markdown viewer, and command timings |
 
@@ -68,12 +68,12 @@ Skills are the only entry point (2.0.0): there are no command wrappers. Each ste
 
 | File | Role | Read by |
 | ------ | ------ | --------- |
-| `AGENTS.md` | Global agent operating rules (token-lean, setup-managed sections) | setup + all steps (as host memory/context) |
-| `REGISTRY.md` | Shared patterns and conventions summary | setup + plan → pr |
-| `constitution.md` | Architecture, stack, layout | setup + plan → pr |
-| `docs/product.md` | Product / feature status | setup + task |
+| `AGENTS.md` | Global agent operating rules (token-lean, setup-managed sections; `CLAUDE.md`/`GEMINI.md` optional `@AGENTS.md` stubs) | setup + all steps (as host memory/context) |
+| `devflow/context/registry.md` | Shared patterns and conventions summary | setup + plan → pr |
+| `devflow/context/constitution.md` | Architecture, stack, layout | setup + plan → pr |
+| `devflow/context/product.md` | Product / feature status | setup + task |
 
-`devflow.setup` manages root `AGENTS.md`, `REGISTRY.md`, `constitution.md`, and `docs/product.md` using adapter templates. By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files.
+`devflow.setup` manages `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes using adapter templates. By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files.
 
 ---
 

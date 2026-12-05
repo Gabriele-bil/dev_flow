@@ -29,6 +29,7 @@ Close the loop between runtime failures and `task.md`: trace behavior → accept
 
 ## Input contract
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
 - [ ] Bug description or failing test provided (via `$ARGUMENTS` or user message)
 - [ ] `task.md` and `plan.md` exist for the affected feature (with **Traceability** table)
 

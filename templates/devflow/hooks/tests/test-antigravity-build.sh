@@ -68,7 +68,7 @@ export KEYWORDS_JSON=$(jq -c '.keywords // []' "$MANIFEST")
 
 bash "$REPO_ROOT/scripts/builders/build-claude.sh" >/dev/null
 mkdir -p "$DIST_DIR/scripts"
-for sh in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh; do
+for sh in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh docs-index.sh; do
   [ -f "$TEMPLATE_DIR/scripts/$sh" ] && cp "$TEMPLATE_DIR/scripts/$sh" "$DIST_DIR/scripts/$sh"
 done
 if bash "$REPO_ROOT/scripts/builders/build-antigravity.sh" >/dev/null; then

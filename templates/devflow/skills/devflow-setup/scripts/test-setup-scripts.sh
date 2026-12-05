@@ -20,11 +20,11 @@ bash "$TB_SH" --help >/dev/null && bash "$GI_SH" --help >/dev/null
 assert_eq "T1: --help exits 0" "$?" "0"
 
 setup
-mkdir -p "$T/docs"
+mkdir -p "$T/devflow/context"
 printf 'short agents file\n' > "$T/AGENTS.md"
-printf 'short registry\n' > "$T/REGISTRY.md"
-printf 'short product\n' > "$T/docs/product.md"
-printf 'short constitution\n' > "$T/constitution.md"
+printf 'short registry\n' > "$T/devflow/context/registry.md"
+printf 'short product\n' > "$T/devflow/context/product.md"
+printf 'short constitution\n' > "$T/devflow/context/constitution.md"
 bash "$TB_SH" "$T" >/dev/null
 assert_eq "T2: under-budget files pass" "$?" "0"
 
@@ -40,6 +40,10 @@ bash "$GI_SH" "$T/repo/.gitignore" >/dev/null
 bash "$GI_SH" "$T/repo/.gitignore" >/dev/null
 cnt=$(grep -c '^\.devflow-state\.json$' "$T/repo/.gitignore")
 assert_eq "T4: ensure-gitignore is idempotent" "$cnt" "1"
+
+printf 'devflow/\n' >> "$T/repo/.gitignore"
+gi_warn=$(bash "$GI_SH" "$T/repo/.gitignore" 2>&1)
+if printf '%s' "$gi_warn" | grep -qF "WARN:"; then pass "T5: ensure-gitignore warns on excluded devflow/"; else fail "T5: warn" "$gi_warn"; fi
 teardown
 
 echo ""

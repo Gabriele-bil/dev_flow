@@ -30,7 +30,7 @@ Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, alwa
 Run from the resolved project root (`<project-slug>/` or `.`):
 
 ```bash
-mkdir -p devflow/features devflow/plans docs/adr
+mkdir -p devflow/features devflow/plans devflow/adr devflow/context
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || git init -b main
 ```
 

@@ -178,9 +178,9 @@ cat > devflow/config.md <<'EOF'
 | --- | --- |
 | lint | `pnpm lint` |
 EOF
-out=$(run_hook_with "docs/product.md")
+out=$(run_hook_with "devflow/context/product.md")
 [ -z "$out" ] && assert "monorepo unmatched file: silent" pass || assert "monorepo unmatched file: silent (got '$out')" fail
-rm -rf devflow docs
+rm -rf devflow
 
 echo "--- T6: husky pre-commit covers lint+format -> checks skipped silently ---"
 mkdir -p devflow .husky

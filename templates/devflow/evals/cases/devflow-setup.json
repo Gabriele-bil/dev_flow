@@ -3,8 +3,9 @@
   "trigger": {
     "positive": [
       { "prompt": "Run devflow setup after installing the plugin", "top_k": 3 },
-      { "prompt": "Generate AGENTS.md and REGISTRY.md for this project", "top_k": 3 },
-      { "prompt": "The adapter or product context changed, regenerate the setup docs", "top_k": 3 }
+      { "prompt": "Generate AGENTS.md and devflow/context/registry.md for this project", "top_k": 3 },
+      { "prompt": "The adapter or product context changed, regenerate the setup docs", "top_k": 3 },
+      { "prompt": "Upgrade obsolete DevFlow layout to v3 and migrate legacy docs", "top_k": 3 }
     ],
     "negative": [
       { "prompt": "Start a new feature idea for the pipeline", "owner": "devflow-task" },

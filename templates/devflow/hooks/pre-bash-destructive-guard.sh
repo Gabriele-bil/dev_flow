@@ -2,13 +2,13 @@
 # pre-bash-destructive-guard.sh
 # PreToolUse hook for Claude Code: blocks a fixed set of catastrophic/irreversible
 # shell commands before execution. Deterministic backstop for the Git Safety
-# Protocol already stated in CLAUDE.md — a hook can't be "forgotten" mid-session
+# Protocol already stated in AGENTS.md — a hook can't be "forgotten" mid-session
 # the way a system-prompt rule can.
 #
 # Scope is intentionally narrow: only commands with no legitimate unattended use
 # (root/home wipes, hard resets, protected-branch force-push, hook/signature
 # bypass on commit). Anything reversible or context-dependent is left to the
-# model's own judgment, per CLAUDE.md.
+# model's own judgment, per AGENTS.md.
 #
 # Triggered by: Bash (Claude Code), run_command (Antigravity CLI)
 # Input: host payload, parsed by lib/payload.sh (DF_CMD)
@@ -136,7 +136,7 @@ while IFS= read -r SEG; do
   if [[ -n "$TARGET_BRANCH" ]] || { [[ "$POS_COUNT" -le 1 ]] && [[ "$(current_branch)" =~ ^(main|master)$ ]]; }; then
     block "Blocked: force-push to a protected branch (main/master).
 
-Per CLAUDE.md Git Safety Protocol: never force-push to main/master without
+Per DevFlow Git Safety Protocol (AGENTS.md): never force-push to main/master without
 explicit user confirmation. Ask the user to confirm and run it manually."
   fi
 done <<< "$SEGMENTS"
@@ -160,7 +160,7 @@ fi
 if [[ "$COMMIT_BYPASS" == true ]]; then
   block "Blocked: commit hook/signature bypass (--no-verify / -n / --no-gpg-sign / gpgsign=false / core.hooksPath override).
 
-Per CLAUDE.md Git Safety Protocol: never skip hooks or bypass signing unless
+Per DevFlow Git Safety Protocol (AGENTS.md): never skip hooks or bypass signing unless
 the user explicitly asked for it. Ask the user to confirm and run it manually."
 fi
 

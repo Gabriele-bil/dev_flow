@@ -27,16 +27,16 @@ The dispatching skill's prompt gives: mode (`plan` or `blueprint`), the full dra
 
 ## Workflow
 
-1. Read `constitution.md`, `REGISTRY.md` and, in `plan` mode, `task.md`. Accepted ADRs in `docs/adr/` only when the draft cites them.
+1. Read `devflow/context/constitution.md`, `devflow/context/registry.md` and, in `plan` mode, `task.md`. Accepted ADRs in `devflow/adr/` only when the draft cites them.
 2. Ground the draft in the code: every File List entry marked `modify` → the file exists and the named symbol is there (`grep -n`); every `create` → no existing file or shared component already covers it. Sample — at most 10 lookups, highest-risk entries first (shared contracts, migrations, auth).
-3. Review the axes of the mode, in order. One issue per defect; cite the File List entry, slice or step ID. Every `critical` and `major` issue MUST include a blind-verifiable citation: `path:line` + verbatim quote from codebase/`constitution.md`/ADR, quoted `task.md` line, or exact failed lookup command.
+3. Review the axes of the mode, in order. One issue per defect; cite the File List entry, slice or step ID. Every `critical` and `major` issue MUST include a blind-verifiable citation: `path:line` + verbatim quote from codebase/`devflow/context/constitution.md`/ADR, quoted `task.md` line, or exact failed lookup command.
 
 **`plan` mode:**
 
 | Axis | Look for |
 | --- | --- |
 | **Codebase fit** | Plan modifies files or symbols that do not exist; creates what exists; misses callers in the blast radius of a changed contract; deletion leaves orphaned last-users or drops surviving-behavior tests; rename/move misses hits in docs/CI/configs/agent files |
-| **Reuse** | New component where `REGISTRY.md` or a shared folder covers ≥70% of the need; duplicated logic across File List entries |
+| **Reuse** | New component where `devflow/context/registry.md` or a shared folder covers ≥70% of the need; duplicated logic across File List entries |
 | **Contracts & slicing** | Shared types, schemas, migrations not in the first blocking slice; layer-shaped slices (all models, then all UI); a slice that leaves the app unrunnable |
 | **Dependencies** | Entry consuming another entry's output with no `deps:` ordering; `[P]` entries sharing a file or contract |
 | **Failure paths** | AC async states (loading, disabled submit, error recovery, empty) without a planned owner; external calls without timeout or retry decision; migration without rollback note; staged live-state change (migration/backfill/swap) without stop-point walk (abort, timeout, re-run); separately deployed change without backward compatibility or release order |
@@ -82,7 +82,7 @@ PLAN REVIEW: <LGTM | ISSUES> · <C> critical · <M> major · <m> minor
 
 | | |
 | --- | --- |
-| Reads | draft (inline), `task.md` (`plan` mode), `constitution.md`, `REGISTRY.md`, cited ADRs, cited source files (ranges) |
+| Reads | draft (inline), `task.md` (`plan` mode), `devflow/context/constitution.md`, `devflow/context/registry.md`, cited ADRs, cited source files (ranges) |
 | Writes | nothing |
 | Returns | `PLAN REVIEW:` line + one line per issue |
 | Dispatched by | `devflow-plan` Step 4f, `devflow-blueprint` Step 6, `devflow-auto` Step 1 (after `plan` step-runner) |

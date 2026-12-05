@@ -21,9 +21,13 @@ Turn raw idea into a lean, product-focused Agile task. Acts as Requirements Arch
 ## When NOT to Use
 
 - A `task.md` already exists for this feature and its status is not `done` — edit existing file instead
-- The idea matches a feature already marked **implemented** in `docs/product.md` — clarify scope first
+- The idea matches a feature already marked **implemented** in `devflow/context/product.md` — clarify scope first
 - The user provides a plan or implementation detail directly — go to `devflow.plan` instead
 - The idea has no concrete actor or problem yet — go to `devflow.brainstorm` first
+
+## Input contract
+
+- [ ] `devflow/config.md` exists and has `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow-setup to upgrade`)
 
 ## Input
 
@@ -39,7 +43,7 @@ Turn raw idea into a lean, product-focused Agile task. Acts as Requirements Arch
 3. `## Apps` heading present:
    - `--app <name>` in `$ARGUMENTS` → validate against table's App column. Unknown name → list valid names, ask again — never guess.
    - No `--app` → ask ("Which app is this feature for?") using **`ask_question`** with table App names as options.
-   - Keep resolved app name for Step 2, Step 9 (`task.md`), and Step 10 (`docs/product.md`).
+   - Keep resolved app name for Step 2, Step 9 (`task.md`), and Step 10 (`devflow/context/product.md`).
 
 ### Step 2 - Read context
 
@@ -47,13 +51,13 @@ Read in order:
 
 | Source | Role |
 | --- | --- |
-| **`docs/product.md`** (always) | Domain, actors, features, **implemented** vs **not implemented**, overlap checks |
-| **`constitution.md`** (as needed) | Stack, `lib/` layout, layering (UI → domain → data), engineering conventions |
-| **`REGISTRY.md`** (as needed) | Shared patterns: breakpoints, shell, navigation, reusable recipes |
-| **`docs/adr/`** (if present) | Architecture Decision Records — scan `Accepted` ADRs relevant to this task (ignore `Superseded`/`Deprecated`); record matches in `**ADRs:**` (or `none`) |
-| **`DESIGN.md`** (if present) | Design system (or `docs/design.md`) — UI ideas inherit tokens |
+| **`devflow/context/product.md`** (always) | Domain, actors, features, **implemented** vs **not implemented**, overlap checks |
+| **`devflow/context/constitution.md`** (as needed) | Stack, layout, layering, engineering conventions |
+| **`devflow/context/registry.md`** (as needed) | Shared patterns: breakpoints, shell, navigation, reusable recipes |
+| **`devflow/adr/`** (if present) | Architecture Decision Records — read `devflow/adr/README.md` first (index-first), then open relevant `Accepted` ADRs (ignore `Superseded`/`Deprecated`); record matches in `**ADRs:**` (or `none`) |
+| **`DESIGN.md`** (if present) | Design system — UI ideas inherit tokens |
 
-Monorepo (`## Apps` present): scope `constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only.
+Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only.
 
 ### Step 3 - Classify input & Anti-hallucination check
 
@@ -68,19 +72,19 @@ Stop and ask before writing task if:
 
 - Persona or actor is undefined (must be real human or external actor, never technical role)
 - Core workflow trigger or output format is ambiguous
-- Idea overlaps with existing feature in `docs/product.md`
+- Idea overlaps with existing feature in `devflow/context/product.md`
 - Bug (`fix`) could not be reproduced locally — ask where it occurred (environment, data, version); never assume fixed or touch shared/external state without asking
 
 Structured elicitation rules — sort every behavior-changing unknown into three buckets before asking:
 
-- **`evidence-resolved`:** search repo first (`docs/product.md`, `constitution.md`, `REGISTRY.md`, code) — never make user re-investigate repository facts; record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
+- **`evidence-resolved`:** search repo first (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, code) — never make user re-investigate repository facts; record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
 - **`safe-default`:** sensible, cheap-to-reverse default exists — record in `## Assumptions & Risks` (`[safe-default] ...`) instead of asking
 - **`user-decision`:** changes user-visible behavior, scope, safety, or data/cost boundaries with no repo evidence or safe default — batch independent questions in one call (max 3 per round; dependent ones after answer)
 - Use **`ask_question`**: offer 2–4 options with first option marked `(Recommended)` and a 1-sentence rationale; fallback to chat prompt if tool unavailable
 - Skip entirely if all unknowns resolve via `evidence-resolved` or `safe-default`
 - Full protocol `references/interactive-interview.md` — read only when a question fits none of these rules
 
-**Run mode** (`.devflow-run.json` present): do not stop — pick defensible default (repo precedent > `docs/product.md` > conservative reading), record each as bullet in `task.md` **`## Assumptions & Risks`**; never leave raw `[NEEDS CLARIFICATION]` marker. Missing **App** on monorepo still hard-stops.
+**Run mode** (`.devflow-run.json` present): do not stop — pick defensible default (repo precedent > `devflow/context/product.md` > conservative reading), record each as bullet in `task.md` **`## Assumptions & Risks`**; never leave raw `[NEEDS CLARIFICATION]` marker. Missing **App** on monorepo still hard-stops.
 
 ### Step 5 - Quick stress-test
 
@@ -132,15 +136,15 @@ If any item or check fails: read **`references/examples.md`** (worked examples),
 
 Create `devflow/features/[NNN]_[feature-name]/task.md` using template + format rules in `${DEVFLOW_PLUGIN_ROOT}/assets/task-template.md`. Write `**Branch:**` with the resolved branch name (`[type]/[number-of-task-is-present]_[feature-name]`), `**App:**` frontmatter field with Step 1 resolution when `config.md` has `## Apps` (omit when absent), and `**ADRs:**` listing relevant `Accepted` ADR IDs (`ADR-NNN, ...`) or `none` (always present in every task header). Then `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]` (state cache: `feature`, `branch`, `task_status`, `next_step`, `app`).
 
-### Step 10 - Update docs/product.md feature status
+### Step 10 - Update devflow/context/product.md feature status
 
-After writing `task.md`, update `docs/product.md` **Feature status** table:
+After writing `task.md`, update `devflow/context/product.md` **Feature status** table:
 
 - New feature: add row, status `in-progress`, short note; fill **App** column if monorepo
 - Existing `planned`: update to `in-progress`
 - Do not touch rows/sections outside `devflow-managed:feature-status` block
 
-If `docs/product.md` absent, skip and note in notify.
+If `devflow/context/product.md` absent, skip and note in notify.
 
 ### Step 11 - Notify user
 
@@ -167,8 +171,8 @@ Rows restating Step 8 checklist items live only in the catalog. Full catalog —
 
 | | |
 | --- | --- |
-| | Reads | `devflow/config.md` (Apps table, monorepo only); `docs/product.md` (required); `constitution.md`, `REGISTRY.md` (as needed); `DESIGN.md` / `docs/design.md` (if present); `${DEVFLOW_PLUGIN_ROOT}/assets/task-template.md`, `assets/notify-template.md` |
-| Reads (conditional) | `docs/adr/` (if present — active ADRs); `.devflow-run.json` (run-mode switch); `${DEVFLOW_PLUGIN_ROOT}/references/lead-review.md` (Step 5b); `references/verification-checklist.md` (Step 8); `references/refinement-hints.md`, `${DEVFLOW_PLUGIN_ROOT}/references/invest-criteria.md`, `${DEVFLOW_PLUGIN_ROOT}/references/story-splitting.md`, `references/bdd-acceptance-criteria.md` (Step 5, on need); `references/interactive-interview.md` (Step 4, question fits no inline rule); `references/examples.md` (Step 8 checklist fails); `references/anti-patterns.md` (when unsure / retry) |
+| | Reads | `devflow/config.md` (Apps table, monorepo only); `devflow/context/product.md` (required); `devflow/context/constitution.md`, `devflow/context/registry.md` (as needed); `DESIGN.md` (if present); `${DEVFLOW_PLUGIN_ROOT}/assets/task-template.md`, `assets/notify-template.md` |
+| Reads (conditional) | `devflow/adr/` (if present — `devflow/adr/README.md` + active ADRs); `.devflow-run.json` (run-mode switch); `${DEVFLOW_PLUGIN_ROOT}/references/lead-review.md` (Step 5b); `references/verification-checklist.md` (Step 8); `references/refinement-hints.md`, `${DEVFLOW_PLUGIN_ROOT}/references/invest-criteria.md`, `${DEVFLOW_PLUGIN_ROOT}/references/story-splitting.md`, `references/bdd-acceptance-criteria.md` (Step 5, on need); `references/interactive-interview.md` (Step 4, question fits no inline rule); `references/examples.md` (Step 8 checklist fails); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/scripts/resolve-feature-id.sh`, `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-task/scripts/check-task.md.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Dispatches (conditional) | `task-reviewer`, `finding-validator` (Step 5b — ≥ 3 use cases or file/ticket input, interactive only) |
 | Writes | `devflow/features/[NNN]_[feature-name]/task.md`, `.devflow-state.json` (merge: feature, feature_path, branch, task_status, next_step) |

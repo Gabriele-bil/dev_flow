@@ -33,6 +33,6 @@ Project rules for persistence that hold for both supported ORMs; the ORM-specifi
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `constitution.md` (Key decisions), `assets/entity.ts`, `assets/schema.prisma` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `devflow/context/constitution.md` (Key decisions), `assets/entity.ts`, `assets/schema.prisma` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-database/scripts/migration.sh` (`generate`, `run`) |
 | Related | `nestjs-architecture` (repository placement), `nestjs-performance` (caching, indexes under load), `nestjs-testing` (repository mocks) |

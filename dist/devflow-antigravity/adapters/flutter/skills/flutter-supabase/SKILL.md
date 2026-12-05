@@ -53,7 +53,7 @@ Provider, datasource (`assets/datasource.dart`) and error-mapping code: [`refere
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*_datasource.dart`, `*/datasources/*.dart`, `*_repository_impl.dart`, files importing `supabase_flutter` |
-| Reads | `constitution.md` (data layer conventions), `REGISTRY.md` (datasource/repository patterns), `references/supabase-patterns.md`, `assets/datasource.dart` |
+| Reads | `devflow/context/constitution.md` (data layer conventions), `devflow/context/registry.md` (datasource/repository patterns), `references/supabase-patterns.md`, `assets/datasource.dart` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-supabase/scripts/check-supabase.sh` |
 | Invoked by | `devflow.plan` (feature touches DB), `devflow.implement` (datasource + repository files) |
 | Related skills | `flutter-riverpod`, `flutter-models`, `flutter-supabase-migrations` |

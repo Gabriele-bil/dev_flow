@@ -1,6 +1,6 @@
 ---
 name: task-reviewer
-description: Product-manager second read of a draft task.md before it is written — checks source fidelity against the raw idea, overlap with docs/product.md, INVEST, Read/Write isolation, BDD acceptance criteria, async states and scope boundaries, and returns concrete fixes without editing anything. Use only when devflow.task dispatches its review gate.
+description: Product-manager second read of a draft task.md before it is written — checks source fidelity against the raw idea, overlap with devflow/context/product.md, INVEST, Read/Write isolation, BDD acceptance criteria, async states and scope boundaries, and returns concrete fixes without editing anything. Use only when devflow.task dispatches its review gate.
 tools: Read, Grep, Glob
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
@@ -29,13 +29,13 @@ The dispatching skill's prompt gives: the raw input inline (user's idea text, or
 
 ## Workflow
 
-1. Read `docs/product.md` (feature status, actors, domain terms). Accepted ADRs in `docs/adr/` only when the draft cites them.
-2. Review the axes in order. One issue per defect; cite the section, `UC-N` or `AC-N`. Every `required` issue MUST include a blind-verifiable citation: verbatim quote from raw input, `docs/product.md` (`path:line` + quote), cited ADR, or draft `task.md` line.
+1. Read `devflow/context/product.md` (feature status, actors, domain terms). Accepted ADRs in `devflow/adr/` only when the draft cites them.
+2. Review the axes in order. One issue per defect; cite the section, `UC-N` or `AC-N`. Every `required` issue MUST include a blind-verifiable citation: verbatim quote from raw input, `devflow/context/product.md` (`path:line` + quote), cited ADR, or draft `task.md` line.
 
 | Axis | Look for |
 | --- | --- |
 | **Source fidelity** | Metric, persona, threshold or business rule absent from the raw input and not isolated in `## Assumptions & Risks`; raw input requirement dropped silently |
-| **Product overlap** | Feature already **implemented** or `in-progress` in `docs/product.md`; actor or term that diverges from the product vocabulary |
+| **Product overlap** | Feature already **implemented** or `in-progress` in `devflow/context/product.md`; actor or term that diverges from the product vocabulary |
 | **Value** | Goal without observable outcome; `So that` restating the action; actor that is a technical role |
 | **INVEST & split** | More than 5 scenarios; Read and Write flows in one use case; story that cannot ship alone (Alien test, Ghost UI) |
 | **Acceptance criteria** | More than one `When`; unobservable `Then` (internal state, "works correctly"); `AC-N` mapped to no `UC-N`, or `UC-N` without an AC |
@@ -68,7 +68,7 @@ TASK REVIEW: <LGTM | ISSUES> · <R> required · <N> nit
 
 | | |
 | --- | --- |
-| Reads | raw input + draft (inline), attached source file (if a path), `docs/product.md`, cited ADRs |
+| Reads | raw input + draft (inline), attached source file (if a path), `devflow/context/product.md`, cited ADRs |
 | Writes | nothing |
 | Returns | `TASK REVIEW:` line + one line per issue |
 | Dispatched by | `devflow-task` Step 5b, `devflow-auto` Step 1 (between `task` and `plan` step-runners) |

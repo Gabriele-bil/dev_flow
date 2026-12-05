@@ -18,9 +18,10 @@ assert_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else
 
 setup() {
   T=$(mktemp -d)
-  mkdir -p "$T/devflow" "$T/docs/adr"
+  mkdir -p "$T/devflow/adr"
   cat > "$T/devflow/config.md" <<'CEOF'
 # DevFlow Config
+**Layout version:** 3
 - **Adapter:** nestjs
 
 ## Commands
@@ -37,36 +38,61 @@ CEOF
 }
 teardown() { rm -rf "$T"; }
 
-echo "── doctor.sh (Consumer ADRs + Commands) ───────────────"
+echo "── doctor.sh (Consumer ADRs + Commands + Layout v3) ────"
 
 setup
-cat > "$T/docs/adr/ADR-001-storage.md" <<'AEOF'
+cat > "$T/devflow/adr/ADR-001-storage.md" <<'AEOF'
+---
+summary: Storage Engine selection.
+read_when: Touching persistence layer.
+updated: 2026-12-01
+---
+> Index: [adr/README.md](README.md)
+
 # ADR-001: Storage Engine
 - **Status:** Accepted
 - **Date:** 2026-12-01
 - **Scope:** Feature Architecture
 AEOF
-cat > "$T/docs/adr/ADR-003-cache.md" <<'AEOF'
+cat > "$T/devflow/adr/ADR-003-cache.md" <<'AEOF'
+---
+summary: Cache Layer selection.
+read_when: Touching caching.
+updated: 2026-12-02
+---
+> Index: [adr/README.md](README.md)
+
 # ADR-003: Cache Layer
 - **Date:** 2026-12-02
 AEOF
 out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1)
-assert_contains "doctor: warns missing README.md" "$out" "missing docs/adr/README.md index"
+assert_contains "doctor: Layout Version v3 OK" "$out" "Layout Version: v3"
+assert_contains "doctor: warns missing README.md" "$out" "missing devflow/adr/README.md index"
 assert_contains "doctor: warns numbering gap ADR-002" "$out" "numbering gap: missing ADR-002"
 assert_contains "doctor: warns ADR-003 missing Status" "$out" "ADR-003-cache.md missing **Status:**"
 
 fix_out=$(cd "$T" && bash "$DOCTOR_SH" --fix 2>&1)
-assert_contains "doctor --fix: regenerates docs/adr/README.md" "$fix_out" "Regenerated docs/adr/README.md"
-assert_equals "doctor --fix: README.md created" "$([ -f "$T/docs/adr/README.md" ] && echo yes || echo no)" "yes"
-assert_contains "doctor --fix: README.md indexes ADR-001" "$(cat "$T/docs/adr/README.md")" "[ADR-001](ADR-001-storage.md)"
-assert_equals "doctor --fix: does not rewrite ADR-003 missing Status" "$(grep -c 'Status:' "$T/docs/adr/ADR-003-cache.md")" "0"
+assert_contains "doctor --fix: regenerates devflow/adr/README.md" "$fix_out" "Regenerated devflow/adr/README.md"
+assert_equals "doctor --fix: README.md created" "$([ -f "$T/devflow/adr/README.md" ] && echo yes || echo no)" "yes"
+assert_contains "doctor --fix: README.md indexes ADR-001" "$(cat "$T/devflow/adr/README.md")" "[ADR-001](ADR-001-storage.md)"
+assert_equals "doctor --fix: does not rewrite ADR-003 missing Status" "$(grep -c 'Status:' "$T/devflow/adr/ADR-003-cache.md")" "0"
 
-# Clean repo with matching README passes OK
-rm -f "$T/docs/adr/ADR-003-cache.md"
+# Clean repo with matching README passes OK (both Consumer ADRs and Docs Indexes)
+rm -f "$T/devflow/adr/ADR-003-cache.md"
 (cd "$T" && bash "$DOCTOR_SH" --fix >/dev/null 2>&1)
 ok_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1)
-assert_contains "doctor: clean consumer ADRs pass" "$ok_out" "1 ADR(s) indexed cleanly in docs/adr/README.md"
+assert_contains "doctor: clean consumer ADRs pass" "$ok_out" "1 ADR(s) indexed cleanly in devflow/adr/README.md"
+assert_contains "doctor: Docs Indexes valid" "$ok_out" "Docs Indexes: All devflow/ README.md indexes and frontmatter valid"
 assert_contains "doctor: Config Commands present (7/7)" "$ok_out" "present (7/7 keys)"
+
+# Root clutter & obsolete layout detection
+echo "# Legacy" > "$T/CLAUDE.md" # legacy-ok
+clutter_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1)
+assert_contains "doctor: warns unexpected root markdown CLAUDE.md" "$clutter_out" "Unexpected root Markdown file(s): CLAUDE.md" # legacy-ok
+rm -f "$T/CLAUDE.md"
+printf '# DevFlow Config\n**Adapter:** nestjs\n' > "$T/devflow/config.md"
+obs_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1)
+assert_contains "doctor: fails on missing Layout version" "$obs_out" "Obsolete DevFlow layout"
 teardown
 
 echo ""

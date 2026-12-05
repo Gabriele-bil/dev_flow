@@ -33,6 +33,7 @@ Write/run tests for current feature per active adapter **Test** section (unit/in
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow.setup`)
 - [ ] `devflow.implement` (and optionally `devflow.beautify`) has run for this feature
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
 - [ ] Analyze clean: `bash "@devflow/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while beautify's stamp is fresh)
@@ -53,8 +54,8 @@ Resolve adapter, adapter root, and app working directory per `@devflow/reference
 
 Read before writing tests:
 
-- `constitution.md` — test naming, file placement and layering rules the new tests must follow
-- `REGISTRY.md` — existing test helpers, fixtures and mocks to reuse instead of re-creating
+- `devflow/context/constitution.md` — test naming, file placement and layering rules the new tests must follow
+- `devflow/context/registry.md` — existing test helpers, fixtures and mocks to reuse instead of re-creating
 
 ### Step 2 - Scope
 
@@ -133,7 +134,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | files from `devflow.implement` / `devflow.beautify` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
-| Reads | `constitution.md`, `REGISTRY.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
 | Reads | `@devflow/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `@devflow/references/escalation-ladder.md`, `@devflow/references/state-machine.md`, `@devflow/references/complexity-scoring.md`, `@devflow/references/token-economy.md` |
 | Runs | `@devflow/skills/devflow-test/scripts/ac-coverage.sh`, `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/devflow-state.sh` |
 | Reads (conditional) | `.devflow-run.json` (existence — run-mode switch); `references/anti-patterns.md` (when unsure / retry) |

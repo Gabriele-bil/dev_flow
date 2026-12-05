@@ -18,7 +18,7 @@ Layer ownership + dependency direction for Flutter features. `devflow-plan` uses
 ## Input Contract
 
 - [ ] `task.md` exists and is approved
-- [ ] `constitution.md` read — stack and feature-folder naming confirmed
+- [ ] `devflow/context/constitution.md` read — stack and feature-folder naming confirmed
 
 ## Layers
 
@@ -74,7 +74,7 @@ Bottom-up, same order as `steps/plan.md` → Dependency ordering:
 | | |
 | - | - |
 | Trigger | `steps/implement.md` matrix row: new `lib/features/<name>/`, file-tree scaffold, cross-layer move |
-| Reads | `constitution.md` (stack + naming), `plan.md` (file list section), `references/feature-tree.md`, `assets/feature/` (`entity.dart`, `repository.dart`, `dto.dart`, `notifier.dart`, `page.dart`) |
+| Reads | `devflow/context/constitution.md` (stack + naming), `plan.md` (file list section), `references/feature-tree.md`, `assets/feature/` (`entity.dart`, `repository.dart`, `dto.dart`, `notifier.dart`, `page.dart`) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/scripts/scaffold-feature.sh`, `scripts/check-layers.sh` |
 | Writes | Informs file list + dependency ordering in `plan.md` |
 | Invoked by | `devflow.plan` (architecture + file list), `devflow.implement` (pre-scaffold) |

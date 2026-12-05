@@ -78,7 +78,7 @@ Used by `devflow.hotfix` Step 1 — compact `task.md` and `plan.md` written toge
 **ID:** PLAN-[NNN]
 **Task:** [link to task.md]
 **App:** [name] <!-- omit entire line in single-app repos -->
-**ADRs:** [docs/adr/ADR-NNN-...md or "none"]
+**ADRs:** [devflow/adr/ADR-NNN-...md or "none"]
 **Date:** [YYYY-MM-DD]
 **Verified at:** [short-sha] ([YYYY-MM-DD])[, dirty tree]
 **Status:** ready

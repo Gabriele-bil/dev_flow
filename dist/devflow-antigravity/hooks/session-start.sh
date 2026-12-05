@@ -48,6 +48,8 @@ if [ -d "$WORKSPACE_ROOT/devflow" ] || [ -f "$STATE_FILE" ]; then
   PROJECT_ACTIVE=true
 elif [ -f "$CONFIG_FILE" ] && ! grep -q "\[TODO" "$CONFIG_FILE"; then
   PROJECT_ACTIVE=true
+elif [ -f "$WORKSPACE_ROOT/constitution.md" ] || [ -f "$WORKSPACE_ROOT/REGISTRY.md" ] || [ -f "$WORKSPACE_ROOT/docs/product.md" ] || [ -d "$WORKSPACE_ROOT/docs/adr" ] || [ -f "$WORKSPACE_ROOT/.devflow/config.md" ]; then
+  PROJECT_ACTIVE=true
 fi
 
 if [ "$PROJECT_ACTIVE" != true ]; then
@@ -55,7 +57,7 @@ if [ "$PROJECT_ACTIVE" != true ]; then
   exit 0
 fi
 
-# Preflight: warn if config.md has not been set up yet (shared by both branches)
+# Preflight: warn if config.md is unconfigured or layout version < 3 (shared by both branches)
 CONFIG_WARN=""
 if [ -f "$CONFIG_FILE" ] && grep -q "\[TODO" "$CONFIG_FILE"; then
   CONFIG_WARN="
@@ -63,6 +65,19 @@ if [ -f "$CONFIG_FILE" ] && grep -q "\[TODO" "$CONFIG_FILE"; then
 ---
 ⚠️  devflow not configured: run /devflow-setup before any pipeline command.
 Adapter is not set — config.md still has placeholder values."
+elif [ -f "$CONFIG_FILE" ]; then
+  LAYOUT_VER=$(sed -nE 's/^\*\*Layout version:\*\*[[:space:]]*([0-9]+).*/\1/p' "$CONFIG_FILE" | head -1)
+  if [ -z "$LAYOUT_VER" ] || [ "$LAYOUT_VER" -lt 3 ] 2>/dev/null; then
+    CONFIG_WARN="
+
+---
+⚠️  Obsolete DevFlow layout (expected Layout version: 3) → run /devflow-setup to upgrade (legacy 2.x paths are unsupported)."
+  fi
+elif [ -f "$WORKSPACE_ROOT/constitution.md" ] || [ -f "$WORKSPACE_ROOT/REGISTRY.md" ] || [ -f "$WORKSPACE_ROOT/docs/product.md" ] || [ -d "$WORKSPACE_ROOT/docs/adr" ] || [ -f "$WORKSPACE_ROOT/.devflow/config.md" ]; then
+  CONFIG_WARN="
+
+---
+⚠️  Obsolete DevFlow layout (legacy 2.x files detected) → run /devflow-setup to upgrade (legacy paths are unsupported)."
 fi
 
 # Read pipeline state (consumer project cwd)

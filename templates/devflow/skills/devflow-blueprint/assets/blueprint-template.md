@@ -5,6 +5,14 @@ Used by `devflow.blueprint` Step 7 — write `devflow/plans/[slug]-blueprint.md`
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 
 ````markdown
+---
+summary: Multi-PR blueprint for [Objective Title] ([N] steps, [P] parallel-safe).
+read_when: Planning or executing any step of BLUEPRINT-[slug].
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [plans/README.md](README.md)
+
 # Blueprint — [Objective Title]
 
 **ID:** BLUEPRINT-[slug]

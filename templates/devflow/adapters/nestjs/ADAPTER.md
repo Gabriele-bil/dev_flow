@@ -8,7 +8,7 @@ Baseline: **NestJS 12 · Express v5 default · ESM (Vitest) or CommonJS (Jest 30
 
 ## Project choices (resolve once per session)
 
-Read the choice, never assume it. Order: `constitution.md` → `## Key decisions`; else detect from files; else ask user and record answer in `constitution.md` → `## Key decisions`.
+Read the choice, never assume it. Order: `devflow/context/constitution.md` → `## Key decisions`; else detect from files; else ask user and record answer in `devflow/context/constitution.md` → `## Key decisions`.
 
 | Choice | Detect | Options |
 | --- | --- | --- |

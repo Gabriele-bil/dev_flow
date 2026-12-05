@@ -1,3 +1,11 @@
+---
+summary: [Short one-line summary of this feature architectural decision.]
+read_when: [When an agent plans or modifies this feature.]
+updated: [YYYY-MM-DD]
+owner: devflow
+---
+> Index: [adr/README.md](README.md)
+
 # ADR-[NNN]: [Short Title of Architectural Decision]
 
 - **Status:** Proposed <!-- Proposed until explicit user confirmation → Accepted; Superseded by ADR-MMM | Deprecated -->
@@ -38,4 +46,4 @@ Chosen option: **[Option N: Name]**, because [concise rationale].
 
 ## Next Steps in DevFlow
 
-- [ ] Run `/devflow.task` referencing `docs/adr/ADR-[NNN]-[slug].md` (or update `plan.md` / `task.md` `**ADRs:**` on `--supersede`)
+- [ ] Run `/devflow.task` referencing `devflow/adr/ADR-[NNN]-[slug].md` (or update `plan.md` / `task.md` `**ADRs:**` on `--supersede`)

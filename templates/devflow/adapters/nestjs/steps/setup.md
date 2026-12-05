@@ -14,7 +14,7 @@ Template intent:
 - `AGENTS.template.md`: short operational rules + "touching X → read skill Y" list. No `@`-imports — skills load by trigger, never in every session.
 - `REGISTRY.template.md`: compact pattern registry and core conventions.
 
-Record the ORM, validation and test-runner choices (`ADAPTER.md` → Project choices) in `constitution.md` → `## Key decisions` during the questionnaire.
+Record the ORM, validation and test-runner choices (`ADAPTER.md` → Project choices) in `devflow/context/constitution.md` → `## Key decisions` during the questionnaire.
 
 Output must stay token-lean, imperative, filler-free.
 

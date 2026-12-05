@@ -25,13 +25,13 @@ Used by `devflow.init` Step 1 — structured elicitation protocol to capture pro
 - **Question:** Should `devflow.init` scaffold live technology project files and install stack packages in addition to DevFlow specs?
 - **Options:**
   - `(Recommended) Full Bootstrap (Tech Stack + DevFlow Context + All Tasks)` — runs `@latest` stack CLI generators (Nx, Angular, Next.js, Flutter, NestJS), creates architectural layer folders/barrels, and installs adapter dependencies
-  - `DevFlow Specs & Context Only` — creates `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`, `ADR-001`, `project-blueprint.md`, and all `task.md` files without running stack CLI generators
+  - `DevFlow Specs & Context Only` — creates `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`, `ADR-001`, `project-blueprint.md`, and all `task.md` files without running stack CLI generators
 
 ---
 
 ## Phase A — Product & Scope Discovery
 
-Goal: extract complete functional inventory and actors to drive `docs/product.md` and `001..NNN` task decomposition.
+Goal: extract complete functional inventory and actors to drive `devflow/context/product.md` and `001..NNN` task decomposition.
 
 ### QA.1 — Project Identity & Core Domain
 - Collect or confirm `project-name` (`kebab-case` slug, e.g. `acme-commerce`), `product-domain` (1-2 sentences), and `primary-outcome` (measurable user/business value).
@@ -91,7 +91,7 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
 
 ## Phase C — Engineering Conventions, Quality Gates & Run Mode Defaults
 
-Goal: lock in `constitution.md` rules, `REGISTRY.md` baseline patterns, test thresholds, and optional MCP client output.
+Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry.md` baseline patterns, test thresholds, and optional MCP client output.
 
 ### QC.1 — Architectural Layering & Import Discipline
 - **Question:** Confirm architectural layering and import boundary convention for the selected stack(s):

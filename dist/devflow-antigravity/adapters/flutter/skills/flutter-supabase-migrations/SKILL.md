@@ -50,7 +50,7 @@ Align Flutter layers bottom-up: entities/DTOs (`flutter-models`) → datasource 
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `supabase/migrations/*.sql` |
-| Reads | `supabase/migrations/` (history), `constitution.md` (DB conventions), `references/sql-conventions.md`, `assets/migration.sql` |
+| Reads | `supabase/migrations/` (history), `devflow/context/constitution.md` (DB conventions), `references/sql-conventions.md`, `assets/migration.sql` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-supabase-migrations/scripts/migration.sh` (`new`, `check`, `push`) |
 | Invoked by | `devflow.plan` (Supabase Schema section), `devflow.implement` (before datasource code) |
 | Related skills | `flutter-supabase` |

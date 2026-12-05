@@ -67,7 +67,7 @@ teardown
 
 # T2: Multi-task Kanban classification, Blockers/Unlocks DAG, Critical Path & Lead Time
 setup
-mkdir -p "$T/devflow/features/001_foundation" "$T/devflow/features/002_api-service" "$T/devflow/features/003_ui-dashboard" "$T/docs/adr"
+mkdir -p "$T/devflow/features/001_foundation" "$T/devflow/features/002_api-service" "$T/devflow/features/003_ui-dashboard" "$T/devflow/adr"
 cat > "$T/.devflow-state.json" <<'JSON'
 {
   "active_feature": "002_api-service",
@@ -76,7 +76,7 @@ cat > "$T/.devflow-state.json" <<'JSON'
 }
 JSON
 
-cat > "$T/docs/adr/ADR-001-initial-architecture.md" <<'MD'
+cat > "$T/devflow/adr/ADR-001-initial-architecture.md" <<'MD'
 # ADR-001: Initial Architecture
 **Status:** Accepted
 Use layered clean architecture.
@@ -89,7 +89,7 @@ cat > "$T/devflow/features/001_foundation/task.md" <<'MD'
 **Date:** 2026-10-20
 **Status:** done
 **Branch:** feat/001_foundation
-**ADRs:** docs/adr/ADR-001-initial-architecture.md
+**ADRs:** devflow/adr/ADR-001-initial-architecture.md
 **Blockers:** none
 **Unlocks:** TASK-002
 

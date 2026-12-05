@@ -48,7 +48,7 @@ BorderRadius.circular(AppLayout.inputBorderRadius);
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/pages/*.dart`, `*/screens/*.dart`, `*/widgets/*.dart`, `lib/core/theme/**` |
-| Reads | `lib/core/theme/`, `constitution.md` (styling conventions), `references/theme-conventions.md`, `assets/app_theme.dart` |
+| Reads | `lib/core/theme/`, `devflow/context/constitution.md` (styling conventions), `references/theme-conventions.md`, `assets/app_theme.dart` |
 | Runs | `@devflow/adapters/common/scripts/check-hardcoded-styles.sh --stack flutter` |
 | Invoked by | `devflow.plan` (UI introduced), `devflow.implement`, `devflow.beautify` |
 | Related skills | `flutter-layout` |

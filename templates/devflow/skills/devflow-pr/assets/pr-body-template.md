@@ -23,7 +23,7 @@ and how it fits into the product.]
 ## Checklist
 [Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file.]
 - [x] No TODO or placeholder comments in changed files — [evidence]
-- [x] `REGISTRY.md` updated for new patterns, or no new patterns — [evidence; entries in `plan.md` `## Registry promotions` → "deferred to the status commit: <names>"]
+- [x] `devflow/context/registry.md` updated for new patterns, or no new patterns — [evidence; entries in `plan.md` `## Registry promotions` → "deferred to the status commit: <names>"]
 
 Closes TASK-[NNN]
 ```
