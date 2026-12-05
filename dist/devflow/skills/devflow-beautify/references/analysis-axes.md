@@ -24,9 +24,11 @@ Per-axis checklist for `devflow.beautify` Step 3 (correctness, security and perf
 
 ## UI consistency
 
+- Token compliance follows `DESIGN.md` (root + `<app>/DESIGN.md` in monorepo) and `devflow/design/ui-guidelines.md` (`apps/<app>.md`): no duplicated literals
 - Spacing and padding use design-system tokens/theme values, not arbitrary literals
 - Typography uses shared style tokens, not repeated local style objects
 - Colors use semantic theme tokens/palette entries, not hardcoded values
+- Required loading, empty, error-with-retry, disabled-submit states and stack i18n keys match `ui-guidelines.md`
 - Avoid local style overrides that duplicate global design-system definitions
 
 ## Responsiveness and layout

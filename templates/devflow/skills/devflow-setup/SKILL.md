@@ -195,7 +195,7 @@ Run `bash "@devflow/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensure
 
 After successful file writes, install dependencies declared in the active adapter `Setup dependencies` section. Single-app: install from the consumer project root. Monorepo: install once per declared app, from that app's own directory (its own `package.json`/`pubspec.yaml` lives there, not at repo root). Full rules: `references/dependency-install.md`.
 
-**Design context (Step 7d):** UI adapter (`angular`, `nextjs`, `flutter` — any declared app in monorepo) → follow `@devflow/references/design-skill.md` → **Routing by step** (`devflow.setup` row): impeccable not available → install it automatically at project scope (**Install** — npx or plugin CLI, no question); then `PRODUCT.md` / `DESIGN.md` missing → offer `/impeccable init` + `/impeccable document`. Never write `PRODUCT.md` / `DESIGN.md` from DevFlow templates. Run mode or `nestjs`-only → skip.
+**Design context (Step 7d, ADR 0030):** UI adapter (`angular`, `nextjs`, `flutter` — single-app or each declared UI app in monorepo) → follow `@devflow/references/design-skill.md` (`devflow.setup` row). Guarantee `PRODUCT.md` + `DESIGN.md` (root and `<app>/` in monorepo) via `/impeccable` when interactive+available, else DevFlow `assets/DESIGN-PRODUCT.template.md` / `assets/DESIGN.template.md` (`owner: devflow`, tokens deduced from code when present). Always write `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) from `@devflow/adapters/<adapter>/templates/UI-GUIDELINES.template.md`, then re-run `docs-index.sh`. Never overwrite impeccable-owned files; skip design files for `nestjs`-only.
 
 ### Step 8 - Notify user
 
@@ -208,6 +208,7 @@ Before final response:
 - [ ] all four context files exist (`AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md`)
 - [ ] `devflow/context/*.md` carry valid frontmatter + backlink and `docs-index.sh --check` exits 0
 - [ ] `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md` in monorepo) has `**Verified at:**` SHA and `validate-mermaid.sh` exits 0
+- [ ] UI apps have `PRODUCT.md`, `DESIGN.md` (root + `<app>/`), and `devflow/design/ui-guidelines.md` (`apps/<app>.md`)
 - [ ] managed markers are valid and paired
 - [ ] non-managed user content preserved (unless `--force`)
 - [ ] adapter setup dependencies installed (or explicit skip reason reported)
@@ -233,6 +234,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `@devflow/config.md`, `@devflow/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
 | Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
 | Runs | `@devflow/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `@devflow/scripts/docs-index.sh`, `@devflow/scripts/validate-mermaid.sh` |
-| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**` (migrated user docs), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
-| Side effects | Installs adapter setup dependencies using project package manager or Flutter pub; UI adapters: installs impeccable (project scope), runs its `init` / `document` → `PRODUCT.md`, `DESIGN.md` (Step 7d) |
+| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md` (fallback `owner: devflow`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**`, `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
+| Side effects | Installs adapter setup dependencies; UI adapters: installs `impeccable` (project scope) and runs `init`/`document` (`PRODUCT.md`, `DESIGN.md`) or DevFlow fallback |
 | Next step | `devflow.task` |

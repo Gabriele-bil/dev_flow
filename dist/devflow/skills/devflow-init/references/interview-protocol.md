@@ -56,6 +56,15 @@ Goal: extract complete functional inventory and actors to drive `devflow/context
   - `Optimistic UI + Real-time Streams` — instant local state updates with rollback on failure plus live WebSocket/Supabase/SSE subscriptions
   - `Offline-First + Background Sync` — local cache persistence with queued mutation replay when connectivity returns
 
+### QA.5 — Brand Direction & Visual Tone (D14 — UI projects/apps only)
+- **Question:** What brand voice and visual tone best represent this product (`DESIGN.md` / `PRODUCT.md` seed)?
+- **Options:**
+  - `(Recommended) Clean Editorial / Focused` — restrained palette, clear hierarchy, high scannability for everyday task completion
+  - `Crisp Technical / Dense` — compact spacing, tabular precision, high information density for power users
+  - `Warm & Approachable` — softer surfaces, friendly copy tone, welcoming onboarding
+  - `Bold & Expressive` — distinctive brand accent, high contrast display typography
+- Optionally capture preferred primary hex accent or `default`; stored for DevFlow fallback `DESIGN.md` when `impeccable document` has no code to scan yet.
+
 ---
 
 ## Phase B — Architecture, Workspace Topology & Technology Stack
@@ -113,3 +122,10 @@ Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry
   - `Claude Code (.mcp.json)`
   - `Antigravity (~/.gemini/config/mcp_config.json snippet)`
   - `Skip MCP config generation`
+
+### QC.4 — UI Component Library (D14 — per UI app: Angular, Next.js, Flutter; skip NestJS)
+- Ask once per declared UI app after its adapter is resolved:
+  - **Next.js (`nextjs`):** `(Recommended) shadcn/ui + Tailwind CSS` | `MUI / Chakra UI` | `Headless / Custom Tailwind`
+  - **Angular (`angular`):** `(Recommended) Angular Material + CDK` | `PrimeNG` | `Angular ARIA + Custom CSS`
+  - **Flutter (`flutter`):** `(Recommended) Material 3 ThemeData` | `Cupertino / Adaptive` | `Custom Design System Theme`
+- Recorded in `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) and `DESIGN.md` (`owner: devflow`).

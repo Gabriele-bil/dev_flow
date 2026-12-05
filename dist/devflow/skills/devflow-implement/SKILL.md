@@ -81,8 +81,9 @@ Always read before starting:
 
 Conditional — current batch touches **File List** entries tagged `[ui]` (set by `devflow.plan`):
 
-- impeccable design skill available → invoke it per `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` → **Implement brief** (run mode → its **Run mode** section) before writing those files; impeccable reads `DESIGN.md` itself
-- Not available → `DESIGN.md` present: load as UI constraints alongside `devflow/context/constitution.md` (palette, typography, spacing tokens). Absent → skip, zero behavior change
+- Read `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) for token locations, shared component library, mandatory async/a11y/i18n rules.
+- impeccable design skill available → invoke it per `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` → **Implement brief** (run mode → its **Run mode** section; monorepo → work in `<app-path>` cwd), passing `ui-guidelines.md` constraints; impeccable reads `DESIGN.md` itself
+- Not available → load `DESIGN.md` (monorepo: root `DESIGN.md` + `<app>/DESIGN.md`) alongside `devflow/design/ui-guidelines.md` and `devflow/context/constitution.md`
 
 Read `references/context-loading.md` for reuse pre-check (≥70% shared candidate stops before coding), minimal context loading, index-first exploration (`${CLAUDE_PLUGIN_ROOT}/references/token-economy.md`), and adapter `steps/implement.md` skill load matrix.
 
@@ -187,7 +188,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available) or `DESIGN.md` — UI design for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `mark-done`, `checkpoint`, `handoff`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |

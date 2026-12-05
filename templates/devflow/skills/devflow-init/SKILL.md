@@ -57,13 +57,13 @@ If any item fails → stop, report which check failed, do not write files.
 Execute the 3-phase interview per `references/interview-protocol.md`:
 
 - Ask via `AskUserQuestion` / `ask_question` — independent questions batched (1–4 per call), dependent ones after their answer (2–4 options, first option prefixed `(Recommended)` with 1-sentence technical rationale).
-- **Phase A (Product & Scope):** Project name/slug, domain, target personas (real human/external actors, never technical roles), primary outcome, complete feature inventory (core + secondary flows), async/edge expectations.
+- **Phase A (Product & Scope):** Project name/slug, domain, target personas (real human/external actors, never technical roles), primary outcome, complete feature inventory (core + secondary flows), async/edge expectations, and UI brand/tone (D14).
 - **Phase B (Architecture, Workspace & Technology Stack):**
   - Workspace topology: Single-app vs Monorepo (explicitly supporting **Nx workspace** orchestration alongside standard multi-app folders).
   - Stack per app: **Angular**, **Next.js**, **Flutter**, **NestJS** (+ **Nx** when selected).
   - Technology scaffolding confirmation: generate live config/entry files (`nx.json`, `project.json`, `angular.json`, `next.config.ts`, `nest-cli.json`, `pubspec.yaml`, `analysis_options.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, entrypoints, layer folders) vs DevFlow-only files.
   - Architectural drivers across the 6 discovery axes (`@devflow/references/discovery-axes.md`): data/DB (`Supabase`, `PostgreSQL`, none), auth, state, observability (`Sentry`), scale.
-- **Phase C (Conventions & Quality):** Layering rules, naming/import conventions, test coverage threshold, `--mcp` client target (if requested).
+- **Phase C (Conventions & Quality):** Layering rules, naming/import conventions, UI component library per UI app (D14), test coverage threshold, `--mcp` client target (if requested).
 
 ### Step 2 — Evergreen Technology Scaffolding (Always Up-to-Date Guarantee)
 
@@ -83,6 +83,7 @@ Execute directory initialization and optional technology scaffolding per `refere
 1. **Run `devflow.setup`:** Execute `@devflow/skills/devflow-setup/SKILL.md` with the topology, stack(s), and conventions collected in Step 1 (skipping its Step 3 duplicate questionnaire) to write `@devflow/config.md` (`**Layout version:** 3`), `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` (with frontmatter + backlink and `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->` markers), `.gitignore`, and optional `--mcp` client config (`@devflow/references/mcp-catalog.md`).
 2. **Write Initial ADR:** Resolve next ADR number with `bash "@devflow/scripts/next-adr-number.sh" devflow/adr` (returns `001` on fresh repos) and create `devflow/adr/ADR-001-initial-architecture.md` using `@devflow/assets/adr-template.md` (with YAML frontmatter + backlink, recording multi-axis context, 2–3 considered stack/topology options with real trade-offs, chosen architecture, and component layout) and refresh `devflow/adr/README.md` index.
 3. **Write Initial Architecture:** Generate/update `ARCHITECTURE.md` (and `<app>/ARCHITECTURE.md` per declared app in monorepo) grounded in `ADR-001` and Step 2 scaffolded directories, stamp `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate via `bash "@devflow/scripts/validate-mermaid.sh"`.
+4. **Guarantee UI Design Context (ADR 0030):** When UI adapters (`angular`, `nextjs`, `flutter`) are selected, follow `@devflow/references/design-skill.md` (`devflow.init` row): run `/impeccable init` for `PRODUCT.md` when interactive+available (else DevFlow `DESIGN-PRODUCT.template.md` with `owner: devflow`), seed `DESIGN.md` (`owner: devflow`) from Phase A/C answers (single-app root; monorepo root + per-UI-app with `Extends:`), write `devflow/design/ui-guidelines.md` (or `devflow/design/apps/<app>.md`) from adapter `UI-GUIDELINES.template.md`, and refresh indexes via `docs-index.sh`.
 
 ### Step 4 — Full Project Task Decomposition, DAG Verification & Batch `task.md` Generation
 
@@ -117,10 +118,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `references/interview-protocol.md`, `references/scaffolding-matrix.md`, `references/roadmap-generation.md`, `@devflow/references/dependency-dag.md` |
 | Reads | `@devflow/adapters/<adapter>/ADAPTER.md`, `@devflow/adapters/<adapter>/steps/setup.md`, `@devflow/references/invest-criteria.md`, `@devflow/references/story-splitting.md` |
-| Reads | `@devflow/references/discovery-axes.md`, `@devflow/assets/adr-template.md`, `@devflow/references/mcp-catalog.md`, `@devflow/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/banner.txt` |
+| Reads | `@devflow/references/discovery-axes.md`, `@devflow/references/design-skill.md`, `@devflow/assets/adr-template.md`, `@devflow/references/mcp-catalog.md`, `@devflow/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/banner.txt` |
 | Runs | `@devflow/skills/devflow-init/scripts/scaffold.sh`, `@devflow/scripts/next-adr-number.sh`, `@devflow/scripts/check-dag.sh`, `@devflow/scripts/devflow-state.sh` (`sync`), `@devflow/scripts/docs-index.sh`, `@devflow/scripts/validate-mermaid.sh` |
 | Executes | `@devflow/skills/devflow-setup/SKILL.md` (Step 3 context generation) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` |
+| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md`, `devflow/design/ui-guidelines.md` (+ `apps/<app>.md`), `devflow/context/{registry,constitution,product}.md` |
 | Writes | `devflow/adr/ADR-001-initial-architecture.md`, `devflow/adr/README.md`, `devflow/plans/project-blueprint.md`, `devflow/features/[NNN]_[feature-name]/task.md` (`001..NNN`), `devflow/**/README.md`, `.devflow-state.json` |
 | Next step | `devflow.plan` (resolves `001_<first-feature>`) |

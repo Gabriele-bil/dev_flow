@@ -147,6 +147,19 @@ bad_mmd_out=$(bash "$DOCTOR_SH" 2>&1 || true)
 assert_contains "doctor: warns invalid Mermaid diagram" "$bad_mmd_out" "invalid Mermaid diagram"
 cd / && teardown
 
+# UI design context check (ADR 0030): missing DESIGN/PRODUCT FAIL, valid PASS, owner: devflow suggestion
+setup
+printf '# Config\n**Layout version:** 3\n**Adapter:** nextjs\n## Commands\n| Key | Command |\n|---|---|\n| format | x |\n| lint | x |\n| analyze | x |\n| test | x |\n| debug-pattern | x |\n| protected-configs | x |\n| dev-port | 3000 |\n' > "$T/devflow/config.md"
+ui_fail_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: FAIL when UI DESIGN.md/PRODUCT.md missing" "$ui_fail_out" "Missing DESIGN.md, PRODUCT.md"
+printf -- '---\nname: "Demo"\nowner: devflow\n---\n# Design System: Demo\n' > "$T/DESIGN.md"
+printf -- '---\nsummary: Product\nowner: devflow\n---\n# Product\n' > "$T/PRODUCT.md"
+mkdir -p "$T/devflow/design"
+printf '# UI Guidelines\n' > "$T/devflow/design/ui-guidelines.md"
+ui_ok_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: Design Context OK when DESIGN.md + PRODUCT.md + ui-guidelines present" "$ui_ok_out" "DESIGN.md, PRODUCT.md, and ui-guidelines present"
+teardown
+
 echo ""
 echo "doctor: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

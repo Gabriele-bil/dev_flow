@@ -9,6 +9,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 - `@devflow/adapters/nextjs/templates/AGENTS.template.md`
 - `@devflow/adapters/nextjs/templates/ARCHITECTURE.template.md`
 - `@devflow/adapters/nextjs/templates/REGISTRY.template.md`
+- `@devflow/adapters/nextjs/templates/UI-GUIDELINES.template.md`
 
 Template intent:
 

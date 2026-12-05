@@ -78,6 +78,20 @@ You must collect and resolve these fields before render:
 | `external-services` | ARCHITECTURE | External APIs/DB/auth providers (or `None`) |
 | `entry-points` | ARCHITECTURE | Primary entry files/routes |
 | `persistence-and-external` | ARCHITECTURE | State management + DB/external boundary summary |
+| `design-tagline` | DESIGN | One-line design system tagline (`owner: devflow` fallback) |
+| `design-platform` | DESIGN-PRODUCT | `web`, `ios`, `android`, or `adaptive` (`PRODUCT.md` fallback) |
+| `brand-tone` | DESIGN, DESIGN-PRODUCT | Visual/brand voice north star (D14) |
+| `component-library` | DESIGN, UI-GUIDELINES | Active component lib per UI app (shadcn/ui, Angular Material, Material 3, etc.) |
+| `color-primary` | DESIGN | Primary accent hex (`#...`) deduced from CSS/ThemeData or brief |
+| `color-bg` | DESIGN | Canvas background hex (`#...`) |
+| `color-surface` | DESIGN | Elevated surface hex (`#...`) |
+| `color-text` | DESIGN | Primary ink/text hex (`#...`) |
+| `font-display` | DESIGN | Display font family stack |
+| `font-body` | DESIGN | Body font family stack |
+| `design-overview` | DESIGN | 2-sentence visual direction summary |
+| `visual-density` | DESIGN | Density (`comfortable`, `compact`, `editorial`) |
+| `layout-grid-notes` | DESIGN | Grid, container width, and spacing rhythm summary |
+| `elevation-strategy` | DESIGN | Flat/tonal vs shadow elevation notes |
 
 ## Dynamic MCP baseline resolution (`mcp-baseline`)
 

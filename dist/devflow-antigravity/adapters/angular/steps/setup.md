@@ -9,6 +9,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/templates/AGENTS.template.md`
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/templates/ARCHITECTURE.template.md`
 - `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/templates/REGISTRY.template.md`
+- `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/templates/UI-GUIDELINES.template.md`
 
 Template intent:
 

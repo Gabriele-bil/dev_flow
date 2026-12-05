@@ -281,27 +281,35 @@ else
   REMEDIATIONS+=("Install code-review-graph (pipx install code-review-graph, then install --platform claude-code|antigravity --no-skills --no-instructions -y) — see references/mcp-catalog.md")
 fi
 
-# Design skill (impeccable) — UI adapters only; absent → DESIGN.md-only fallback
+# Design skill (impeccable) — UI adapters only (single-app or monorepo with >=1 UI app)
+_HAS_UI_APP=false
 case "$DETECTED_ADAPTER" in
-  angular|nextjs|flutter)
-    IMPECCABLE_AT=""
-    for d in "$WORKSPACE_ROOT/.claude/skills/impeccable" "$HOME/.claude/skills/impeccable" \
-             "$WORKSPACE_ROOT/.agents/skills/impeccable" "$WORKSPACE_ROOT/.agent/skills/impeccable" \
-             "$HOME/.gemini/config/skills/impeccable"; do
-      [[ -f "$d/SKILL.md" ]] && { IMPECCABLE_AT="$d"; break; }
-    done
-    if [[ -z "$IMPECCABLE_AT" ]] && grep -q '"impeccable@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
-      IMPECCABLE_AT="Claude Code plugin"
-    fi
-    if [[ -n "$IMPECCABLE_AT" ]]; then
-      CLI_RESULTS+=("impeccable|OK|$IMPECCABLE_AT")
-    else
-      CLI_RESULTS+=("impeccable|OPTIONAL|Missing — UI design falls back to DESIGN.md tokens")
-      WARNINGS=$((WARNINGS + 1))
-      REMEDIATIONS+=("Run devflow.setup (auto-installs impeccable for UI adapters) or install manually (/plugin marketplace add pbakaus/impeccable, then /plugin install impeccable@impeccable — or npx impeccable install) — enables design generation for [ui] files")
-    fi
-    ;;
+  angular|nextjs|flutter) _HAS_UI_APP=true ;;
 esac
+if [[ -n "$CONFIG_FILE" ]] && grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+  if awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE" | grep -qiE '\|[[:space:]]*(angular|nextjs|flutter)[[:space:]]*\|'; then
+    _HAS_UI_APP=true
+  fi
+fi
+
+IMPECCABLE_AT=""
+if [[ "$_HAS_UI_APP" == true ]]; then
+  for d in "$WORKSPACE_ROOT/.claude/skills/impeccable" "$HOME/.claude/skills/impeccable" \
+           "$WORKSPACE_ROOT/.agents/skills/impeccable" "$WORKSPACE_ROOT/.agent/skills/impeccable" \
+           "$HOME/.gemini/config/skills/impeccable"; do
+    [[ -f "$d/SKILL.md" ]] && { IMPECCABLE_AT="$d"; break; }
+  done
+  if [[ -z "$IMPECCABLE_AT" ]] && grep -q '"impeccable@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
+    IMPECCABLE_AT="Claude Code plugin"
+  fi
+  if [[ -n "$IMPECCABLE_AT" ]]; then
+    CLI_RESULTS+=("impeccable|OK|$IMPECCABLE_AT")
+  else
+    CLI_RESULTS+=("impeccable|OPTIONAL|Missing — UI design falls back to DevFlow DESIGN.md/PRODUCT.md")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run devflow.setup (auto-installs impeccable for UI adapters) or install manually (/plugin marketplace add pbakaus/impeccable, then /plugin install impeccable@impeccable — or npx impeccable install)")
+  fi
+fi
 
 # Optional Mermaid renderer (mmdc) — bash fallback always active; never inflates warnings
 if command -v mmdc >/dev/null 2>&1; then
@@ -751,6 +759,54 @@ if [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md"
       WARNINGS=$((WARNINGS + 1))
       REMEDIATIONS+=("Refresh stale/invalid ARCHITECTURE.md via /devflow.setup or update diagram + **Verified at:** SHA")
     fi
+  fi
+fi
+
+# Design context check (ADR 0030, D4): DESIGN.md, PRODUCT.md, ui-guidelines.md for UI apps
+if [[ "$_HAS_UI_APP" == true && -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" ]]; then
+  _DESIGN_MISSING=()
+  _GUIDELINES_MISSING=()
+  _DESIGN_DEVFLOW_OWNED=false
+
+  [[ -f "$WORKSPACE_ROOT/DESIGN.md" ]] || _DESIGN_MISSING+=("DESIGN.md")
+  [[ -f "$WORKSPACE_ROOT/PRODUCT.md" ]] || _DESIGN_MISSING+=("PRODUCT.md")
+  [[ -f "$WORKSPACE_ROOT/DESIGN.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/DESIGN.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+  [[ -f "$WORKSPACE_ROOT/PRODUCT.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/PRODUCT.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+
+  if grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
+    while IFS='|' read -r _ c_app c_path c_ad _; do
+      c_app=$(printf '%s' "$c_app" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//')
+      c_path=$(printf '%s' "$c_path" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//;s#^\./##;s#/$##')
+      c_ad=$(printf '%s' "$c_ad" | sed 's/^[[:space:]`]*//;s/[[:space:]`]*$//' | tr '[:upper:]' '[:lower:]')
+      [[ -z "$c_app" || "$c_app" == "App" || "$c_app" == ---* || -z "$c_path" ]] && continue
+      case "$c_ad" in angular|nextjs|flutter) ;; *) continue ;; esac
+      [[ -f "$WORKSPACE_ROOT/$c_path/DESIGN.md" ]] || _DESIGN_MISSING+=("$c_path/DESIGN.md")
+      [[ -f "$WORKSPACE_ROOT/$c_path/PRODUCT.md" ]] || _DESIGN_MISSING+=("$c_path/PRODUCT.md")
+      [[ -f "$WORKSPACE_ROOT/devflow/design/apps/$c_app.md" ]] || _GUIDELINES_MISSING+=("devflow/design/apps/$c_app.md")
+      [[ -f "$WORKSPACE_ROOT/$c_path/DESIGN.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/$c_path/DESIGN.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+      [[ -f "$WORKSPACE_ROOT/$c_path/PRODUCT.md" ]] && grep -qE '^owner:[[:space:]]*devflow' "$WORKSPACE_ROOT/$c_path/PRODUCT.md" 2>/dev/null && _DESIGN_DEVFLOW_OWNED=true
+    done < <(awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE")
+  else
+    [[ -f "$WORKSPACE_ROOT/devflow/design/ui-guidelines.md" ]] || _GUIDELINES_MISSING+=("devflow/design/ui-guidelines.md")
+  fi
+
+  if [[ ${#_DESIGN_MISSING[@]} -gt 0 ]]; then
+    _DMISS=$(printf '%s, ' "${_DESIGN_MISSING[@]}"); _DMISS="${_DMISS%, }"
+    PIPELINE_RESULTS+=("Design Context|FAIL|Missing $_DMISS — run /devflow.setup (ADR 0030)")
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate missing DESIGN.md / PRODUCT.md")
+  elif [[ ${#_GUIDELINES_MISSING[@]} -gt 0 ]]; then
+    _GMISS=$(printf '%s, ' "${_GUIDELINES_MISSING[@]}"); _GMISS="${_GMISS%, }"
+    PIPELINE_RESULTS+=("Design Context|WARN|DESIGN.md + PRODUCT.md present; missing $_GMISS")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Run /devflow.setup to generate stack UI guidelines ($_GMISS)")
+  else
+    PIPELINE_RESULTS+=("Design Context|OK|DESIGN.md, PRODUCT.md, and ui-guidelines present for UI app(s)")
+  fi
+
+  if [[ "$_DESIGN_DEVFLOW_OWNED" == true && -n "$IMPECCABLE_AT" ]]; then
+    PIPELINE_RESULTS+=("Design Ownership|INFO|DevFlow fallback (owner: devflow) active with impeccable installed — consider /impeccable init + /impeccable document")
+    REMEDIATIONS+=("Consider replacing DevFlow fallback DESIGN.md/PRODUCT.md with /impeccable init + /impeccable document")
   fi
 fi
 

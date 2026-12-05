@@ -131,14 +131,15 @@ Score feature per `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`: 5 si
 
 ### Step 4e - Design system detection (conditional)
 
-**Trigger:** feature has UI files AND (`DESIGN.md` exists in consumer root OR impeccable design skill available per `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` → **Availability**).
+**Trigger:** feature has UI files (`angular`, `nextjs`, `flutter` app). Backend-only (`nestjs`) → skip.
 
 If triggered:
 
-1. Tag each UI **File List** entry `[ui]`.
-2. Note under **Architecture decisions:** `- **Design system:** [DESIGN.md tokens | impeccable | impeccable + DESIGN.md] — [ui] entries designed/constrained by it`.
+1. Verify `DESIGN.md` (+ `<app>/DESIGN.md` in monorepo) and `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) exist — if missing, **stop** (`Incomplete design layout — run /devflow:setup to generate DESIGN.md and ui-guidelines.md`, ADR 0030).
+2. Read `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) and `DESIGN.md` (index-first) to align planned shared components, states, and a11y constraints.
+3. Tag each UI **File List** entry `[ui]` and note under **Architecture decisions:** `- **Design system:** [DESIGN.md (+ <app>/DESIGN.md) | impeccable + DESIGN.md] + ui-guidelines.md — [ui] entries constrained by it`.
 
-Read by `devflow.implement` (routes `[ui]` batches to impeccable, else loads DESIGN.md) and `devflow.beautify` (UI axis checks token compliance). Not triggered → no tags, zero behavior change.
+Read by `devflow.implement` and `devflow.beautify`. Not triggered → no tags, zero behavior change.
 
 ### Step 4f - Lead review (conditional)
 
@@ -195,7 +196,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
 | Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`) |
-| Reads (conditional) | `DESIGN.md`, `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
+| Reads (conditional) | `DESIGN.md`, `<app>/DESIGN.md`, `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`), `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |
 | Next step | `devflow.implement` |

@@ -112,3 +112,4 @@ devflow/features/
 
 # devflow local telemetry
 .devflow-metrics/
+.devflow-learnings.jsonl.migrated

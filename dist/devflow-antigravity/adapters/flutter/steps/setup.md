@@ -9,6 +9,7 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 - Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/AGENTS.template.md`
 - Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/ARCHITECTURE.template.md`
 - Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/REGISTRY.template.md`
+- Preferred: `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/templates/UI-GUIDELINES.template.md`
 - Fallback (if adapter templates are missing): `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/assets/*.template.md`
 
 Template intent:
