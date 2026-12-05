@@ -126,6 +126,15 @@
         ]
       },
       {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-check-artifacts.sh\"'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "read_url_content",
         "hooks": [
           {

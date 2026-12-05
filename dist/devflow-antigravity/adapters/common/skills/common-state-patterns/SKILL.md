@@ -1,6 +1,6 @@
 ---
 name: common-state-patterns
-description: Cross-adapter state management guide — Riverpod (Flutter), Signal Store (Angular), Zustand (Next.js). Use when choosing a state solution, designing state architecture, or diagnosing state-related bugs.
+description: "Compares state management across adapters (Riverpod for Flutter, Signal Store for Angular, Zustand for Next.js) and picks the right scope. Use when choosing a state solution, designing state architecture or diagnosing state-related bugs."
 ---
 
 # Skill: Common State Patterns
@@ -18,7 +18,9 @@ Pick the smallest state scope and the matching container per stack before writin
 - Form state — adapter form skill (`angular-forms`, `nextjs-forms`, `flutter-form`)
 - Server data in Next.js — Server Components + Next.js cache, not a client store
 
-## Choosing a State Scope
+## Choosing a State Scope & Shared Mental Model
+
+Reference matrix across Riverpod 3, NgRx Signal Store, and Zustand 5: `references/stack-mapping.md`.
 
 ```text
 Used by one component?            → local state (Angular `signal()`/`computed()`, React `useState`, Flutter StatefulWidget)
@@ -61,7 +63,7 @@ APIs move between minors: check current docs with Context7 before writing store 
 
 | | |
 | --- | --- |
-| Reads | Active `ADAPTER.md` → **Technology skills** (state row); adapter state skill |
+| Reads | Active `ADAPTER.md` → **Technology skills** (state row); adapter state skill; `references/stack-mapping.md` |
 | Writes | Nothing — scope/container decision feeds `plan.md` or the implement step |
 | Related | `common-clean-code` (dependency direction) |
 | Next step | Implement state per adapter state skill |

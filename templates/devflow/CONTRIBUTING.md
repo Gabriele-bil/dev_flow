@@ -47,6 +47,17 @@ Optional (add when needed):
 
 - `## Completion checklist` — exit criteria before notify step
 
+## Skill Directory Structure
+
+Each skill lives in `skills/<name>/` (or `adapters/<stack>/skills/<name>/`) with `SKILL.md` (<250 lines core, <100 lines adapter) and only the subdirectories that hold real files cited by `SKILL.md` (never empty folders):
+
+| Directory | Contents | Rule |
+| --- | --- | --- |
+| `references/` | On-demand docs (`anti-patterns.md`, protocols, criteria, stack patterns) | One level deep from `SKILL.md`; TOC above 100 lines; `SKILL.md` states when to read |
+| `scripts/` | Deterministic executable code (`<action>.sh`, `check-<output>.sh`) | `set -euo pipefail`, `--help`, dependency guards (`jq`/`yq`/`gh`), exit 0/1/2 |
+| `assets/` | Output templates (`*-template.*`), report formats, code skeletons | Copied/filled into output, never `*-template.*` inside `references/` |
+| Plugin-level `references/`, `scripts/`, `assets/` | Shared across 2+ skills/agents/hooks | Skills never read files inside another skill (`@devflow/skills/<other>/references\|assets\|scripts/`); shared files move to plugin level |
+
 ## Adding an Adapter Skill
 
 Location: `devflow/adapters/<adapter>/skills/<adapter>-<domain>/SKILL.md`
@@ -99,7 +110,7 @@ DevFlow supports monorepos with multiple applications, each on its own adapter. 
 
 **Paths.** Plugin files are written `@devflow/<references|adapters|skills|agents|scripts>/…`; consumer files without `@` (`devflow/features/…`) except `@devflow/config.md`. The build rewrites plugin paths per host (`scripts/builders/build-claude.sh` → `${CLAUDE_PLUGIN_ROOT}/…` in skills, commands and agents, plus a "Plugin root" note for files read later; `scripts/builders/build-antigravity.sh` → the fixed agy install path everywhere). Never hardcode `templates/devflow/…` or `dist/devflow/…` in a skill — those exist only in this repo. Run plugin scripts as `bash "@devflow/scripts/<name>.sh"`.
 
-**Scripts over prose.** Deterministic work both hosts must do identically — pipeline state, verification stamps, review packets — lives in `scripts/*.sh`, called as `bash "@devflow/scripts/<name>.sh" …`, never as shell or jq snippets the model copies. Scripts are portable bash (macOS bash 3.2 and Linux, no GNU-only flags, `jq` optional unless the command cannot work without it), print one compact line per result, and ship only when listed in `RUNTIME_SH` in `scripts/build-plugin.sh` (the build fails when a skill calls one that is not). Pipeline state: `scripts/devflow-state.sh` (`resolve`, `set`, `mark-done`, `checkpoint`, `sync`, `run`, `report`). Every checklist item and report count needs a source — a stamp line, a file, a script's output — or it does not belong in the checklist. Checks (format, lint, analyze, test, e2e, build): `scripts/verify-stamp.sh run <name> -- <cmd>` — one run per tree, so a contract never re-runs a check that already passed on the same code. Ship reviewers: `scripts/review-packet.sh` writes the one file every agent reads first.
+**Scripts over prose.** Deterministic work both hosts must do identically — pipeline state, verification stamps, review packets — lives in `scripts/*.sh`, called as `bash "@devflow/scripts/<name>.sh" …`, never as shell or jq snippets the model copies. Scripts are portable bash (macOS bash 3.2 and Linux, no GNU-only flags, `jq` optional unless the command cannot work without it), print one compact line per result, and ship only when listed in `RUNTIME_SH` in `scripts/build-plugin.sh` (the build fails when a skill calls one that is not). Pipeline state: `scripts/devflow-state.sh` (`resolve`, `set`, `mark-done`, `checkpoint`, `sync`, `run`, `report`). Every checklist item and report count needs a source — a stamp line, a file, a script's output — or it does not belong in the checklist. Checks (format, lint, analyze, test, e2e, build): `scripts/verify-stamp.sh run <name> -- <cmd>` — one run per tree, so a contract never re-runs a check that already passed on the same code. Ship reviewers: `skills/devflow-ship/scripts/review-packet.sh` writes the one file every agent reads first.
 
 ## Common Rationalizations (when writing skills)
 
@@ -180,7 +191,7 @@ Antigravity also has `PreInvocation` / `PostInvocation` (per model call). Payloa
 - Shared files (`.devflow-state.json`, counters, JSONL logs) only through `df_json_update` / `df_append` (locked + atomic — async hooks and parallel tool calls run concurrently); cap logs with `df_rotate`
 - Hook-owned counters/timing live in `.devflow-observe-state.json`; `.devflow-state.json` belongs to the pipeline (schema: `references/state-machine.md`)
 - Async hooks: `"async": true` in hooks.json (Claude Code does not enforce `timeout` on async hooks)
-- Optional tools (`yq`, `timeout`/`gtimeout`, `curl`): check with `command -v` and degrade silently; add them to `scripts/doctor.sh`
+- Optional tools (`yq`, `timeout`/`gtimeout`, `curl`): check with `command -v` and degrade silently; add them to `skills/devflow-doctor/scripts/doctor.sh`
 - Runtime artefacts: `df_gitignore <entry...>`
 - Telemetry: `df_metric <name> <json-row>` appends to `.devflow-metrics/<name>.jsonl` (gitignored folder, rotation, `DEVFLOW_METRICS_DIR=off` included) — never a new root-level `.devflow-*.jsonl`. Sizes and names only, never prompt text, file content or tool output. Document new fields in `skills/devflow-metrics/references/telemetry-schema.md`
 

@@ -5,7 +5,7 @@ argument-hint: "[--app <name>] [--feature <slug>] [--supersede ADR-NNN] [topic-o
 effort: high
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.discover
 
@@ -48,7 +48,7 @@ Before proceeding, verify:
 
 ### Step 2 — Multi-axis problem analysis
 
-Analyze the problem across six core architectural axes defined in `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`:
+Analyze the problem across six core architectural axes defined in `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`:
 
 1. **Scope & Boundaries:** Core problem, primary actors, key user flows, edge cases, out-of-scope boundaries.
 2. **Scale & Performance:** Concurrency, throughput, read/write ratio, latency budgets, real-time vs batch.
@@ -72,16 +72,7 @@ Formulate prioritized, high-impact questions targeting the most critical or ambi
 
 ### Step 4 — Formulate 2–3 architectural options
 
-Generate 2–3 distinct, viable architectural options grounded in the confirmed decision drivers (never include strawman options):
-
-1. **Architecture approach:** Component structure, communication pattern, state ownership, data flow — state concrete mechanisms, never empty buzzwords (`scalable`, `modern`, `seamless`).
-2. **Key technologies / libraries:** Specific tools, protocols, storage mechanisms.
-3. **Trade-off matrix:**
-   - Complexity (low / medium / high)
-   - Performance & scalability impact
-   - Maintenance & cognitive load
-   - Blast radius & migration risk
-4. **Pros, Cons, and Real Ceiling:** Concrete bullet points. Every option — including the recommended one — must state its strongest real limitation, operational cost, or failure mode (`Bad, because` / `Risks`).
+Generate 2–3 distinct, viable options grounded in confirmed decision drivers (no strawman options) using `references/option-comparison.md` (concrete mechanisms, technologies, 4-axis trade-off matrix, Pros/Cons/Real Ceiling).
 
 ### Step 5 — Interactive architecture selection
 
@@ -93,13 +84,11 @@ Generate 2–3 distinct, viable architectural options grounded in the confirmed 
 
 ### Step 6 — Write Architecture Decision Record (ADR)
 
-1. Determine ADR number (`MMM`):
-   - Check `docs/adr/ADR-*.md`. Find highest 3-digit prefix (`NNN`).
-   - If none exist, start with `001`. Next is `max + 1` zero-padded.
+1. Determine ADR number (`MMM`): run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh" docs/adr` (`001` if empty, else `max + 1` zero-padded).
 2. Create directory `docs/adr/` if missing.
 3. Choose template by scope:
-   - **Feature Architecture** → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template-lite.md`
-   - **Greenfield System Architecture / Major Refactor** → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md`
+   - **Feature Architecture** → `assets/adr-template-lite.md`
+   - **Greenfield System Architecture / Major Refactor** → `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md`
 4. Write `docs/adr/ADR-[MMM]-[title-slug].md` with **`**Status:** Proposed`** initially (`**Supersedes:** ADR-NNN` when `--supersede ADR-NNN`, else `—`).
 5. Lifecycle transition:
    - **Interactive:** ask user with `AskUserQuestion` to confirm adopting `ADR-MMM` now. On explicit confirmation, set `**Status:** Accepted`; if deferred, keep `**Status:** Proposed`.
@@ -129,7 +118,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `devflow/config.md`, existing code modules |
-| Reads (references) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md` |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template-lite.md` (`Scope: Feature Architecture`); `docs/adr/ADR-NNN-*.md` (`--supersede`); `.devflow-run.json`; `references/anti-patterns.md` (when unsure / retry) |
+| Reads (references) | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `references/option-comparison.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh` |
+| Reads (conditional) | `assets/adr-template-lite.md` (`Scope: Feature Architecture`); `docs/adr/ADR-NNN-*.md` (`--supersede`); `.devflow-run.json`; `references/anti-patterns.md` (when unsure / retry) |
 | Writes | `docs/adr/ADR-[MMM]-[title-slug].md` (`Proposed`, or `Accepted` after confirmation), `docs/adr/ADR-[NNN]-*.md` (`--supersede` → `Superseded by ADR-MMM`), `docs/adr/README.md` |
 | Leads to | `devflow.setup` (greenfield app) or `devflow.task` (feature) |

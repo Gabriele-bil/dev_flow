@@ -1,0 +1,5 @@
+[type]: [Feature Name]
+
+Examples:
+- feat: Pet Profile Creation Wizard
+- fix: Auth Redirect Loop on Cold Start

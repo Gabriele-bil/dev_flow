@@ -74,25 +74,17 @@ Rules:
 
 ### Step 3 — Build dependency graph
 
-For each step, list its **blockers** (steps that must be merged first). Use step IDs (`[NNN]`).
-
-Derive the graph from:
+Build the DAG and verify zero cycles per `${DEVFLOW_PLUGIN_ROOT}/references/dependency-dag.md`. For each step, list explicit **blockers** (`[NNN]` IDs) from:
 
 - Shared files that would conflict if edited concurrently
 - Logical output dependencies (e.g. step creates a type consumed by another)
 - Migration / schema changes that must precede application code
 
-Express dependencies as a table (see output template below) and as an ASCII graph.
+Express dependencies as a table (`assets/blueprint-template.md`) and ASCII graph. After writing the blueprint, validate it deterministically with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/check-dag.sh" "devflow/plans/[slug]-blueprint.md"`.
 
 ### Step 4 — Detect parallelizable steps
 
-A step is **parallelizable** when:
-
-1. No step in its blocker list is unmerged, AND
-2. No other concurrent step touches any of the same files, AND
-3. No other concurrent step changes shared contracts (types, DB schema, API shape)
-
-Mark such steps with `[parallel-safe]` in the step list. Add a **Parallel workstreams** summary at the top.
+Apply `${DEVFLOW_PLUGIN_ROOT}/references/dependency-dag.md` (`parallel-safe` when blockers are merged/empty, zero overlapping files, zero shared-contract changes). Mark `[parallel-safe]` in the step list and summarize in **Parallel workstreams**.
 
 ### Step 5 — Write context briefs
 
@@ -125,22 +117,13 @@ Maximum two adversarial review rounds. If critical issues persist after two roun
 
 ### Step 7 — Write blueprint file
 
-Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `references/blueprint-template.md`.
+Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md`.
 
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 
 ### Step 8 — Notify user
 
-After writing the file:
-
-```text
-✅ Blueprint created: devflow/plans/[slug]-blueprint.md
-
-[Objective in 1 line]
-[N] steps · [P] parallel-safe · [B] blockers resolved in adversarial review
-
-Next: run devflow.plan for step [001] → [step title]
-```
+Respond using `assets/notify-template.md`.
 
 ## Anti-Patterns
 
@@ -157,9 +140,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `.devflow-state.json` |
+| Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `.devflow-state.json`, `${DEVFLOW_PLUGIN_ROOT}/references/dependency-dag.md`, `assets/blueprint-template.md`, `assets/notify-template.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Dispatches | `plan-reviewer`, mode `blueprint`, `model: opus` (adversarial review, Step 6) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/scripts/check-dag.sh` |
 | Writes | `devflow/plans/[slug]-blueprint.md` |
 | Next step | `devflow.plan` per step, in dependency order |
 | Related skills | `devflow-plan` (per-step planning), `devflow-task` (single-feature scoping) |

@@ -1,6 +1,6 @@
 ---
 name: flutter-layout
-description: Use when implementing or fixing Flutter widget layouts, especially with overflows, unbounded constraints, nested scrollables, alignment issues, or responsive/adaptive breakpoints.
+description: "Builds and fixes Flutter widget layouts: overflows, unbounded constraints, nested scrollables, alignment and responsive or adaptive breakpoints. Use when a layout overflows, misaligns or must adapt to screen size."
 ---
 
 # Skill: Flutter Layout
@@ -24,7 +24,7 @@ Constraint-safe, responsive layouts on project breakpoints (`AppBreakpointWidth`
 - **Large lists:** `ListView.builder` / slivers, never `ListView(children: [...])` over unbounded data.
 - **Overflow:** long text in a `Row` → `Expanded` + `maxLines` + `overflow`; no `double.infinity` inside unbounded parents.
 - **Structure:** build outer → inner (`Scaffold`, sections, then content); extract deep or repeated subtrees into private `StatelessWidget`s, not helper methods returning widgets.
-- Layout primitives and error explanations: Flutter docs via Dart MCP / Context7 (`/flutter/website`) — not repeated here.
+- Layout primitives and error explanations: Flutter docs via Dart MCP / Context7 (`/flutter/website`), recipes: [references/layout-recipes.md](references/layout-recipes.md). Lint: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-layout/scripts/check-layout.sh" <paths>`.
 
 ## Checklist
 
@@ -38,6 +38,7 @@ Constraint-safe, responsive layouts on project breakpoints (`AppBreakpointWidth`
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/pages/*.dart`, `*/screens/*.dart`, `*/widgets/*.dart`, `lib/core/layout/**`, overflow fix |
-| Reads | `lib/core/layout/app_breakpoints.dart`, `constitution.md` |
+| Reads | `lib/core/layout/app_breakpoints.dart`, `constitution.md`, `references/layout-recipes.md` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-layout/scripts/check-layout.sh` |
 | Invoked by | `devflow.implement` (UI screens), `devflow.beautify` (responsive layout axis) |
 | Related skills | `flutter-theme` (spacing + sizing tokens) |

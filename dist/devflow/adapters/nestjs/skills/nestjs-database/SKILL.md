@@ -1,6 +1,6 @@
 ---
 name: nestjs-database
-description: Data access with the project ORM (TypeORM 1 or Prisma 7) — schema/entities, repositories, transactions, migrations, N+1 avoidance. Load when creating or refactoring *.entity.ts, prisma/schema.prisma, migration files, or repository/query code.
+description: "Implements data access with the project ORM (TypeORM 1 or Prisma 7): schema and entities, repositories, transactions, migrations and N+1 avoidance. Use when creating or refactoring *.entity.ts, prisma/schema.prisma, migration files or query code."
 ---
 
 # Skill: NestJS Database
@@ -33,5 +33,6 @@ Project rules for persistence that hold for both supported ORMs; the ORM-specifi
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `constitution.md` (Key decisions) |
+| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/database-patterns.md`, `constitution.md` (Key decisions), `assets/entity.ts`, `assets/schema.prisma` |
+| Runs | `@devflow/adapters/nestjs/skills/nestjs-database/scripts/migration.sh` (`generate`, `run`) |
 | Related | `nestjs-architecture` (repository placement), `nestjs-performance` (caching, indexes under load), `nestjs-testing` (repository mocks) |

@@ -50,52 +50,23 @@ Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
 
 ## Step 1 - Determine commit type
 
-Commit type = branch type prefix set by `devflow.task` (`task.md` `**Branch:**`), so branch, commit and PR title agree. Only mapping: branch `doc/…` → commit type `docs`.
-
-| Branch prefix | Commit type | Meaning |
-| --- | --- | --- |
-| `feat` | `feat` | New feature or capability |
-| `fix` | `fix` | Bug fix |
-| `chore` | `chore` | Tooling, dependencies, configuration |
-| `doc` | `docs` | Documentation only |
-| `perf` | `perf` | Performance improvement |
-
----
+Commit type = `task.md` `**Branch:**` prefix (`doc/` → `docs`); title/commit rules in `references/commit-types.md`.
 
 ## Step 1b - Ephemeral UI screenshot capture (UI features only)
 
-Identify if the feature includes visual/UI changes:
-
-1. **Detect UI changes:** Inspect `plan.md` for `[ui]` markers or check git diff for frontend/UI paths (`.tsx`, `.jsx`, `.vue`, `.html`, `lib/ui/`, `src/app/`, Flutter widgets).
-2. **Headless / non-UI bypass:** If feature touches only backend/data contracts, or environment lacks display/emulator/browser runner (`$DISPLAY` unset and no headless browser/emulator available), skip capture cleanly without failing.
-3. **Capture to `/tmp/`:** If UI changes exist and graphical runtime is available, capture visual preview to `/tmp/devflow-ui-preview-[NNN]-[feature-name].png` (via Playwright screenshot, browser agent, or emulator `adb exec-out screencap -p` / `xcrun simctl io booted screenshot`).
-4. **Zero-clutter guarantee:** Never save screenshots in repo working directory. Ensure temporary files are isolated to `/tmp/` or gitignored paths.
-5. **Manual attach:** `gh` cannot upload images. Captured file path → reported in Step 6 so the user drags it into the PR; never referenced from the PR body.
+If `plan.md` or diff includes UI changes and a graphical runner is available, capture preview to `/tmp/devflow-ui-preview-[NNN]-[feature-name].png` per `references/ui-screenshots.md`; otherwise skip cleanly.
 
 ## Step 2 - Commit
 
 Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
 
-Delete session files first — session context never committed (`${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
+Delete session files and stage expected paths (`plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, `REGISTRY.md`, lockfile/codegen if planned) via `scripts/open-pr.sh commit` (never `git add .` / `git add -A`). Working tree clean (e.g. `devflow.auto` step boundaries) skips commit cleanly; dirty expected files with nothing staged fails; unexpected paths (`.env*`, screenshots, build output) stay unstaged and are listed in the report:
 
 ```bash
-rm -f devflow/features/[NNN]_[feature-name]/.checkpoint.json devflow/features/[NNN]_[feature-name]/handoff.md
-git status --porcelain --untracked-files=all
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" commit \
+  --feature "[NNN]_[feature-name]" \
+  --message "[type]: [short description of the feature]"
 ```
-
-Stage explicitly — never `git add .` / `git add -A`. Expected paths: `plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, plus files the pipeline legitimately touched (`REGISTRY.md`, lockfile after a planned dependency change, codegen output of planned files):
-
-- **Working tree clean** (all step changes already committed, e.g. at `devflow.auto` step boundaries) → skip `git commit` and proceed to Step 3.
-- **Dirty tree** → stage expected paths only, review, then commit once:
-
-```bash
-git add -- <expected-path> [<expected-path> ...]
-git diff --cached --stat
-git commit -m "[type]: [short description of the feature]"
-```
-
-- Unexpected paths (screenshots, `.env*`, build output, editor/OS files, anything outside the list above) → leave unstaged; list them in the Step 6 report.
-- Dirty expected files exist but nothing staged → stop, report.
 
 Rules: lowercase, imperative mood, max 72 chars, no trailing period (e.g. `feat: add pet profile creation wizard`, `fix: resolve auth redirect loop on cold start`, `chore: add envied and build runner configuration`).
 
@@ -108,22 +79,20 @@ Run **every command** in the adapter PR step file through the stamp — `bash "$
 Confirm `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push only if the branch has no remote or `HEAD` is ahead of `origin/[type]/[NNN]_[feature-name]`:
 
 ```bash
-BRANCH="[type]/[NNN]_[feature-name]"
-if ! git rev-parse --verify "origin/$BRANCH" >/dev/null 2>&1 || [ "$(git rev-list --count "origin/$BRANCH..HEAD")" -gt 0 ]; then
-  git push origin "$BRANCH"
-fi
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" push --branch "[type]/[NNN]_[feature-name]"
 ```
 
 Where `[type]/[number-of-task-is-present]_[feature-name]` is the branch set in `devflow.task` (recorded in `task.md` `**Branch:**` and active git branch).
 
 ## Step 5 - Open pull request
 
-Use `gh` CLI to open the PR toward `$BASE_BRANCH` (resolved in Step 0). Write the description (format below) to a temp file and pass it with `--body-file` — no shell-quoting of multi-line markdown:
+Use `scripts/open-pr.sh open` (uses `gh pr create --body-file` idempotently — returns existing PR URL if already open):
 
 ```bash
 BODY_FILE="$(mktemp "${TMPDIR:-/tmp}/devflow-pr-body.XXXXXX")"
 # write PR description to "$BODY_FILE"
-gh pr create --base "$BASE_BRANCH" --title "[type]: [Feature Name]" --body-file "$BODY_FILE"
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" open \
+  --base "$BASE_BRANCH" --title "[type]: [Feature Name]" --body-file "$BODY_FILE"
 rm -f "$BODY_FILE"
 ```
 
@@ -134,71 +103,19 @@ Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `#
 - **Repo PR template precedence:** if `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`, or `pull_request_template.md` exists, map sections below into its matching headings, keep fixed footers, and tick checkboxes only with Step 3 stamp or Ship Gate evidence.
 - **Source every claim:** never infer rationale from silence — ask once (interactive) or flag `"nothing records why — worth confirming"`; cite only files the reviewer can open on the branch.
 
-### PR title format
-
-```text
-[type]: [Feature Name]
-```
-
-Examples:
-
-- `feat: Pet Profile Creation Wizard`
-- `fix: Auth Redirect Loop on Cold Start`
-
-### PR description format
-
-```markdown
-## Summary
-[2-4 sentences describing what the feature does, why it was built,
-and how it fits into the product.]
-
-## Decisions worth knowing
-[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, and Architecture decisions.]
-
-## Review guide
-- **Where judgment matters:** [files/ranges requiring careful human review and why]
-- **Irreversible after merge:** [migrations, public API/contract changes, persisted data changes — or "none"]
-- **Mechanical changes:** [remaining files grouped as mechanical wiring/renames/codegen]
-
-## Autonomous Decisions & Discrepancies
-<!-- Included when running under devflow.auto or when decision flags / discrepancies exist in plan.md / task.md -->
-[List discrepancies, defensible defaults, `## Decision flags`, assumptions, non-critical review exceptions, and **Suggested ADRs** (`/devflow-discover <topic>` for any `[adr-candidate]` flag).]
-
-## Testing
-[What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" report` → its Verification line.]
-
-## Checklist
-[Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file. Bullet not verifiable or not satisfied → do not open the PR (see When NOT to Use).]
-- [x] No TODO or placeholder comments in changed files — [evidence]
-- [x] `REGISTRY.md` updated for new patterns, or no new patterns — [evidence; entries in `plan.md` `## Registry promotions` → "deferred to the status commit: <names>"]
-
-Closes TASK-[NNN]
-```
+PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template.md`.
 
 ## Step 6 - Finalize status, commit, push, and notify user
 
 After successful `gh pr create`:
 
-1. Update terminal statuses:
-   ```bash
-   F=$(bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve) \
-     && bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan pr-opened "$F" \
-     && bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set task done "$F"
-   ```
-   Resolve once and pass the feature to both calls: after `pr-opened` the feature is terminal, so a bare `set task done` would resolve to another open feature.
+1. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `REGISTRY.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `REGISTRY.md` under `## Conventions & Patterns` using the template of `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` → `promote` (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
 
-2. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `REGISTRY.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `REGISTRY.md` under `## Conventions & Patterns` using the template of `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` → `promote` Step 5 (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
+2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), commit updated status files (plus `REGISTRY.md` and `devflow/board/board-data.*` if modified), and push:
 
-3. Commit and push the status update (and `REGISTRY.md` when step 2 wrote it) so that the PR includes the final status and no modified files remain in the working tree:
-   ```bash
-   git add -- devflow/features/[NNN]_[feature-name]/plan.md devflow/features/[NNN]_[feature-name]/task.md
-   git diff --quiet -- REGISTRY.md 2>/dev/null || git add -- REGISTRY.md
-   [ -f "devflow/board/board-data.js" ] && git add -- devflow/board/board-data.js devflow/board/board-data.json 2>/dev/null || true
-   git diff --cached --quiet || {
-     git commit -m "chore: update task and plan status to pr-opened"
-     git push origin [type]/[NNN]_[feature-name]
-   }
-   ```
+```bash
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
+```
 
 4. Announce completion:
    ```text
@@ -236,9 +153,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `references/commit-types.md`, `references/ui-screenshots.md`, `assets/pr-title.txt`, `assets/pr-body-template.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `git add -- <expected paths>` · `git commit` · `git push` · `gh pr create --body-file` · status commit & push (`git add` / `git commit` / `git push`) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
 | Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
 | Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `REGISTRY.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`) |
 | Next step | - (end of pipeline) |

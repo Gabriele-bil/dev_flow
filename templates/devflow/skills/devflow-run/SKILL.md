@@ -1,6 +1,6 @@
 ---
 name: devflow-run
-description: "Middle pipeline batch executor: chains implement → beautify → test for an approved plan in one unattended session with a consolidated report; stops before ship. Use when user runs devflow.run or asks to execute the middle pipeline autonomously without pausing at each step gate, or take plan through review and tests."
+description: "Executes the middle pipeline in one unattended session: chains implement, beautify and test for an approved plan, writes a consolidated report and stops before ship. Use when the user runs devflow.run or asks to take a plan through implementation and tests without pausing at each step gate."
 argument-hint: "[--from implement|beautify|test] [--until beautify|test|ship]"
 disable-model-invocation: true
 ---
@@ -50,17 +50,7 @@ Any item fails → stop, report which check failed, do not arm run mode.
 
 ### Step 0 - Arm run mode
 
-Parse `$ARGUMENTS`; apply defaults. Present run plan + policy summary, WAIT for single confirmation:
-
-```text
-🤖 devflow.run: [from] → ... → [until]   (feature [NNN]_[feature-name])
-
-Unattended: write plan-scoped code, adapter commands, status/checkpoints/decision flags.
-Never unattended: commit, push, PR, config edits, opinable refactors.
-Ambiguity → defensible default + flag in plan.md ## Decision flags (you review before PR).
-
-Proceed? (yes / no)
-```
+Parse `$ARGUMENTS`; apply defaults. Present run plan + policy summary per `@devflow/assets/run-report.md`, WAIT for single confirmation.
 
 On yes: `bash "@devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.run --from <from> --until <until> --feature <NNN_name>` (missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → ask the user: delete (`run disarm`) or `devflow.resume`).
 
@@ -87,21 +77,7 @@ Never block on ambiguity while armed — defensible default + `plan.md` `## Deci
 
 ### Step 3 - Disarm + consolidated report
 
-Disarm on every exit path: `bash "@devflow/scripts/devflow-state.sh" run disarm`. Then `bash "@devflow/scripts/devflow-state.sh" report` — it computes the Feature, Files, Checks, Verification and Flags lines from `plan.md`, the verification stamps and `verification.md`; paste them as printed, never recount by hand. Report:
-
-```text
-🤖 devflow.run [complete | paused for human decision | stopped]: [from] → [last step executed]
-
-Steps:         implement [✅/⏭/❌/⏸] · beautify [✅/⏭/❌/⏸] · test [✅/⏭/❌/⏸] [· ship [✅/❌/⏸]]
-[report lines, as printed]
-Pending:       [N] beautify proposals not applied (listed as flags)
-[Decision needed at [step]: [Action required], when RESULT is human]
-[Stopped at [step]: [failed check | stuck-report | handoff written | missing RESULT], when stopped/failed]
-
-Next (human): devflow.ship — reviews code AND open flags
-```
-
-`--until ship` and gate passed: next human step is `devflow.pr`. Always wait for user here.
+Disarm on every exit path: `bash "@devflow/scripts/devflow-state.sh" run disarm`. Then `bash "@devflow/scripts/devflow-state.sh" report` — it computes the Feature, Files, Checks, Verification and Flags lines from `plan.md`, the verification stamps and `verification.md`; paste them as printed, never recount by hand. Emit report using `@devflow/assets/run-report.md` (next human: `devflow.ship`, or `devflow.pr` if `--until ship` passed).
 
 ## Anti-Patterns
 
@@ -117,7 +93,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `plan.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` |
-| Reads | `@devflow/references/run-mode.md` (run-mode contract), `@devflow/references/state-machine.md` (handoff format), `@devflow/references/escalation-ladder.md` (failure bounds) |
+| Reads | `@devflow/references/run-mode.md` (run-mode contract), `@devflow/references/state-machine.md` (handoff format), `@devflow/references/escalation-ladder.md` (failure bounds), `@devflow/assets/run-report.md` |
 | Writes | `.devflow-run.json` — armed Step 0, deleted Step 3 (every exit path) |
 | Writes | `plan.md` — `## Decision flags` entries |
 | Executes | `devflow-implement`, `devflow-beautify`, `devflow-test` skills in order (+ `devflow-ship` with `--until ship`) |

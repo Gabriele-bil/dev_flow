@@ -1,6 +1,6 @@
 ---
 name: flutter-supabase-migrations
-description: Use when creating, reviewing, or applying Supabase database migrations, especially for remote schema changes, migration drift, RLS updates, and safe production rollout.
+description: "Creates, reviews and applies Supabase database migrations, covering remote schema changes, migration drift, RLS updates and safe production rollout. Use when the database schema changes."
 ---
 
 # Skill: Supabase Migrations (Flutter apps)
@@ -25,32 +25,14 @@ Migration files as the single source of schema truth: create, write, push, recov
 
 ## Flow
 
-1. `supabase migration new <snake_case_name>` (project linked once: `supabase link --project-ref <ref>`).
-2. Write `supabase/migrations/<timestamp>_<name>.sql` in order: types/extensions → tables/columns/constraints → indexes → triggers/functions → RLS + policies.
-3. `supabase migration list` — review pending history.
-4. `supabase db push --dry-run`, then `supabase db push`.
+Run via `scripts/migration.sh`:
 
-**Drift:** `supabase migration list` to see the mismatch → `supabase db pull` (Docker; `auth`/`storage` excluded unless `--schema`). `supabase migration repair <version> --status applied|reverted` only realigns history — never hides failed SQL.
+1. `bash "@devflow/adapters/flutter/skills/flutter-supabase-migrations/scripts/migration.sh" new <snake_case_name>`
+2. Write `supabase/migrations/<timestamp>_<name>.sql` from `assets/migration.sql` (types → tables → indexes → functions → RLS + policies).
+3. `bash "@devflow/adapters/flutter/skills/flutter-supabase-migrations/scripts/migration.sh" check supabase/migrations` (verifies `enable row level security` on every created table).
+4. `bash "@devflow/adapters/flutter/skills/flutter-supabase-migrations/scripts/migration.sh" push` (runs `--dry-run` before push).
 
-CLI flags change between releases — check Context7 / `supabase <cmd> --help` before using a flag not listed here.
-
-## SQL Conventions
-
-- `public` schema; `snake_case`, plural table names; `id uuid primary key default gen_random_uuid()`.
-- `created_at` + `updated_at` `timestamptz not null default now()`; `updated_at` maintained by trigger.
-- FKs `<entity>_id references public.<table>(id)` with explicit `on delete`.
-- Index every lookup/join column the migration introduces.
-- Policies named `<table>_<action>`, tied to ownership/membership:
-
-```sql
-alter table public.pets enable row level security;
-create policy "pets_select" on public.pets
-  for select using ((select auth.uid()) = owner_id);
-```
-
-## Destructive Changes
-
-`drop column`, type rewrite, non-null without backfill → split: additive/backfill migration → app rollout → cleanup migration. Keep backward compatibility during rollout; write rollback plan before `db push`.
+SQL conventions & destructive rollout rules: [references/sql-conventions.md](references/sql-conventions.md). **Drift:** `supabase migration list` → `supabase db pull`; `supabase migration repair <version> --status applied|reverted` only realigns history.
 
 ## After Push
 
@@ -68,6 +50,7 @@ Align Flutter layers bottom-up: entities/DTOs (`flutter-models`) → datasource 
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `supabase/migrations/*.sql` |
-| Reads | `supabase/migrations/` (history), `constitution.md` (DB conventions) |
+| Reads | `supabase/migrations/` (history), `constitution.md` (DB conventions), `references/sql-conventions.md`, `assets/migration.sql` |
+| Runs | `@devflow/adapters/flutter/skills/flutter-supabase-migrations/scripts/migration.sh` (`new`, `check`, `push`) |
 | Invoked by | `devflow.plan` (Supabase Schema section), `devflow.implement` (before datasource code) |
 | Related skills | `flutter-supabase` |

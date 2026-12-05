@@ -334,7 +334,7 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 
 | File | Purpose |
 | ------ | --------- |
-| [`accessibility-checklist.md`](templates/devflow/references/accessibility-checklist.md) | WCAG 2.1 AA checklist — keyboard, screen readers, touch targets |
+| [`accessibility-checklist.md`](templates/devflow/skills/devflow-beautify/references/accessibility-checklist.md) | WCAG 2.1 AA checklist (`devflow-beautify`) — keyboard, screen readers, touch targets |
 | [`adapter-resolution.md`](templates/devflow/references/adapter-resolution.md) | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | [`complexity-scoring.md`](templates/devflow/references/complexity-scoring.md) | Feature complexity score (0–20) → `quick` / `standard` / `thorough` depth profiles |
 | [`escalation-ladder.md`](templates/devflow/references/escalation-ladder.md) | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
@@ -345,7 +345,7 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |
 | [`state-machine.md`](templates/devflow/references/state-machine.md) | Canonical pipeline statuses, legal transitions, and active feature resolution |
-| [`status-schema.md`](templates/devflow/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes for CI/scripts |
+| [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |
 | [`verification-levels.md`](templates/devflow/references/verification-levels.md) | Goal-backward per-AC verification: existence → substantive → wired → runtime |

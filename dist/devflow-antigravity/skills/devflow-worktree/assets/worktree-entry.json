@@ -1,0 +1,8 @@
+{
+  "feature": "[NNN]_[feature-name]",
+  "branch": "[type]/[NNN]_[feature-name]",
+  "path": "../[repo-name]-worktrees/[feature-name]",
+  "port_offset": 0,
+  "assigned_port": 3000,
+  "created": "[ISO 8601 timestamp]"
+}

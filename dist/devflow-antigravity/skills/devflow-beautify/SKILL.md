@@ -1,6 +1,6 @@
 ---
 name: devflow-beautify
-description: "Optional polish step offered by devflow.implement at exit (and chained by devflow.run / devflow.auto per profile): readability, conventions, design tokens, layout, accessibility basics — correctness and security stay with devflow.ship. Not a slash command. Use when the user accepts the beautify offer at devflow.implement exit, or devflow.run / devflow.auto chain it."
+description: "Polishes code after devflow.implement: readability, conventions, design tokens, layout and accessibility basics, while correctness and security stay with devflow.ship. Not a slash command. Use when the user accepts the beautify offer at devflow.implement exit, or when devflow.run or devflow.auto chain it."
 argument-hint: "[optional-plan-path]"
 disable-model-invocation: true
 ---
@@ -66,18 +66,11 @@ If implement summary includes test files, skim them first — they reflect inten
 
 ### Step 2c - Protected blocks
 
-Skip any block wrapped in `devflow-beautify-ignore-start` / `devflow-beautify-ignore-end` markers (any comment syntax: `//`, `#`, `/* */`, `<!-- -->`, `--`). Do not raise findings inside a protected block and do not rewrite it — including for a Critical issue. If a protected block looks genuinely broken, surface it as **FYI:** naming the file and the marker's reason (if given) instead of fixing it; the user owns that code deliberately.
-
-```js
-// devflow-beautify-ignore-start: manually unrolled for perf, don't touch
-result[0] = buf[0] ^ key[0];
-result[1] = buf[1] ^ key[1];
-// devflow-beautify-ignore-end
-```
+Locate and snapshot blocks wrapped in `devflow-beautify-ignore-start` / `devflow-beautify-ignore-end` with `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh" list <files>` (and `snapshot <tmp-dir> <files>` before edits; `verify <tmp-dir> <files>` after edits). Do not raise findings inside a protected block and do not rewrite it — if a protected block looks broken, surface as **FYI:** naming file and marker reason.
 
 ### Step 3 - Analysis areas
 
-Beautify polishes; it does not review. Correctness, security and performance belong to `devflow.ship` (`code-reviewer`, `security-auditor`) — no axis here for them. A Critical correctness or security problem you happen to see is still fixed (Step 4), not hunted for.
+Beautify polishes; it does not review. Correctness, security and performance belong to `devflow.ship` (`code-reviewer`, `security-auditor`) — no axis here for them. A Critical correctness or security problem observed during polish is still fixed (Step 4), not hunted for.
 
 Stack-specific checks: adapter beautify step file and technology skills. Review **every** in-scope file against all axes; collect all findings before applying changes.
 
@@ -87,55 +80,11 @@ Axes: readability/simplification · conventions (naming, imports, layering per `
 
 **Depth profile:** read `**Complexity:**` from `plan.md` (per `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`; missing → `standard`). `quick` → beautify does not run (When NOT to Use). `standard` / `thorough` → all 5 axes.
 
-Full per-axis checklist: `references/analysis-axes.md`.
+Full per-axis checklist: `references/analysis-axes.md` (accessibility baseline: `references/accessibility-checklist.md`).
 
 ### Step 4 - Apply changes
 
-#### Severity labels
-
-Tag all findings:
-
-| Prefix | Meaning | Action |
-| -------- | --------- | -------- |
-| **Critical:** | Security risk, wrong behavior vs plan, data loss risk | Must fix before treating beautify as done |
-| *(none)* | Required | Fix before merge / next pipeline step |
-| **Nit:** | Minor style preference | Optional |
-| **Optional:** / **Consider:** | Suggestion | Worth doing; not required |
-| **FYI:** | Context only | No code change required |
-
-#### Certain improvements
-
-Apply directly without asking:
-
-- Deterministic low-risk style fixes defined by constitution/adapter conventions
-- Hardcoded visual styles that have a design-system equivalent
-- Imports violating repo import conventions
-- Naming violations against project conventions
-- Obvious logic leaking into the presentation layer
-- **Silent catch (`silent-catch`):** empty/swallowed `catch` or `.catch()` blocks without rethrow, typed error return, or subject-specific log
-- **Critical** issues uncovered in correctness or security (fix immediately)
-
-#### Opinable improvements
-
-**Run mode** (`.devflow-run.json` present): no approval channel exists — do not propose, do not apply. Log each opinable candidate as an entry in `plan.md` `## Decision flags` per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` → **Decision flags** (decision: "not applied"), continue. Interactive mode below.
-
-Propose before applying:
-
-- Structural refactors (for example extracting components/files)
-- Provider scope changes that can affect behavior
-- Subjective naming changes
-- Any change that modifies public API signatures
-- Simplifications where behavior preservation is not obvious
-
-**One question for all proposals:** collect every opinable proposal first, then ask once with `ask_question`, `multiSelect: true` — one question per proposal type (structural, naming, API, simplification), up to 4 questions in the one call, each option `[file] — change — why the code is as it is today` (Chesterton). Apply exactly the selected options; unselected ones are listed as skipped in the notify block. No per-proposal rounds, no stall-out loop. If tests exist for the feature, run the relevant test command after substantive refactors when feasible.
-
-#### Dead code (scope-limited)
-
-After edits, check **only** implement-touched files for unused imports, unreachable branches, or clearly orphaned symbols.
-
-- Remove directly when obviously safe (unused import, dead branch after a deterministic refactor)
-- If removal affects callers outside the summary, list explicitly and ask: `Dead code candidates: … — remove now?`
-- **Barrel file exception:** never remove an import from a barrel/re-export file (`index.ts`, `_domain.dart`, `_data.dart`, or files matching `*_*.dart` / `*.barrel.ts`) based on local scope analysis alone — barrel imports serve external consumers outside the implement summary. List locally unused barrel imports as candidates and ask; never remove directly.
+Follow `references/improvement-rules.md` for severity labels, certain improvements (apply directly), opinable proposals (one multi-select call in interactive mode; log in `## Decision flags` in run mode), and scope-limited dead code removal (barrel exception). Verify protected blocks unchanged with `protected-blocks.sh verify`.
 
 ### Step 5 - Run commands
 
@@ -149,36 +98,7 @@ On error: resolve autonomously; max 3 attempts; then escalate per `${DEVFLOW_PLU
 
 **Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`).
 
-Respond with:
-
-```text
-✅ Beautify complete: [type]/[NNN]_[feature-name]
-
-### Files modified
-- `path/to/file.ext`
-- ...
-
-### Improvements by area
-- **Readability / simplification**: [brief summary, or "no changes"]
-- **Conventions**: [brief summary, or "no changes"]
-- **UI consistency**: [brief summary, or "no changes"]
-- **Responsive layout**: [brief summary, or "no changes"]
-- **Accessibility basics**: [brief summary, or "no changes"]
-- **Proposals**: [N applied · N skipped — omit if none]
-
-### Findings by severity (if any)
-- **Critical**: [list or "none"]
-- **Required**: [list or "none"]
-- **Nit / Optional / FYI**: [short list or "none"]
-- **Protected blocks skipped**: [N — omit line if 0]
-
-### Commands run
-- format (per adapter): ✅ / ❌ (resolved after [N] attempts)
-- analyze/typecheck (per adapter): ✅ / ❌ (resolved after [N] attempts)
-- codegen (per adapter): [yes | no]
-
-Continue to testing? -> devflow.test
-```
+Respond using `assets/report-template.md`.
 
 **Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`).
 
@@ -210,7 +130,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
 | Reads | `constitution.md`, `REGISTRY.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md` (depth profile) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/analysis-axes.md`, `references/accessibility-checklist.md` (a11y axis), `references/improvement-rules.md` (Step 4), `assets/report-template.md` (Step 6), `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Writes | improvements to existing files only (no new files) |
 | Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates) |
 | Next step | `devflow.test` |

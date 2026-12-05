@@ -542,9 +542,9 @@ flowchart TD
 | `pre-agent-fanout-cap.sh` | `test-pre-agent-fanout-cap.sh` | test-host-payloads (T4) |
 | `observe.sh` | `test-compact-counter.sh`, `test-retry-loop.sh` | test-revert-decay, test-metrics-collect, test-pre-model-switch, test-host-payloads |
 | `post-bash-output-filter.sh` | `test-output-filter.sh` | test-host-payloads (T4) |
-| `post-edit-accumulate.sh` | — | test-host-payloads (T4, T5), `scripts/test-board.sh` |
+| `post-edit-accumulate.sh` | — | test-host-payloads (T4, T5), `skills/devflow-board/scripts/test-board.sh` |
 | `post-edit-instinct-context.sh` | `test-post-edit-instinct-context.sh` | test-host-payloads (T4) |
-| `post-task-create.sh` | `test-post-task-create.sh` | `scripts/test-board.sh`, test-host-payloads (T4) |
+| `post-task-create.sh` | `test-post-task-create.sh` | `skills/devflow-board/scripts/test-board.sh`, test-host-payloads (T4) |
 | `pre-model-switch.sh` | `test-pre-model-switch.sh` | test-host-payloads (T4) |
 | `post-model-switch.sh` | `test-post-model-switch.sh` | test-host-payloads (T4) |
 | `pre-compact.sh` | `test-pre-compact.sh` | test-host-payloads (T4) |

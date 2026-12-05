@@ -1,6 +1,6 @@
 ---
 name: nestjs-architecture
-description: Module structure, dependency injection, injection tokens, provider scopes, circular deps, service boundaries, config. Load when creating or refactoring *.module.ts, *.service.ts, or any file wiring constructor DI.
+description: "Structures NestJS modules: dependency injection, injection tokens, provider scopes, circular dependencies, service boundaries and config. Use when creating or refactoring *.module.ts, *.service.ts or any file wiring constructor DI."
 ---
 
 # Skill: NestJS Architecture
@@ -34,5 +34,6 @@ Project rules for feature modules, DI wiring, provider scope and configuration i
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/architecture-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/architecture-patterns.md`, `assets/module.ts`, `assets/service.ts` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-architecture/scripts/check-cycles.sh` |
 | Related | `nestjs-database` (repository), `nestjs-microservices` (cross-process events), `common-clean-code` (SOLID) |

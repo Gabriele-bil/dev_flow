@@ -150,13 +150,25 @@ for FILE in "${SKILL_FILES[@]}"; do
       DESC_VALUE=$(echo "$DESC_LINE" | sed 's/^description:[[:space:]]*//')
       if [[ -z "$DESC_VALUE" ]]; then
         FILE_ERRORS+=("frontmatter field 'description' is empty")
-      elif [[ "$STRICT" == true ]]; then
-        DESC_LEN=${#DESC_VALUE}
-        if [[ $DESC_LEN -lt 40 ]]; then
-          FILE_WARNINGS+=("style: description is $DESC_LEN chars (<40) — likely too generic to trigger reliably")
+      else
+        DESC_PLAIN=$(printf '%s' "$DESC_VALUE" | sed -E "s/^[\"']//; s/[\"']$//")
+        if echo "$DESC_PLAIN" | grep -qE '^(Use|I|You|We)[[:space:]]'; then
+          FILE_ERRORS+=("style: description must be in third person (starts with Use/I/You/We)")
+        elif echo "$DESC_PLAIN" | grep -qE '^(Manage|Display|Rewrite|Enforce|Audit|Create|Generate|Run|Write|Implement|Build|Define|Load|Configure|Structure|Compare|Design|Shape|Handle|Tune|Secure|Organize|Optimize|Test|Style|Polish|Fast-track|Diagnose|Execute|Deliver|Transform|Resume|Show|Track|Guide|Turn|Bootstrap|Backpropagate)[[:space:]]'; then
+          FILE_ERRORS+=("style: description must be in third person (imperative opening verb)")
         fi
-        if ! echo "$DESC_VALUE" | grep -qiE 'use when|when the user|when [a-z]+ing|when a |when this|triggers? (on|when|for)'; then
-          FILE_WARNINGS+=("style: description missing explicit trigger condition (expected phrasing like 'Use when ...')")
+        if [[ "$STRICT" == true ]]; then
+          DESC_LEN=${#DESC_VALUE}
+          if [[ $DESC_LEN -lt 40 ]]; then
+            FILE_WARNINGS+=("style: description is $DESC_LEN chars (<40) — likely too generic to trigger reliably")
+          fi
+          if ! echo "$DESC_VALUE" | grep -qiE 'use when|when the user|when [a-z]+ing|when a |when this|triggers? (on|when|for)'; then
+            FILE_WARNINGS+=("style: description missing explicit trigger condition (expected phrasing like 'Use when ...')")
+          fi
+          FIRST_WORD=$(printf '%s' "$DESC_PLAIN" | awk '{print $1}' | sed -E 's/[,:;]+$//')
+          if [[ -n "$FIRST_WORD" ]] && ! printf '%s' "$FIRST_WORD" | grep -qE 's$'; then
+            FILE_WARNINGS+=("style: description opening word '$FIRST_WORD' does not end in -s (possible non-third-person or noun phrase)")
+          fi
         fi
       fi
     fi
@@ -295,6 +307,92 @@ for FILE in "${SKILL_FILES[@]}"; do
     if grep -qiE '\b(I hope this helps|let me know if you|feel free to|happy to help|Review the PR link above!)\b' "$FILE"; then
       FILE_WARNINGS+=("clarity: chatbot send-off / residue detected — stop where the thought stops")
     fi
+
+    # ── Skill directory structure checks (--strict) ──────────────────────────────
+    SKILL_DIR="$(dirname "$FILE")"
+    SELF_SKILL="$(basename "$SKILL_DIR")"
+
+    # 1. No empty directories inside skill dir
+    while IFS= read -r EMPTY_DIR; do
+      [[ -z "$EMPTY_DIR" ]] && continue
+      FILE_ERRORS+=("empty directory inside skill: ${EMPTY_DIR#"$SKILL_DIR/"}")
+    done < <(find "$SKILL_DIR" -mindepth 1 -type d -empty 2>/dev/null)
+
+    # 2. No files in skill root other than SKILL.md
+    while IFS= read -r ROOT_FILE; do
+      [[ -z "$ROOT_FILE" ]] && continue
+      FILE_ERRORS+=("unexpected file in skill root (move to references/ or assets/): $(basename "$ROOT_FILE")")
+    done < <(find "$SKILL_DIR" -maxdepth 1 -type f ! -name "SKILL.md" 2>/dev/null)
+
+    # 3. No *-template.* or *.template.* inside references/
+    if [[ -d "$SKILL_DIR/references" ]]; then
+      while IFS= read -r TPL_FILE; do
+        [[ -z "$TPL_FILE" ]] && continue
+        FILE_ERRORS+=("template file in references/ (move to assets/): ${TPL_FILE#"$SKILL_DIR/"}")
+      done < <(find "$SKILL_DIR/references" -type f \( -name "*-template.*" -o -name "*.template.*" \) 2>/dev/null)
+    fi
+
+    # 4. No orphan files in references/, scripts/, assets/, and script contract checks
+    for SUBDIR in references scripts assets; do
+      if [[ -d "$SKILL_DIR/$SUBDIR" ]]; then
+        while IFS= read -r ASSET_FILE; do
+          [[ -z "$ASSET_FILE" ]] && continue
+          ASSET_BASE="$(basename "$ASSET_FILE")"
+          [[ "$SUBDIR" == "scripts" && "$ASSET_BASE" == test-*.sh ]] && continue
+          if ! grep -qF "$ASSET_BASE" "$FILE"; then
+            FILE_ERRORS+=("orphan file in ${SUBDIR}/ (not referenced in SKILL.md): ${SUBDIR}/${ASSET_BASE}")
+          fi
+          if [[ "$SUBDIR" == "scripts" && "$ASSET_BASE" == *.sh ]]; then
+            [[ -x "$ASSET_FILE" ]] || FILE_ERRORS+=("script not executable (chmod +x): scripts/${ASSET_BASE}")
+            if [[ "$ASSET_BASE" != "board.sh" && "$ASSET_BASE" != "doctor.sh" && "$ASSET_BASE" != "review-packet.sh" ]]; then
+              grep -qE '^set -(euo|eu) pipefail' "$ASSET_FILE" || FILE_ERRORS+=("script missing 'set -euo pipefail': scripts/${ASSET_BASE}")
+            fi
+            if ! bash "$ASSET_FILE" --help >/dev/null 2>&1; then
+              FILE_ERRORS+=("script fails '--help': scripts/${ASSET_BASE}")
+            fi
+          fi
+        done < <(find "$SKILL_DIR/$SUBDIR" -type f 2>/dev/null | sort)
+      fi
+    done
+
+    # 5. No inter-skill file reads (@devflow/skills/<other>/<non-SKILL.md>)
+    for SCAN_MD in "$FILE" "$SKILL_DIR"/references/*.md; do
+      [[ -f "$SCAN_MD" ]] || continue
+      while IFS= read -r INTER_REF; do
+        [[ -z "$INTER_REF" ]] && continue
+        INTER_TAIL="${INTER_REF#@devflow/skills/}"
+        TARGET_SKILL="${INTER_TAIL%%/*}"
+        TARGET_SUB="${INTER_TAIL#*/}"
+        if [[ "$TARGET_SKILL" != "$SELF_SKILL" && "$TARGET_SUB" != "SKILL.md" && "$TARGET_SUB" != *"..."* ]]; then
+          FILE_ERRORS+=("inter-skill file read in $(basename "$SCAN_MD"): $INTER_REF (move shared file to plugin level)")
+        fi
+      done < <(grep -Eo '@devflow/skills/[A-Za-z0-9_-]+/[A-Za-z0-9_./*-]+' "$SCAN_MD" 2>/dev/null | sort -u)
+    done
+  fi
+
+  # ── Third-person body check (no I/we/you/your outside code blocks and quotes) ─
+  BAD_PRONOUN_HITS=$(awk '
+    BEGIN { fm=0; code=0 }
+    /^---[[:space:]]*$/ { fm++; next }
+    fm < 2 { next }
+    /^[[:space:]]*```/ { code = !code; next }
+    code { next }
+    /^[[:space:]]*>/ { next }
+    {
+      line = $0
+      gsub(/`[^`]*`/, "", line)
+      gsub(/"[^"]*"/, "", line)
+      gsub(/I\/O/, "", line)
+      gsub(/How-Might-We/, "", line)
+      gsub(/I'\''d recommend/, "", line)
+      if (line ~ /(^|[^A-Za-z0-9_])(I|we|We|you|You|your|Your)([^A-Za-z0-9_]|$)/) {
+        print NR ":" $0
+      }
+    }
+  ' "$FILE" | head -3)
+  if [[ -n "$BAD_PRONOUN_HITS" ]]; then
+    FIRST_PRONOUN_HIT=$(printf '%s\n' "$BAD_PRONOUN_HITS" | head -1)
+    FILE_ERRORS+=("style: first/second person pronoun (I/we/you/your) in body ($FIRST_PRONOUN_HIT)")
   fi
 
   # ── Cross-file contract checks (ADR 0021 / 0022 / 0023) ──────────────────────
@@ -357,6 +455,16 @@ if [[ -n "$BASE_REF" && -d "$PLUGIN_ROOT/agents" ]]; then
       ERRORS=$((ERRORS + 1))
     fi
   done < <(find "$PLUGIN_ROOT/agents" -name "*.md" | sort)
+fi
+
+# Also check plugin-level references/ for *-template.* under --strict
+if [[ "$STRICT" == true && -d "$PLUGIN_ROOT/references" ]]; then
+  while IFS= read -r TPL_FILE; do
+    [[ -z "$TPL_FILE" ]] && continue
+    echo "✗ ${TPL_FILE#"$PLUGIN_ROOT/"}"
+    echo "    ERROR: template file in plugin references/ (move to assets/)"
+    ERRORS=$((ERRORS + 1))
+  done < <(find "$PLUGIN_ROOT/references" -type f \( -name "*-template.*" -o -name "*.template.*" \) 2>/dev/null)
 fi
 
 echo ""

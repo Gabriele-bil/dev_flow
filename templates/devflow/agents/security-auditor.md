@@ -31,6 +31,7 @@ Before auditing:
 - `devflow/features/[NNN]_[feature-name]/plan.md` — data flows, auth boundaries, schema changes
 - Active `ADAPTER.md` → data/auth skill for stack-specific security patterns
 - `@devflow/references/security-checklist.md` — full baseline checklist
+- `@devflow/references/security-threat-model.md` — agentic threat model and attack surfaces
 
 ## Core Principles
 

@@ -4,7 +4,7 @@
 
 Single source of truth for Flutter behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **Riverpod 3 codegen + hooks · freezed 4 · slang · skeletonizer · Material 3 theme · Supabase (optional)**. APIs that change between minors (Riverpod, freezed, Supabase, Flutter widgets): check current docs with Context7 / Dart MCP before writing them.
+Baseline: **Riverpod 3 codegen + hooks · freezed 4 · slang · skeletonizer · Material 3 theme · Supabase (optional)** (`dev_port: 8080`). APIs that change between minors (Riverpod, freezed, Supabase, Flutter widgets): check current docs with Context7 / Dart MCP before writing them.
 
 ## Technology skills (load by feature type)
 

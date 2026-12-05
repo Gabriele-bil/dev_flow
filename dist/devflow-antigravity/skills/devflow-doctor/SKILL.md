@@ -1,6 +1,6 @@
 ---
 name: devflow-doctor
-description: "Pre-flight diagnostic tool for DevFlow. Checks MCP server configuration, CLI toolchains, active adapter configuration, pipeline state integrity, and optional startup token context budget. Supports --json, --fix, and --context. Use when user runs devflow.doctor, asks to diagnose the environment, check MCP servers, audit startup context, or troubleshoot pipeline prerequisites."
+description: "Diagnoses the DevFlow environment before a run: checks MCP server reachability, CLI toolchains, the active adapter configuration, pipeline state integrity and, optionally, the startup context budget. Supports --json, --fix and --context. Use when the user runs devflow.doctor, asks to diagnose the environment or MCP servers, audits startup context, or troubleshoots pipeline prerequisites."
 argument-hint: "[--json] [--fix] [--context]"
 disable-model-invocation: true
 ---
@@ -34,13 +34,13 @@ Validate that the consumer environment satisfies all DevFlow operational prerequ
 
 Inspect `$ARGUMENTS`:
 
-- If `--json` is present: run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/doctor.sh" --json` (forward `--fix` and/or `--context` if also passed) directly and emit only the raw JSON payload with its exit code. Stop here.
+- If `--json` is present: run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-doctor/scripts/doctor.sh" --json` (forward `--fix` and/or `--context` if also passed) directly and emit only the raw JSON payload with its exit code. Stop here.
 - If `--fix` is present: pass `--fix` to the diagnostic script to automatically repair safe runtime files (e.g. `.gitignore`, resetting corrupted `.devflow-state.json`).
 - If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`CLAUDE.md`/`AGENTS.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
 
 ### Step 2 - Execute Environment Diagnostics
 
-Run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
+Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-doctor/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
 
 1. **MCP Baseline Verification**:
    - Universal baseline: `context7`, `sequential-thinking`, `code-review-graph` (code graph).
@@ -61,7 +61,7 @@ Run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/doctor.sh"` and capture its structured
 
 ### Step 3 - Present Diagnostic Dashboard
 
-Emit the human-readable dashboard with severity indicators:
+Emit the human-readable dashboard using `assets/dashboard-template.txt` with severity indicators:
 
 - `✓ [OK]`: Prerequisite fully met.
 - `⚠ [DEGRADED]`: MCP or optional tool absent; pipeline functions using native CLI fallbacks.
@@ -69,7 +69,7 @@ Emit the human-readable dashboard with severity indicators:
 
 ### Step 4 - Provide Remediation Plan
 
-If any warnings or errors are found:
+If any warnings or errors are found, apply `references/remediation.md`:
 
 - Display specific copy-paste terminal commands to install missing binaries.
 - Output ready-to-copy MCP configuration blocks for the detected client (Antigravity `mcp_config.json` or Claude Code `.mcp.json`).
@@ -88,6 +88,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | Client MCP configs (`mcp_config.json`, `.mcp.json`, `~/.claude.json`), project `config.md`, `.devflow-state.json`, `.devflow-instincts.yaml`, system `PATH` |
+| Reads | Client MCP configs (`mcp_config.json`, `.mcp.json`, `~/.claude.json`), project `config.md`, `.devflow-state.json`, `.devflow-instincts.yaml`, system `PATH`, `assets/dashboard-template.txt`, `references/remediation.md` |
 | Writes | None (or non-destructive repairs to `.devflow-state.json` and `.gitignore` when `--fix` passed) |
 | Next step | If healthy: proceed to current pipeline step (`devflow.task`, `devflow.implement`, etc.). If degraded: apply recommended MCP configurations. |

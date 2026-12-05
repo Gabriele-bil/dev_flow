@@ -467,9 +467,9 @@ flowchart TD
 | --- | --- | --- |
 | codebase | letto (diagnosi) | 1.1 |
 | `.devflow-state.json` (`next_feature_number`), `devflow/features/` | letti | 1.2 |
-| `@devflow/skills/devflow-task/references/task-template.md` | letto | 1.3 |
+| `@devflow/assets/task-template.md` | letto | 1.3 |
 | `devflow/features/[NNN]_hotfix-[name]/task.md` | **scritto** | 1.3 |
-| `@devflow/skills/devflow-plan/references/plan-template.md` | letto | 1.4 |
+| `@devflow/skills/devflow-plan/assets/plan-template.md` | letto | 1.4 |
 | `devflow/features/[NNN]_hotfix-[name]/plan.md` | **scritto** | 1.4 |
 | `@devflow/references/adapter-resolution.md`, adapter `adapters/<stack>/steps/test.md`, `adapters/<stack>/steps/implement.md` | letti | 2.1 |
 | test di regressione, file del fix (1–3) | **scritti** | 2.2–2.3 |

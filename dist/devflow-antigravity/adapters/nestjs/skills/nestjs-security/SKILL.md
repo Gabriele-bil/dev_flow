@@ -1,6 +1,6 @@
 ---
 name: nestjs-security
-description: Security headers, CSRF, guards, JWT auth, rate limiting, input validation (DTO classes or Standard Schema), output sanitization. Load when creating or refactoring main.ts, *.guard.ts, auth strategies, or any route accepting user input.
+description: "Secures NestJS APIs: security headers, CSRF, guards, JWT auth, rate limiting, input validation (DTO classes or Standard Schema) and output sanitization. Use when creating or refactoring main.ts, *.guard.ts, auth strategies or any route accepting user input."
 ---
 
 # Skill: NestJS Security
@@ -34,5 +34,6 @@ Project rules for the security baseline of a NestJS 12 app: bootstrap hardening,
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md`, `assets/guard.ts`, `assets/main.security.ts` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-security/scripts/check-security.sh` |
 | Related | `nestjs-api-design` (response DTOs, pipes), `nestjs-error-handling` (auth failure shape), `nestjs-performance` (`main.ts` shutdown) |

@@ -320,17 +320,53 @@ EOF
 printf '# Banned APIs for %s: <extended regex><TAB><use instead>. validate-adapters.sh greps every .md\n# of the adapter; a match is allowed only on a line that says removed / deprecated / instead.\n' "$CAP_NAME" > "$TARGET_DIR/deprecated-apis.txt"
 
 # ── 10. skills/ ────────────────────────────────────────────────────────────────
+mkdir -p \
+  "$TARGET_DIR/skills/$NAME-architecture/references" \
+  "$TARGET_DIR/skills/$NAME-architecture/scripts" \
+  "$TARGET_DIR/skills/$NAME-architecture/assets"
+
+cat <<EOF > "$TARGET_DIR/skills/$NAME-architecture/references/architecture-patterns.md"
+# $CAP_NAME Architecture Patterns
+
+Starter architectural patterns reference for $CAP_NAME applications. Fill in real module and dependency examples.
+EOF
+
+cat <<'EOF' > "$TARGET_DIR/skills/$NAME-architecture/assets/feature-tree.txt"
+src/
+└── features/
+    └── __feature__/
+EOF
+
+cat <<EOF > "$TARGET_DIR/skills/$NAME-architecture/scripts/check-boundaries.sh"
+#!/usr/bin/env bash
+# check-boundaries.sh — Check $CAP_NAME module/layer boundaries
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  echo "Usage: check-boundaries.sh [path ...]"
+  echo "Placeholder architectural boundary linter for $CAP_NAME."
+}
+
+case "\${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+
+exit 0
+EOF
+chmod +x "$TARGET_DIR/skills/$NAME-architecture/scripts/check-boundaries.sh"
+
 cat <<EOF > "$TARGET_DIR/skills/$NAME-architecture/SKILL.md"
 ---
 name: $NAME-architecture
-description: App structure, folder layout, boundaries, and conventions for $CAP_NAME applications. Use when planning or implementing $CAP_NAME architectural boundaries.
+description: Defines app structure, folder layout, boundaries, and conventions for $CAP_NAME applications. Use when planning or implementing $CAP_NAME architectural boundaries.
 ---
 
 # Skill: $NAME-architecture
 
 ## Purpose
 
-Defines project structure, layer separation, and architectural boundaries for $CAP_NAME projects.
+Defines project structure, layer separation, and architectural boundaries for $CAP_NAME projects. Patterns: \`references/architecture-patterns.md\`. Layout: \`assets/feature-tree.txt\`.
 
 ## When NOT to Use
 
@@ -345,9 +381,11 @@ Defines project structure, layer separation, and architectural boundaries for $C
 
 ## I/O Reference
 
-| Inputs | Outputs |
+| | |
 | --- | --- |
-| Feature requirements, existing folder tree | Scaffolding plan, file tree layout, module boundaries |
+| Reads | Existing folder tree, \`references/architecture-patterns.md\`, \`assets/feature-tree.txt\` |
+| Runs | \`@devflow/adapters/$NAME/skills/$NAME-architecture/scripts/check-boundaries.sh\` |
+| Writes | Scaffolding plan, file tree layout, module boundaries |
 
 ## Anti-Patterns
 
@@ -356,9 +394,9 @@ Defines project structure, layer separation, and architectural boundaries for $C
 
 ## Workflow
 
-1. Inspect project layout and boundaries
+1. Inspect project layout against \`assets/feature-tree.txt\` and \`references/architecture-patterns.md\`
 2. Place new feature code within the designated layer
-3. Verify imports respect directional architecture rules
+3. Verify boundaries with \`bash "@devflow/adapters/$NAME/skills/$NAME-architecture/scripts/check-boundaries.sh"\`
 EOF
 
 if ! grep -q "^    $NAME:" "$ROOT_DIR/templates/devflow/agent.yaml" 2>/dev/null; then

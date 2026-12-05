@@ -1,6 +1,6 @@
 ---
 name: devflow-test
-description: Writes/runs unit+integration tests via adapter targets, bounded retries. Use when user runs devflow.test, validates feature after beautify, or fifth pipeline step.
+description: "Writes and runs unit and integration tests through the adapter's test targets, with bounded retries. Use when the user runs devflow.test, validates a feature after beautify, or reaches the fifth pipeline step."
 argument-hint: "[optional-plan-path] [--changed <files>]"
 disable-model-invocation: true
 effort: medium
@@ -73,7 +73,7 @@ Before writing any test, enumerate coverage gaps:
 
 1. List all public functions, classes, and state methods in feature files from the implement summary
 2. For each: note whether a happy-path test case and at least one error/edge-path case exist or will be written
-3. Explicitly name any public surface with no test coverage — do not silently skip
+3. Explicitly name any public surface with no test coverage — do not silently skip. Also verify AC test coverage with `bash "@devflow/skills/devflow-test/scripts/ac-coverage.sh" "devflow/features/[NNN]_[feature-name]/task.md"`.
 
 Report gap inventory before writing tests so user can see what will and will not be covered. If adapter defines `test-coverage-threshold`, flag any public surface that would cause feature to fall below it.
 
@@ -106,45 +106,13 @@ Failure handling:
 
 ### Step 6b - Goal-backward verification
 
-**`--changed <files>`** (ship fix loop, `quick`/`standard`): re-verify only ACs whose **Traceability** files intersect the list; copy the other rows from the existing `verification.md` unchanged and note `carried over` in their evidence. No `verification.md` yet, or `thorough` → full verification.
-
-After all tests pass, verify **backwards from the spec** per `@devflow/references/verification-levels.md`:
-
-1. For each acceptance criterion in `task.md`: locate implementing file(s) via `plan.md` → **Traceability** table.
-2. Run the verification levels (L1–L3 from targeted lookups — one index query or `grep -n` per symbol, registration and caller; L2 stub scan = one `grep -nE 'TODO|FIXME|not implemented|placeholder'` over the **Traceability** files; never full-file reads for L1–L3):
-   - **Level 1 (Existence)**: file on disk, symbol defined, route present.
-   - **Level 2 (Substantive)**: no stubs, placeholder comments, or hardcoded returns.
-   - **Level 3 (Wired)**: reachable in app flow, registered route/provider, not dead code.
-   - **Level 4a (Runtime CLI/API)**: execute adapter `Verify (runtime)` target or integration spec.
-   - **Level 4b (UI / Browser & Mobile Workflow)**: Web/UI adapters (`nextjs`, `angular`) and Mobile (`flutter`): run Playwright/e2e target, Maestro flow, or browser/device agent flow to verify mounting, DOM/widget presence, critical interactions, clean state transitions, and zero unhandled crash or console errors.
-   - Depth per profile: `quick` → L1–L3; `standard` → L1–L3 + L4 targets when defined + clause pinning (`file:line`); `thorough` → L4 mandatory (missing target → PARTIAL) + break-it probe & canonical edges (`verification-levels.md`).
-   - **"None left" ACs (removals/renames):** when a **Traceability** row carries a "none left" search command, run that exact command and verify zero hits outside its documented allow-list (record command + 0-hit result in `verification.md`; any remaining hit = **FAIL**).
-3. Ensure the `format` stamp is fresh on the current tree (so the Stop hook will not reformat files after `verification.md` is written), capture `TREE=$(bash "@devflow/scripts/verify-stamp.sh" tree 2>/dev/null || echo "n/a")`, and write `devflow/features/[NNN]_[feature-name]/verification.md` with `**Tree:** $TREE` in the header using the template in `verification-levels.md` (including `Pinned Assertion (file:line)` per AC, plus `## Manual QA Steps` derived from the Gherkin ACs whenever the feature touches UI or has any PARTIAL `L4: N/A` verdict).
-4. Any **FAIL** verdict → do NOT set status `tested`. Implementation gap → fix (re-enter escalation ladder at Level 1) or report. Spec gap (AC missing/too weak) → suggest `devflow.backprop`.
-
-Passing tests do not skip this step — tests prove behavior forward; verification proves every AC satisfied, wired, reachable.
+Verify backwards from `task.md` ACs via `plan.md` **Traceability** per `references/goal-backward-verification.md` and `@devflow/references/verification-levels.md` (L1–L4 per depth profile, `format` stamp fresh, `TREE=$(verify-stamp.sh tree)`, write `verification.md` with `**Tree:** $TREE`; `--changed <files>` carries over untouched rows). Also confirm `ac-coverage.sh` exits 0 (or document gaps). Any **FAIL** verdict → do NOT set `tested`.
 
 ### Step 7 - Notify user
 
 If tests pass AND `verification.md` **Result** is not FAIL: `bash "@devflow/scripts/devflow-state.sh" set plan tested` (refuses a missing/FAIL `verification.md` or stale/missing `**Tree:**`).
 
-Evidence = the stamp result lines (counts + log path), copied as printed — never "all tests passed" from memory.
-
-```text
-✅ Tests complete: [type]/[NNN]_[feature-name]
-
-Unit:          [stamp line — e.g. ✓ test: pass (41s) · 120 passed · 0 failed · 2 skipped · log: .devflow-verify/test.log]
-Integration:   [one stamp line per e2e target, or "no target defined"]
-Verification:  [PASS | FAIL | PARTIAL] — [N]/[N] ACs · devflow/features/[NNN]_[feature-name]/verification.md
-[FAIL verdicts with level + evidence]
-
-[Failures — only after 3 attempts]
-- [test file] :: [test name] — [decisive error line from the log] — 3/3 attempts: [what was tried]
-
----
-
-Next: /devflow.ship — multi-agent review gate before the PR (it reuses these stamps; devflow.pr runs the full suite and the build).
-```
+Evidence = the stamp result lines (counts + log path), copied as printed — never "all tests passed" from memory. Emit using `assets/report-template.md`.
 
 No menu: ship is the only next step (skipping it skips the review gate; the full suite already runs in `devflow.pr` Step 3). **Run mode** (`.devflow-run.json` present): control returns to the orchestrator (`devflow.run` stops at its `--until` boundary, or `devflow.auto` continues to `devflow.ship`).
 
@@ -166,7 +134,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | files from `devflow.implement` / `devflow.beautify` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
 | Reads | `constitution.md`, `REGISTRY.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
-| Reads | `@devflow/references/verification-levels.md` (Step 6b), `@devflow/references/escalation-ladder.md` (failure handling), `@devflow/references/state-machine.md` (handoff format, context pressure only), `@devflow/references/complexity-scoring.md` (depth profile), `@devflow/references/token-economy.md` (output discipline) |
+| Reads | `@devflow/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `@devflow/references/escalation-ladder.md`, `@devflow/references/state-machine.md`, `@devflow/references/complexity-scoring.md`, `@devflow/references/token-economy.md` |
+| Runs | `@devflow/skills/devflow-test/scripts/ac-coverage.sh`, `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/devflow-state.sh` |
 | Reads (conditional) | `.devflow-run.json` (existence — run-mode switch); `references/anti-patterns.md` (when unsure / retry) |
 | Reads (optional) | `@devflow/references/testing-patterns.md` — stack-agnostic patterns reference |
 | Reads (optional) | `.devflow-test-summary.json` — structured pass/fail/skipped counts from the most recent recognized test-runner command (written by `post-bash-output-filter.sh`; cross-check only, not evidence of record) |

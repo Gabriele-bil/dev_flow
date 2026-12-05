@@ -68,13 +68,41 @@ export KEYWORDS_JSON=$(jq -c '.keywords // []' "$MANIFEST")
 
 bash "$REPO_ROOT/scripts/builders/build-claude.sh" >/dev/null
 mkdir -p "$DIST_DIR/scripts"
-for sh in board.sh metrics.sh doctor.sh devflow-state.sh verify-stamp.sh review-packet.sh; do
+for sh in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh; do
   [ -f "$TEMPLATE_DIR/scripts/$sh" ] && cp "$TEMPLATE_DIR/scripts/$sh" "$DIST_DIR/scripts/$sh"
 done
 if bash "$REPO_ROOT/scripts/builders/build-antigravity.sh" >/dev/null; then
   pass "build-antigravity.sh succeeded cleanly"
 else
   fail "build-antigravity.sh failed" ""
+fi
+
+# Verify executable bit preserved on skill scripts in both Claude Code and Antigravity
+EXEC_FAIL=""
+for skill_sh in \
+  skills/devflow-board/scripts/board.sh \
+  skills/devflow-doctor/scripts/doctor.sh \
+  skills/devflow-ship/scripts/review-packet.sh \
+  skills/devflow-status/scripts/status-json.sh \
+  skills/devflow-learn/scripts/instincts.sh \
+  skills/devflow-worktree/scripts/worktree.sh \
+  skills/devflow-pr/scripts/open-pr.sh \
+  skills/devflow-setup/scripts/managed-blocks.sh \
+  skills/devflow-task/scripts/check-task.md.sh \
+  skills/devflow-plan/scripts/check-plan.sh \
+  skills/devflow-implement/scripts/check-scope.sh \
+  skills/devflow-beautify/scripts/protected-blocks.sh \
+  skills/devflow-test/scripts/ac-coverage.sh \
+  skills/devflow-backprop/scripts/trace-ac.sh \
+  skills/devflow-resume/scripts/resume-position.sh \
+  skills/devflow-init/scripts/scaffold.sh; do
+  [ -x "$DIST_DIR/$skill_sh" ] || EXEC_FAIL="$EXEC_FAIL cc:$skill_sh"
+  [ -x "$AGY_DIST_DIR/$skill_sh" ] || EXEC_FAIL="$EXEC_FAIL agy:$skill_sh"
+done
+if [ -z "$EXEC_FAIL" ]; then
+  pass "executable bit preserved on skill scripts in Claude Code and Antigravity"
+else
+  fail "missing +x on skill script(s):$EXEC_FAIL" ""
 fi
 
 AGY_HOOKS="$AGY_DIST_DIR/hooks.json"

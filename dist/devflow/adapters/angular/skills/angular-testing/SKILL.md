@@ -1,6 +1,6 @@
 ---
 name: angular-testing
-description: Angular v22+ unit + integration tests with Vitest. Use for component (signals, OnPush), service, HTTP, or routing tests. Triggers on test creation, mocking, or coverage tasks. Skip for E2E (Playwright) or non-Angular code.
+description: "Writes Angular v22+ unit and integration tests with Vitest for components (signals, OnPush), services, HTTP and routing. Use when creating tests, mocking dependencies or raising coverage; not for E2E (Playwright) or non-Angular code."
 ---
 
 # Angular Testing
@@ -35,8 +35,8 @@ it("shows new title", async () => {
 ```
 
 ```bash
-pnpm run test -- --watch=false
-pnpm run test -- --watch=false --coverage
+bash "@devflow/adapters/angular/skills/angular-testing/scripts/run-tests.sh"
+bash "@devflow/adapters/angular/skills/angular-testing/scripts/run-tests.sh" --coverage
 ```
 
 ## Quality Rules
@@ -46,12 +46,13 @@ pnpm run test -- --watch=false --coverage
 - One behavior per test; shared setup in helpers.
 - Prefer CDK component harnesses over `querySelector` for reusable widgets.
 
-Harnesses, router guard tests, store tests, E2E conventions: [references/testing-patterns.md](references/testing-patterns.md).
+Harnesses, router guard tests, store tests, E2E conventions: [references/testing-patterns.md](references/testing-patterns.md). Skeleton: `assets/component.spec.ts`. Lint: `bash "@devflow/adapters/angular/skills/angular-testing/scripts/check-tests.sh" <paths>`.
 
 ## I/O Reference
 
 |            |                                                                |
 | ---------- | -------------------------------------------------------------- |
-| Reads      | Active spec/test files, `@devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active spec/test files, `@devflow/adapters/angular/ADAPTER.md`, `references/testing-patterns.md`, `assets/component.spec.ts` |
+| Runs       | `@devflow/adapters/angular/skills/angular-testing/scripts/run-tests.sh`, `scripts/check-tests.sh` |
 | Writes     | New or refactored Vitest + TestBed spec files                  |
 | Invoked by | `devflow.implement`, `devflow.test`                            |

@@ -49,6 +49,7 @@ if [ -d "$TEMPLATE_DIR/assets" ]; then
 fi
 rm -f "$AGY_DIR/hooks/hooks.json"
 chmod +x "$AGY_DIR"/hooks/*.sh "$AGY_DIR"/hooks/lib/*.sh "$AGY_DIR"/scripts/*.sh 2>/dev/null || true
+find "$AGY_DIR/skills" "$AGY_DIR/adapters" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 ok "Albero copiato (senza commands/ e manifest Claude Code)"
 
 # ── Manifest ──────────────────────────────────────────────────────────────────
@@ -247,15 +248,15 @@ ok "Campi solo-Claude Code rimossi, tools/model/mainAgent degli agenti tradotti"
 # le skill usano il token ${DEVFLOW_PLUGIN_ROOT} risolto a runtime da session-start.sh
 # (così la stessa build funziona sia in user scope sia in workspace scope, ADR 0026).
 step "Percorsi del plugin → $AGY_RUNTIME_TOKEN"
-PLUGIN_DIRS_RE='(references|adapters|skills|agents|scripts)'
+PLUGIN_DIRS_RE='(references|adapters|skills|agents|scripts|assets)'
 while IFS= read -r f; do
   sed -E -e '/^> \*\*Plugin root:\*\*/d' \
     -e "s#@devflow/${PLUGIN_DIRS_RE}/#$AGY_RUNTIME_TOKEN/\1/#g" \
     -e "s#\\\$\\{CLAUDE_PLUGIN_ROOT\\}#$AGY_RUNTIME_TOKEN#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done < <(find "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" \
-  -name '*.md' ! -path '*/templates/*' 2>/dev/null)
+  -name '*.md' ! -path '*/templates/*' ! -path '*/assets/*.template.md' 2>/dev/null)
 LEFT="$(find "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" \
-  -name '*.md' ! -path '*/templates/*' -exec grep -lE "@devflow/${PLUGIN_DIRS_RE}/|CLAUDE_PLUGIN_ROOT|Plugin root:" {} + 2>/dev/null || true)"
+  -name '*.md' ! -path '*/templates/*' ! -path '*/assets/*.template.md' -exec grep -lE "@devflow/${PLUGIN_DIRS_RE}/|CLAUDE_PLUGIN_ROOT|Plugin root:" {} + 2>/dev/null || true)"
 [ -z "$LEFT" ] || fail "percorsi non tradotti in: $LEFT"
 ABS_AGY="$(grep -rlE '(\$HOME|~/)\.gemini/config/plugins' "$AGY_DIR/skills" "$AGY_DIR/references" "$AGY_DIR/agents" "$AGY_DIR/adapters" "$AGY_DIR/hooks" "$AGY_DIR/hooks.json" 2>/dev/null || true)"
 [ -z "$ABS_AGY" ] || fail "percorsi assoluti ~/.gemini/config/plugins vietati in build Antigravity (ADR 0026): $ABS_AGY"
@@ -273,8 +274,11 @@ for d in "$AGY_DIR"/skills/*/; do
 done
 AGY_STEPS_RE="$(find "$AGY_DIR/skills" -mindepth 1 -maxdepth 1 -type d -name "$NAME-*" | sed "s#.*/$NAME-##" | sort -r | paste -sd'|' -)"
 while IFS= read -r f; do
-  sed -E "s#/${NAME}:(${AGY_STEPS_RE})([^a-z-]|\$)#/${NAME}-\1\2#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-done < <(grep -rlE "/${NAME}:(${AGY_STEPS_RE})" "$AGY_DIR" --include='*.md' --include='*.sh' --include='*.yaml' --include='*.html' --include='*.json' 2>/dev/null)
+  sed -E "s#/${NAME}:(${AGY_STEPS_RE})([^a-z-]|\$)#/${NAME}-\1\2#g" "$f" > "$f.tmp"
+  [ -x "$f" ] && chmod +x "$f.tmp"
+  mv "$f.tmp" "$f"
+done < <(grep -rlE "/${NAME}:(${AGY_STEPS_RE})" "$AGY_DIR" --include='*.md' --include='*.sh' --include='*.yaml' --include='*.html' --include='*.json' --include='*.txt' 2>/dev/null)
+find "$AGY_DIR" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 LEFT="$(grep -rlE "/${NAME}:(${AGY_STEPS_RE})([^a-z-]|\$)" "$AGY_DIR" 2>/dev/null || true)"
 [ -z "$LEFT" ] || fail "/$NAME:<passo> non tradotto in: $LEFT"
 ok "Skill invocabili come /$NAME-<passo>"

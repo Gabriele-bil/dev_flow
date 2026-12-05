@@ -38,11 +38,6 @@ if ! bash "$SCRIPT_DIR/test-metrics.sh"; then
 fi
 
 echo ""
-if ! bash "$SCRIPT_DIR/test-board.sh"; then
-  FAILED=1
-fi
-
-echo ""
 if ! bash "$SCRIPT_DIR/test-devflow-state.sh"; then
   FAILED=1
 fi
@@ -53,14 +48,17 @@ if ! bash "$SCRIPT_DIR/test-verify-stamp.sh"; then
 fi
 
 echo ""
-if ! bash "$SCRIPT_DIR/test-review-packet.sh"; then
+if ! bash "$SCRIPT_DIR/test-shared-scripts.sh"; then
   FAILED=1
 fi
 
-echo ""
-if ! bash "$SCRIPT_DIR/test-doctor.sh"; then
-  FAILED=1
-fi
+for t in "$(dirname "$SCRIPT_DIR")"/skills/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/skills/*/scripts/test-*.sh; do
+  [ -f "$t" ] || continue
+  echo ""
+  if ! bash "$t"; then
+    FAILED=1
+  fi
+done
 
 echo ""
 if [ "$FAILED" -eq 0 ]; then

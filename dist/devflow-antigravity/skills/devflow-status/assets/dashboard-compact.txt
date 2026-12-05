@@ -1,0 +1,6 @@
+DevFlow Status
+
+Adapter: <adapter>   <!-- monorepo: "Apps: <N> configured (web→nextjs, mobile→flutter, …)" -->
+No open feature (all terminal, blocked, or none yet).
+
+Start a feature: devflow.task   <!-- blocked features listed → devflow.resume -->

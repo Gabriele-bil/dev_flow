@@ -6,7 +6,7 @@ disable-model-invocation: true
 effort: high
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.plan
 
@@ -18,22 +18,11 @@ Run `/devflow:plan [optional task path] [--revise <findings>]`. No path → `bas
 
 Turn structured task into detailed implementation plan. Read required docs, output file-oriented plan for `devflow.implement`. Second DevFlow step.
 
-## Planning discipline (read-only until `plan.md` is written)
+## Planning rules
 
-Until `plan.md` written and saved: no code/test/asset changes. Read `task.md`, `constitution.md`, `REGISTRY.md`, sources, MCP docs as needed.
-
-Deliverable: `plan.md` only.
-
-## Vertical slicing (mandatory for plans with > 5 files)
-
-For plans >5 files: define ≥2 vertical slice increments in **Architecture decisions** — each slice is one end-to-end user-visible increment (not a layer). Group **File List** entries under slice headings. Optionally annotate each slice heading `(deps: ...)` with prerequisite slice numbers (`references/plan-template.md` → **Slice dependency annotations**) to support ordered resume, scoped re-implementation after `devflow.backprop`, and parallel slice execution; omit when strictly sequential.
-Example: Slice 1 (data contract + shell) → Slice 2 (state + data flow) → Slice 3 (full UI + i18n).
-
-For plans with ≤5 files, slicing is optional — note in Overview if sequential layer ordering is clearer. Do **not** rewrite subtask/use case wording; **Traceability** must map **each original use case / subtask** to file path(s).
-
-## Dependency ordering (reflect in File List)
-
-Order **File list** bottom-up per `constitution.md` and the adapter plan step file (`steps/plan.md`) → **Dependency ordering**. `constitution.md` wins for layout; adapter wins for stack tooling. Deviations for vertical slices → note in **Architecture decisions**.
+- **Planning discipline:** read-only until `plan.md` saved; deliverable `plan.md` (+ `data-model.md` when triggered).
+- **Vertical slicing:** mandatory for plans >5 files (≥2 slices, `(deps: ...)` per `assets/plan-template.md`); optional ≤5 files. Keep original Use Case/subtask wording in **Traceability**.
+- **Dependency ordering & parallelization:** bottom-up per `constitution.md` + `steps/plan.md`; lock shared contracts first, parallelize leaf work. Full rules: `references/planning-rules.md`.
 
 ## Core Principles
 
@@ -70,23 +59,7 @@ Path: `devflow/features/[NNN]_[feature-name]/task.md` — no arg → `bash "${CL
 
 ### Step 0b - Constitution Gate
 
-Before Step 1:
-
-1. Read `constitution.md` in full.
-2. Extract each `MUST` / `MUST NOT` rule.
-3. Evaluate each against the planned approach.
-4. Violation → **Constitution Violation Report**:
-
-| Rule | Violation | Required Fix |
-|------|-----------|--------------|
-| ...  | ...       | ...          |
-
-**Severity:**
-
-- **Critical violations** → stop before Step 1.
-- **Required violations** → document in Open questions; stop before Step 5 (Write plan file).
-
-Both severities stop unconditionally — **never bypassed, run mode or not**.
+Read `constitution.md` in full and evaluate every `MUST`/`MUST NOT` rule per `references/constitution-gate.md` (Critical → stop before Step 1; Required → Open questions, stop before Step 5; never bypassed).
 
 ### Step 1 - Read docs
 
@@ -131,13 +104,13 @@ Analyze:
 - ADR alignment: verify architecture complies with decisions in `docs/adr/`; record in Architecture decisions
 - **Prior art & cascades:** prior art models shape, not content (check copied settings line-by-line; docs/ADRs outrank prior art); trace deleted symbols' last-users transitively (keep tests for surviving behavior); on renames/moves, grep docs, `AGENTS.md`/`CLAUDE.md`, CI, build scripts, and config across all case/separator variants and list every hit
 - **Live-state & release compatibility:** for staged migrations/backfills/swaps, walk every stop point (step, abort, timeout, re-run) and residual state; for separately deployed parts (BE/FE, callers, schema/code), prefer backward-compatible additions with old defaults or state release order in **Architecture decisions**
-- **Overlapping work:** read-only check of open PRs (`gh pr list --search "<path>"` when `gh` available) and active branches touching planned paths; note overlaps in the entry (`references/plan-anti-patterns.md` → **Planning Guardrails**)
+- **Overlapping work:** read-only check of open PRs (`gh pr list --search "<path>"` when `gh` available) and active branches touching planned paths; note overlaps in the entry (`references/anti-patterns.md` → **Planning Guardrails**)
 
 ### Step 4b - Dependency pass & Contracts First
 
 Verify **File list** order per Dependency ordering. **Contracts First:** migrations and shared contracts (types, schemas, state interfaces shared by ≥2 slices or `[P]` files) MUST sit in the first blocking slice (`deps: none`) before consumers; shared components before consumers. Never copy contracts across parallel slices. Never plan or cite `task.md` rows marked `[wont]` or `[retired]`. **Entry `001` is never discovery work** (for `fix/` features, `001` is the fail-first regression test).
 
-**Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `references/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/plan-anti-patterns.md`).
+**Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `assets/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/anti-patterns.md`).
 
 ### Step 4c - Data model extraction
 
@@ -146,7 +119,7 @@ Verify **File list** order per Dependency ordering. **Contracts First:** migrati
 If triggered:
 
 1. Extract technology-agnostic entity definitions from `task.md`, architecture analysis, and any DB or schema notes accumulated in earlier steps.
-2. Write `devflow/features/[NNN]_[feature-name]/data-model.md` per `references/data-model-template.md` (format + rules: technology-agnostic, one row per domain concept).
+2. Write `devflow/features/[NNN]_[feature-name]/data-model.md` per `assets/data-model-template.md` (format + rules: technology-agnostic, one row per domain concept).
 
 If not triggered: skip.
 
@@ -169,13 +142,12 @@ Read by `devflow.implement` (routes `[ui]` batches to impeccable, else loads DES
 
 **Trigger:** Step 4d profile `standard` or `thorough`, not run mode. `quick` → skip. Run mode (`.devflow-run.json` present) → skip: plan runs inside a step-runner, which cannot dispatch subagents; Step 5b covers it.
 
-1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with: mode `plan`, full draft `plan.md` inline, `task.md` path, Complexity profile.
-2. `LGTM` → Step 5 (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" gate [NNN] --gate plan-review --verdict lgtm --findings 0`). Any `critical` / `major` → challenge pass: dispatch `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` (mode `plan`, draft + numbered `critical`/`major` list). `DISCARDED` → drop and list in Step 6 notify with reason. `CONFIRMED (proven)` → fix draft (never override a documented deliberate decision on opinion alone). `CONFIRMED (suspected)` → ask user (`AskUserQuestion`). `minor` → fix inline, no re-dispatch. Log `gate [NNN] --gate plan-review --verdict issues --findings <confirmed>`.
-3. Max two rounds. If draft changed for a confirmed finding, re-dispatch `plan-reviewer` with the new draft only (never earlier findings; a re-raised finding matching a discarded one keeps its outcome unless it cites new evidence). Critical/major left after round two → record under **Open questions**, ask user before Step 5.
+1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `plan`, full draft inline, `task.md` path, and Complexity profile.
+2. Follow `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (challenge `critical`/`major` via `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md`; log via `devflow-state.sh gate [NNN] --gate plan-review`; max 2 rounds; unresolved critical/major → **Open questions**, ask user before Step 5).
 
 ### Step 5 - Write plan file
 
-Create `devflow/features/[NNN]_[feature-name]/plan.md` using the template in `references/plan-template.md`. With `--revise`: update `plan.md` in place (amend **Architecture decisions**, **Traceability**, **File List** for findings), flip touched `[done]` File List entries back to `[pending]`, keep prior `## Deviations` and `## Decision flags` history, append dated revision entry to `## Deviations`, and set/increment `**Plan reworks:** N` in header (`verification.md` invalidated mechanically by tree hash). Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` after writing — exit 2 blocks `ready` status (fix findings first); then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]` refreshes state cache. Sections in order: Overview, Architecture decisions, Risks and mitigations, Open questions, Traceability, File List, Implementation checkpoints, Adapter-specific sections, Edge Cases & Error Handling, Pre-implement checklist.
+Create `devflow/features/[NNN]_[feature-name]/plan.md` using `assets/plan-template.md` (`--revise`: amend in place, reset touched `[done]` to `[pending]`, append `## Deviations`, increment `**Plan reworks:**`). Verify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh" "devflow/features/[NNN]_[feature-name]/plan.md"` and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` (exit 2 blocks `ready`), then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]`.
 
 Header: copy `**App:**` from `task.md` verbatim when present (omit entire line in single-app repos — never invent); write `**Verified at:** <short-sha> (<YYYY-MM-DD>)[, dirty tree]` from `git rev-parse --short HEAD` (append `, dirty tree` when `git status --porcelain` is non-empty outside `devflow/`).
 
@@ -195,24 +167,7 @@ Read-only cross-check of `task.md` + `plan.md` + `constitution.md` + ADRs — pa
 
 ### Step 6 - Notify user
 
-Respond with:
-
-```text
-✅ Plan created: devflow/features/[NNN]_[feature-name]/plan.md
-
-[Feature summary in 1-2 lines]
-[N] files to create, [M] files to modify
-
-Continue to implementation (fresh context recommended for standard/thorough):
-  Reset session (/clear or new chat) → /devflow:implement
-  or in this session:                → /devflow:implement
-```
-
-## Parallelization (multi-session / multi-agent)
-
-- **Usually sequential:** Schema/migration changes, shared state-contract changes, wide router changes.
-- **Often parallelizable once contracts exist:** Focused leaf tests, copy/content-only updates, isolated components/modules that do not change shared contracts.
-- **Rule:** Lock shared types/contracts first; then parallelize leaf work.
+Respond using `assets/notify-template.md` (`/devflow:implement`, recommending `/clear` or new chat for `standard`/`thorough`).
 
 ## Anti-Patterns
 
@@ -222,7 +177,7 @@ Continue to implementation (fresh context recommended for standard/thorough):
 | Architecture decisions made during implement | All decisions in `plan.md` before implement |
 | No implementation checkpoints on long plans | ≥2 checkpoints for plans >5 files |
 
-Full catalog — read when unsure, or before retrying after a failed contract: `references/plan-anti-patterns.md`.
+Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
 
 ## I/O Reference
 
@@ -233,8 +188,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads (adapter) | `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/plan.md`; technology skills per ADAPTER table |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (Step 1 — index-first exploration) |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/references/plan-anti-patterns.md` (when unsure / retry); `references/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
+| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `references/planning-rules.md`, `references/constitution-gate.md` (Step 0b); `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (Step 4f); `assets/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b); `assets/notify-template.md` (Step 6) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
 | Reads (conditional) | `docs/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`) |

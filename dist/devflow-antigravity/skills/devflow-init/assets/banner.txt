@@ -1,0 +1,3 @@
+🏗️ devflow.init — End-to-End Greenfield Project Bootstrap
+Phases: 1. Multi-Phase Interview → 2. Evergreen Tech Scaffolding → 3. Context & ADR-001 → 4. Topological Roadmap & Batch task.md (001..NNN)
+Notice: Deep architectural and planning workflow. Takes all necessary time to execute thoroughly without rushing. Progress is persisted to disk after each phase boundary.

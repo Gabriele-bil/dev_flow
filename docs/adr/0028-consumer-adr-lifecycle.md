@@ -5,8 +5,8 @@
 - **Area:** state
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `templates/devflow/skills/devflow-discover/SKILL.md` Step 6 (no initial status stated); `skills/devflow-discover/references/adr-template.md`; `devflow-init` roadmap tasks carry `**ADRs:**`, manual tasks do not; plan consistency check axis F (LLM only); `## Decision flags` reach the PR body but never an ADR
-- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`lint task`/`lint plan` ADR checks), `templates/devflow/scripts/test-doctor.sh` (`Consumer ADRs` index + `--fix` checks), `templates/devflow/scripts/validate-skills.sh`, `templates/devflow/scripts/run-evals.sh`
+- **Evidence:** `templates/devflow/skills/devflow-discover/SKILL.md` Step 6 (no initial status stated); `assets/adr-template.md` (moved from `skills/devflow-discover/references/`); `devflow-init` roadmap tasks carry `**ADRs:**`, manual tasks do not; plan consistency check axis F (LLM only); `## Decision flags` reach the PR body but never an ADR
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`lint task`/`lint plan` ADR checks), `templates/devflow/skills/devflow-doctor/scripts/test-doctor.sh` (`Consumer ADRs` index + `--fix` checks), `templates/devflow/scripts/validate-skills.sh`, `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 

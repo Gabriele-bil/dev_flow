@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# test-check-plan.sh — Tests for skills/devflow-plan/scripts/check-plan.sh
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+CHK_SH="$SCRIPT_DIR/check-plan.sh"
+
+PASS=0 FAIL=0 ORIG_DIR="$PWD" T=""
+pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
+fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
+assert_eq() { [ "$2" = "$3" ] && pass "$1" || fail "$1" "got='$2' want='$3'"; }
+
+setup() { T=$(mktemp -d); cd "$T" || exit 1; mkdir -p devflow/features/001_demo src; }
+teardown() { cd "$ORIG_DIR"; rm -rf "$T"; T=""; }
+
+echo "── check-plan.sh ───────────────────────────────────────"
+
+bash "$CHK_SH" --help >/dev/null
+assert_eq "T1: --help exits 0" "$?" "0"
+
+setup
+touch src/existing.ts
+cat > devflow/features/001_demo/task.md <<'EOF'
+# Task
+## Acceptance Criteria
+- [ ] **AC-1 (UC-1) — A:** GIVEN x WHEN y THEN z
+- [ ] **AC-2 (UC-1) — B:** GIVEN x WHEN y THEN z
+EOF
+cat > devflow/features/001_demo/plan.md <<'EOF'
+# Plan
+**Complexity:** 5 (quick)
+## Traceability
+| UC-1 | AC-1, AC-2 | src/existing.ts |
+## File List
+### 001. `src/existing.ts` - modify [pending]
+### 002. `src/created.ts` - create [pending]
+EOF
+bash "$CHK_SH" devflow/features/001_demo/plan.md
+assert_eq "T2: valid plan passes" "$?" "0"
+
+cat > devflow/features/001_demo/plan.md <<'EOF'
+# Plan
+## Traceability
+| UC-1 | AC-1 | src/existing.ts |
+## File List
+### 001. `src/missing.ts` - modify [pending]
+EOF
+set +e
+out=$(bash "$CHK_SH" devflow/features/001_demo/plan.md)
+rc=$?
+set -e
+assert_eq "T3a: invalid plan exits 1" "$rc" "1"
+if grep -qF "missing '**Complexity:**" <<< "$out" && grep -qF "missing AC-2" <<< "$out" && grep -qF "src/missing.ts" <<< "$out"; then
+  pass "T3b: catches missing Complexity, missing AC-2, missing file"
+else
+  fail "T3b: output" "$out"
+fi
+teardown
+
+echo ""
+echo "Results: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ]
