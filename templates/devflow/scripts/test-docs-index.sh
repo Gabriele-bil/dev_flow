@@ -12,7 +12,7 @@ T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 assert_eq() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi; }
-assert_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
+assert_contains() { if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
 
 setup() {
   T=$(mktemp -d)
@@ -93,7 +93,7 @@ cat > "$T/devflow/features/001_auth/plan.md" <<'EOF'
 EOF
 echo "<html></html>" > "$T/devflow/board/index.html"
 
-out=$(bash "$IDX" --root "$T")
+bash "$IDX" --root "$T" >/dev/null
 assert_eq "T2a: generate exits 0" "$?" "0"
 assert_eq "T2b: root README created" "$([ -f "$T/devflow/README.md" ] && echo yes || echo no)" "yes"
 assert_eq "T2c: deep subdir README created (D9)" "$([ -f "$T/devflow/docs/runbooks/db/README.md" ] && echo yes || echo no)" "yes"

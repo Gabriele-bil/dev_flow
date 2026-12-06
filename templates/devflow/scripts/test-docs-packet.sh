@@ -21,7 +21,7 @@ assert_eq() {
 
 assert_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     PASS=$((PASS + 1))
   else
     echo "FAIL: $label — expected to contain '$needle'" >&2
@@ -31,7 +31,7 @@ assert_contains() {
 
 assert_not_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     echo "FAIL: $label — did NOT expect to contain '$needle'" >&2
     FAIL=$((FAIL + 1))
   else
@@ -105,7 +105,7 @@ cat > devflow/config.md <<'EOF'
 | CHANGELOG.md | `src/cli/**` | changelog | off |
 | devflow/context/product.md | `devflow/features/**` | product-status | managed |
 EOF
-out2=$(bash "$DOCS_PKT" 001_cli)
+bash "$DOCS_PKT" 001_cli >/dev/null
 pkt2=$(cat .devflow-docs-packet.md)
 assert_not_contains "CHANGELOG off excluded from packet" "| CHANGELOG.md |" "$pkt2"
 assert_contains "product.md matched on feature changes" "| devflow/context/product.md | product-status | managed |" "$pkt2"

@@ -17,7 +17,7 @@ mkdir -p "$DIST_DIR/.claude-plugin"
 for DIR in skills adapters hooks agents references assets; do
   SRC="$TEMPLATE_DIR/$DIR"
   if [ -d "$SRC" ]; then
-    cp -r "$SRC" "$DIST_DIR/$DIR"
+    cp -R "$SRC" "$DIST_DIR/$DIR"
     ok "Copiato: $DIR/"
   else
     warn "Directory non trovata (skip): $DIR/"

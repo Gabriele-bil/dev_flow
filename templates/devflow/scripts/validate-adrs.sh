@@ -70,17 +70,15 @@ for FILE in "${ADR_FILES[@]}"; do
   STATUS=""
   DATE=""
   AREA=""
-  DECIDERS=""
   SUPERSEDES=""
-  EVIDENCE=""
   ENFORCED_BY=""
 
   STATUS=$(get_field "$FILE" "Status") || FILE_ERRORS+=("missing header field: Status")
   DATE=$(get_field "$FILE" "Date") || FILE_ERRORS+=("missing header field: Date")
   AREA=$(get_field "$FILE" "Area") || FILE_ERRORS+=("missing header field: Area")
-  DECIDERS=$(get_field "$FILE" "Deciders") || FILE_ERRORS+=("missing header field: Deciders")
+  get_field "$FILE" "Deciders" >/dev/null || FILE_ERRORS+=("missing header field: Deciders")
   SUPERSEDES=$(get_field "$FILE" "Supersedes") || FILE_ERRORS+=("missing header field: Supersedes")
-  EVIDENCE=$(get_field "$FILE" "Evidence") || FILE_ERRORS+=("missing header field: Evidence")
+  get_field "$FILE" "Evidence" >/dev/null || FILE_ERRORS+=("missing header field: Evidence")
   ENFORCED_BY=$(get_field "$FILE" "Enforced by") || FILE_ERRORS+=("missing header field: Enforced by")
 
   # 2. Status enum

@@ -72,6 +72,17 @@ fixture "$d" claude/post-failure.json | run "$d" observe.sh post
 ROW=$(last "$d" tools)
 check "T3e: error diagnostics extracted (exit_code, category, msg)" \
   '[ "$(jq -r "[.is_error, .exit_code, .error_category, .error_msg] | join(\"|\")" <<<"$ROW")" = "true|1|test_failure|Exit code 1" ]'
+printf '{"at":"x","epoch":%s}\n' "$(date -u +%s)" > "$d/.devflow-red"
+fixture "$d" claude/post-failure.json | run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T3f: test failure under fresh RED marker → expected_fail_first" \
+  '[ "$(jq -r ".error_category" <<<"$ROW")" = "expected_fail_first" ]'
+printf '{"at":"x","epoch":%s}\n' "$(( $(date -u +%s) - 3600 ))" > "$d/.devflow-red"
+fixture "$d" claude/post-failure.json | run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T3g: expired RED marker ignored" \
+  '[ "$(jq -r ".error_category" <<<"$ROW")" = "test_failure" ]'
+rm -f "$d/.devflow-red"
 rm -rf "$d"
 
 # ── T4: Skill tool attributes the devflow command ───────────────────────────

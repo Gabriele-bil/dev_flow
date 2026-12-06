@@ -83,8 +83,8 @@ cat > devflow/config.md <<'EOF'
 EOF
 out=$(run_hook_with "lib/foo.dart")
 m=$(msg "$out")
-echo "$m" | grep -q "STUB dart format $WORKDIR/lib/foo.dart" && assert "flutter: dart format on changed file only" pass || assert "flutter: dart format (got '$m')" fail
-echo "$m" | grep -q "STUB dart analyze" && assert "flutter: dart analyze ran" pass || assert "flutter: dart analyze (got '$m')" fail
+grep -q "STUB dart format $WORKDIR/lib/foo.dart" <<< "$m" && assert "flutter: dart format on changed file only" pass || assert "flutter: dart format (got '$m')" fail
+grep -q "STUB dart analyze" <<< "$m" && assert "flutter: dart analyze ran" pass || assert "flutter: dart analyze (got '$m')" fail
 rm -rf devflow lib
 
 echo "--- T3b: NestJS fixture uses npm/npx (not pnpm) ---"
@@ -102,9 +102,9 @@ cat > devflow/config.md <<'EOF'
 EOF
 out=$(run_hook_with "src/app.service.ts")
 m=$(msg "$out")
-echo "$m" | grep -q "STUB npm run lint" && assert "nestjs: npm run lint" pass || assert "nestjs: npm run lint (got '$m')" fail
-echo "$m" | grep -q "STUB npx tsc --noEmit" && assert "nestjs: npx tsc --noEmit" pass || assert "nestjs: npx tsc (got '$m')" fail
-echo "$m" | grep -q "STUB pnpm" && assert "nestjs: no pnpm" fail || assert "nestjs: no pnpm" pass
+grep -q "STUB npm run lint" <<< "$m" && assert "nestjs: npm run lint" pass || assert "nestjs: npm run lint (got '$m')" fail
+grep -q "STUB npx tsc --noEmit" <<< "$m" && assert "nestjs: npx tsc --noEmit" pass || assert "nestjs: npx tsc (got '$m')" fail
+grep -q "STUB pnpm" <<< "$m" && assert "nestjs: no pnpm" fail || assert "nestjs: no pnpm" pass
 rm -rf devflow src
 
 echo "--- T3c: Next.js fixture + missing key skipped ---"
@@ -120,8 +120,8 @@ cat > devflow/config.md <<'EOF'
 EOF
 out=$(run_hook_with "src/app/page.tsx")
 m=$(msg "$out")
-echo "$m" | grep -q "STUB pnpm lint" && assert "nextjs: pnpm lint ran" pass || assert "nextjs: pnpm lint (got '$m')" fail
-echo "$m" | grep -q "tsc" && assert "missing analyze key skipped" fail || assert "missing analyze key skipped" pass
+grep -q "STUB pnpm lint" <<< "$m" && assert "nextjs: pnpm lint ran" pass || assert "nextjs: pnpm lint (got '$m')" fail
+grep -q "tsc" <<< "$m" && assert "missing analyze key skipped" fail || assert "missing analyze key skipped" pass
 rm -rf devflow src
 
 echo "--- T4: monorepo per-app ## Commands + unmatched file skipped ---"
@@ -157,8 +157,8 @@ EOF
 changed=$'apps/web/src/app/page.tsx\napps/mobile/lib/main.dart\nREADME.md'
 out=$(run_hook_with "$changed")
 m=$(msg "$out")
-echo "$m" | grep -q "\[web\]" && echo "$m" | grep -q "STUB pnpm lint" && assert "monorepo: web/nextjs group reached" pass || assert "monorepo: web/nextjs group reached (got '$m')" fail
-echo "$m" | grep -q "\[mobile\]" && echo "$m" | grep -q "STUB dart format $WORKDIR/apps/mobile/lib/main.dart" && assert "monorepo: mobile/flutter group reached" pass || assert "monorepo: mobile/flutter group reached (got '$m')" fail
+grep -q "\[web\]" <<< "$m" && grep -q "STUB pnpm lint" <<< "$m" && assert "monorepo: web/nextjs group reached" pass || assert "monorepo: web/nextjs group reached (got '$m')" fail
+grep -q "\[mobile\]" <<< "$m" && grep -q "STUB dart format $WORKDIR/apps/mobile/lib/main.dart" <<< "$m" && assert "monorepo: mobile/flutter group reached" pass || assert "monorepo: mobile/flutter group reached (got '$m')" fail
 [ ! -f .devflow-changed-files.tmp ] && assert "monorepo: tmp file consumed" pass || assert "monorepo: tmp file consumed" fail
 rm -rf devflow apps README.md
 
@@ -200,7 +200,7 @@ echo "--- T7: DEVFLOW_FORCE_TYPECHECK overrides hook-manager detection ---"
 mkdir -p .husky
 printf '#!/bin/sh\ndart format .\nflutter analyze\n' > .husky/pre-commit
 out=$(DEVFLOW_FORCE_TYPECHECK=1 run_hook_with "lib/main.dart")
-msg "$out" | grep -q "STUB dart" && assert "force override: dart checks attempted despite husky" pass || assert "force override (got '$out')" fail
+grep -q "STUB dart" <<< "$(msg "$out")" && assert "force override: dart checks attempted despite husky" pass || assert "force override (got '$out')" fail
 rm -rf .husky devflow lib
 
 echo "--- T8: missing timeout binary never breaks a check ---"
@@ -208,8 +208,8 @@ mkdir -p devflow
 printf '**Adapter:** nextjs\n\n## Commands\n| Key | Value |\n| --- | --- |\n| lint | `pnpm lint` |\n' > devflow/config.md
 out=$(run_hook_with "src/x.ts")
 m=$(msg "$out")
-echo "$m" | grep -q "timeout: command not found" && assert "no 'timeout: command not found'" fail || assert "no 'timeout: command not found'" pass
-echo "$m" | grep -q "STUB pnpm lint" && assert "real lint output reported" pass || assert "real lint output reported (got '$m')" fail
+grep -q "timeout: command not found" <<< "$m" && assert "no 'timeout: command not found'" fail || assert "no 'timeout: command not found'" pass
+grep -q "STUB pnpm lint" <<< "$m" && assert "real lint output reported" pass || assert "real lint output reported (got '$m')" fail
 rm -rf devflow src
 
 echo "--- T9: missing toolchain is a silent skip ---"
@@ -235,7 +235,7 @@ out=$(run_hook_with "src/a.ts")
 [ -z "$out" ] && assert "fresh stamp: checks skipped" pass || assert "fresh stamp: checks skipped (got '$out')" fail
 echo "changed" > src/a.ts; printf '%s\n' "$WORKDIR/src/a.ts" > .devflow-changed-files.tmp
 m=$(msg "$(printf '%s' "$PAYLOAD" | PATH="$STUB_PATH" bash "$HOOK")")
-echo "$m" | grep -q "STUB pnpm lint" && assert "stale stamp: checks run" pass || assert "stale stamp: checks run (got '$m')" fail
+grep -q "STUB pnpm lint" <<< "$m" && assert "stale stamp: checks run" pass || assert "stale stamp: checks run (got '$m')" fail
 rm -rf devflow src .git .devflow-verify .devflow-verify.json .gitignore
 
 echo ""

@@ -5,7 +5,8 @@
 # (session-start-learnings.sh) which fires once and can be forgotten by the
 # time the relevant file is actually edited much later in a long session.
 #
-# Matches .devflow-instincts.yaml entries by domain (inferred from the edited
+# Matches instincts from .devflow-instincts.yaml merged with the team store
+# .devflow-instincts.shared.yaml (team wins on the same id, as in session-start-learnings.sh) by domain (inferred from the edited
 # file's extension) or by an exact "when editing <file>" trigger, same
 # domain-inference table as session-start-learnings.sh.
 #
@@ -27,12 +28,19 @@ command -v jq >/dev/null 2>&1 || exit 0
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
 INSTINCTS_FILE="${DEVFLOW_INSTINCTS_FILE:-$WORKSPACE_ROOT/.devflow-instincts.yaml}"
+INSTINCTS_SHARED="${DEVFLOW_INSTINCTS_SHARED:-$WORKSPACE_ROOT/.devflow-instincts.shared.yaml}"
 PLAYBOOK_FILE="${DEVFLOW_PLAYBOOK_FILE:-$WORKSPACE_ROOT/devflow/playbook.md}"
 MIN_CONFIDENCE="${DEVFLOW_INSTINCT_MIN_CONFIDENCE:-0.4}"
 MAX_SHOW=3
 
+HAS_LOCAL=false
+HAS_SHARED=false
+if command -v yq >/dev/null 2>&1; then
+  [[ -f "$INSTINCTS_FILE" && -s "$INSTINCTS_FILE" ]] && HAS_LOCAL=true
+  [[ -f "$INSTINCTS_SHARED" && -s "$INSTINCTS_SHARED" ]] && HAS_SHARED=true
+fi
 HAS_INSTINCTS=false
-[[ -f "$INSTINCTS_FILE" && -s "$INSTINCTS_FILE" ]] && command -v yq >/dev/null 2>&1 && HAS_INSTINCTS=true
+[[ "$HAS_LOCAL" == true || "$HAS_SHARED" == true ]] && HAS_INSTINCTS=true
 HAS_PLAYBOOK=false
 [[ -f "$PLAYBOOK_FILE" && -s "$PLAYBOOK_FILE" && -f "$PLUGIN_ROOT/scripts/playbook.sh" ]] && HAS_PLAYBOOK=true
 [[ "$HAS_INSTINCTS" == true || "$HAS_PLAYBOOK" == true ]] || exit 0
@@ -69,10 +77,22 @@ instinct_filter() {
 
 # YAML → JSON once (yq), then filter in jq with values passed as --arg, so
 # file names like "[id].tsx" or quotes can't break the expression.
+# Team store (.devflow-instincts.shared.yaml, versioned) and local store
+# (.devflow-instincts.yaml, tuned by stop-learn-distill.sh) are merged and
+# deduplicated by id; on the same id the team entry wins — the committed team
+# rule is authoritative (ADR 0017), same precedence as session-start-learnings.sh
+# (scripts/test-learning-hooks.sh T9c). Entries without id pass.
 CANDIDATES="[]"
 if [[ "$HAS_INSTINCTS" == true ]]; then
+  SHARED_JSON="[]"
+  LOCAL_JSON="[]"
+  [[ "$HAS_SHARED" == true ]] && SHARED_JSON=$(yq -o=json '.instincts // []' "$INSTINCTS_SHARED" 2>/dev/null) || true
+  [[ "$HAS_LOCAL" == true ]] && LOCAL_JSON=$(yq -o=json '.instincts // []' "$INSTINCTS_FILE" 2>/dev/null) || true
   CANDIDATES=$(
-    yq -o=json '.instincts // []' "$INSTINCTS_FILE" 2>/dev/null | instinct_filter
+    jq -cn --argjson shared "${SHARED_JSON:-[]}" --argjson local "${LOCAL_JSON:-[]}" '
+      ($shared + $local)
+      | (map(select((.id // "") == "")) + (map(select((.id // "") != "")) | group_by(.id) | map(.[0])))
+    ' 2>/dev/null | instinct_filter
   ) || CANDIDATES="[]"
 fi
 

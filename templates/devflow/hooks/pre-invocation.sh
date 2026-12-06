@@ -2,6 +2,8 @@
 # pre-invocation.sh — Antigravity PreInvocation hook: flush any pending context
 # or user notices queued by PreToolUse/PostToolUse/Stop hooks into injectSteps.
 # Silent (exit 0) when nothing is queued.
+# Not listed in hooks/hooks.json (Claude Code has no PreInvocation event): the
+# Antigravity builder (scripts/builders/build-antigravity.sh) registers it.
 set -uo pipefail
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"

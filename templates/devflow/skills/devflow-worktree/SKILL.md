@@ -4,7 +4,7 @@ description: "Creates, lists, or removes isolated git worktrees for parallel fea
 argument-hint: "[create|remove|list] [feature-name]"
 disable-model-invocation: true
 effort: low
-allowed-tools: "Bash(git worktree*) Bash(git branch*) Bash(git status*) Bash(git rev-parse*)"
+allowed-tools: "Bash(git worktree*) Bash(git branch*) Bash(git status*) Bash(git rev-parse*) Bash(bash *devflow-worktree/scripts/worktree.sh *) Bash(bash *scripts/devflow-state.sh resolve*) Bash(bash *scripts/devflow-state.sh config-cmd*)"
 ---
 
 # Skill: devflow.worktree

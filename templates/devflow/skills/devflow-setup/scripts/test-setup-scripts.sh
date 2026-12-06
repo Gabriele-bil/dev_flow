@@ -40,6 +40,8 @@ bash "$GI_SH" "$T/repo/.gitignore" >/dev/null
 bash "$GI_SH" "$T/repo/.gitignore" >/dev/null
 cnt=$(grep -c '^\.devflow-state\.json$' "$T/repo/.gitignore")
 assert_eq "T4: ensure-gitignore is idempotent" "$cnt" "1"
+assert_eq "T4b: handoff.md ignored" "$(grep -c '^devflow/\*\*/handoff\.md$' "$T/repo/.gitignore")" "1"
+assert_eq "T4c: test-author markers ignored" "$(grep -c '^devflow/\*\*/\.test-' "$T/repo/.gitignore")" "2"
 
 printf 'devflow/\n' >> "$T/repo/.gitignore"
 gi_warn=$(bash "$GI_SH" "$T/repo/.gitignore" 2>&1)

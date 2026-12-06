@@ -50,7 +50,7 @@ assert_eq "T2e: v2 semantic_calls > v1 semantic_calls" "$(printf '%s' "$JSON_OUT
 
 # T3: human-readable output mode works
 TXT_OUT=$(bash "$BENCH_SH" --dry-run --runs 1 --compare 3.1.0 3.2.0 --out "$OUT_DIR")
-if echo "$TXT_OUT" | grep -qF "3.1.0 → 3.2.0"; then
+if grep -qF "3.1.0 → 3.2.0" <<< "$TXT_OUT"; then
   pass "T3: text compare prints version comparison table"
 else
   fail "T3: text compare prints version comparison table" "missing header"

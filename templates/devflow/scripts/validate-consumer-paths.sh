@@ -82,7 +82,7 @@ while IFS= read -r file; do
   while IFS=: read -r lineno line; do
     [[ -n "$lineno" ]] || continue
     cleaned=$(printf '%s' "$line" | sed -E 's#devflow/context/(constitution|product)\.md##g; s#devflow/context/registry\.md##g; s#devflow/adr/##g; s#\.\./\.\./docs/adr/##g')
-    if ! printf '%s\n' "$cleaned" | grep -qE "$LEGACY_RE"; then
+    if ! grep -qE "$LEGACY_RE" <<< "$cleaned"; then
       continue
     fi
     is_allowlisted_line "$rel" "$line" && continue

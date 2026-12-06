@@ -47,13 +47,13 @@ Transitions: `ready → implementing → implemented → tested → shipped → 
 ### Step 2 - Failing test, then fix
 
 1. Resolve adapter + app per `@devflow/references/adapter-resolution.md`; read `steps/test.md`, `steps/implement.md`. Status `implementing`.
-2. Build specification brief (`bash "@devflow/scripts/test-brief.sh" [NNN]`) and dispatch `@devflow/agents/test-author.md` to write the AC-2 regression test (without reading any fix; hosts without subagents write inline from `.devflow-test-brief.md` and record `Mode: single context — test author not separated` in `verification.md`), then run `test-brief.sh register [NNN] <test path>` and execute the test. Must FAIL **on its assertion** for the reported reason (Prove-It — a broken import, compile error, or fixture error is not a failure seen; record the failure line). Passes or fails elsewhere → root cause or test wrong → back to Step 1.1.
+2. Build specification brief (`bash "@devflow/scripts/test-brief.sh" [NNN]`) and dispatch `@devflow/agents/test-author.md` to write the AC-2 regression test (without reading any fix; hosts without subagents write inline from `.devflow-test-brief.md` and record `Mode: single context — test author not separated` in `verification.md`), then run `test-brief.sh register [NNN] <test path>` and execute the test between `bash "@devflow/scripts/devflow-state.sh" red on --test <path>` and `red off`. Must FAIL **on its assertion** for the reported reason (Prove-It — a broken import, compile error, or fixture error is not a failure seen; record the failure line). Passes or fails elsewhere → root cause or test wrong → back to Step 1.1.
 3. Minimal fix at root cause, File List files only. Needs >3 files or design → stop, route `devflow.task`.
 4. Regression test passes; adapter format + analyze clean (monorepo: `(cd "<app-path>" && …)`). Mark entries `[done]`; Status `implemented`.
 
 ### Step 3 - Verify
 
-1. Full adapter test suite; failures per `@devflow/references/escalation-ladder.md` (max 3 bounded attempts → block).
+1. Full adapter test suite; failures per `@devflow/references/escalation-ladder.md` (Level 1 retries → Level 2 debug → Level 3 re-approach → Level 4 decompose — a fix needing more than 3 files routes `devflow.task` instead — → Level 5 `blocked` with stuck-report).
 2. `verification.md` per `@devflow/references/verification-levels.md` — AC-1, AC-2 with evidence, zero FAIL. Status `tested`, then `shipped`.
 
 ### Step 4 - PR

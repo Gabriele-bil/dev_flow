@@ -36,7 +36,7 @@ run_hook_agy() {
 expect_block() {
   local out
   out=$(run_hook "$2")
-  echo "$out" | grep -q '"permissionDecision":"deny"' \
+  grep -q '"permissionDecision":"deny"' <<< "$out" \
     && assert "$1 blocked" pass \
     || assert "$1 blocked (output: '$out')" fail
 }
@@ -92,7 +92,7 @@ out=$(printf '%s' "$(jq -cn --arg cwd "$WS" '{hook_event_name:"PreToolUse",cwd:$
 
 echo "--- T5: Antigravity payload ---"
 out=$(run_hook_agy "pnpm --filter idp-server test")
-echo "$out" | grep -q '"decision":"deny"' && assert "agy run_command blocked" pass || assert "agy run_command blocked (output: '$out')" fail
+grep -q '"decision":"deny"' <<< "$out" && assert "agy run_command blocked" pass || assert "agy run_command blocked (output: '$out')" fail
 out=$(run_hook_agy "git status")
 [ -z "$out" ] && assert "agy git status allowed" pass || assert "agy git status allowed (output: '$out')" fail
 

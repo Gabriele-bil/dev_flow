@@ -899,7 +899,7 @@ hooks:
   - event: PostToolUse
     matcher: Write|Edit|MultiEdit
     script: hooks/post-edit-instinct-context.sh
-    description: Inject matching domain instincts once per session when editing files
+    description: Inject matching domain instincts (local + team store, team wins per id) and playbook rules once per session when editing files
   - event: PostToolUse
     matcher: Write
     script: hooks/post-task-create.sh

@@ -5,7 +5,7 @@
 - **Area:** telemetry
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/12-analisi-metriche.md` (§3 P2); `docs/00-piano-generale.md` (P2, P5, P6); `docs/adr/0027-telemetry-schema-v2.md`; `templates/devflow/hooks/lib/payload.sh`; `templates/devflow/hooks/pre-fetch-cache.sh`; `templates/devflow/scripts/metrics.sh`; `templates/devflow/skills/devflow-board/scripts/board.sh`; `scripts/benchmark-headless.sh`
+- **Evidence:** analysis doc 12 (removed after implementation; see git history) (§3 P2); plan doc 00 (removed after implementation; see git history) (P2, P5, P6); `docs/adr/0027-telemetry-schema-v2.md`; `templates/devflow/hooks/lib/payload.sh`; `templates/devflow/hooks/pre-fetch-cache.sh`; `templates/devflow/scripts/metrics.sh`; `templates/devflow/skills/devflow-board/scripts/board.sh`; `scripts/benchmark-headless.sh`
 - **Enforced by:** `templates/devflow/hooks/tests/test-host-payloads.sh`; `templates/devflow/hooks/tests/test-fetch-cache.sh`; `templates/devflow/scripts/test-metrics.sh`; `templates/devflow/skills/devflow-board/scripts/test-board.sh`; `scripts/test-benchmark-headless.sh`; `templates/devflow/scripts/validate-adrs.sh`
 
 ## Context

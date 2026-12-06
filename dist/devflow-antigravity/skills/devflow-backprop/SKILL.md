@@ -42,10 +42,9 @@ Pin down: observed behavior, expected behavior, trigger conditions. If a failing
 
 ### Step 2 — Trace to spec
 
-1. Identify implementing file(s) from the failure (stack trace, test target).
-2. Reverse-lookup in `plan.md` → **Traceability** table: file(s) → subtask → acceptance criterion in `task.md`.
-1. Trace failing test/file to its `AC-N` and `UC-N` via `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-backprop/scripts/trace-ac.sh" "<test-name-or-file>"` (searches `plan.md` **Traceability** and **File List**).
-2. Record nearest AC, or note absence as the classification signal.
+1. Identify implementing file(s) or failing test from the failure (stack trace, test target).
+2. Trace them to their `AC-N` and `UC-N` via `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-backprop/scripts/trace-ac.sh" "<test-name-or-file>"` (reverse lookup in `plan.md` **Traceability** and **File List** → acceptance criterion and use case in `task.md`).
+3. Record nearest AC, or note absence as the classification signal.
 
 ### Step 3 — Classify the gap
 
@@ -53,33 +52,33 @@ Use taxonomy in `references/backprop-patterns.md`:
 
 | Class | Meaning |
 | --- | --- |
-| **missing criterion** | Behavior belongs to an existing subtask; no AC covered it |
+| **missing criterion** | Behavior belongs to an existing use case (`UC-N`); no AC covered it |
 | **incomplete criterion** | An AC exists but is too weak (happy-path only, boundary unstated) |
-| **missing requirement** | Whole behavior absent from spec — no subtask, no AC |
+| **missing requirement** | Whole behavior absent from spec — no use case, no AC |
 
-Also tag the **gap family** (input validation, concurrency, error handling, integration, state lifecycle, auth) from the same reference.
+Also tag the **gap family** (`input-validation`, `error-handling`, `concurrency`, `integration`, `state-lifecycle`, `auth`, or `other`) from the same reference — the exact slug becomes the instinct domain `backprop-[family]`.
 
 ### Step 4 — Tighten the spec (user approves)
 
 Propose, then apply after approval:
 
-- **missing criterion** → add AC under the existing subtask in `task.md`
+- **missing criterion** → add `AC-N (UC-N)` under the existing use case in `task.md` → `## Acceptance Criteria`
 - **incomplete criterion** → rewrite the AC: observable, falsifiable, boundary explicit
-- **missing requirement** → add subtask + AC; large scope → route to `devflow.task` instead
+- **missing requirement** → add a use case (`UC-N`) + AC; large scope → route to `devflow.task` instead
 - Update `plan.md` **Traceability** row(s) for the new/changed AC
 - Append entry to `task.md` → `## Notes` using `assets/gap-log-entry.md`.
 - Record deterministic escape event: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" backprop [NNN] --ac <AC-ID> --gap <class>`
 
 ### Step 5 — Regression test
 
-Name it before writing: `[test file path] :: [test name referencing the AC]`. Test must fail on current code (Prove-It), pass after fix. Write it per the adapter test step file (`${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/test.md`) conventions. Code fix itself: trivial → apply now; non-trivial → `devflow.implement --fix <affected File List entries>` re-entry mode (backward transition per `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`, user-confirmed), then `devflow.beautify` → `devflow.test` again. Trivial inline fix on a plan past `implemented` → still re-run `devflow.test` (regenerates `verification.md`) before ship. Slice `deps:` annotations present in **File List** → scope re-entry to the affected slice plus downstream slices listing it in `deps`; untouched independent slices stay `[done]`.
+Name it before writing: `[test file path] :: [test name referencing the AC]`. Test must fail on current code (Prove-It — run it between `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" red on --test <path>` and `red off`), pass after fix. Write it per the adapter test step file (`${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/test.md`) conventions. Code fix itself: trivial → apply now; non-trivial → `devflow.implement --fix <affected File List entries>` re-entry mode (backward transition per `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`, user-confirmed), then the optional beautify step offered at implement exit (`${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md` — not a command) → `devflow.test` again. Trivial inline fix on a plan past `implemented` → still re-run `devflow.test` (regenerates `verification.md`) before ship. Slice `deps:` annotations present in **File List** → scope re-entry to the affected slice plus downstream slices listing it in `deps`; untouched independent slices stay `[done]`.
 
 ### Step 6 — Log the gap (Rigor systemic rule)
 
 1. Derive a structured `cause_key` (`gap:<family>:<short-slug>` or `test:<file>::<title>`). Log instinct via `devflow.learn log`: trigger = gap family + `cause_key`, action = the tightened-criterion pattern, domain = `backprop-[family]`.
 2. **Rigor repeat check (2+ occurrences or `--never-again`):** Count existing instincts with the same `cause_key` or `backprop-[family]` domain. On **2+ entries** (or immediately if user says "never again"):
    - Propose an executable `check_cmd` (with optional `ratchet_max` count for legacy code) that fails on the pre-fix state (*Red*) and passes on the fixed state (*Green*), OR a standing `devflow.task` Step 4 clarification question if not statically checkable.
-   - Once approved by user, promote to `.devflow-instincts.shared.yaml` (`devflow.learn promote`).
+   - Once approved by user: a `check_cmd` is set on the family instinct; a standing question is logged as instinct `domain: clarify`, trigger `"clarifying any task.md"`, action `"ask: <question>"`, confidence `0.9` (`references/backprop-patterns.md` → **Systemic rule**). Either way, promote it to `.devflow-instincts.shared.yaml` (`devflow.learn promote --force`) so `devflow.learn check` and every teammate's `devflow.task` Step 4 pick it up.
 3. **AI Playbook candidate (ADR 0036):** when the escape stemmed from a repeatable AI anti-pattern on concrete files and `devflow/playbook.md` exists, record a `candidate` entry (`cap 3/feature`): `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh" add --status candidate --source backprop --feature [NNN] --seen "[NNN]_[feature-name] (backprop <AC-ID>)" ...`.
 
 ### Step 7 — Notify
@@ -90,8 +89,8 @@ Respond using `assets/report-template.md`.
 
 | Anti-Pattern | Fix |
 | --- | --- |
-| Rewriting task.md Summary/scope during backprop | Touch only AC, subtask, Traceability, Notes — scope changes go through devflow.task |
-| Classifying every gap as "missing requirement" | Check existing subtasks first; most gaps are incomplete criteria |
+| Rewriting task.md Summary/scope during backprop | Touch only AC, use case, Traceability, Notes — scope changes go through devflow.task |
+| Classifying every gap as "missing requirement" | Check existing use cases first; most gaps are incomplete criteria |
 | Fixing unrelated code "while tracing" | Trace is read-only until Step 4 approval |
 
 Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
@@ -106,5 +105,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Writes | `task.md` — AC added/tightened, `## Notes` backprop entry |
 | Writes | `plan.md` — Traceability row for changed AC |
 | Writes | regression test file per adapter conventions |
-| Writes | `.devflow-instincts.yaml` via `devflow.learn log`; `devflow/playbook.md` (`candidate` entries) |
+| Writes | `.devflow-instincts.yaml` via `devflow.learn log`; `.devflow-instincts.shared.yaml` via `devflow.learn promote` (systemic rule, user-approved); `devflow/playbook.md` (`candidate` entries) |
 | Related | `devflow-learn` (instinct store), `devflow-task` (Step 4 receives proposed standard questions), `devflow-test` (verification feeds backprop candidates) |

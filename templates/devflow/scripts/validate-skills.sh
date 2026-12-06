@@ -1,7 +1,7 @@
 #!/bin/bash
 # devflow skill validator
 # Checks all SKILL.md files for required structure.
-# Usage: bash scripts/validate-skills.sh [--strict] [--base <git-ref>]
+# Usage: bash templates/devflow/scripts/validate-skills.sh [--strict] [--base <git-ref>]
 # Exit 0: all ok (or only warnings)
 # Exit 1: one or more SKILL.md (or changed agent under --base) failed validation
 

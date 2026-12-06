@@ -31,6 +31,9 @@
 #   devflow-state.sh handoff write [F] --step S --next N --reason R [--body file|-]
 #   devflow-state.sh handoff show [F] [--section next|read|carry]
 #   devflow-state.sh handoff consume [F] [--via resume|step|session-start] | lint [F]
+#   devflow-state.sh red on [--test PATH] | off | status
+#                                         mark a fail-first (RED) test run: test failures while
+#                                         .devflow-red is fresh (< 20 min) count as expected_fail_first
 #   devflow-state.sh session-cfg <key> [default]
 #                                         read key from devflow/config.md ## Sessions (P6 optional)
 #   devflow-state.sh config-cmd <key> [app]
@@ -132,6 +135,7 @@ next_step_for() {
     plan:tested) echo "devflow.ship" ;;
     plan:shipped) echo "devflow.pr" ;;
     plan:blocked) echo "devflow.resume" ;;
+    plan:pr-opened) echo "devflow.task" ;;  # pipeline complete — next feature (state-machine.md, orientation.md)
     task:draft|task:clarified) echo "devflow.plan" ;;
     *) echo "" ;;
   esac
@@ -1241,8 +1245,43 @@ _section_cfg() {
 _session_cfg() { _section_cfg "Sessions" "$1" "${2:-}"; }
 _parallel_cfg() { _section_cfg "Parallelism" "$1" "${2:-}"; }
 
+# _handoff_state_block <next> — the generated ## State block (markers included)
+# for $FDIR, shared by `handoff write` and `handoff refresh`.
+_handoff_state_block() {
+  local next="$1" plan="$FDIR/plan.md" ps prog_str slices="" stamps="" verified_at="—" cp_dec="—" next_cmd
+  ps=$(_st "$plan")
+  if [ -f "$plan" ]; then
+    prog_str=$(progress_json "$plan" | sed -E 's/.*"done":([0-9]+).*"total":([0-9]+).*/\1\/\2 files/')
+    slices=$(awk '/^\*\*Slice[[:space:]]+[0-9]+/ {
+      n=$2; deps="none"
+      if (match($0, /\(deps:[[:space:]]*[^)]+\)/)) {
+        deps=substr($0, RSTART+6, RLENGTH-7)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", deps)
+      }
+      out = (out ? out " · " : "") n " (deps: " deps ")"
+    } END { print out }' "$plan" 2>/dev/null)
+    verified_at=$(_field "$plan" "Verified at"); [ -n "$verified_at" ] || verified_at="—"
+  else
+    prog_str="0/0 files"
+  fi
+  stamps=$(bash "$SCRIPT_DIR/verify-stamp.sh" show 2>/dev/null | grep -v '^no stamps' | paste -sd ' · ' - || true)
+  [ -n "$stamps" ] || stamps="—"
+  if [ -n "$HAS_JQ" ] && [ -s "$FDIR/.checkpoint.json" ]; then
+    cp_dec=$(jq -r '(.decisions // []) | if length == 0 then "—" else join("; ") end' "$FDIR/.checkpoint.json" 2>/dev/null || echo "—")
+    [ -n "$cp_dec" ] || cp_dec="—"
+  fi
+  case "$next" in /*) next_cmd="$next" ;; *) next_cmd="/$next" ;; esac
+  printf '<!-- generated: devflow-state.sh handoff (do not edit) -->\n'
+  printf '## State\n'
+  printf 'Plan status: %s → next: %s\n' "${ps:-—}" "$next_cmd"
+  printf 'Progress: %s%s\n' "$prog_str" "${slices:+ · Slices: $slices}"
+  printf 'Stamps: %s · Verified at: %s\n' "$stamps" "$verified_at"
+  printf 'Checkpoint decisions: %s\n' "$cp_dec"
+  printf '<!-- /generated -->\n'
+}
+
 cmd_handoff() {
-  local sub="$1"; shift || die "usage: handoff write|show|consume|lint [feature] ..."
+  local sub="$1"; shift || die "usage: handoff write|refresh|show|consume|lint [feature] ..."
   local feat=""
   case "$sub" in
     write)
@@ -1277,31 +1316,11 @@ cmd_handoff() {
         body_txt=$(cat "$body_src")
       fi
 
-      local ps ts ns prog_str slices="" stamps="" verified_at="—" cp_dec="—"
+      local ps ts ns
       ps=$(_st "$plan"); ts=$(_st "$task")
       if [ -n "$ps" ]; then ns=$(next_step_for plan "$ps"); else ns=$(next_step_for task "$ts"); fi
       [ -n "$step" ] || step="${ns:-devflow.resume}"
       [ -n "$next" ] || next="${ns:-devflow.resume}"
-      if [ -f "$plan" ]; then
-        prog_str=$(progress_json "$plan" | sed -E 's/.*"done":([0-9]+).*"total":([0-9]+).*/\1\/\2 files/')
-        slices=$(awk '/^\*\*Slice[[:space:]]+[0-9]+/ {
-          n=$2; deps="none"
-          if (match($0, /\(deps:[[:space:]]*[^)]+\)/)) {
-            deps=substr($0, RSTART+6, RLENGTH-7)
-            gsub(/^[[:space:]]+|[[:space:]]+$/, "", deps)
-          }
-          out = (out ? out " · " : "") n " (deps: " deps ")"
-        } END { print out }' "$plan" 2>/dev/null)
-        verified_at=$(_field "$plan" "Verified at"); [ -n "$verified_at" ] || verified_at="—"
-      else
-        prog_str="0/0 files"
-      fi
-      stamps=$(bash "$SCRIPT_DIR/verify-stamp.sh" show 2>/dev/null | grep -v '^no stamps' | paste -sd ' · ' - || true)
-      [ -n "$stamps" ] || stamps="—"
-      if [ -n "$HAS_JQ" ] && [ -s "$FDIR/.checkpoint.json" ]; then
-        cp_dec=$(jq -r '(.decisions // []) | if length == 0 then "—" else join("; ") end' "$FDIR/.checkpoint.json" 2>/dev/null || echo "—")
-        [ -n "$cp_dec" ] || cp_dec="—"
-      fi
 
       # Parse sections from incoming body (stripping any duplicate header/State block)
       local tmp_dir tmp_body tmp_out
@@ -1375,13 +1394,8 @@ cmd_handoff() {
         printf '# Handoff — %s\n\n' "$FEATURE"
         printf '**Written:** %s · **Step:** %s → %s · **Reason:** %s\n' "$(now)" "$step" "$next" "$reason"
         printf '**Consumed:** —\n\n'
-        printf '<!-- generated: devflow-state.sh handoff (do not edit) -->\n'
-        printf '## State\n'
-        printf 'Plan status: %s → next: %s\n' "${ps:-—}" "$next_cmd"
-        printf 'Progress: %s%s\n' "$prog_str" "${slices:+ · Slices: $slices}"
-        printf 'Stamps: %s · Verified at: %s\n' "$stamps" "$verified_at"
-        printf 'Checkpoint decisions: %s\n' "$cp_dec"
-        printf '<!-- /generated -->\n\n'
+        _handoff_state_block "$next"
+        printf '\n'
 
         printf '## Done this session\n'
         if [ -s "$tmp_dir/sec_Done_this_session" ]; then
@@ -1466,6 +1480,39 @@ cmd_handoff() {
         on && /^## / { exit }
         on { print }
       ' "$hoff"
+      ;;
+    refresh)
+      # Regenerate only the ## State block; keeps Written/Step/Reason, Consumed
+      # and every narrative section (Stop fallback D10, orchestrator lifebuoy).
+      feat="${1:-}"
+      need_feature "$feat"
+      _acquire_lock "$FDIR/.state"
+      local hoff="$FDIR/handoff.md" ns_r to_r tmp_r blk_r ts_r
+      [ -f "$hoff" ] || { _release_lock; die "$hoff not found" 1; }
+      to_r=$(grep -m1 '^\*\*Written:\*\*' "$hoff" | sed -nE 's/.*\*\*Step:\*\*[^→]*→[[:space:]]*([^[:space:]·]+).*/\1/p')
+      if [ -f "$FDIR/plan.md" ]; then ns_r=$(next_step_for plan "$(_st "$FDIR/plan.md")"); else ns_r=$(next_step_for task "$(_st "$FDIR/task.md")"); fi
+      ts_r=$(now)
+      blk_r=$(mktemp "$hoff.blk.XXXXXX") || { _release_lock; die "mktemp failed"; }
+      _handoff_state_block "${ns_r:-${to_r:-devflow.resume}}" > "$blk_r"
+      tmp_r=$(mktemp "$hoff.XXXXXX") || { rm -f "$blk_r"; _release_lock; die "mktemp failed"; }
+      awk -v blk="$blk_r" -v t="$ts_r" '
+        function emit_blk() { while ((getline l < blk) > 0) print l; done_blk=1 }
+        /^\*\*Refreshed:\*\*/ { next }
+        /^<!-- generated: devflow-state\.sh handoff/ { emit_blk(); in_gen=1; next }
+        /^<!-- \/generated -->/ { in_gen=0; next }
+        in_gen { next }
+        /^## State[[:space:]]*$/ && !done_blk { emit_blk(); skip_state=1; next }
+        skip_state && /^## / { skip_state=0 }
+        skip_state { next }
+        /^## / && !done_blk { emit_blk(); print "" }
+        { print }
+        !ref && /^\*\*Consumed:\*\*/ { print "**Refreshed:** " t; ref=1 }
+        END { if (!done_blk) { print ""; emit_blk() } }
+      ' "$hoff" > "$tmp_r"
+      rm -f "$blk_r"
+      mv -f "$tmp_r" "$hoff" || { rm -f "$tmp_r"; _release_lock; die "could not write $hoff"; }
+      echo "handoff refreshed: $hoff ($ts_r)"
+      _release_lock
       ;;
     consume)
       local via="step"
@@ -1563,7 +1610,7 @@ cmd_handoff() {
       local nlines; nlines=$(wc -l < "$hoff" | tr -d ' ')
       echo "handoff lint: ok ($hoff · $nlines lines)"
       ;;
-    *) die "usage: handoff write|show|consume|lint [feature] ..." ;;
+    *) die "usage: handoff write|refresh|show|consume|lint [feature] ..." ;;
   esac
 }
 
@@ -1855,6 +1902,34 @@ cmd_product_status() {
   echo "product-status: $FEATURE → $status ($action: $pfile)"
 }
 
+# ── RED phase marker (ADR 0027: expected fail-first runs) ────────────────────
+RED_FILE=".devflow-red"
+cmd_red() {
+  case "${1:-}" in
+    on)
+      shift
+      local test_path=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --test) test_path="$2"; shift 2 ;;
+          *) die "usage: red on [--test PATH] | off | status" ;;
+        esac
+      done
+      df_gitignore "$RED_FILE"
+      if [ -n "$HAS_JQ" ]; then
+        jq -cn --arg at "$(now)" --argjson ep "$(date -u +%s)" --arg t "$test_path" \
+          '{at:$at, epoch:$ep} + (if $t != "" then {test:$t} else {} end)' > "$RED_FILE"
+      else
+        printf '{"at":"%s","epoch":%s}\n' "$(now)" "$(date -u +%s)" > "$RED_FILE"
+      fi
+      echo "red: on${test_path:+ ($test_path)} — test failures count as expected fail-first until 'red off'"
+      ;;
+    off) rm -f "$RED_FILE"; echo "red: off" ;;
+    status) if [ -f "$RED_FILE" ]; then echo "red: on · $(cat "$RED_FILE")"; else echo "red: off"; fi ;;
+    *) die "usage: red on [--test PATH] | off | status" ;;
+  esac
+}
+
 case "$1" in
   check-layout) cmd_check_layout ;;
   resolve) resolve_feature "$2" && echo || exit 1 ;;
@@ -1878,6 +1953,7 @@ case "$1" in
   product-status) shift; cmd_product_status "$@" ;;
   run) shift; cmd_run "$@" ;;
   handoff) shift; cmd_handoff "$@" ;;
+  red) shift; cmd_red "$@" ;;
   session-cfg) shift; [ -n "${1:-}" ] || die "usage: session-cfg <key> [default]"; _session_cfg "$1" "${2:-}"; echo ;;
   parallel-cfg) shift; [ -n "${1:-}" ] || die "usage: parallel-cfg <key> [default]"; _parallel_cfg "$1" "${2:-}"; echo ;;
   config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;

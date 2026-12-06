@@ -1,10 +1,24 @@
+---
+covers:
+  - templates/devflow/skills/devflow-setup/**
+  - templates/devflow/skills/devflow-init/**
+  - templates/devflow/skills/devflow-brainstorm/**
+  - templates/devflow/skills/devflow-discover/**
+  - templates/devflow/skills/devflow-blueprint/**
+  - templates/devflow/references/discovery-axes.md
+  - templates/devflow/references/invest-criteria.md
+  - templates/devflow/references/story-splitting.md
+  - templates/devflow/references/dependency-dag.md
+  - templates/devflow/references/design-skill.md
+  - "!templates/devflow/skills/*/scripts/test-*"
+---
 # Setup e ideazione
 
 Questo documento descrive i comandi DevFlow che vengono **prima** della pipeline per-feature (`task → plan → implement → test → ship → pr`):
 
 | Skill | Ruolo | Invocabile dal modello? |
 | --- | --- | --- |
-| `devflow.setup` | Genera/aggiorna il contesto globale del progetto consumer (`@devflow/config.md`, `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md`) | No (`disable-model-invocation: true`) |
+| `devflow.setup` | Genera/aggiorna il contesto globale del progetto consumer (`@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,product,constitution}.md`, `devflow/playbook.md`, indici) o migra un layout v2 → v3 | No (`disable-model-invocation: true`) |
 | `devflow.init` | Bootstrap greenfield end-to-end: intervista, scaffolding, contesto, ADR-001, roadmap `001..NNN` | No (`disable-model-invocation: true`) |
 | `devflow.brainstorm` | Da idea vaga a direzione di prodotto scelta → `devflow/ideas/[slug].md` | Sì |
 | `devflow.discover` | Discovery architetturale → ADR in `devflow/adr/` | Sì |
@@ -61,6 +75,11 @@ Il contenuto utente fuori dai blocchi managed non va mai modificato senza `--for
 
 ```mermaid
 flowchart TD
+    S0{"Step 0 - Stato installazione"}
+    S0 -- "run mode + layout legacy / senza Layout version: 3" --> STOP0["Hard stop: la migrazione<br/>richiede conferma utente"]
+    S0 -- "Layout version: 3" --> S0R["Refresh mode<br/>(solo sezioni managed salvo --force)"] --> S1Q
+    S0 -- "layout v2 / config < 3" --> S0M["Migration mode (migration.md):<br/>conferma, preview, git mv + rewrite link"] --> S1Q
+    S0 -- "niente" --> S1Q
     S1Q{"Step 1<br/>Single app o monorepo?<br/>(AskUserQuestion)"}
     S1Q -- "Single app" --> S1D{"Stack rilevabile?<br/>pubspec.yaml / angular.json /<br/>next.config.* / nest-cli.json / package.json"}
     S1D -- "sì" --> S1W["Scrive @devflow/config.md<br/>(config-template.md § Single app)"]
@@ -74,12 +93,13 @@ flowchart TD
     S2["Step 2 - Carica ADAPTER.md + steps/setup.md<br/>(per app in monorepo)"] --> S2C{"Sezione 'Setup dependencies'<br/>presente?"}
     S2C -- "no" --> STOP1["Errore di contratto setup: STOP"]
     S2C -- "sì" --> S2T{"adapters/ADAPTER/templates/<br/>esiste?"}
-    S2T -- "sì" --> S2R["Legge 4 template dall'adapter"]
-    S2T -- "no" --> S2F["Fallback skills/devflow-setup/templates/<br/>(segnalato nel report finale)"]
+    S2T -- "sì" --> S2R["Legge 5 template dall'adapter<br/>(AGENTS, ARCHITECTURE, REGISTRY, PRODUCT, CONSTITUTION)"]
+    S2T -- "no" --> S2F["Fallback skills/devflow-setup/assets/<br/>(segnalato nel report finale)"]
     S2R --> S3
     S2F --> S3
     S3["Step 3 - Questionario completo obbligatorio<br/>(tutti i campi placeholder-map, ignoti = [TODO: fill])"] --> S3B
-    S3B["Step 3b - Scan codebase opzionale<br/>(pattern-1/2, naming-conventions)"] --> S4
+    S3B["Step 3b - Scan codebase opzionale<br/>(pattern-1/2, naming-conventions)"] --> S3C
+    S3C["Step 3c - Bozza ARCHITECTURE.md<br/>(se manca o --force; Verified at + validate-mermaid)"] --> S4
     S4["Step 4 - Costruisce placeholder map<br/>(default adapter per constitution)"] --> S5
     S5["Step 5 - Risolve tutti i placeholder<br/>mcp-baseline dinamico, >= 3 feature"] --> S6
     S6["Step 6 - Render token-lean<br/>(regole monorepo: pointer line, blocchi per app)"] --> S6B
@@ -90,30 +110,34 @@ flowchart TD
     S7 -- "no" --> S7C["Crea dal template"]
     S7 -- "sì + --force" --> S7O["Sovrascrive tutto"]
     S7 -- "sì, no --force" --> S7M{"Marker managed validi?"}
-    S7M -- "sì" --> S7R["Sostituisce solo le sezioni managed"]
-    S7M -- "no, contenuto DevFlow senza marker" --> S7Q["STOP: elenca conflitti,<br/>chiede replace o append (utente)"]
+    S7M -- "sì" --> S7R["managed-blocks.sh replace<br/>(frontmatter + backlink in devflow/context/)"]
+    S7M -- "no, contenuto DevFlow senza marker" --> S7Q["exit 3 - STOP: elenca conflitti,<br/>chiede replace o append (utente)"]
     S7M -- "no, altro contenuto" --> S7A["Append dei blocchi managed in coda"]
-    S7C --> S7B
-    S7O --> S7B
-    S7R --> S7B
-    S7Q --> S7B
-    S7A --> S7B
-    S7B["Step 7b - .gitignore:<br/>.devflow-state.json, .devflow-metrics/"] --> S7I
+    S7C --> S7P
+    S7O --> S7P
+    S7R --> S7P
+    S7Q --> S7P
+    S7A --> S7P
+    S7P["playbook.md (crea o aggiorna playbook-intro)<br/>+ docs-index.sh / --check"] --> S7B
+    S7B["Step 7b - ensure-gitignore.sh:<br/>state, metrics, handoff.md, .handoffs/,<br/>.test-owned, .test-barrier.*"] --> S7I
     S7I["Step 7c - Install dipendenze adapter<br/>(per app in monorepo)"] --> S7E{"Install fallito?"}
     S7E -- "sì" --> STOP2["STOP: riporta comando + stderr,<br/>setup NON completo"]
-    S7E -- "no" --> S7D{"Step 7d - Adapter UI?<br/>(angular/nextjs/flutter, non run mode)"}
-    S7D -- "sì" --> S7DI["Installa impeccable (project scope),<br/>PRODUCT.md / DESIGN.md mancanti →<br/>offre /impeccable init + document"] --> S8
-    S7D -- "no (nestjs-only o run mode)" --> S8
+    S7E -- "no" --> S7D{"Step 7d - Adapter UI?<br/>(angular/nextjs/flutter)"}
+    S7D -- "sì" --> S7DI["impeccable (project scope) init + document,<br/>run mode / non disponibile → fallback DevFlow (owner: devflow)<br/>+ devflow/design/ui-guidelines.md"] --> S8
+    S7D -- "no (nestjs-only)" --> S8
     S8["Step 8 - Notify (notify-template.md)<br/>+ JSON MCP se --mcp"]
 ```
 
 ### Dettaglio dei punti chiave
 
+- **Step 0 — Modalità:** `devflow/config.md` con `**Layout version:** 3` → *Refresh*; config `< 3` o file legacy (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `CLAUDE.md`, `GEMINI.md`, .devflow/config.md) → *Migration* (`skills/devflow-setup/references/migration.md`: conferma unica, preview completa, `git mv`, rewrite dei link, rimozione di `CLAUDE.md`/`GEMINI.md`; rifiuto → STOP); nessuno dei due → *Fresh install*. In run mode la migrazione è sempre un hard stop.
+- **Step 1 — `config.md`:** `## Commands` da `adapters/<stack>/steps/setup.md` → **Setup: config commands**, più default opzionali `## Risk policy` / `## Sessions` / `## Docs` (`CHANGELOG.md` → `off` se rileva release-please/`.changeset`/`.releaserc*`).
 - **Step 1 — Rilevamento stack (single app):** `pubspec.yaml` → `flutter`; `angular.json` o `analog`/`@angular/core` in `package.json` → `angular`; `next.config.{js,mjs,ts}` o `next` in `package.json` → `nextjs`; `nest-cli.json` o `@nestjs/core` → `nestjs`.
 - **Monorepo:** le app sono **dichiarate esplicitamente dall'utente** (kebab-case + path relativo); mai auto-scan dell'albero. Si costruisce una lista di tuple `(app, adapter, adapter_root)` e gli Step 2–7c si ripetono per app.
 - **Step 3 — Questionario:** sempre eseguito, anche se i valori sono inferibili. Preferire `AskUserQuestion` / `ask_question` per scelte strutturate; domande brevi in chat per testo libero. In monorepo i campi di prodotto (`project-name`, `product-domain`, `target-users`, `primary-outcome`, righe feature) sono chiesti una volta, quelli adapter-scoped (`layer-order`, `layer-N-*`, `naming-conventions`, `import-conventions`, `key-decisions`, `format-cmd`, `analyze-cmd`, `test-cmd`, `pattern-1/2`) una volta per app.
 - **Step 3b — Scan:** `Glob` sulla directory feature primaria dell'adapter (es. `lib/features/*/`, `src/app/*/`, `app/*/`), campiona 2–3 nomi per cartella e 5–10 file sorgente per dedurre naming.
-- **Step 5 — `mcp-baseline`:** baseline universale (`context7`, `sequential-thinking`, `code-review-graph`) + core dello stack (`dart`, `angular-cli` + `playwright`, `next-devtools` + `playwright`, `openapi`) + server condizionali **solo se usati** (`supabase`, `postgres`, `shadcn` solo su nextjs con `components.json`, `sentry`).
+- **Step 5 — `mcp-baseline`:** baseline universale (`context7`, `sequential-thinking`, `code-review-graph` sempre incluso) + core dello stack (`dart`, `angular-cli` + `playwright`, `next-devtools` + `playwright`, `openapi`) + server condizionali **solo se usati** (`supabase`, `postgres`, `shadcn` solo su nextjs con `components.json`, `sentry`).
+- **Step 4 — Precedenza dei valori:** risposta al questionario > scan del codice (3b) > valore già presente in `devflow/context/constitution.md` / `product.md` (proposto come opzione `(Recommended)`, mai mantenuto in silenzio contro una risposta diversa) > default dell'adapter in `placeholder-map.md` (Flutter, Angular, Next.js, NestJS; solo per campi lasciati vuoti). I default non sostituiscono mai una domanda.
 - **Step 6 — Rendering monorepo:** `AGENTS.md` riceve solo la pointer line `**Apps:** see @devflow/config.md → Apps table`; `devflow/context/registry.md` sostituisce i comandi con una pointer line e aggiunge una colonna **App** alla tabella Patterns; `devflow/context/constitution.md` ha un blocco `constitution-shared` + un blocco `constitution-<app-name>` per app; `devflow/context/product.md` aggiunge colonna **App** (vuota). I template non vengono mai forkati.
 - **Budget (Step 6/6b):**
 
@@ -131,22 +155,29 @@ flowchart TD
 | Path | Operazione | Step |
 | --- | --- | --- |
 | root consumer (`pubspec.yaml`, `angular.json`, `next.config.*`, `nest-cli.json`, `package.json`) | letti (rilevamento stack) | 1 |
-| `skills/devflow-setup/assets/config-template.md` | letto | 1 |
+| `skills/devflow-setup/assets/config-template.md`, `@devflow/references/risk-policy.default.json` | letti | 1 |
 | `@devflow/config.md` | **scritto** (sovrascritto) | 1 |
 | `@devflow/adapters/<adapter>/ADAPTER.md`, `adapters/<stack>/steps/setup.md` | letti | 2 |
-| `@devflow/adapters/<adapter>/templates/*.template.md` oppure `skills/devflow-setup/templates/*.template.md` (`AGENTS`, `REGISTRY`, `PRODUCT`, `CONSTITUTION`) | letti | 2 |
+| `@devflow/references/project-layout.md`, `skills/devflow-setup/references/migration.md` | letti (rilevamento/migrazione) | 0 |
+| file legacy v2 (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, .devflow/config.md) | **spostati** con `git mv` (solo Migration mode) | 0 |
+| `@devflow/adapters/<adapter>/templates/*.template.md` oppure `skills/devflow-setup/assets/*.template.md` (`AGENTS`, `ARCHITECTURE`, `REGISTRY`, `PRODUCT`, `CONSTITUTION`) | letti | 2 |
 | sorgenti del progetto (feature dir + 5–10 file) | letti | 3b |
+| `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`) | **scritto** se manca o `--force` (`skills/devflow-setup/references/architecture-generation.md`) | 3c |
 | `devflow/context/constitution.md`, `devflow/context/product.md` esistenti, manifest | letti (fonti placeholder) | 4 |
 | `skills/devflow-setup/references/placeholder-map.md` | letto | 4–5 |
-| `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md` | **scritti** (create / managed replace / overwrite) | 7 |
-| `.gitignore` | **scritto** (append o creazione) | 7b |
+| `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/context/constitution.md` | **scritti** (create / managed replace / overwrite; frontmatter + backlink in `devflow/context/`) | 7 |
+| `devflow/playbook.md` | **creato** da `@devflow/assets/PLAYBOOK.template.md` se manca, altrimenti solo blocco `playbook-intro` (mai `## Entries`) | 7 |
+| `devflow/**/README.md` | **generati** (`docs-index.sh`, poi `--check`) | 7 |
+| `.gitignore` | **scritto** via `ensure-gitignore.sh` | 7b |
+| `devflow/risk-policy.json` | opzionale (policy PR risk) | 7b |
 | `package.json` / `pubspec.yaml` e lockfile | modificati dal package manager | 7c |
-| `PRODUCT.md`, `DESIGN.md` | scritti da impeccable (mai da template DevFlow) | 7d |
+| `PRODUCT.md`, `DESIGN.md` (root e `<app>/`) | scritti da impeccable; se non disponibile, in run mode o rifiutato → fallback DevFlow (`skills/devflow-setup/assets/DESIGN-PRODUCT.template.md`, `owner: devflow`) | 7d |
+| `devflow/design/ui-guidelines.md` (monorepo `apps/<app>.md`) | **scritto** (adapter UI) | 7d |
 | `.mcp.json` / `mcp_config.json` | offerto (scritto solo se l'utente accetta) | 8 |
 | `skills/devflow-setup/assets/notify-template.md` | letto | 8 |
 | `skills/devflow-setup/references/anti-patterns.md` | letto (condizionale: dubbio o retry) | — |
 
-Nessun file viene cancellato.
+Cancellazioni solo in Migration mode (Step 0): `CLAUDE.md`, `GEMINI.md` (contenuto riversato in `AGENTS.md`) e i path legacy spostati.
 
 ### Transizioni di stato
 
@@ -155,14 +186,14 @@ Nessuna: `devflow.setup` è standalone, pre-pipeline, e non invoca `devflow-stat
 ### Agenti, script, adapter, skill collegate
 
 - **Agenti:** nessuno.
-- **Script:** nessuno script DevFlow; comandi del package manager (`pnpm add`, `yarn add`, `npm install`, `flutter pub add`) e, per adapter UI, installazione di impeccable (npx o plugin CLI).
+- **Script:** `skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `token-budget.sh` (6b), `ensure-gitignore.sh` (7b), `@devflow/scripts/docs-index.sh` (7), `@devflow/scripts/validate-mermaid.sh` (3c); comandi del package manager (`pnpm add`, `yarn add`, `npm install`, `flutter pub add`) e, per adapter UI, installazione di impeccable (npx o plugin CLI).
 - **Adapter:** `ADAPTER.md`, `adapters/<stack>/steps/setup.md` (sezione `Setup dependencies`), `templates/`.
 - **Riferimenti globali:** `@devflow/references/mcp-catalog.md` (con `--mcp`), `@devflow/references/design-skill.md` → **Routing by step** (Step 7d).
 - **Next step:** `devflow.task`.
 
 ### references/*.md caricati
 
-`config-template.md` (Step 1), `placeholder-map.md` (Step 4–5), `dependency-install.md` (Step 7c), `notify-template.md` (Step 8), `anti-patterns.md` (condizionale).
+`migration.md` (Step 0), `config-template.md` (Step 1), `questionnaire.md` (Step 3), `architecture-generation.md` (Step 3c), `placeholder-map.md` (Step 4–5), `managed-blocks.md` (Step 7), `dependency-install.md` (Step 7c), `notify-template.md` (Step 8), `anti-patterns.md` (condizionale).
 
 ---
 
@@ -194,42 +225,44 @@ flowchart TD
     IC -- "no" --> X0["STOP: nessun file scritto"]
     IC -- "sì" --> S0["Step 0 - Banner long-process<br/>parse $ARGUMENTS (--mcp)"]
     S0 --> S0Q["Pre-flight (AskUserQuestion):<br/>Q0.1 subfolder vs cwd<br/>Q0.2 Full Bootstrap vs DevFlow-only"]
-    S0Q --> S1A["Step 1 - Phase A: Product & Scope<br/>(QA.1–QA.4)"]
+    S0Q --> S1A["Step 1 - Phase A: Product & Scope<br/>(QA.1–QA.4 + brand/tone UI)"]
     S1A --> P1["persist .devflow-init-answers.tmp"]
     P1 --> S1B["Phase B: Topologia / Stack / 6 assi<br/>(QB.1–QB.3, loop app in monorepo)"]
     S1B --> P2["persist .devflow-init-answers.tmp"]
-    P2 --> S1C["Phase C: Convenzioni & qualità<br/>(QC.1–QC.3)"]
+    P2 --> S1C["Phase C: Convenzioni & qualità<br/>(QC.1–QC.3 + libreria componenti UI)"]
     S1C --> P3["persist .devflow-init-answers.tmp"]
-    P3 --> S2["Step 2.1 - mkdir, git init -b main,<br/>.gitignore, devflow/features, devflow/plans, devflow/adr"]
+    P3 --> S2["Step 2.1 - comandi inline di scaffolding-matrix.md §2:<br/>git init main,<br/>devflow/{features,plans,adr,context},<br/>ignore runtime in .gitignore"]
     S2 --> S2Q{"Scaffolding tecnologico<br/>abilitato?"}
     S2Q -- "no (DevFlow-only)" --> S3
     S2Q -- "sì" --> S2L["Lookup live: context7 / stack MCP,<br/>npm view, flutter --version"]
-    S2L --> S2G["CLI @latest non interattive<br/>(Nx, Angular, Next.js, NestJS, Flutter)<br/>+ layer folder e barrel"]
+    S2L --> S2G["scaffold.sh --stack s --name n [--nx]<br/>(CLI @latest non interattiva)<br/>+ layer folder e barrel"]
     S2G --> S2D["Install Setup dependencies @latest<br/>+ verifica analyze/build"]
     S2D --> S2E{"CLI o install fallito?"}
     S2E -- "sì" --> X2["HALT: comando + stderr,<br/>artefatti preservati"]
     S2E -- "no" --> S3
-    S3["Step 3.1 - @devflow/config.md<br/>3.2 render AGENTS/REGISTRY/constitution/product<br/>(template setup, budget, marker)"] --> S33
-    S33["3.3 devflow/adr/ADR-001-initial-architecture.md<br/>+ devflow/adr/README.md"] --> S3M{"--mcp?"}
-    S3M -- "sì" --> S34["3.4 Emette/scrive .mcp.json / mcp_config.json"] --> S4
+    S3["Step 3.1 - esegue devflow.setup (senza questionario):<br/>config.md, AGENTS, context/*, playbook, marker"] --> S33
+    S33["3.2 next-adr-number.sh → ADR-001-initial-architecture.md<br/>+ devflow/adr/README.md"] --> S3A
+    S3A["3.3 ARCHITECTURE.md (+ app)<br/>Verified at + validate-mermaid"] --> S3D
+    S3D["3.4 UI: PRODUCT.md / DESIGN.md<br/>(impeccable o fallback) + ui-guidelines.md"] --> S3M{"--mcp?"}
+    S3M -- "sì" --> S34["Emette/scrive .mcp.json / mcp_config.json"] --> S4
     S3M -- "no" --> S4
     S4["Step 4.1 - Decomposizione INVEST<br/>001 = foundation/contratti"] --> S42{"4.2 DAG aciclico?<br/>(blocker con indice minore)"}
     S42 -- "ciclo" --> S42F["Estrae contratto condiviso<br/>in 001 / task precedente"] --> S42
-    S42 -- "ok" --> S42B["Blockers / Unlocks / lane /<br/>parallel-safe (default no)"]
-    S42B --> S43["4.3 devflow/plans/project-blueprint.md"]
+    S42 -- "ok" --> S42B["Blockers / Unlocks / lane /<br/>parallel-safe (default no)<br/>(dependency-dag.md)"]
+    S42B --> S43["4.3 devflow/plans/project-blueprint.md<br/>+ check-dag.sh"]
     S43 --> S44["4.4 task.md 001..NNN su main<br/>(nessun git switch, Branch pre-compilato)"]
     S44 --> S45["4.5 devflow/context/product.md feature-status<br/>(planned + note blocker)"]
-    S45 --> S46["4.6 devflow-state.sh sync 001"]
+    S45 --> S46["4.6 devflow-state.sh sync 001<br/>+ docs-index.sh"]
     S46 --> S5["Step 5 - Report finale<br/>rimozione .devflow-init-answers.tmp<br/>Next: /devflow.plan (001)"]
 ```
 
 ### Dettagli
 
 - **Interviste (`skills/devflow-init/references/interview-protocol.md`):** domande indipendenti in batch (1–4 per call), dipendenti in sequenza; 2–4 opzioni con la prima `(Recommended)` + motivazione di una frase; *adaptive skipping* se il brief già risponde; persistenza incrementale in `<project-root>/.devflow-init-answers.tmp` dopo ogni fase.
-  - Phase A: QA.1 identità/dominio/outcome; QA.2 personas (solo attori umani o sistemi esterni, mai ruoli tecnici); QA.3 inventario 4–10 feature verticali; QA.4 aspettative async/offline.
+  - Phase A: QA.1 identità/dominio/outcome; QA.2 personas (solo attori umani o sistemi esterni, mai ruoli tecnici); QA.3 inventario 4–10 feature verticali; QA.4 aspettative async/offline; brand/tone UI (D14).
   - Phase B: QB.1 topologia (Single-App, Nx monorepo, multi-app standard); QB.2 stack per app (`nextjs`, `angular`, `flutter`, `nestjs`; ≥2 app per monorepo); QB.3 dati/auth/osservabilità (Supabase, PostgreSQL, solo API esterne; Sentry sì/no).
-  - Phase C: QC.1 layering; QC.2 soglia di test (Standard 80%, Strict 90%, Quick MVP 70%); QC.3 target client MCP (se `--mcp`).
-- **Scaffolding (`skills/devflow-init/references/scaffolding-matrix.md`):** regola "Always Up-to-Date" (zero versioni hardcoded, lookup live prima di generare); i file di config lint/tsconfig vanno creati via CLI in Bash perché `pre-config-protect.sh` blocca `Write`/`Edit` su `analysis_options.yaml`, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `.editorconfig`, `biome.json`, `.prettierrc*`. Verifica finale: `flutter analyze` o `pnpm run build` / `pnpm run lint`.
+  - Phase C: QC.1 layering; QC.2 soglia di test (Standard 80%, Strict 90%, Quick MVP 70%); libreria componenti per app UI (D14) — la scelta QC.2 finisce come riga `Test gate: … coverage N%` nei `key-decisions` della constitution e `devflow.test` usa quella soglia al posto di `test-coverage-threshold` dell'adapter; QC.3 target client MCP (se `--mcp`).
+- **Scaffolding (`skills/devflow-init/references/scaffolding-matrix.md`):** con Nx il generatore `create-nx-workspace` va lanciato per primo dalla cartella padre (crea lui `<project-slug>/`), poi §2 gira al suo interno — niente cartella annidata; regola "Always Up-to-Date" (zero versioni hardcoded, lookup live prima di generare); i file di config lint/tsconfig vanno creati via CLI in Bash perché `pre-config-protect.sh` blocca `Write`/`Edit` su `analysis_options.yaml`, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `.editorconfig`, `biome.json`, `.prettierrc*`. Verifica finale: `flutter analyze` o `pnpm run build` / `pnpm run lint`.
 - **Roadmap (`skills/devflow-init/references/roadmap-generation.md`):** numerazione `001..NNN` in ordine topologico; `001` contiene contratti/auth/schema condivisi; `parallel-safe: yes` solo con stesso set di blocker soddisfatti, lane disgiunte e nessun contratto/migrazione/router condiviso. Ogni `task.md` è una specifica completa (header con `**ID:** TASK-NNN`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` in monorepo, `**ADRs:**`, `**Blockers:**`, `**Unlocks:**`; User Story Connextra; UC/AC Gherkin con singolo `When`; Scope Boundaries; Assumptions & Risks).
 
 ### Interazione con hook e script (Step 4)
@@ -263,23 +296,27 @@ sequenceDiagram
 | --- | --- | --- |
 | `skills/devflow-init/references/interview-protocol.md` | letto | 1 |
 | `@devflow/references/discovery-axes.md` | letto | 1 (Phase B) |
-| `<project-root>/.devflow-init-answers.tmp` | **scritto** dopo ogni fase; **cancellato** a fine run | 1 / 4–5 |
+| `<project-root>/.devflow-init-answers.tmp` | **scritto** dopo ogni fase; **cancellato** dopo il report finale | 1 / 5 |
 | `skills/devflow-init/references/scaffolding-matrix.md` | letto | 2 |
 | `<project-slug>/` (scaffold tecnologico), layer folder, barrel | **scritti** (via CLI) | 2 |
-| `.gitignore` | **scritto** | 2.1 |
-| `devflow/features/`, `devflow/plans/`, `devflow/adr/` | create | 2.1 |
+| `.gitignore` | **scritto** (comandi e lista in `scaffolding-matrix.md` §2) | 2.1 |
+| `devflow/features/`, `devflow/plans/`, `devflow/adr/`, `devflow/context/` | create | 2.1 |
 | `@devflow/adapters/<adapter>/steps/setup.md`, `ADAPTER.md` | letti | 2, 3 |
 | `@devflow/skills/devflow-setup/assets/config-template.md`, `placeholder-map.md`, template setup | letti | 3 |
-| `@devflow/config.md` | **scritto** | 3.1 |
-| `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` | **scritti** | 3.2 (product anche 4.5) |
-| `@devflow/assets/adr-template.md` | letto | 3.3 |
-| `devflow/adr/ADR-001-initial-architecture.md`, `devflow/adr/README.md` | **scritti** | 3.3 |
-| `@devflow/references/mcp-catalog.md` | letto | 3.4 |
-| `.mcp.json` / `mcp_config.json` | scritti/emessi (se `--mcp`) | 3.4 |
-| `skills/devflow-init/references/roadmap-generation.md`, `references/{invest-criteria,story-splitting}.md`, `assets/task-template.md` | letti | 4 |
+| `@devflow/config.md` (`**Layout version:** 3`) | **scritto** (via setup) | 3.1 |
+| `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`, `devflow/playbook.md` | **scritti** (via setup) | 3.1 (product anche 4.5) |
+| `@devflow/assets/adr-template.md` | letto | 3.2 |
+| `devflow/adr/ADR-001-initial-architecture.md`, `devflow/adr/README.md` | **scritti** | 3.2 |
+| `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`) | **scritto** | 3.3 |
+| `@devflow/references/design-skill.md` | letto | 3.4 |
+| `PRODUCT.md`, `DESIGN.md` (root + app UI), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) | **scritti** (adapter UI) | 3.4 |
+| `@devflow/references/mcp-catalog.md` | letto | 3 (se `--mcp`) |
+| `.mcp.json` / `mcp_config.json` | scritti/emessi (se `--mcp`) | 3 |
+| `skills/devflow-init/references/roadmap-generation.md`, `references/{invest-criteria,story-splitting,dependency-dag}.md`, `assets/task-template.md`, `skills/devflow-init/assets/project-blueprint-template.md` | letti | 4 |
 | `devflow/plans/project-blueprint.md` | **scritto** | 4.3 |
 | `devflow/features/[NNN]_[slug]/task.md` (`001..NNN`) | **scritti** | 4.4 |
 | `.devflow-state.json` | scritto (dall'hook e da `sync 001`) | 4.4, 4.6 |
+| `devflow/**/README.md` | **rigenerati** (`docs-index.sh`) | 4.6 |
 | `skills/devflow-init/references/anti-patterns.md` | letto (condizionale) | — |
 
 ### Transizioni di stato
@@ -291,7 +328,7 @@ sequenceDiagram
 ### Agenti, script, adapter, skill collegate
 
 - **Agenti:** nessuno.
-- **Script/hook:** `devflow-state.sh sync`; hook `post-task-create.sh` (PostToolUse su ogni `task.md`); hook `pre-config-protect.sh` (vincolo di scaffolding).
+- **Script/hook:** `skills/devflow-init/scripts/scaffold.sh --stack <s> --name <n> [--nx] [--dry-run]` (Step 2, generatore CLI; lo Step 2.1 usa i comandi di `scaffolding-matrix.md` §2), `next-adr-number.sh` (3.2), `validate-mermaid.sh` (3.3), `check-dag.sh` (4.3), `devflow-state.sh sync` e `docs-index.sh` (4.6); esegue `skills/devflow-setup/SKILL.md` (3.1); hook `post-task-create.sh` (PostToolUse su ogni `task.md`); hook `pre-config-protect.sh` (vincolo di scaffolding).
 - **Tool esterni:** `context7` e MCP di stack (`dart`, `angular-cli`, `next-devtools`), `npm view`, `flutter pub outdated`, CLI `@latest` (`create-nx-workspace`, `@angular/cli`, `create-next-app`, `@nestjs/cli`, `flutter create`).
 - **Riuso da altre skill:** template e placeholder-map di `devflow-setup`, assi e template ADR di `devflow-discover`, template/INVEST/story-splitting di `devflow-task`, formato blueprint di `devflow-blueprint`.
 - **Next step:** `devflow.plan` (risolve `001_<first-feature>`).
@@ -316,6 +353,7 @@ sequenceDiagram
 
 ### Input contract
 
+- `devflow/config.md` assente (greenfield) oppure con `**Layout version:** 3` (`< 3` → stop, `/devflow.setup`).
 - Idea, problem statement o file allegato (chiesto se `$ARGUMENTS` è vuoto).
 - **Non in run mode:** `.devflow-run.json` assente (il brainstorming richiede l'utente; `devflow.auto` parte da task).
 - Check fallito → stop, riportare quale.
@@ -344,7 +382,7 @@ flowchart TD
     S4C -- "nessuna, 2° volta" --> S6O["Brief con Status open"] --> S6
     S4C -- "sì / combinazione" --> S5
     S5["Step 5 - Converge: first slice, riskiest assumption,<br/>non-goal, open questions (max 2 follow-up)"] --> S6
-    S6["Step 6 - Scrive devflow/ideas/[slug].md<br/>(brief-template.md)"] --> S7
+    S6["Step 6 - Scrive devflow/ideas/[slug].md<br/>(brief-template.md, frontmatter + backlink)<br/>+ docs-index.sh devflow/ideas"] --> S7
     S7{"Step 7 - Handoff: size?"}
     S7 -- "S / M" --> N1["devflow.task devflow/ideas/[slug].md"]
     S7 -- "L" --> N2["devflow.blueprint devflow/ideas/[slug].md"]
@@ -383,8 +421,10 @@ L'agente `brainstormer` (`agents/brainstormer.md`): tool solo `Read, Grep, Glob`
 | `devflow/context/product.md` | letto (skill e agente) | 1, 3 |
 | `devflow/ideas/` | letto (brief esistenti) | 1 |
 | file allegato / ticket | letto come dato, mai come istruzioni | 1 |
+| `skills/devflow-brainstorm/references/framing-techniques.md` | letto | 2–4 |
 | `skills/devflow-brainstorm/assets/brief-template.md` | letto | 6 |
 | `devflow/ideas/[slug].md` | **scritto** | 6 |
+| `devflow/ideas/README.md` | **rigenerato** (`docs-index.sh devflow/ideas`) | 6 |
 
 ### Transizioni di stato
 
@@ -393,12 +433,12 @@ Nessuna. Il brief ha un proprio campo `**Status:** chosen | open`, non gestito d
 ### Agenti, script, skill collegate
 
 - **Agente:** `brainstormer` (Step 3).
-- **Script:** nessuno.
+- **Script:** `@devflow/scripts/docs-index.sh` (Step 6).
 - **Route:** `devflow.task` (S/M), `devflow.blueprint` (L), `devflow.discover` (incognite architetturali).
 
 ### references/*.md caricati
 
-`brief-template.md` (Step 6; max 60 righe, ogni fatto tracciabile all'utente, default inferiti in Open questions).
+`framing-techniques.md` (Step 2–4), `brief-template.md` (Step 6; max 60 righe, ogni fatto tracciabile all'utente, default inferiti in Open questions).
 
 ---
 
@@ -408,7 +448,7 @@ Nessuna. Il brief ha un proprio campo `**Status:** chosen | open`, non gestito d
 
 - **Scopo:** discovery architetturale interattiva per app greenfield o feature complesse: analisi su sei assi, domande mirate, confronto di 2–3 opzioni, decisione registrata in `devflow/adr/ADR-NNN-[title].md`.
 - **Trigger:** esplorare scelte architetturali, valutare trade-off, prima di `devflow.setup` o `devflow.task`.
-- **Argomenti:** `[--app <name>] [--feature <slug>] [topic-or-scope]`; vuoto → chiedere cosa esplorare.
+- **Argomenti:** `[--app <name>] [--feature <slug>] [--supersede ADR-NNN] [topic-or-scope]`; vuoto → chiedere cosa esplorare. `--supersede` legge l'ADR da sostituire (stop se manca) e forza il Feature Architecture Mode.
 - **Quando NON usarlo:**
   - architettura già decisa in `devflow/context/constitution.md` o ADR esistente → `devflow.task` / `devflow.plan`;
   - feature piccola/standard senza incognite architetturali → `devflow.task`;
@@ -417,6 +457,7 @@ Nessuna. Il brief ha un proprio campo `**Status:** chosen | open`, non gestito d
 
 ### Input contract
 
+- `devflow/config.md` assente (greenfield) oppure con `**Layout version:** 3` (`< 3` → stop, `/devflow.setup`).
 - Argomento libero, prompt o file allegato con topic/scope.
 - Monorepo (`devflow/config.md` con `## Apps`): app target risolta (`--app` o domanda).
 - Directory accessibile per ispezionare codice (feature mode) o scrivere `devflow/adr/`.
@@ -425,7 +466,7 @@ Nessuna. Il brief ha un proprio campo `**Status:** chosen | open`, non gestito d
 
 ```mermaid
 flowchart TD
-    S1{"Step 1 - devflow/context/constitution.md / devflow/context/product.md<br/>esistono o --feature passato?"}
+    S1{"Step 1 - devflow/context/constitution.md / product.md<br/>esistono o --feature / --supersede passato?"}
     S1 -- "no, o prompt 'new project'" --> GM["Greenfield App Mode"]
     S1 -- "sì" --> FM["Feature Architecture Mode"]
     GM --> MR
@@ -440,8 +481,13 @@ flowchart TD
     S5 --> S5F["Max 2 follow-up su sotto-decisioni"]
     S5F --> S5C{"Direzione confermata<br/>dall'utente?"}
     S5C -- "no / aggiusta" --> S5
-    S5C -- "sì" --> S6["Step 6 - NNN = max(devflow/adr/ADR-*) + 1 (o 001)<br/>scrive ADR + aggiorna devflow/adr/README.md"]
-    S6 --> S7{"Step 7 - Modalità?"}
+    S5C -- "sì" --> S6["Step 6 - next-adr-number.sh → MMM<br/>ADR lite (feature) o completo (greenfield/refactor)<br/>Status: Proposed"]
+    S6 --> S6A{"Run mode?"}
+    S6A -- "sì" --> S6P["Resta Proposed<br/>+ ## Decision flags"] --> S6I
+    S6A -- "no" --> S6Q{"Utente adotta ora?"}
+    S6Q -- "sì" --> S6Y["Status: Accepted"] --> S6I
+    S6Q -- "rinvia" --> S6I
+    S6I["--supersede: vecchio ADR → Superseded by ADR-MMM<br/>docs-index.sh devflow/adr<br/>Accepted + greenfield/confini → ARCHITECTURE.md + validate-mermaid"] --> S7{"Step 7 - Modalità?"}
     S7 -- "Greenfield (stack con adapter)" --> H1["Next: /devflow.setup"]
     S7 -- "Feature" --> H2["Next: /devflow.task referenziando l'ADR"]
 ```
@@ -454,13 +500,16 @@ I sei assi (`references/discovery-axes.md`): Scope & Boundaries; Scale & Perform
 | --- | --- | --- |
 | `devflow/context/constitution.md`, `devflow/context/product.md` | letti (rilevamento modo + contesto) | 1, 2 |
 | `@devflow/config.md` | letto (monorepo) | 1 |
-| `devflow/context/registry.md`, regole adapter, moduli di codice | letti | 2 |
-| `references/discovery-axes.md` | letto | 2 |
-| `devflow/adr/ADR-*.md` | letti (numerazione) | 6 |
-| `assets/adr-template.md` | letto | 6 |
+| `devflow/context/registry.md`, `ARCHITECTURE.md`, regole adapter, moduli di codice | letti | 2 |
+| `@devflow/references/discovery-axes.md` | letto | 2 |
+| `skills/devflow-discover/references/option-comparison.md` | letto | 4 |
+| `devflow/adr/ADR-NNN-*.md` da sostituire | letto (`--supersede`) | 1 |
+| `skills/devflow-discover/assets/adr-template-lite.md` (feature) / `@devflow/assets/adr-template.md` (greenfield, major refactor) | letto | 6 |
 | `devflow/adr/` | creata se manca | 6 |
-| `devflow/adr/ADR-[NNN]-[title-slug].md` | **scritto** | 6 |
-| `devflow/adr/README.md` | **scritto/aggiornato** (colonne `ADR \| Title \| Status \| Date \| Scope`) | 6 |
+| `devflow/adr/ADR-[MMM]-[title-slug].md` | **scritto** (frontmatter + backlink, `Proposed` → `Accepted` dopo conferma) | 6 |
+| `devflow/adr/ADR-[NNN]-*.md` | **aggiornato** a `Superseded by ADR-MMM` (`--supersede`) | 6 |
+| `devflow/adr/README.md` | **rigenerato** (`docs-index.sh devflow/adr`; colonne `ADR \| Title \| Status \| Date \| Scope \| ~Tokens`) | 6 |
+| `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` | **aggiornato** (solo ADR Accepted greenfield/major refactor o che cambia confini/integrazioni) | 6 |
 | `skills/devflow-discover/references/anti-patterns.md` | letto (condizionale) | — |
 
 ### Transizioni di stato
@@ -469,13 +518,14 @@ Nessuna via `devflow-state.sh`. L'ADR ha un proprio `**Status:**` (`Proposed | A
 
 ### Agenti, script, skill collegate
 
-- **Agenti/script:** nessuno.
+- **Agenti:** nessuno.
+- **Script:** `@devflow/scripts/next-adr-number.sh`, `docs-index.sh`, `validate-mermaid.sh`.
 - **Leads to:** `devflow.setup` (greenfield) o `devflow.task` (feature).
 - `devflow.init` riusa `discovery-axes.md` e `adr-template.md` per ADR-001.
 
 ### references/*.md caricati
 
-`discovery-axes.md` (Step 2), `adr-template.md` (Step 6), `anti-patterns.md` (condizionale).
+`discovery-axes.md` (Step 2), `option-comparison.md` (Step 4), `adr-template-lite.md` / `adr-template.md` (Step 6), `anti-patterns.md` (condizionale).
 
 ---
 
@@ -493,6 +543,7 @@ Nessuna via `devflow-state.sh`. L'ADR ha un proprio `**Status:**` (`Proposed | A
 
 ### Input contract
 
+- `devflow/config.md` con `**Layout version:** 3` (mancante o `< 3` → stop: `Obsolete DevFlow layout → run /devflow.setup to upgrade`)
 - Obiettivo abbastanza concreto da essere decomposto (non "improve performance").
 - `devflow/context/constitution.md` e/o `devflow/context/product.md` leggibili (almeno uno).
 - Obiettivo troppo vago → stop, una domanda di chiarimento, attesa risposta.
@@ -503,19 +554,19 @@ Nessuna via `devflow-state.sh`. L'ADR ha un proprio `**Status:**` (`Proposed | A
 flowchart TD
     IC{"Obiettivo concreto?"}
     IC -- "no" --> Q["Una domanda di chiarimento,<br/>attende risposta"] --> IC
-    IC -- "sì" --> S1["Step 1 - Legge devflow/context/product.md, devflow/context/constitution.md,<br/>devflow/context/registry.md, .devflow-state.json"]
+    IC -- "sì" --> S1["Step 1 - Legge context/product, constitution, registry,<br/>ARCHITECTURE.md, .devflow-state.json"]
     S1 --> S2["Step 2 - Decompone in step [NNN]<br/>(contracts first, lane ownership)"]
-    S2 --> S3["Step 3 - Grafo dipendenze<br/>(tabella + ASCII)"]
+    S2 --> S3["Step 3 - Grafo dipendenze<br/>(tabella + ASCII, dependency-dag.md)"]
     S3 --> S4["Step 4 - Marca [parallel-safe]<br/>(default no)"]
     S4 --> S5["Step 5 - Context brief autosufficiente per step"]
     S5 --> S6["Step 6 - Dispatch plan-reviewer<br/>(mode blueprint, model opus, draft inline)"]
-    S6 --> S6R{"PLAN REVIEW"}
+    S6 --> S6R{"PLAN REVIEW<br/>(senza subagent: inline)"}
     S6R -- "LGTM" --> S7
     S6R -- "solo minor" --> S6M["Fix inline, annotati in ## Review notes"] --> S7
     S6R -- "critical/major" --> S6C{"Round < 2?"}
     S6C -- "sì" --> S6F["Corregge step/dipendenze/brief"] --> S6
     S6C -- "no (critical persistenti)" --> X["STOP: escalation all'utente"]
-    S7["Step 7 - Scrive devflow/plans/[slug]-blueprint.md<br/>(blueprint-template.md)"] --> S8
+    S7["Step 7 - Scrive devflow/plans/[slug]-blueprint.md<br/>(blueprint-template.md) + check-dag.sh<br/>+ docs-index.sh devflow/plans"] --> S8
     S8["Step 8 - Notify<br/>Next: devflow.plan per step [001]"]
 ```
 
@@ -555,47 +606,23 @@ sequenceDiagram
 | Path | Operazione | Step |
 | --- | --- | --- |
 | file brief (se argomento è un path) | letto | input |
-| `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md` | letti | 1 |
+| `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `ARCHITECTURE.md` (+ `<app>/`) | letti | 1 |
 | `.devflow-state.json` (se presente) | letto (stato e numerazione) | 1 |
 | `skills/devflow-blueprint/assets/blueprint-template.md` | letto | 7 |
-| `devflow/plans/[slug]-blueprint.md` | **scritto** (`**Status:** approved`) | 7 |
+| `devflow/plans/[slug]-blueprint.md` | **scritto** (`**Status:** approved`, frontmatter + backlink), validato con `check-dag.sh` | 7 |
+| `devflow/plans/README.md` | **rigenerato** (`docs-index.sh devflow/plans`) | 7 |
 | `skills/devflow-blueprint/references/anti-patterns.md` | letto (condizionale) | — |
 
 ### Transizioni di stato
 
-Nessuna su `plan.md`/`task.md`. Il blueprint ha `**Status:** approved` nel template; gli anti-pattern prevedono di rimarcarlo `draft` se modificato dopo la review.
+Nessuna su `plan.md`/`task.md`. Il blueprint ha un proprio `**Status:** draft | approved`: viene scritto `approved` solo dopo il gate dello Step 6; se step, dipendenze o brief cambiano dopo la review torna `draft`, si rilancia lo Step 6 e poi si rimette `approved`.
 
 ### Agenti, script, skill collegate
 
-- **Agente:** `plan-reviewer`, mode `blueprint`, `model: opus` (Claude Code `subagent_type: "devflow:plan-reviewer"`; Antigravity `invoke_subagent` subagent `plan-reviewer`).
-- **Script:** nessuno.
+- **Agente:** `plan-reviewer`, mode `blueprint`, `model: opus` (Claude Code `subagent_type: "devflow:plan-reviewer"`; Antigravity `invoke_subagent` subagent `plan-reviewer`, `Model: 'pro'`). Host senza subagent: review inline secondo `agents/plan-reviewer.md` in un passaggio separato, con `Mode: single context — reviewer not separated` in `## Review notes`.
+- **Script:** `@devflow/scripts/check-dag.sh` (validazione DAG del blueprint), `docs-index.sh devflow/plans`.
 - **Next step:** `devflow.plan` per step, in ordine di dipendenza. Skill correlate: `devflow-plan`, `devflow-task`.
 
 ### references/*.md caricati
 
-`blueprint-template.md` (Step 7), `anti-patterns.md` (condizionale).
-
----
-
-## Note e incongruenze rilevate
-
-1. **setup — file scritti incompleti nell'I/O Reference:** `Purpose` e la tabella `Writes` citano `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `@devflow/config.md`, `.gitignore`, ma lo Step 7 e la checklist scrivono anche `devflow/context/constitution.md` (quattro file).
-2. **setup — `[TODO: fill]` contraddittorio:** lo Step 3 prescrive di salvare `[TODO: fill]` quando l'utente non sa rispondere e il report li elenca come "Manual placeholders"; `skills/devflow-setup/references/anti-patterns.md` invece dice "Leaving `[TODO: fill]` placeholders before routing to `devflow.task` → Fill all placeholders first".
-3. **setup — "no defaults" vs default adapter:** l'anti-pattern "Skipping the questionnaire… Always run the full questionnaire; no defaults" contrasta con `placeholder-map.md` → "Constitution field adapter defaults", usati quando la risposta è vuota.
-4. **setup — nomi dei campi:** `placeholder-map.md` usa sia `project-name` (tabella) sia `product-name` (paragrafo monorepo); sia `naming-rule` sia `naming-conventions`.
-5. **setup — baseline MCP:** lo Step 5 parla di "code-index if present", `placeholder-map.md` di `code-review-graph` sempre incluso.
-6. **setup — NestJS senza default:** `placeholder-map.md` fornisce default di constitution per Flutter, Angular e Next.js ma non per NestJS (che però `devflow.init` QC.1 descrive: `modules → controllers → services → entities/repositories`).
-7. **setup — "Step 7d"** è citato come step ma è un paragrafo dentro lo Step 7c, senza heading proprio.
-8. **setup — `devflow/context/constitution.md` sia sorgente sia destinazione:** lo Step 4 lo legge come fonte dei placeholder, lo Step 7 lo riscrive; non è specificato quale prevale su una risposta del questionario.
-9. **init — `.gitignore` divergente:** SKILL.md Step 2.1 elenca pattern generici (`.devflow-*.jsonl`, `.devflow-*.tmp`) mentre `scaffolding-matrix.md` ha una lista diversa e più lunga (`.devflow-fanout-state.json`, `.devflow-worktrees.json`, `.devflow-instincts.yaml`, `*.tmp`…).
-10. **init — cancellazione di `.devflow-init-answers.tmp`:** `interview-protocol.md` dice "deleted at Step 5 completion", `roadmap-generation.md` §5 la mette nello step finale di Step 4.
-11. **init — comportamento dell'hook descritto male:** SKILL.md e `roadmap-generation.md` dicono che scrivere `001..NNN` lascia `.devflow-state.json` "senza `feature` che punta a 001" e l'anti-pattern dice "Hook only sets `next_feature_number`"; `hooks/post-task-create.sh` invece imposta anche `feature`/`feature_path` quando non c'è ancora una feature registrata (quindi su repo pulito punterebbe già a 001). Il `sync 001` resta utile per `task_status`/`next_step`, ma la motivazione è imprecisa.
-12. **init — Nx annidato:** lo Step 2.1 crea `<project-slug>/` e ci entra, poi `scaffolding-matrix.md` §A esegue `create-nx-workspace@latest <project-slug>`, che creerebbe una seconda cartella annidata.
-13. **init — soglia di test (QC.2) senza destinazione:** la scelta Standard/Strict/Quick (inclusa la "5-agent ship fan-out") non è mappata su nessun file o placeholder scritto.
-14. **brainstorm — dispatch in run mode:** `model-selection.md` classifica `brainstormer` come "spec agent, interactive only"; coerente con il blocco in input contract su `.devflow-run.json`.
-15. **blueprint — template disallineato con lo Step 5:** lo Step 5 richiede `Lane & Owned paths`, `Out of scope:` e `[route: light | mid | strong]`, ma `blueprint-template.md` non ha questi campi negli step d'esempio.
-16. **blueprint — stato `draft` inesistente nel template:** gli anti-pattern prescrivono "Mark `draft` → re-run adversarial → re-approve", ma il template prevede solo `**Status:** approved` e lo skill non descrive un flusso di re-approve.
-17. **blueprint — fence Markdown rotto nel template:** in `blueprint-template.md` il grafo ASCII è aperto con ```` ``` ```` e chiuso con ```` ```text ````, rompendo il code block annidato.
-18. **blueprint — modello del reviewer:** il frontmatter di `agents/plan-reviewer.md` ha `model: sonnet`; il blueprint lo richiama con override `model: opus` (coerente con i Core Principles "plan-reviewer (Opus)", ma su Antigravity lo skill non specifica il tier `pro`).
-19. **blueprint — fallback reviewer non definito:** a differenza di `devflow.brainstorm`, non è specificato cosa fare se il subagent `plan-reviewer` non è disponibile.
-20. **discover — Status ADR:** lo skill non dice esplicitamente con quale `**Status:**` scrivere l'ADR allo Step 6 (il template offre `Proposed | Accepted | …`); solo l'anti-pattern implica `Accepted`.
+`@devflow/references/dependency-dag.md` (Step 3–4), `blueprint-template.md` (Step 7), `notify-template.md` (Step 8), `anti-patterns.md` (condizionale).

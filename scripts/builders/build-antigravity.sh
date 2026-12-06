@@ -7,11 +7,19 @@
 # Albero separato da quello Claude Code perché i due host divergono:
 #   - hooks.json nella radice, formato (agy 1.5.x) {"<nome>": {"<Evento>": [...]}}:
 #     eventi tool [{matcher, hooks: [{command, timeout?}]}], eventi di ciclo di
-#     vita [{command, timeout?}]; eventi assenti in Antigravity (PreCompact,
-#     Pre/PostModelSwitch, PostToolUseFailure) esclusi; matcher tradotti nei
-#     nomi tool attivi di agy; gli hook async: true vengono incapsulati con
-#     hooks/lib/async-run.sh (ADR 0025) mentre le guardie restano sincrone;
-#     ogni comando riceve DEVFLOW_HOST/DEVFLOW_EVENT e gira dalla radice del plugin.
+#     vita [{command, timeout?}]; restano solo SessionStart, PreToolUse,
+#     PostToolUse e Stop: gli eventi assenti in Antigravity (PreCompact,
+#     Pre/PostModelSwitch, PostToolUseFailure, UserPromptSubmit, SubagentStop,
+#     SessionEnd) e la voce SessionStart "compact" sono esclusi, e
+#     metrics-collect.sh prompt passa su PreInvocation; esclusi anche gli hook
+#     inerti su agy (post-bash-output-filter.sh esce se DF_HOST != claude;
+#     pre/post-fetch-cache.sh non hanno output del tool nel PostToolUse di agy);
+#     matcher tradotti nei nomi tool attivi di agy; gli hook async: true vengono
+#     incapsulati con hooks/lib/async-run.sh (ADR 0025) mentre le guardie restano
+#     sincrone (stdout scartato, ma df_context/df_notify su PostToolUse/Stop
+#     passano dalla coda pending_agy_* di lib/emit.sh, svuotata da
+#     pre-invocation.sh); ogni comando riceve DEVFLOW_HOST/DEVFLOW_EVENT e gira
+#     dalla radice del plugin.
 #   - le skill sono i comandi slash: name = nome della cartella (devflow-<passo>,
 #     /devflow-<passo>), e /devflow:<passo> del build Claude Code → /devflow-<passo>.
 #   - frontmatter: via i campi solo-Claude Code da skill e agenti;
@@ -109,6 +117,9 @@ if ! jq --arg name "$NAME" '
   def agy_command($event):
     "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=\($event) "
     + (sub("\"\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; "\"") | sub("\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; ""));
+  # Hook inerti su agy: non registrati (vedi intestazione).
+  def agy_inert:
+    .command | test("hooks/(post-bash-output-filter|pre-fetch-cache|post-fetch-cache)\\.sh");
   def agy_handler($event):
     (.command | agy_command($event)) as $cmd
     | (.timeout // 10) as $to
@@ -122,7 +133,7 @@ if ! jq --arg name "$NAME" '
   | with_entries(.key as $event | .value |= [
       .[] | select(($event == "SessionStart" and .matcher == "compact") | not)
       | (.matcher | tool_matcher) as $m
-      | .hooks[] | agy_handler($event) as $h
+      | .hooks[] | select(agy_inert | not) | agy_handler($event) as $h
       | if ($event | IN("PreToolUse", "PostToolUse"))
         then {matcher: $m, hooks: [$h]}
         else $h end
@@ -222,7 +233,7 @@ for f in "$AGY_DIR"/agents/*.md; do
     code-reviewer|security-auditor) MAIN_AGENT="true" ;;
   esac
   EXTRA_POL=""
-  if [ -n "$CC_TOOLS" ] && ! printf '%s' "$CC_TOOLS" | grep -qE '\bBash\b'; then
+  if [ -n "$CC_TOOLS" ] && ! grep -qE '\bBash\b' <<< "$CC_TOOLS"; then
     EXTRA_POL="off"
   fi
   TOOLS_LINE="tools: $AGY_TOOLS"
@@ -233,7 +244,7 @@ done
 # Un agente senza Write/Edit su Claude Code non deve averli su Antigravity
 for f in "$DIST_DIR"/agents/*.md; do
   [ -f "$f" ] || continue
-  if awk 'NR > 1 && /^---$/ { exit } /^disallowedTools:/ && /Write/' "$f" | grep -q .; then
+  if awk 'NR > 1 && /^---$/ { exit } /^disallowedTools:/ && /Write/' "$f" | grep -c . >/dev/null; then
     grep -qE '^tools: .*(write_file|edit_file)' "$AGY_DIR/agents/$(basename "$f")" \
       && fail "$(basename "$f"): tool di scrittura nel build Antigravity"
     grep -q '^tools: \[' "$AGY_DIR/agents/$(basename "$f")" || fail "$(basename "$f"): tools mancante nel build Antigravity (l'agente avrebbe i tool di scrittura di default)"

@@ -154,13 +154,11 @@ extract_bold_field() {
 # Parse devflow/config.md mode and apps
 # Outputs lines: "<app>|<path>|<adapter>" when monorepo, or empty if single-app
 CONFIG_FILE="$DEVFLOW_DIR/config.md"
-CONFIG_LAYOUT_VER=""
 CONFIG_ADAPTER=""
 CONFIG_MODE="single"
 MONOREPO_APPS=()
 
 if [[ -f "$CONFIG_FILE" ]]; then
-  CONFIG_LAYOUT_VER=$(extract_bold_field "$CONFIG_FILE" "Layout version")
   CONFIG_ADAPTER=$(extract_bold_field "$CONFIG_FILE" "Adapter" | tr '[:upper:]' '[:lower:]')
   if grep -qE '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
     CONFIG_MODE="monorepo"

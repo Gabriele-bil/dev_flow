@@ -5,6 +5,10 @@
 # a check reports issues — stderr from a Stop hook is never shown.
 # Silent when a run is armed (run-mode steps verify themselves) or when the
 # skills already stamped lint/analyze on this exact tree (scripts/verify-stamp.sh).
+# Deliberately synchronous (exception to the async-I/O hook rule): the report
+# must reach the user as a Stop systemMessage at the end of this same turn.
+# Bounded by timeout/gtimeout 60 per command and the 90 s hook timeout,
+# and skipped entirely in run mode or when the verify stamp is fresh.
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"

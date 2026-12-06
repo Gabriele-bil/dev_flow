@@ -167,6 +167,15 @@ e2e_ok_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
 assert_contains "doctor: E2E Smoke Target OK when playwright config and binary present" "$e2e_ok_out" "Playwright config and runner detected"
 teardown
 
+# Missing .gitignore: WARN without --fix, created + populated with --fix
+setup
+rm -f "$T/.gitignore"
+gi_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: warns when .gitignore missing" "$gi_out" "No .gitignore"
+(cd "$T" && bash "$DOCTOR_SH" --fix >/dev/null 2>&1 || true)
+assert_equals "doctor --fix: creates .gitignore with .devflow-state.json" "$(grep -c '^.devflow-state.json$' "$T/.gitignore" 2>/dev/null)" "1"
+teardown
+
 echo ""
 echo "doctor: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

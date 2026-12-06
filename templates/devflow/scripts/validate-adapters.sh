@@ -64,9 +64,12 @@ for ADAPTER_PATH in "${ADAPTER_DIRS[@]}"; do
     ADAPTER_ERRORS+=("missing templates directory: templates/")
   else
     REQUIRED_TEMPLATES=("AGENTS.template.md" "ARCHITECTURE.template.md" "REGISTRY.template.md" "CONSTITUTION.template.md")
-    case "$ADAPTER_NAME" in
-      angular|flutter|nextjs) REQUIRED_TEMPLATES+=("UI-GUIDELINES.template.md") ;;
-    esac
+    # UI adapters are declared once, in ADAPTER.md (`**UI adapter:** yes|no`):
+    # this check, ADAPTER.schema.md §1/§3 and devflow.setup (design context) all
+    # read that line instead of keeping their own list of stacks.
+    if [[ -f "$ADAPTER_MD" ]] && grep -qE '^\*\*UI adapter:\*\*[[:space:]]*yes' "$ADAPTER_MD"; then
+      REQUIRED_TEMPLATES+=("UI-GUIDELINES.template.md")
+    fi
     for TMPL in "${REQUIRED_TEMPLATES[@]}"; do
       if [[ ! -f "$TEMPLATES_DIR/$TMPL" ]]; then
         ADAPTER_ERRORS+=("templates/ missing required file: templates/$TMPL")
@@ -211,6 +214,10 @@ for ADAPTER_PATH in "${ADAPTER_DIRS[@]}"; do
       grep -qF "\`$SK_NAME\`" "$IMPL_MD" \
         || ADAPTER_ERRORS+=("skill $SK_NAME unreachable: no row in steps/implement.md → skill load decision matrix")
     done < <(find "$ADAPTER_PATH/skills" -mindepth 1 -maxdepth 1 -type d | sort)
+  fi
+  # UI flag: single source of truth for "is this a UI adapter" (see templates check above)
+  if [[ -f "$ADAPTER_MD" ]] && ! grep -qE '^\*\*UI adapter:\*\*[[:space:]]*(yes|no)' "$ADAPTER_MD"; then
+    ADAPTER_ERRORS+=("ADAPTER.md missing '**UI adapter:** yes|no' line")
   fi
   # Version header: what the skills were last verified against (scripts/check-adapter-versions.sh reads it)
   if [[ -f "$ADAPTER_MD" ]] && ! grep -qE '^\*\*Verified against:\*\* .+@[0-9]' "$ADAPTER_MD"; then

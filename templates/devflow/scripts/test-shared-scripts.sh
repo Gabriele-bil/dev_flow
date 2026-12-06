@@ -34,7 +34,7 @@ cat > "$T/good-bp.md" <<'EOF'
 EOF
 out=$(bash "$DAG_SH" "$T/good-bp.md")
 assert_eq "T3a: valid DAG exits 0" "$?" "0"
-if printf '%s' "$out" | grep -qF "critical_path=2"; then pass "T3b: critical_path=2"; else fail "T3b" "$out"; fi
+if grep -qF "critical_path=2" <<< "$out"; then pass "T3b: critical_path=2"; else fail "T3b" "$out"; fi
 
 cat > "$T/cycle-bp.md" <<'EOF'
 | Task ID | Lane | Blockers | Parallel-Safe |

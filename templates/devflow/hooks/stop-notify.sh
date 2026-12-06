@@ -1,12 +1,15 @@
 #!/bin/bash
 # stop-notify.sh — Stop hook: macOS desktop notification when Claude finishes a response.
 # Receives JSON stop event on stdin, outputs nothing meaningful to stdout.
+# DEVFLOW_NOTIFY=off disables the notification (CI, tests, headless runs).
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 
 # Consume stdin and resolve the workspace (works without jq too)
 df_read_input || cat >/dev/null 2>&1
+
+[ "${DEVFLOW_NOTIFY:-on}" = "off" ] && exit 0
 
 # Only run on macOS
 if [ "$(uname -s)" != "Darwin" ]; then

@@ -50,6 +50,7 @@ if [[ -z "$WORKSPACE_ROOT" ]]; then
   WORKSPACE_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 fi
 WORKSPACE_ROOT="$(cd "$WORKSPACE_ROOT" 2>/dev/null && pwd)" || { echo "docs-drift: invalid root" >&2; exit 64; }
+# shellcheck disable=SC2034  # read by the sourced hooks/lib/payload.sh helpers
 DF_WORKSPACE="$WORKSPACE_ROOT"
 cd "$WORKSPACE_ROOT" || exit 1
 
@@ -224,7 +225,7 @@ while IFS= read -r doc; do
       [ -z "$cmd" ] && continue
       scr="${cmd#pnpm }"
       [[ "$scr" == -* ]] && continue
-      echo "$scr" | grep -qE "$PNPM_BUILTINS" && continue
+      grep -qE "$PNPM_BUILTINS" <<< "$scr" && continue
       grep -qxF "$scr" "$PKG_SCRIPTS" || add_finding "broken_cmd" "$doc" "missing package.json script: '$cmd'"
     done < <(grep -oE 'pnpm [A-Za-z0-9:_-]+' "$doc" 2>/dev/null | sort -u || true)
   fi

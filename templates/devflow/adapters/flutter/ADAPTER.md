@@ -2,6 +2,8 @@
 
 **Verified against:** sdk:flutter@3.47, sdk:dart@3.13, pub:flutter_riverpod@3.4, pub:hooks_riverpod@3.4, pub:riverpod_generator@4.0, pub:freezed@4.0 (2026-10-30)
 
+**UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
+
 Single source of truth for Flutter behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
 Baseline: **Riverpod 3 codegen + hooks · freezed 4 · slang · skeletonizer · Material 3 theme · Supabase (optional)** (`dev_port: 8080`). APIs that change between minors (Riverpod, freezed, Supabase, Flutter widgets): check current docs with Context7 / Dart MCP before writing them.
@@ -21,6 +23,8 @@ Feature-level index (`devflow-plan`). Per-file triggers: `steps/implement.md` �
 | Constraints, breakpoints, scrollables, spacing | `@devflow/adapters/flutter/skills/flutter-layout/SKILL.md` |
 | `flutter_form_builder` forms, validation, wizards | `@devflow/adapters/flutter/skills/flutter-form/SKILL.md` |
 
+Common skills loaded by matrix rows: `common-state-patterns`, `common-clean-code` (`@devflow/adapters/common/skills/<name>/SKILL.md`).
+
 ## MCP (when available)
 
 - Required baseline for this adapter:
@@ -34,6 +38,14 @@ Feature-level index (`devflow-plan`). Per-file triggers: `steps/implement.md` �
 - **Dart MCP** — package APIs, Flutter/Dart signatures (use in plan, implement, beautify).
 - **Context7** — third-party docs when Dart MCP is insufficient.
 - **Supabase MCP** — schema, RLS, tables when the feature touches the database (active only on Supabase-backed apps).
+
+## Caveman response rules (mandatory)
+
+Apply to narrative text in plans, updates, reviews, PR notes:
+
+- Drop: articles, filler (`just/really/basically/actually/simply`), pleasantries, hedging.
+- Keep: technical terms exact, code blocks unchanged.
+- Prefer: `fix`, `use`, `build`, `test`. Pattern: `[thing] [action] [reason]. [next step].`
 
 ## Step files (load only the active step)
 

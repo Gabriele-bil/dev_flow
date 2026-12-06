@@ -29,10 +29,19 @@ elif echo "$FILE_PATH" | grep -qE 'devflow/features/[0-9]{3}_[^/]+/plan\.md$'; t
   CHECK_NAME="check-plan"
   CHK="$PLUGIN_ROOT/skills/devflow-plan/scripts/check-plan.sh"
   [ -x "$CHK" ] && OUT=$(bash "$CHK" "$FILE_PATH" 2>&1) || RC=$?
-elif ! echo "$FILE_PATH" | grep -qE '(^|/)(devflow|docs|\.devflow)'; then
+else
+  # Scope check only for source files: skip DevFlow artifacts and docs by their
+  # workspace-relative prefix (same convention as pre-scope-guard.sh), so names
+  # that merely start with "devflow"/"docs" (src/docsearch.ts, a devflow-app/
+  # workspace) are still checked.
+  REL_PATH="$(df_rel_path "$FILE_PATH")"
+  REL_PATH="${REL_PATH#./}"
+  case "$REL_PATH" in
+    devflow/*|docs/*|.devflow*) STATE_SH="" ;;
+    *) STATE_SH="$PLUGIN_ROOT/scripts/devflow-state.sh" ;;
+  esac
   # Only check scope when an implementing plan is active
-  STATE_SH="$PLUGIN_ROOT/scripts/devflow-state.sh"
-  if [ -f "$STATE_SH" ]; then
+  if [ -n "$STATE_SH" ] && [ -f "$STATE_SH" ]; then
     FEAT=$(bash "$STATE_SH" resolve 2>/dev/null || true)
     PLAN_FILE="devflow/features/$FEAT/plan.md"
     if [ -n "$FEAT" ] && [ -f "$PLAN_FILE" ]; then

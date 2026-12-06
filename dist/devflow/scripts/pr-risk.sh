@@ -195,10 +195,10 @@ NEW_DEP=0
 MAJOR_BUMP=0
 if grep -qE '(^|/)(package\.json|pubspec\.yaml)$' "$NAME_STATUS_FILE" 2>/dev/null; then
   PKG_DIFF=$(git diff "$MB"..HEAD -- '**/package.json' 'package.json' '**/pubspec.yaml' 'pubspec.yaml' 2>/dev/null || true)
-  if printf '%s\n' "$PKG_DIFF" | grep -qE '^\+[[:space:]]*"[^"]+":' 2>/dev/null; then
+  if grep -qE '^\+[[:space:]]*"[^"]+":' <<< "$PKG_DIFF" 2>/dev/null; then
     NEW_DEP=1
   fi
-  if printf '%s\n' "$PKG_DIFF" | grep -E '^\-' | grep -qE '[0-9]+\.[0-9]+' && printf '%s\n' "$PKG_DIFF" | grep -E '^\+' | grep -qE '[0-9]+\.[0-9]+'; then
+  if printf '%s\n' "$PKG_DIFF" | grep -E '^\-' | grep -cE '[0-9]+\.[0-9]+' >/dev/null && printf '%s\n' "$PKG_DIFF" | grep -E '^\+' | grep -cE '[0-9]+\.[0-9]+' >/dev/null; then
     MAJOR_BUMP=$(awk '
       /^-/ { if (match($0, /"[A-Za-z0-9_@\/-]+":[[:space:]]*"[\^~>= ]*([0-9]+)\./)) {
                s = substr($0, RSTART, RLENGTH); split(s, a, "\""); pkg=a[2]
@@ -217,7 +217,7 @@ fi
 # Public API signal heuristic from diff of non-test/non-doc code files
 PUBLIC_API=0
 CODE_DIFF=$(git diff "$MB"..HEAD -- . ':(exclude)devflow' ':(exclude)*.md' ':(exclude)*test*' ':(exclude)*spec*' 2>/dev/null || true)
-if printf '%s\n' "$CODE_DIFF" | grep -qE '^[+-][[:space:]]*(export[[:space:]]+(function|class|const|type|interface|enum|async)|@(Controller|Get|Post|Put|Delete|Patch)|router\.|app\.(get|post|put|delete))' 2>/dev/null; then
+if grep -qE '^[+-][[:space:]]*(export[[:space:]]+(function|class|const|type|interface|enum|async)|@(Controller|Get|Post|Put|Delete|Patch)|router\.|app\.(get|post|put|delete))' <<< "$CODE_DIFF" 2>/dev/null; then
   PUBLIC_API=1
 fi
 if [[ -n "$FDIR" && -f "$FDIR/plan.md" ]]; then
@@ -256,7 +256,7 @@ if [[ -n "$FEATURE" && -f ".devflow-metrics/tests.jsonl" ]]; then
   BARRIER_READS=$(jq -s --arg f "$FEATURE" '[.[] | select(.feature == $f and .event == "test.author") | (.barrier_reads // 0)] | max // 0' ".devflow-metrics/tests.jsonl" 2>/dev/null || echo 0)
 fi
 if [[ "${BARRIER_READS:-0}" -eq 0 && -n "$FDIR" && -f "$FDIR/verification.md" ]]; then
-  _br_line=$(awk '/^## Test independence/{on=1;next} on&&/^## /{exit} on{print}' "$FDIR/verification.md" | grep -oE 'barrier_reads=[0-9]+' | head -1 | cut -d= -f2 || true)
+  _br_line=$(awk '/^## Test independence/{on=1;next} on&&/^## /{exit} on{print}' "$FDIR/verification.md" | grep -oE 'barrier_reads[[:space:]]*[:=][[:space:]]*[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)
   [[ -n "$_br_line" ]] && BARRIER_READS="$_br_line"
 fi
 
@@ -275,7 +275,7 @@ if [[ -n "$TOUCHED_LIST" ]]; then
     cc=$(git log --since="14 days ago" --oneline -- "$tf" 2>/dev/null | wc -l | tr -d ' ')
     if [[ "${cc:-0}" -ge 3 ]]; then CHURN=1; break; fi
   done <<< "$TOUCHED_LIST"
-  if git log -n 50 --grep="Revert" --name-only --pretty=format: 2>/dev/null | grep -qxF -f <(printf '%s\n' "$TOUCHED_LIST") 2>/dev/null; then
+  if git log -n 50 --grep="Revert" --name-only --pretty=format: 2>/dev/null | grep -cxF -f <(printf '%s\n' "$TOUCHED_LIST") >/dev/null 2>&1; then
     HIST_BACKPROP=1
   fi
 fi
@@ -537,7 +537,7 @@ FINAL_JSON=$(jq -n \
     end
   ) as $class |
 
-  ($pol.automerge // {mode:"off",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
+  ($pol.automerge // {mode:"native",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
   (($am.never_automerge_authors // []) | index($author) != null) as $author_veto |
   (
     if ($am.mode // "off") == "off" then {eligible:false, status:"off", reason:"automerge.mode is off"}

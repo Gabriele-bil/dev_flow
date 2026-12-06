@@ -5,8 +5,10 @@
 - **Area:** quality
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/19-analisi-test-author-e2e.md` (D5, D6, §1.2, §2.5, §4.1–4.3); `templates/devflow/references/verification-levels.md` (L4 optional in `standard`, `PARTIAL` on missing target in `thorough`); `templates/devflow/skills/devflow-test/SKILL.md`
+- **Evidence:** analysis doc 19 (removed after implementation; see git history) (D5, D6, §1.2, §2.5, §4.1–4.3); `templates/devflow/references/verification-levels.md` (L4 optional in `standard`, `PARTIAL` on missing target in `thorough`); `templates/devflow/skills/devflow-test/SKILL.md`
 - **Enforced by:** `templates/devflow/skills/devflow-task/scripts/test-task-scripts.sh` (AC tags); `templates/devflow/skills/devflow-plan/scripts/test-check-plan.sh` (`## Test plan`); `templates/devflow/scripts/test-devflow-state.sh` (`lint plan` slice targets); `templates/devflow/skills/devflow-doctor/scripts/test-doctor.sh` (E2E target smoke check)
+
+> **Amended by [0039](0039-e2e-run-once-quarantine-after-three-fixes.md)** on flaky/failing E2E handling.
 
 ## Context
 

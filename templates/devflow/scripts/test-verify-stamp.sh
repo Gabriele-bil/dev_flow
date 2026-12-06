@@ -15,7 +15,7 @@ T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 assert_equals() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi; }
-assert_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
+assert_contains() { if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
 
 vs() { bash "$VS" "$@" 2>&1; }
 
@@ -147,6 +147,21 @@ assert_equals "checks.jsonl emitted with schema 2" "$(printf '%s' "$chk_line" | 
 assert_equals "checks.jsonl check=test" "$(printf '%s' "$chk_line" | jq -r '.check')" "test"
 assert_equals "checks.jsonl passed=9" "$(printf '%s' "$chk_line" | jq -r '.passed')" "9"
 assert_equals "checks.jsonl failed=1" "$(printf '%s' "$chk_line" | jq -r '.failed')" "1"
+teardown
+
+# --input: e2e specs keyed on their own content, not the whole tree
+setup
+mkdir -p e2e && echo "spec v1" > e2e/a.spec.ts
+assert_contains "input: first run executes" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
+echo "b" > app.txt
+assert_contains "input: source change keeps input-keyed stamp fresh" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "inputs unchanged"
+vs check e2e:a >/dev/null; assert_equals "input: check fresh while spec unchanged" "$?" "0"
+vs check 'e2e*' >/dev/null; assert_equals "input: prefix check honours inputs" "$?" "0"
+echo "spec v2" > e2e/a.spec.ts
+vs check e2e:a >/dev/null; assert_equals "input: check stale after spec edit" "$?" "1"
+assert_contains "input: spec edit re-runs" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
+vs run e2e:a --input e2e/a.spec.ts --force -- false >/dev/null
+assert_contains "input: failed run never fresh" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
 teardown
 
 echo ""

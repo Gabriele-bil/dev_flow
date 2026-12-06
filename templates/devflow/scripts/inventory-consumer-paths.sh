@@ -48,7 +48,7 @@ while IFS= read -r file; do
     [[ -n "$lineno" ]] || continue
     # Skip v3 paths already qualified with devflow/context/ or devflow/adr/
     cleaned=$(printf '%s' "$line" | sed -E 's#devflow/context/(constitution|product)\.md##g; s#devflow/context/registry\.md##g; s#devflow/adr/##g')
-    if ! printf '%s\n' "$cleaned" | grep -qE "$LEGACY_RE"; then
+    if ! grep -qE "$LEGACY_RE" <<< "$cleaned"; then
       continue
     fi
     pat=$(printf '%s\n' "$cleaned" | grep -oE '((\./|@)?docs/product\.md|(\./|@)?constitution\.md|(\./|@)?REGISTRY\.md|(\./|@)?docs/adr|(\./|@)?docs/design\.md|(\./|@)?(CLAUDE|GEMINI)\.md|\.devflow/config\.md)' | head -1)

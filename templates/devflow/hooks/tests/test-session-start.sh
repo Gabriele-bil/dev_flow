@@ -238,6 +238,46 @@ grep -q "plan Status is blocked" "$OUT" \
   && assert "blocked plan flagged as incoherent → resume" pass \
   || assert "blocked plan flagged as incoherent → resume" fail
 
+# T13: live devflow.auto run + compaction → continue, not resume (D9); startup → stale → resume
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.implement
+EOF
+printf '{"orchestrator":"devflow.auto"}' > "$D/.devflow-run.json"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"compact"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "stale .devflow-run.json" "$OUT" \
+  && assert "compact with live run marker is not flagged stale" fail \
+  || assert "compact with live run marker is not flagged stale" pass
+grep -q "run in progress" "$OUT" \
+  && assert "compact with run marker tells orchestrator to continue" pass \
+  || assert "compact with run marker tells orchestrator to continue" fail
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "stale .devflow-run.json" "$OUT" \
+  && assert "startup with run marker still routes to resume" pass \
+  || assert "startup with run marker still routes to resume" fail
+rm -f "$D/.devflow-run.json"
+
+# T14: Refreshed newer than state saved_at keeps the handoff coherent
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"implementing","saved_at":"2026-12-06T11:00:00Z"}' > "$D/.devflow-state.json"
+printf '# Plan\n**Status:** implementing\n' > "$D/devflow/features/004_cart/plan.md"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+**Refreshed:** 2026-12-06T11:00:10Z
+## Next action
+/devflow.implement
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff ready" "$OUT" \
+  && assert "Refreshed timestamp counts for coherence" pass \
+  || assert "Refreshed timestamp counts for coherence" fail
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"ready","saved_at":"2026-12-06T10:00:00Z"}' > "$D/.devflow-state.json"
+
 # T12: playbook candidate summary appears when Status: candidate entries exist
 printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
 rm -f "$D/devflow/features/004_cart/handoff.md"

@@ -56,7 +56,7 @@ out=$(printf '%s' "$PAYLOAD" | (cd /tmp && bash "$HOOK") 2>/dev/null)
 printf '%s' "$out" | jq -e '.systemMessage | test("console\\.log")' >/dev/null 2>&1 \
   && assert "systemMessage names console.log (workspace from payload cwd)" pass \
   || assert "systemMessage names console.log (got '$out')" fail
-printf '%s' "$out" | grep -q '"hook_event_name"' \
+grep -q '"hook_event_name"' <<< "$out" \
   && assert "input not echoed" fail || assert "input not echoed" pass
 
 echo "--- T4: Flutter debug-pattern → flags print() on .dart, ignores .ts ---"
@@ -74,7 +74,7 @@ out=$(printf '%s' "$PAYLOAD" | (cd /tmp && bash "$HOOK") 2>/dev/null)
 printf '%s' "$out" | jq -e '.systemMessage | test("lib/main\\.dart")' >/dev/null 2>&1 \
   && assert "flutter: print() flagged in .dart" pass \
   || assert "flutter: print() flagged (got '$out')" fail
-printf '%s' "$out" | grep -q 'src/a.ts' \
+grep -q 'src/a.ts' <<< "$out" \
   && assert "flutter: .ts ignored by *.dart glob" fail || assert "flutter: .ts ignored by *.dart glob" pass
 
 echo ""

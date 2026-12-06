@@ -31,7 +31,7 @@ expect_block() {
   local label="$1" command="$2" branch="${3:-${DEVFLOW_CURRENT_BRANCH:-}}"
   local out
   out=$(run_hook "$command" "$branch")
-  echo "$out" | grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' \
+  grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' <<< "$out" \
     && assert "$label blocked" pass \
     || assert "$label blocked (output: '$out')" fail
 }

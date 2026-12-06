@@ -692,11 +692,11 @@ case "$SUBCMD" in
     while IFS=$'\t' read -r cid cst cdet; do
       [ -n "$cid" ] || continue
       ratchet=""
-      if printf '%s' "$cdet" | grep -qE 'ratchet[[:space:]:]+[0-9]+'; then
+      if grep -qE 'ratchet[[:space:]:]+[0-9]+' <<< "$cdet"; then
         ratchet=$(printf '%s' "$cdet" | sed -E 's/.*ratchet[[:space:]:]+([0-9]+).*/\1/')
       fi
       cmd=$(printf '%s' "$cdet" | sed -E 's/[[:space:]]*·[[:space:]]*ratchet.*$//')
-      if printf '%s' "$cmd" | grep -qE '^`.*`$'; then
+      if grep -qE '^`.*`$' <<< "$cmd"; then
         cmd=$(printf '%s' "$cmd" | sed -E 's/^`//; s/`$//')
       fi
       [ -n "$cmd" ] || continue

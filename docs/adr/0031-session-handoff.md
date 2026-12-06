@@ -5,7 +5,7 @@
 - **Area:** state
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/21-analisi-handoff-sessioni.md` (D1–D10); `docs/adr/0023-resume-diagnoses-and-hands-off.md`; `templates/devflow/references/state-machine.md`; `templates/devflow/hooks/session-start.sh`; `templates/devflow/hooks/lib/payload.sh` (missing `source` field)
+- **Evidence:** analysis doc 21 (removed after implementation; see git history) (D1–D10); `docs/adr/0023-resume-diagnoses-and-hands-off.md`; `templates/devflow/references/state-machine.md`; `templates/devflow/hooks/session-start.sh`; `templates/devflow/hooks/lib/payload.sh` (missing `source` field)
 - **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`handoff write|show|consume|lint`); `templates/devflow/hooks/tests/test-session-start.sh`; `templates/devflow/hooks/tests/test-stop-handoff-state.sh`; `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/validate-skills.sh`
 
 ## Context

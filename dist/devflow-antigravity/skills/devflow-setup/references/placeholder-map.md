@@ -2,7 +2,7 @@
 
 Used by `devflow.setup` Step 4 (adapter defaults for constitution fields) and Step 5 (required placeholder fields).
 
-**Monorepo mode:** `product-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule`/`naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see SKILL.md Step 6).
+**Monorepo mode:** `project-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule` + `naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see SKILL.md Step 6).
 
 ## Constitution field adapter defaults
 
@@ -29,6 +29,17 @@ Use when the questionnaire answer is empty or `[TODO: fill]`.
   - HTTP: HttpClient with typed responses
   - Routing: Angular Router with lazy loading
 
+**NestJS:**
+
+- `layer-order`: `modules → controllers → services → entities/repositories`
+- `import-conventions`: `One feature module per folder with an index.ts barrel; cross-module imports only through that barrel. Controllers never import repositories directly.`
+- `key-decisions`:
+  - Architecture: modular DI (one Nest module per feature)
+  - Validation: class-validator + class-transformer DTOs
+  - API docs: Swagger / OpenAPI
+  - Persistence: [TODO: fill] (TypeORM or Prisma)
+  - Auth: [TODO: fill]
+
 **Next.js:**
 
 - `layer-order`: `app → components → lib → actions`
@@ -50,7 +61,7 @@ You must collect and resolve these fields before render:
 | `format-cmd` | AGENTS, REGISTRY | Formatting command |
 | `analyze-cmd` | AGENTS, REGISTRY | Static analysis command |
 | `test-cmd` | REGISTRY | Test command |
-| `naming-rule` | REGISTRY | Naming conventions summary |
+| `naming-rule` | REGISTRY | One-line summary derived from `naming-conventions` (same source answer, shorter form) |
 | `pattern-1-name` | REGISTRY | Pattern title |
 | `pattern-1-when` | REGISTRY | When to apply pattern 1 |
 | `pattern-1-path` | REGISTRY | Path for pattern 1 |

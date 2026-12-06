@@ -5,7 +5,7 @@
 - **Area:** autonomy
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/16-analisi-orchestratore-implementazione-parallela.md` (D1–D7); `templates/devflow/skills/devflow-implement/SKILL.md` (line 143 serializes `[P]` in run mode); `templates/devflow/agents/step-runner.md` (subagents cannot dispatch subagents); `templates/devflow/references/run-mode.md`
+- **Evidence:** analysis doc 16 (removed after implementation; see git history) (D1–D7); `templates/devflow/skills/devflow-implement/SKILL.md` (line 143 serializes `[P]` in run mode); `templates/devflow/agents/step-runner.md` (subagents cannot dispatch subagents); `templates/devflow/references/run-mode.md`
 - **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`waves`, `ready_slices`, `parallel-cfg`, `lint plan` slice disjointness, `slice-log`, concurrent lock); `templates/devflow/hooks/tests/test-pre-agent-fanout-cap.sh`; `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context

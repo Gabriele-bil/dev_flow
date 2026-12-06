@@ -98,11 +98,9 @@ On error: resolve autonomously; max 3 attempts; then escalate per `${DEVFLOW_PLU
 
 `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan beautified`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`handoff write [NNN] --step devflow.beautify --next devflow.test --reason planned-boundary --body -`) and suggest `/clear` per `suggest_clear`.
 
-**Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`).
-
 Respond using `assets/report-template.md`.
 
-**Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`).
+**Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`; contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`).
 
 ## Anti-Patterns
 
@@ -117,8 +115,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 - [ ] Scope stayed within `devflow.implement` touched files
 - [ ] `plan.md` behavior and acceptance criteria were checked for obvious gaps
-- [ ] Security boundaries (input, secrets, auth/data-access usage) sanity-checked on changed code
-- [ ] Performance: heuristics applied; profiling only when warranted
+- [ ] Any Critical correctness/security problem noticed while polishing fixed or reported (no dedicated security/performance pass — `devflow.ship` owns them)
 - [ ] **Critical** and required issues fixed or explicitly escalated to the user
 - [ ] Dead code in scope handled or listed for user decision
 - [ ] Format and analyze/typecheck stamped pass on the final tree (`verify-stamp.sh check analyze`), or failure reported after retries

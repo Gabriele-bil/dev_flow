@@ -2,6 +2,10 @@
 # async-run.sh — Emulate Claude Code async hooks on Antigravity (ADR 0025).
 # Reads stdin to a temp file, launches the hook command detached with a bounded
 # timeout, closes stdout/stderr pipes, and returns immediately so the host never blocks.
+# The wrapped hook's stdout is discarded, so it cannot answer the host directly;
+# context and notices still reach the model because lib/emit.sh queues them in
+# .devflow-observe-state.json (pending_agy_*) on PreToolUse/PostToolUse/Stop and
+# hooks/pre-invocation.sh flushes the queue on the next PreInvocation.
 # Usage: bash hooks/lib/async-run.sh <timeout_secs> <command_string>
 
 TIMEOUT_SECS="${1:-10}"

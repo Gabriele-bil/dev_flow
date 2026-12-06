@@ -359,7 +359,17 @@ else
   PIPELINE_RESULTS+=("Pipeline State|OK|No active state (idle)")
 fi
 
-# Gitignore check
+# Gitignore check (missing file: warn; --fix creates it so the entries below get appended)
+if [[ ! -f "$WORKSPACE_ROOT/.gitignore" ]]; then
+  if [[ "$FIX_MODE" == true ]]; then
+    : > "$WORKSPACE_ROOT/.gitignore"
+    REMEDIATIONS+=("Auto-fix: Created .gitignore")
+  else
+    PIPELINE_RESULTS+=("Gitignore Protection|WARN|No .gitignore — .devflow-state.json and .devflow-metrics/ are not ignored")
+    WARNINGS=$((WARNINGS + 1))
+    REMEDIATIONS+=("Create .gitignore with .devflow-state.json and .devflow-metrics/ (or run 'devflow.doctor --fix')")
+  fi
+fi
 if [[ -f "$WORKSPACE_ROOT/.gitignore" ]]; then
   if grep -qF ".devflow-state.json" "$WORKSPACE_ROOT/.gitignore"; then
     PIPELINE_RESULTS+=("Gitignore Protection|OK|.devflow-state.json is ignored")

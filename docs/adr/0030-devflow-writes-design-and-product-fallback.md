@@ -5,7 +5,7 @@
 - **Area:** foundation
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/13-analisi-architettura-design-docs.md` (D2, D4, D14, D17, §1.3, §4); `templates/devflow/references/design-skill.md` ("Never write `DESIGN.md` from DevFlow templates"); `templates/devflow/skills/devflow-plan/SKILL.md`, `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-beautify/SKILL.md` (fallback reads to legacy design doc)
+- **Evidence:** analysis doc 13 (removed after implementation; see git history) (D2, D4, D14, D17, §1.3, §4); `templates/devflow/references/design-skill.md` ("Never write `DESIGN.md` from DevFlow templates"); `templates/devflow/skills/devflow-plan/SKILL.md`, `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-beautify/SKILL.md` (fallback reads to legacy design doc)
 - **Enforced by:** `templates/devflow/scripts/validate-consumer-paths.sh`; `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` (checks `DESIGN.md` and `PRODUCT.md` for UI apps); `templates/devflow/scripts/test-docs-index.sh` (`devflow/design/README.md` indexing)
 
 ## Context

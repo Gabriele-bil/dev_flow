@@ -140,13 +140,16 @@ HOOK_ARGS=(
   "post-edit-accumulate.sh" "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh"
   "pre-model-switch.sh" "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh"
   "stop-debug-check.sh" "stop-learn-distill.sh" "stop-metrics.sh"
+  "pre-bash-stamp-guard.sh" "post-check-artifacts.sh" "stop-handoff-state.sh" "stop-notify.sh"
+  "metrics-collect.sh session-start" "metrics-collect.sh prompt" "metrics-collect.sh pre-compact"
+  "metrics-collect.sh subagent-stop" "metrics-collect.sh session-end"
 )
 SMOKE_FAIL=""
 for fx in "$FIX"/claude/*.json "$FIX"/antigravity/*.json; do
   rel="${fx#"$FIX"/}"
   for h in "${HOOK_ARGS[@]}"; do
     # shellcheck disable=SC2086
-    out=$(fixture "$rel" | (cd /tmp && DEVFLOW_EVENT=Stop bash "$HOOKS_DIR"/$h 2>/dev/null)); rc=$?
+    out=$(fixture "$rel" | (cd /tmp && DEVFLOW_EVENT=Stop DEVFLOW_NOTIFY=off bash "$HOOKS_DIR"/$h 2>/dev/null)); rc=$?
     if [ "$rc" -ne 0 ]; then SMOKE_FAIL="$SMOKE_FAIL $h<$rel:rc=$rc"; continue; fi
     [ -z "$out" ] && continue
     if ! printf '%s' "$out" | jq -e 'type == "object"' >/dev/null 2>&1; then

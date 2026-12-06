@@ -17,5 +17,5 @@
 | "Hardcode standard package versions in package.json/pubspec.yaml to save time" | Hardcoded versions rot immediately. Query `context7` / registry and use `@latest` CLIs |
 | "Generate only task 001 now and let user run devflow.task later" | `devflow.init` contract requires full project decomposition (`001..NNN`) with verified DAG upfront |
 | "Create and switch git branches for each task during batch generation" | Switching branches N times leaves tasks scattered or dirty. Stay on `main` and record `**Branch:**` in `task.md` |
-| "Skip final `.devflow-state.json` write since `post-task-create.sh` runs automatically" | Hook only sets `next_feature_number` from last task `NNN`; final write is required to point `feature` to `001` |
+| "Skip final `.devflow-state.json` write since `post-task-create.sh` runs automatically" | Hook only raises `next_feature_number` and sets `feature` when none is recorded — never `branch`/`task_status`/`next_step`; `sync 001` is required to make the cache complete and point it at `001` |
 | "Write `tsconfig.json` or `eslint.config.mjs` directly via Write tool" | `pre-config-protect.sh` blocks Write/Edit on linter/tsconfig files; scaffold via official CLI commands in Bash |

@@ -260,7 +260,7 @@ PUBLIC_DIFF=$(git diff HEAD -- . ':(exclude)devflow/features' 2>/dev/null \
   echo
   echo "## Target Doc Headings (sync/managed)"
   echo
-  while IFS=$'\t' read -r doc kind mode matched; do
+  while IFS=$'\t' read -r doc _kind mode _matched; do
     [ -z "$doc" ] && continue
     case "$mode" in sync|managed) ;; *) continue ;; esac
     if [ -f "$doc" ]; then

@@ -5,7 +5,7 @@
 - **Area:** learning
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/20-analisi-playbook-anti-pattern.md` (D1–D10); `docs/00-piano-generale.md` (P7); `templates/devflow/scripts/verify-stamp.sh` (excludes `devflow/` from tree hash); `templates/devflow/skills/devflow-ship/SKILL.md` (confirmed/fixed review findings discarded after fix loop)
+- **Evidence:** analysis doc 20 (removed after implementation; see git history) (D1–D10); plan doc 00 (removed after implementation; see git history) (P7); `templates/devflow/scripts/verify-stamp.sh` (excludes `devflow/` from tree hash); `templates/devflow/skills/devflow-ship/SKILL.md` (confirmed/fixed review findings discarded after fix loop)
 - **Enforced by:** `templates/devflow/scripts/test-playbook.sh` (`query|match|add|seen|status|enforce|check|prune|lint|stats|renumber`); `templates/devflow/scripts/test-metrics.sh` (`playbook.jsonl` recurrence rate); `templates/devflow/hooks/tests/test-post-edit-instinct-context.sh`; `templates/devflow/hooks/tests/test-session-start.sh`; `templates/devflow/scripts/test-docs-index.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context
