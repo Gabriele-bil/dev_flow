@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/16-analisi-orchestratore-implementazione-parallela.md` (D1–D7); `templates/devflow/skills/devflow-implement/SKILL.md` (line 143 serializes `[P]` in run mode); `templates/devflow/agents/step-runner.md` (subagents cannot dispatch subagents); `templates/devflow/references/run-mode.md`
-- **Enforced by:** pending: `devflow-state.sh lint` disjointness check across parallel slices, `devflow-state.sh waves` and lock tests in `templates/devflow/scripts/test-devflow-state.sh`, and `validate-skills.sh` check for `slice-implementer` dispatch in `run-mode.md`
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`waves`, `lint plan` slice disjointness, `slice-log`, concurrent lock); `templates/devflow/hooks/tests/test-pre-agent-fanout-cap.sh`; `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -26,10 +26,3 @@ Parallelism operates at the **slice** level (with `[P]` files parallelized insid
 - `templates/devflow/references/run-mode.md` (Step dispatch) and `templates/devflow/references/model-selection.md` change contract to host `implement` in the orchestrator and route `slice-implementer` by `[route: light|mid|strong]`.
 - `devflow-state.sh` acquires file locking on all state/plan mutations before any parallel consumers run.
 - Plans without `deps:`, `quick` profile plans, or `--sequential` runs fall back cleanly to sequential execution.
-
-## Implementation
-
-- `templates/devflow/scripts/devflow-state.sh` (file locking, `waves`, parallel-slice disjointness in `lint plan`) + `templates/devflow/scripts/test-devflow-state.sh`.
-- New `slice-implementer` agent in `templates/devflow/agents/` and `orchestration.md` reference in `devflow-implement`.
-- Update `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-plan/assets/plan-template.md`, `templates/devflow/skills/devflow-plan/references/consistency-check.md`.
-- Update `templates/devflow/references/run-mode.md`, `templates/devflow/references/model-selection.md`, `templates/devflow/skills/devflow-run/SKILL.md`, `templates/devflow/skills/devflow-auto/SKILL.md`, and `templates/devflow/hooks/pre-agent-fanout-cap.sh`.

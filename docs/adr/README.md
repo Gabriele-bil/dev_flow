@@ -13,7 +13,21 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0002](0002-user-gated-pipeline-and-listed-orchestrators.md) | User-gated pipeline; skills do not chain each other except listed orchestrators | Accepted (retroactive) | 2026-12-05 | foundation |
 | [0003](0003-adapters-own-stack-truth.md) | Adapters own stack truth | Accepted (retroactive) | 2026-12-05 | adapters |
 | [0004](0004-plan-md-is-authoritative-state.md) | `plan.md` is authoritative state; `.devflow-state.json` is a derived cache | Accepted (retroactive) | 2026-12-05 | state |
+| [0005](0005-verification-and-ship-bound-to-tree-hash.md) | Verification and ship bound to the working-tree hash | Accepted (retroactive) | 2026-12-05 | quality |
+| [0006](0006-complexity-profiles.md) | Complexity profiles 0–20 (quick / standard / thorough) | Accepted (retroactive) | 2026-12-05 | quality |
+| [0007](0007-five-level-bounded-escalation-ladder.md) | Five-level bounded escalation ladder | Accepted (retroactive) | 2026-12-05 | autonomy |
+| [0008](0008-goal-backward-verification-separate-from-review.md) | Goal-backward verification, separate from review | Accepted (retroactive) | 2026-12-05 | quality |
+| [0009](0009-ship-review-fanout-and-finding-validator.md) | Ship review through subagent fan-out and finding-validator | Accepted (retroactive) | 2026-12-05 | quality |
 | [0010](0010-run-mode-marker-step-runner-decision-flags.md) | Run mode: marker file, step-runner subagents, and decision flags | Accepted (retroactive) | 2026-12-05 | autonomy |
+| [0011](0011-session-model-main-thread-per-step-subagents.md) | Session model in the main thread, per-step models in subagents | Accepted (retroactive) | 2026-12-05 | autonomy |
+| [0012](0012-smaller-command-surface-optional-beautify.md) | Smaller command surface: clarify/analyze/rollback/recovery removed, beautify optional | Accepted (retroactive) | 2026-12-05 | foundation |
+| [0013](0013-hooks-async-by-default-guards-sync.md) | Hooks async by default, guards synchronous | Accepted (retroactive) | 2026-12-05 | hooks |
+| [0014](0014-local-only-telemetry-without-content.md) | Local-only telemetry without content | Accepted (retroactive) | 2026-12-05 | telemetry |
+| [0015](0015-two-hosts-from-one-source.md) | Two hosts from one source | Accepted (retroactive) | 2026-12-05 | hosts |
+| [0016](0016-dist-committed.md) | Build output (`dist/`) is committed | Accepted (retroactive) | 2026-12-05 | build |
+| [0017](0017-local-team-instincts-promoted-to-registry.md) | Local/team instincts promoted to `devflow/context/registry.md` | Accepted (retroactive) | 2026-12-05 | learning |
+| [0018](0018-mcp-baseline-code-review-graph.md) | MCP baseline: code-review-graph instead of serena | Accepted (retroactive) | 2026-12-05 | adapters |
+| [0019](0019-tier2-routing-evals-gate-descriptions.md) | Tier-2 routing evals gate skill descriptions | Accepted (retroactive) | 2026-12-05 | quality |
 | [0020](0020-task-status-clarified-is-read-only.md) | The `clarified` task status is read, never written | Accepted | 2026-12-04 | state |
 | [0021](0021-devflow-auto-commits-and-pushes.md) | `devflow.auto` commits and pushes the feature branch; `devflow-pr` opens the PR | Accepted | 2026-12-04 | autonomy |
 | [0022](0022-orchestrator-runs-task-and-plan-reviewers.md) | In autonomous runs the orchestrator launches the task and plan reviewers | Accepted | 2026-12-04 | autonomy |
@@ -33,25 +47,4 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0036](0036-ai-anti-pattern-playbook.md) | Project AI anti-pattern playbook (`devflow/playbook.md`) | Accepted | 2026-12-05 | learning |
 | [0037](0037-pr-risk-scoring.md) | PR risk scoring, labeling, and native automerge | Accepted | 2026-12-05 | autonomy |
 
-Remaining queued ADRs not yet implemented still carry an `## Implementation` section and a `pending:` entry in **Enforced by**.
-
-## Backlog — retroactive ADRs to write (`Accepted (retroactive)`)
-
-| ADR | Title | Area |
-| --- | --- | --- |
-| 0005 | Verification and ship bound to the working-tree hash | quality |
-| 0006 | Complexity profiles 0–20 (quick / standard / thorough) | quality |
-| 0007 | Five-level bounded escalation ladder | autonomy |
-| 0008 | Goal-backward verification, separate from review | quality |
-| 0009 | Ship review through subagent fan-out and finding-validator | quality |
-| 0011 | Session model in the main thread, per-step models in subagents | autonomy |
-| 0012 | Smaller command surface: clarify/analyze/rollback/recovery removed, beautify optional | foundation |
-| 0013 | Hooks async by default, guards synchronous | hooks |
-| 0014 | Local-only telemetry without content (enforced by `templates/devflow/hooks/tests/test-metrics-collect.sh` T2b) | telemetry |
-| 0015 | Two hosts from one source | hosts |
-| 0016 | `dist/` is committed | build |
-| 0017 | Local/team instincts promoted to `REGISTRY.md` | learning |
-| 0018 | MCP baseline: code-review-graph instead of serena | adapters |
-| 0019 | Tier-2 routing evals gate skill descriptions | quality |
-
-Remaining write order: 0005–0009, 0011, 0013, then 0012, 0014–0019.
+All ADRs `0000`–`0037` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

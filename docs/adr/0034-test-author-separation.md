@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/19-analisi-test-author-e2e.md` (D1–D4, §1.1, §2); `templates/devflow/skills/devflow-test/SKILL.md` (reads `plan.md`, implement summaries, and implemented function bodies)
-- **Enforced by:** pending: `test-brief.sh` barrier read-audit check and `templates/devflow/hooks/pre-scope-guard.sh` test protecting `test-author` files during `implement --fix`
+- **Enforced by:** `templates/devflow/scripts/test-test-brief.sh` (brief barrier, register, read-audit); `templates/devflow/hooks/tests/test-pre-scope-guard.sh` (`.test-owned` protection during `implement --fix`); `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -26,10 +26,3 @@ A dedicated `test-author` subagent writes tests during `devflow.test` (both inte
 - `test-author` belongs to `devflow.test`, not the parallel slice orchestrator of ADR 0032.
 - `run-mode.md` and `model-selection.md` add `test-author` dispatch (`sonnet` default, `opus` on `thorough`, `haiku` for `light` unit tests).
 - `pre-scope-guard.sh` protects `test-author`-authored test paths during `implement --fix`.
-
-## Implementation
-
-- New `test-author` agent in `templates/devflow/agents/` and `test-brief.sh` (+ test suite) in `templates/devflow/scripts/`.
-- Update `templates/devflow/skills/devflow-test/SKILL.md` (dispatch `test-author` + arbitration flow) and `templates/devflow/skills/devflow-hotfix/SKILL.md`.
-- Update `templates/devflow/hooks/pre-scope-guard.sh` (+ hook test) to guard test paths in `--fix`.
-- Update `templates/devflow/references/run-mode.md`, `templates/devflow/references/model-selection.md`, and `templates/devflow/skills/devflow-implement/SKILL.md` (fix-loop restriction).

@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/13-analisi-architettura-design-docs.md` (D2, D4, D14, D17, §1.3, §4); `templates/devflow/references/design-skill.md` ("Never write `DESIGN.md` from DevFlow templates"); `templates/devflow/skills/devflow-plan/SKILL.md`, `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-beautify/SKILL.md` (fallback reads to legacy design doc)
-- **Enforced by:** pending: `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` check requiring `DESIGN.md` and `PRODUCT.md` for UI apps and `validate-consumer-paths.sh` check banning the legacy `docs/design` path
+- **Enforced by:** `templates/devflow/scripts/validate-consumer-paths.sh`; `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` (checks `DESIGN.md` and `PRODUCT.md` for UI apps); `templates/devflow/scripts/test-docs-index.sh` (`devflow/design/README.md` indexing)
 
 ## Context
 
@@ -27,10 +27,3 @@ Every UI project (and every UI app folder in a monorepo, subject to D17 validati
 - `devflow.doctor` and `devflow.ship` invite the user to replace `owner: devflow` files with `/impeccable init` / `/impeccable document` once `impeccable` is available; DevFlow never overwrites files owned by `impeccable`.
 - `devflow.init` adds brand/tone and UI component library questions in Phases A and C.
 - Prerequisite check before writing templates: verify `impeccable` behavior inside monorepo app subfolders (D17); if it fails there, revisit monorepo per-app placement (D2 of doc 13).
-
-## Implementation
-
-- Run monorepo `impeccable` fixture check (D17) and record exact `DESIGN.md`/`PRODUCT.md` format.
-- Update `templates/devflow/references/design-skill.md`, `templates/devflow/skills/devflow-setup/SKILL.md`, and `templates/devflow/skills/devflow-init/SKILL.md`.
-- Add `ui-guidelines` templates to UI adapters and remove all legacy `docs/design` references in `plan`, `implement`, `beautify`, and `task`.
-- Update `templates/devflow/skills/devflow-doctor/scripts/doctor.sh`, `templates/devflow/skills/devflow-ship/SKILL.md`, and `validate-consumer-paths.sh`.

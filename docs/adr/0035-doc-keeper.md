@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/17-analisi-doc-keeper.md` (D1–D6); `docs/00-piano-generale.md` (P3); `templates/devflow/scripts/verify-stamp.sh` (feature docs outside `devflow/` invalidate tree hash if edited after `devflow.test`); `templates/devflow/skills/devflow-init/SKILL.md` (`product.md` feature-status initialized as `planned` and never updated)
-- **Enforced by:** pending: `devflow-state.sh product-status` tests in `templates/devflow/scripts/test-devflow-state.sh`, `docs-packet.sh` / `docs-drift.sh` tests, and `validate-skills.sh` check for `devflow-docs`
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`product-status`); `templates/devflow/scripts/test-docs-packet.sh`; `templates/devflow/scripts/test-docs-drift.sh`; `templates/devflow/scripts/test-docs-index.sh`; `templates/devflow/scripts/validate-skills.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -26,9 +26,3 @@ A `doc-keeper` subagent runs at the end of `devflow.implement` (after the final 
 - `devflow/config.md` gains an optional `## Docs` section (missing keys/section degrade cleanly).
 - `devflow.run` and `devflow.auto` permit `sync`/`managed` doc updates automatically (logged in `## Documentation` of the PR body).
 - Adds a new public `devflow-docs` command (`audit` / `sync`) with corresponding Tier-2 routing evals.
-
-## Implementation
-
-- `templates/devflow/scripts/devflow-state.sh` (`product-status`) + tests in `templates/devflow/scripts/test-devflow-state.sh`.
-- New `doc-keeper` agent in `templates/devflow/agents/`, `devflow-docs` skill (+ evals and `templates/devflow/agent.yaml`), and `docs-packet.sh` / `docs-drift.sh` scripts (+ tests).
-- Update `templates/devflow/skills/devflow-implement/SKILL.md` (Step 7c + orchestrator node), `templates/devflow/skills/devflow-pr/SKILL.md`, `templates/devflow/skills/devflow-setup/SKILL.md` (`## Docs`), and `templates/devflow/references/run-mode.md`.

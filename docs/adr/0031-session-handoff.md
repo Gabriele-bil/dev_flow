@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/21-analisi-handoff-sessioni.md` (D1–D10); `docs/adr/0023-resume-diagnoses-and-hands-off.md`; `templates/devflow/references/state-machine.md`; `templates/devflow/hooks/session-start.sh`; `templates/devflow/hooks/lib/payload.sh` (missing `source` field)
-- **Enforced by:** pending: `devflow-state.sh handoff` unit tests in `templates/devflow/scripts/test-devflow-state.sh` and hook tests for `session-start.sh` / Stop fallback in `templates/devflow/hooks/tests/`
+- **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`handoff write|show|consume|lint`); `templates/devflow/hooks/tests/test-session-start.sh`; `templates/devflow/hooks/tests/test-stop-handoff-state.sh`; `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/validate-skills.sh`
 
 ## Context
 
@@ -26,10 +26,3 @@ Amends `docs/adr/0023-resume-diagnoses-and-hands-off.md` on two points: `handoff
 - `devflow.resume` remains read-only on artifacts (per ADR 0023) and focuses on drift, stale `.devflow-run.json`, and `blocked` plans.
 - A lightweight synchronous fallback in the Stop hook writes the generated `## State` block if a session ends after a state change without a newer narrative handoff.
 - `hooks/lib/payload.sh` exposes `DF_SOURCE` so `session-start.sh` distinguishes fresh starts, `/clear`, and `compact`.
-
-## Implementation
-
-- `templates/devflow/scripts/devflow-state.sh` (`handoff write|show|consume|lint`) + `templates/devflow/scripts/test-devflow-state.sh`.
-- `templates/devflow/references/state-machine.md` (extended schema), `templates/devflow/references/orientation.md`, `templates/devflow/skills/devflow-resume/SKILL.md`.
-- `templates/devflow/hooks/lib/payload.sh` (`DF_SOURCE`), `templates/devflow/hooks/session-start.sh`, new Stop fallback hook + `templates/devflow/hooks/hooks.json` + hook tests.
-- Pipeline `SKILL.md` entry/exit handoff instructions, `templates/devflow/skills/devflow-setup/SKILL.md` (`## Sessions` optional config), `templates/devflow/references/run-mode.md`, `templates/devflow/agents/step-runner.md`, `templates/devflow/scripts/metrics.sh`.

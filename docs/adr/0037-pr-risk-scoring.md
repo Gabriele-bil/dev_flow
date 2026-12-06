@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/18-analisi-pr-risk-scoring.md` (D1–D6, §5–6); `docs/00-piano-generale.md` (P4, P5); `templates/devflow/skills/devflow-pr/SKILL.md`; `templates/devflow/hooks/pre-bash-destructive-guard.sh`
-- **Enforced by:** pending: `pr-risk.sh` test suite, `pre-bash-destructive-guard.sh` hook test blocking direct `gh pr merge` without `--auto`, and `metrics.sh` Risk calibration KPIs (`risk.jsonl`)
+- **Enforced by:** `templates/devflow/scripts/test-pr-risk.sh`; `templates/devflow/hooks/tests/test-pre-bash-destructive-guard.sh` (blocks `gh pr merge` without `--auto`); `templates/devflow/scripts/test-metrics.sh` (`risk.jsonl` calibration KPIs); `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -26,10 +26,3 @@ In `devflow.pr` Step 5b (GitHub only, no standalone `devflow-risk` command or CI
 - Risk score is a point-in-time snapshot at PR creation (not recalculated on subsequent pushes; mitigated by tight `max_score` and explicit policy documentation).
 - `risk.jsonl` lives under `.devflow-metrics/` (envelope v2, ADR 0027) and joins at read time in `metrics.sh` with reverts, 14-day hotfixes, and `backprop` events (plus opt-in `--with-gh`).
 - `templates/devflow/references/run-mode.md` documents risk labeling and policy-gated `--auto` enabling under `devflow.auto`.
-
-## Implementation
-
-- New `pr-risk.sh` (+ test suite), `risk-policy.default.json`, and `pr-risk-assessor` agent in `templates/devflow/`.
-- Update `templates/devflow/skills/devflow-pr/SKILL.md` (Step 5b), `templates/devflow/skills/devflow-setup/SKILL.md` (`devflow/risk-policy.json`), `templates/devflow/references/run-mode.md`, and adapter `ADAPTER.md` classification globs.
-- Update `templates/devflow/hooks/pre-bash-destructive-guard.sh` (+ hook test) to block `gh pr merge` without `--auto`.
-- Update `templates/devflow/scripts/metrics.sh` and `templates/devflow/skills/devflow-metrics/references/telemetry-schema.md` (`risk.jsonl` + Risk section).
