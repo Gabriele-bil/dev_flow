@@ -34,8 +34,8 @@ Score each signal 0–4; sum = total (0–20).
 | Step | quick | standard | thorough |
 | --- | --- | --- | --- |
 | `devflow.beautify` | skipped (`implemented → tested`) | 5 polish axes | 5 polish axes |
-| `devflow.test` scope | happy path + 1 regression case per AC | happy path + ≥1 error path per public surface | standard + edge cases per `testing-patterns.md` |
-| Verification (test Step 6b) | levels 1–3 | levels 1–3; level 4 when adapter defines targets | levels 1–4; level 4 mandatory — no adapter target → verdict PARTIAL with note |
+| `devflow.test` scope | happy path + 1 regression case per AC; smoke E2E optional | happy path + ≥1 error path per public surface; **≥1 smoke E2E spec** covering primary user flow (`UC-1`) | standard + edge cases per `testing-patterns.md`; **1 smoke E2E spec per active UC** |
+| Verification (test Step 6b) | levels 1–3 | levels 1–3; level 4 + primary-flow smoke E2E (missing spec for individual `[e2e]`/`[api]` AC → `PARTIAL`) | levels 1–4; 1 smoke E2E per UC (missing spec/target → `PARTIAL` with note, never `FAIL`) |
 | `devflow.ship` fan-out | `code-reviewer` only | `code-reviewer` + `security-auditor` | `code-reviewer` + `security-auditor` on `model: opus` |
 | Model hints | `references/model-selection.md` → **Depth profile hints** | same | same |
 

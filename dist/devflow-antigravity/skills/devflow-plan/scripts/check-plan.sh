@@ -50,6 +50,35 @@ if [ -f "$TASK" ]; then
   done < <(grep -E '^- \[[ x~]\] \*\*AC-[0-9]+' "$TASK" | grep -vE '\[(wont|retired)\]' | grep -oE 'AC-[0-9]+' | sort -u || true)
 fi
 
+# 2b. Test plan & AC tag coverage (ADR 0033)
+COMPLEXITY_PROFILE=$(grep -m1 '^\*\*Complexity:\*\*' "$PLAN" 2>/dev/null | sed -nE 's/.*\((quick|standard|thorough)[^)]*\).*/\1/p' || true)
+HAS_TEST_PLAN=0
+grep -qE '^## Test plan([[:space:]]|$)' "$PLAN" && HAS_TEST_PLAN=1
+HAS_TAGGED_AC=0
+if [ -f "$TASK" ] && grep -qE '^- \[[ x~]\] \*\*AC-[0-9]+.*\[(e2e|api|unit)\]' "$TASK"; then
+  HAS_TAGGED_AC=1
+fi
+if [ "$COMPLEXITY_PROFILE" = "standard" ] || [ "$COMPLEXITY_PROFILE" = "thorough" ] || [ "$HAS_TAGGED_AC" -eq 1 ] || [ "$HAS_TEST_PLAN" -eq 1 ]; then
+  if [ "$HAS_TEST_PLAN" -eq 0 ]; then
+    report 1 "missing '## Test plan' section (required for standard/thorough or tagged ACs)"
+  elif [ -f "$TASK" ]; then
+    TEST_PLAN=$(awk '/^## Test plan/{on=1; next} on && /^## /{exit} on{print}' "$PLAN")
+    while IFS= read -r ac_line; do
+      [ -n "$ac_line" ] || continue
+      ac=$(printf '%s' "$ac_line" | grep -oE 'AC-[0-9]+' | head -1)
+      [ -n "$ac" ] || continue
+      ac_rows=$(printf '%s\n' "$TEST_PLAN" | grep -E "\b${ac}\b" || true)
+      if [ -z "$ac_rows" ]; then
+        report 1 "missing $ac in ## Test plan"
+      elif grep -qF '[e2e]' <<< "$ac_line" && ! grep -qiE '\be2e\b' <<< "$ac_rows"; then
+        report 1 "$ac is tagged [e2e] in task.md but ## Test plan has no e2e-level row for it"
+      elif grep -qF '[api]' <<< "$ac_line" && ! grep -qiE '\b(api|integration|e2e)\b' <<< "$ac_rows"; then
+        report 1 "$ac is tagged [api] in task.md but ## Test plan has no api/integration/e2e row for it"
+      fi
+    done < <(grep -E '^- \[[ x~]\] \*\*AC-[0-9]+' "$TASK" | grep -vE '\[(wont|retired)\]' || true)
+  fi
+fi
+
 # 3. File List entries: path exists or marked new/create; slices declared when >5 entries
 FILE_COUNT=0
 SLICE_COUNT=$(grep -cE '^\*\*Slice [0-9]+' "$PLAN" 2>/dev/null || true)

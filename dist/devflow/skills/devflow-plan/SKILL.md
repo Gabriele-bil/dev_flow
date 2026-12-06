@@ -112,6 +112,8 @@ Analyze:
 
 Verify **File list** order per Dependency ordering. **Contracts First:** migrations and shared contracts (types, schemas, state interfaces shared by ≥2 slices or `[P]` files) MUST sit in the first blocking slice (`deps: none`) before consumers; shared components before consumers. Never copy contracts across parallel slices. Never plan or cite `task.md` rows marked `[wont]` or `[retired]`. **Entry `001` is never discovery work** (for `fix/` features, `001` is the fail-first regression test).
 
+**Test plan & Testability contract (ADR 0033):** populate `## Test plan` covering every active AC from `task.md` (`[e2e]` ACs need an `e2e` row; `standard`: ≥1 primary-flow smoke E2E; `thorough`: 1 per UC). For `[e2e]`/`[api]` ACs, declare stable UI selectors (`data-testid` / accessible role+name / Flutter `Key`) and API contracts (`METHOD /route`, status codes) inside `Slice 1`.
+
 **Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `assets/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/anti-patterns.md`).
 
 ### Step 4c - Data model extraction

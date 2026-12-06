@@ -726,7 +726,7 @@ cmd_lint() {
       if (index(clean, "<!--") > 0) { sub(/<!--.*/, "", clean); in_comment = 1 }
       if (clean ~ /^[[:space:]]*```/) { in_fence = !in_fence; clean = "" }
 
-      if (!in_fence && clean != "" && (sec == "Overview" || sec == "Architecture decisions" || sec == "Risks and mitigations" || sec == "Open questions" || sec == "Traceability" || sec == "File List" || sec == "Decision flags" || sec == "Implementation checkpoints" || sec == "Edge Cases & Error Handling")) {
+      if (!in_fence && clean != "" && (sec == "Overview" || sec == "Architecture decisions" || sec == "Risks and mitigations" || sec == "Open questions" || sec == "Traceability" || sec == "Test plan" || sec == "File List" || sec == "Decision flags" || sec == "Implementation checkpoints" || sec == "Edge Cases & Error Handling")) {
         if (clean ~ /(^|[^[:alnum:]_])(TODO|TBD|[Pp]laceholder)([^[:alnum:]_]|$)|\{\{/) {
           add_err(NR, "placeholder or unresolved template marker in " sec)
         }

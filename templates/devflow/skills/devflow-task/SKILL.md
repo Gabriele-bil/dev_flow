@@ -90,7 +90,7 @@ Structured elicitation rules — sort every behavior-changing unknown into three
 
 Draft `task.md` content in `@devflow/assets/task-template.md` format, then:
 
-1. **Checklist pass:** run Step 8 checklist on draft — INVEST, Read/Write isolation + Alien test, async states, one `When` per scenario.
+1. **Checklist pass:** run Step 8 checklist on draft — INVEST, Read/Write isolation + Alien test, async states, one `When` per scenario, and `[e2e]` / `[api]` / `[unit]` tag on every active AC (ADR 0033).
 2. **Blind-spot scan:** contradictory constraints; missing numbers/thresholds; unstated lifecycle (cancel, undo, quota, retention); malformed/duplicate input; ID reuse; first-run vs empty filter result; date/timezone boundaries; missing vs zero display.
 
 Load only on need — default path reads none:
@@ -124,7 +124,7 @@ Load only on need — default path reads none:
 
 ### Step 8 - Verification checklist (before write)
 
-Verify every item in `references/verification-checklist.md` (Goal & Value, Reproduction for `fix/`, Source fidelity, Connextra User Story, INVEST, Read/Write isolated Use Cases, single-`When` BDD ACs, Async states, Alien test, Product-only, `NNN`+branch, Scope/Risks/ADRs, English), then run:
+Verify every item in `references/verification-checklist.md` (Goal & Value, Reproduction for `fix/`, Source fidelity, Connextra User Story, INVEST, Read/Write isolated Use Cases, single-`When` BDD ACs with `[e2e]`/`[api]`/`[unit]` tags, Async states, Alien test, Product-only, `NNN`+branch, Scope/Risks/ADRs, English), then run:
 
 ```bash
 bash "@devflow/skills/devflow-task/scripts/check-task.md.sh" "devflow/features/[NNN]_[feature-name]/task.md"

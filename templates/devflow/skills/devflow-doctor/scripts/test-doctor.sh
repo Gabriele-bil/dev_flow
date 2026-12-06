@@ -158,6 +158,13 @@ mkdir -p "$T/devflow/design"
 printf '# UI Guidelines\n' > "$T/devflow/design/ui-guidelines.md"
 ui_ok_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
 assert_contains "doctor: Design Context OK when DESIGN.md + PRODUCT.md + ui-guidelines present" "$ui_ok_out" "DESIGN.md, PRODUCT.md, and ui-guidelines present"
+assert_contains "doctor: E2E Smoke Target info when playwright config absent" "$ui_ok_out" "E2E Smoke Target"
+printf 'export default {};\n' > "$T/playwright.config.ts"
+mkdir -p "$T/node_modules/.bin"
+printf '#!/bin/sh\nexit 0\n' > "$T/node_modules/.bin/playwright"
+chmod +x "$T/node_modules/.bin/playwright"
+e2e_ok_out=$(cd "$T" && bash "$DOCTOR_SH" 2>&1 || true)
+assert_contains "doctor: E2E Smoke Target OK when playwright config and binary present" "$e2e_ok_out" "Playwright config and runner detected"
 teardown
 
 echo ""

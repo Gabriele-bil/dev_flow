@@ -53,6 +53,7 @@ Run `bash "@devflow/skills/devflow-doctor/scripts/doctor.sh"` and capture its st
    - `devflow/config.md` validity, `**Layout version:** 3` check (obsolete → `FAIL`, run `devflow.setup`), and adapter resolution.
    - Root Markdown allowlist check (D1 — warns on extra root `*.md` such as `CLAUDE.md` / `GEMINI.md`), plus `docs-index.sh --check` recursive index validation (`--fix` regenerates indexes).
    - `.devflow-state.json` syntax and active feature synchronization.
+   - E2E smoke target readiness (Playwright config/binary, Maestro / `integration_test/`, or NestJS `test/jest-e2e.json` per ADR 0033).
    - Git working tree status (clean vs dirty) and active branch.
    - Project instincts count in `.devflow-instincts.yaml`.
 4. **Startup Context Audit (`--context` only)**:

@@ -88,11 +88,10 @@ Read `task.md` **Acceptance criteria** section first — derive at least one tes
 
 1. **Placement** — mirror source layout and integration paths per the adapter test step file.
 2. **Unit tests** — cover models, state, domain rules, and UI assertions per the adapter test step file (load any technology skills it references).
-3. **Integration & E2E tests** — target user flows from `task.md` per the adapter test step file:
-   - Detect platform: Web (`nextjs`, `angular`) vs Mobile (`flutter`).
-   - Web: write/execute Playwright specs or drive browser runner.
-   - Mobile: write/execute Maestro flows (`.maestro/`) or Flutter `integration_test` on emulator/device.
-   - Verify clean state transitions, absence of crashes or unhandled runtime errors, and report results.
+3. **Integration & E2E tests (Smoke E2E gate, ADR 0033)** — follow `plan.md` `## Test plan`, Slice 1 selector/API contracts, and `[e2e]`/`[api]` AC tags per active adapter `steps/test.md`:
+   - `quick`: smoke E2E optional. `standard`: **≥1 smoke E2E spec** covering primary user flow (`UC-1`). `thorough`: **1 smoke E2E spec per active Use Case** (`UC-1..N`).
+   - Web (`nextjs`, `angular`): Playwright spec (`e2e/*.spec.ts`) using `data-testid` / accessible roles. Backend (`nestjs`): Supertest (`test/*.e2e-spec.ts`). Mobile (`flutter`): Maestro (`.maestro/`) or `integration_test`.
+   - Individual `[e2e]`/`[api]` ACs without a dedicated spec or runnable target degrade to `PARTIAL` (`L4a/L4b: N/A`), never `FAIL`; fix flaky root causes without `retry(N)`.
 4. **Execute** — run the exact commands from the adapter test step file through the stamp: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run test -- <cmd>` for the whole unit suite, `test:<scope>` for a subset (never reused as the full suite), `e2e[:<scope>]` for integration/E2E targets (monorepo: `--cwd`, `@<app>`). The result line carries passed/failed/skipped counts and the log path; a failure prints its decisive lines. The full output stays in the log (`.devflow-verify/<name>.log`) — the evidence of record. Runs are killed after 15 min for `e2e*`, 30 min otherwise (`✗ <name>: TIMEOUT`, exit 124): a desktop or device run waiting on window focus, a permission dialog or a missing device hangs instead of failing — read the log tail and fix that cause before re-running; pass `--timeout N` only for a suite that is genuinely slower.
 
 **Output discipline:** retry loops and analysis runs follow `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` → **Derive, don't dump** — quote decisive failure lines from the log, report delta on re-runs. Step 7 reports the stamp lines, never pasted output.
@@ -135,7 +134,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | files from `devflow.implement` / `devflow.beautify` summary |
-| Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/features/[NNN]_[feature-name]/task.md` |
 | Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`, `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`, `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
