@@ -23,6 +23,31 @@ REL_PATH="${FILE_PATH#"$WORKSPACE_ROOT/"}"
 REL_PATH="${REL_PATH#./}"
 BASENAME="$(basename "$FILE_PATH")"
 
+# ADR 0034 / Doc 19 Level 3 best-effort: block test-author Read on protected impl paths
+# only when the host payload explicitly identifies DF_AGENT_TYPE == "test-author".
+if [[ "$DF_TOOL" == "read" ]]; then
+  [[ "$DF_AGENT_TYPE" == "test-author" ]] || exit 0
+  _st="${DEVFLOW_STATE_FILE:-$WORKSPACE_ROOT/.devflow-state.json}"
+  _fdir=""
+  if [[ -f "$_st" ]]; then
+    _fp="$(jq -r '.feature_path // empty' "$_st" 2>/dev/null || true)"
+    _fn="$(jq -r '.feature // .active_feature // empty' "$_st" 2>/dev/null || true)"
+    if [[ -n "$_fp" && -d "$WORKSPACE_ROOT/$_fp" ]]; then
+      _fdir="$WORKSPACE_ROOT/$_fp"
+    elif [[ -n "$_fn" && -d "$WORKSPACE_ROOT/devflow/features/$_fn" ]]; then
+      _fdir="$WORKSPACE_ROOT/devflow/features/$_fn"
+    fi
+  fi
+  if [[ -z "$_fdir" && -x "$HOOK_DIR/../scripts/devflow-state.sh" && -d "$WORKSPACE_ROOT/devflow/features" ]]; then
+    _rf="$(DEVFLOW_STATE_FILE="$_st" bash "$HOOK_DIR/../scripts/devflow-state.sh" resolve 2>/dev/null || true)"
+    [[ -n "$_rf" && -d "$WORKSPACE_ROOT/devflow/features/$_rf" ]] && _fdir="$WORKSPACE_ROOT/devflow/features/$_rf"
+  fi
+  if [[ -n "$_fdir" && -s "$_fdir/.test-barrier.paths" ]] && grep -qxF "$REL_PATH" "$_fdir/.test-barrier.paths" 2>/dev/null; then
+    df_deny "Blocked (ADR 0034): test-author cannot read protected implementation file '${REL_PATH}'. Use .devflow-test-brief.md and Slice 1 contracts."
+  fi
+  exit 0
+fi
+
 # Skip DevFlow artifacts and allowed root/app docs (D1)
 case "$REL_PATH" in
   devflow/*|.devflow*|AGENTS.md|README.md|CHANGELOG.md|LICENSE|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|ARCHITECTURE.md|*/DESIGN.md|*/PRODUCT.md|*/ARCHITECTURE.md)

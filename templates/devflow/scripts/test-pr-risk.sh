@@ -132,6 +132,20 @@ assert_eq "T6a: docs+tests only capped at low" "$(printf '%s' "$out" | jq -r '.c
 assert_eq "T6b: tests-only vetoed when allowed_types=[docs]" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "false"
 teardown
 
+# T7: test-author barrier_reads > 0 adds +10 risk penalty (Doc 19 Level 2)
+setup
+git checkout -qb feat/005_barrier
+mkdir -p devflow/features/005_barrier src .devflow-metrics
+printf '# Task\n**Status:** draft\n**Branch:** feat/005_barrier\n' > devflow/features/005_barrier/task.md
+printf '# Plan\n**Status:** shipped\n' > devflow/features/005_barrier/plan.md
+printf 'export const a = 1;\n' > src/a.ts
+printf '{"schema":2,"ts":"2026-12-05T10:00:00Z","event":"test.author","feature":"005_barrier","phase":"acceptance","tests_written":1,"e2e_written":0,"barrier_reads":2,"duration_ms":100}\n' > .devflow-metrics/tests.jsonl
+git add devflow src && git commit -qm "add feature with barrier reads"
+out=$(bash "$RISK_SH" 005_barrier --base main --json --no-metric)
+assert_contains "T7a: barrier_reads penalty recorded in why" "$(printf '%s' "$out" | jq -c '.why')" "barrier_reads"
+assert_eq "T7b: barrier_reads signal adds +10 points" "$(printf '%s' "$out" | jq -r '.why[] | select(.signal=="barrier_reads") | .points')" "10"
+teardown
+
 echo ""
 echo "pr-risk: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

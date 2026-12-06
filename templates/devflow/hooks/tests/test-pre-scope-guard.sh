@@ -93,6 +93,18 @@ printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny" and
   && assert "run mode denies editing test-author owned file during implement --fix" pass || assert "run mode denies test-author edit (got '$out')" fail
 rm -f "$D/.devflow-run.json"
 
+echo "--- T9: Read on .test-barrier.paths denied only when agent_type == test-author (Doc 19 Level 3 best-effort) ---"
+printf 'src/auth/login.ts\n' > "$D/devflow/features/001_login/.test-barrier.paths"
+out_normal_read=$(jq -cn --arg f "$D/src/auth/login.ts" --arg cwd "$D" \
+  '{hook_event_name: "PreToolUse", cwd: $cwd, tool_name: "Read", tool_input: {file_path: $f}}' \
+  | bash "$HOOK" 2>/dev/null)
+[ -z "$out_normal_read" ] && assert "Read without agent_type=test-author allowed silently" pass || assert "Read without test-author silent (got '$out_normal_read')" fail
+out_ta_read=$(jq -cn --arg f "$D/src/auth/login.ts" --arg cwd "$D" \
+  '{hook_event_name: "PreToolUse", cwd: $cwd, agent_type: "test-author", tool_name: "Read", tool_input: {file_path: $f}}' \
+  | bash "$HOOK" 2>/dev/null)
+printf '%s' "$out_ta_read" | jq -e '.hookSpecificOutput.permissionDecision == "deny" and (.hookSpecificOutput.permissionDecisionReason | test("ADR 0034"))' >/dev/null 2>&1 \
+  && assert "Read with agent_type=test-author on barrier path denied" pass || assert "Read with test-author denied (got '$out_ta_read')" fail
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

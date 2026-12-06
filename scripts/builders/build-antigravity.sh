@@ -101,6 +101,7 @@ if ! jq --arg name "$NAME" '
       if . == "Bash" then "run_command"
       elif . == "Write" then "write_file"
       elif . == "Edit" or . == "MultiEdit" then "edit_file"
+      elif . == "Read" then "read_file"
       elif . == "WebFetch" then "read_url_content"
       elif . == "Agent" or . == "Task" then "invoke_subagent"
       else . end) | unique | join("|")
