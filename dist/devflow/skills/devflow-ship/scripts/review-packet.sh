@@ -123,6 +123,16 @@ fi
 APP=$(field "$FDIR/plan.md" App)
 # Stale :<scope> stamps of earlier slices/features are noise (and old ✗ read as alarms)
 STAMPS=$(bash "$PLUGIN_ROOT/scripts/verify-stamp.sh" show --relevant 2>/dev/null)
+PLAYBOOK_HITS=""
+if [ -f "devflow/playbook.md" ] && [ -f "$PLUGIN_ROOT/scripts/playbook.sh" ]; then
+  PLAYBOOK_PATHS=()
+  while IFS= read -r _p; do
+    [ -n "$_p" ] && PLAYBOOK_PATHS+=("$_p")
+  done <<< "$NAMES"
+  if [ "${#PLAYBOOK_PATHS[@]}" -gt 0 ]; then
+    PLAYBOOK_HITS=$(bash "$PLUGIN_ROOT/scripts/playbook.sh" query --paths "${PLAYBOOK_PATHS[@]}" --step ship --max 5 --format full --feature "$FEATURE" 2>/dev/null || true)
+  fi
+fi
 
 # ── Write ─────────────────────────────────────────────────────────────────────
 {
@@ -162,6 +172,10 @@ STAMPS=$(bash "$PLUGIN_ROOT/scripts/verify-stamp.sh" show --relevant 2>/dev/null
   if [ -n "$REGISTRY" ]; then
     echo; echo "### $REGISTRY — entries matching changed files"; echo
     printf '%s\n' "${REGISTRY_HITS:-none}"
+  fi
+  if [ -n "$PLAYBOOK_HITS" ]; then
+    echo; echo "### devflow/playbook.md — matching anti-patterns (max 5)"; echo
+    printf '%s\n' "$PLAYBOOK_HITS"
   fi
   echo
   echo "## Changed files ($NFILES, vs ${BASE_REF:-HEAD}, uncommitted and new files included)"

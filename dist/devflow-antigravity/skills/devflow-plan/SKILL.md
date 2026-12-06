@@ -88,6 +88,7 @@ Before planning any file:
 2. **Scan the project's shared folder** (e.g. `lib/shared/`, `src/shared/`, `components/shared/`) — list components that partially or fully cover any UI need in this feature.
 3. **Decide for each candidate:** reuse as-is / extend / parameterise / create new. Document the decision under **Architecture decisions** in `plan.md`.
 4. **Plan new shared components:** if this feature introduces a UI pattern generic enough for reuse elsewhere, list it under its shared path in the **File List** from the start — not as an afterthought.
+5. **Query AI playbook (ADR 0036):** if `devflow/playbook.md` exists, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh" query --paths <target folders> --step plan --max 5 --feature [NNN]` and incorporate active rules into **Architecture decisions** (cite `[playbook:AP-NNN]`).
 
 > **Rule:** New component only when no shared one covers ≥70% of the need; extend first.
 
@@ -194,10 +195,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` (Step 1 — index-first exploration) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `references/planning-rules.md`, `references/constitution-gate.md` (Step 0b); `${DEVFLOW_PLUGIN_ROOT}/references/lead-review.md` (Step 4f); `assets/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b); `assets/notify-template.md` (Step 6) |
-| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`, `handoff`) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`, `handoff`), `${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh` (`query`, if `devflow/playbook.md` exists) |
 | Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge), `handoff.md` (boundary) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
-| Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`) |
+| Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `devflow/playbook.md` (via `playbook.sh query`); `.devflow-run.json` (existence — run-mode switch, `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`) |
 | Reads (conditional) | `DESIGN.md`, `<app>/DESIGN.md`, `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`), `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |

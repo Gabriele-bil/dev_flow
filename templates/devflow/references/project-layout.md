@@ -34,6 +34,7 @@ Platform files inside `.github/` (e.g. `.github/SECURITY.md`, issue/PR templates
 └── devflow/
     ├── README.md                    ← root index: one row per section
     ├── config.md                    ← includes **Layout version:** 3
+    ├── playbook.md                  ← AI anti-pattern playbook (ADR 0036; queried via playbook.sh)
     ├── context/
     │   ├── README.md
     │   ├── constitution.md          ← non-negotiable engineering rules

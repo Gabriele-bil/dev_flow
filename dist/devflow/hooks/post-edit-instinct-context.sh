@@ -18,18 +18,24 @@
 # kind of file — or of plan.md while marking [done] — add no context.
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+PLUGIN_ROOT="$(cd "$HOOK_DIR/.." && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 . "$HOOK_DIR/lib/emit.sh"
 
 df_read_input || exit 0
-command -v yq >/dev/null 2>&1 || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
 INSTINCTS_FILE="${DEVFLOW_INSTINCTS_FILE:-$WORKSPACE_ROOT/.devflow-instincts.yaml}"
+PLAYBOOK_FILE="${DEVFLOW_PLAYBOOK_FILE:-$WORKSPACE_ROOT/devflow/playbook.md}"
 MIN_CONFIDENCE="${DEVFLOW_INSTINCT_MIN_CONFIDENCE:-0.4}"
 MAX_SHOW=3
 
-[[ -f "$INSTINCTS_FILE" && -s "$INSTINCTS_FILE" ]] || exit 0
+HAS_INSTINCTS=false
+[[ -f "$INSTINCTS_FILE" && -s "$INSTINCTS_FILE" ]] && command -v yq >/dev/null 2>&1 && HAS_INSTINCTS=true
+HAS_PLAYBOOK=false
+[[ -f "$PLAYBOOK_FILE" && -s "$PLAYBOOK_FILE" && -f "$PLUGIN_ROOT/scripts/playbook.sh" ]] && HAS_PLAYBOOK=true
+[[ "$HAS_INSTINCTS" == true || "$HAS_PLAYBOOK" == true ]] || exit 0
 
 FILE_PATH="$DF_FILE"
 [[ -z "$FILE_PATH" ]] && exit 0
@@ -63,17 +69,31 @@ instinct_filter() {
 
 # YAML → JSON once (yq), then filter in jq with values passed as --arg, so
 # file names like "[id].tsx" or quotes can't break the expression.
-CANDIDATES=$(
-  yq -o=json '.instincts // []' "$INSTINCTS_FILE" 2>/dev/null | instinct_filter
-) || CANDIDATES="[]"
+CANDIDATES="[]"
+if [[ "$HAS_INSTINCTS" == true ]]; then
+  CANDIDATES=$(
+    yq -o=json '.instincts // []' "$INSTINCTS_FILE" 2>/dev/null | instinct_filter
+  ) || CANDIDATES="[]"
+fi
 
-[[ "$CANDIDATES" == "[]" || -z "$CANDIDATES" ]] && exit 0
+PB_CANDIDATES="[]"
+if [[ "$HAS_PLAYBOOK" == true ]]; then
+  PB_RAW=$(DEVFLOW_PLAYBOOK_FILE="$PLAYBOOK_FILE" bash "$PLUGIN_ROOT/scripts/playbook.sh" query \
+    --paths "$FILE_PATH" --step implement --max 2 --format brief 2>/dev/null || true)
+  if [[ -n "$PB_RAW" ]]; then
+    PB_CANDIDATES=$(printf '%s\n' "$PB_RAW" | jq -Rsc '
+      split("\n") | map(select(length > 0)) | map({id: "", line: ., kind: "playbook"})') || PB_CANDIDATES="[]"
+  fi
+fi
+
+ALL_CANDIDATES=$(jq -cn --argjson i "${CANDIDATES:-[]}" --argjson p "${PB_CANDIDATES:-[]}" '$i + $p')
+[[ "$ALL_CANDIDATES" == "[]" || -z "$ALL_CANDIDATES" ]] && exit 0
 
 OBS_STATE="${DEVFLOW_OBSERVE_STATE_FILE:-$WORKSPACE_ROOT/.devflow-observe-state.json}"
 SENT='[]'
 [[ -s "$OBS_STATE" ]] && SENT=$(jq -c --arg s "$DF_SESSION" \
   'if (.instincts_sent.session // "") == $s then (.instincts_sent.lines // []) else [] end' "$OBS_STATE" 2>/dev/null || echo '[]')
-NEW_OBJS=$(printf '%s' "$CANDIDATES" | jq -c --argjson sent "${SENT:-[]}" 'map(select(.line as $l | ($sent | index($l)) == null))')
+NEW_OBJS=$(printf '%s' "$ALL_CANDIDATES" | jq -c --argjson sent "${SENT:-[]}" 'map(select(.line as $l | ($sent | index($l)) == null))')
 [[ "$NEW_OBJS" == "[]" || -z "$NEW_OBJS" ]] && exit 0
 NEW=$(printf '%s' "$NEW_OBJS" | jq -c '[.[].line]')
 df_json_update "$OBS_STATE" '
@@ -88,11 +108,17 @@ if [[ "$INJECTED_IDS" != "[]" && -n "$INJECTED_IDS" ]]; then
     '{ts: $ts, hook: $hook, session: $s, ids: $ids} | with_entries(select(.value != ""))' 2>/dev/null) || true
   [[ -n "$ROW" ]] && df_metric instincts "$ROW"
 fi
-ENTRIES=$(printf '%s' "$NEW" | jq -r '.[]')
+INST_ENTRIES=$(printf '%s' "$NEW_OBJS" | jq -r '[.[] | select((.kind // "instinct") != "playbook") | .line] | .[]')
+PB_ENTRIES=$(printf '%s' "$NEW_OBJS" | jq -r '[.[] | select((.kind // "") == "playbook") | .line] | .[]')
 
-CONTEXT="🧠 Instincts relevant to $BASENAME:
+PARTS=()
+[[ -n "$INST_ENTRIES" ]] && PARTS+=("🧠 Instincts relevant to $BASENAME:
 
-$ENTRIES"
+$INST_ENTRIES")
+[[ -n "$PB_ENTRIES" ]] && PARTS+=("📓 Playbook anti-patterns for $BASENAME:
+
+$PB_ENTRIES")
+CONTEXT=$(printf '%s\n\n' "${PARTS[@]}" | sed '$d')
 
 df_context "$CONTEXT"
 exit 0

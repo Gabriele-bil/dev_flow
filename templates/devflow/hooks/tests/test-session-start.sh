@@ -237,6 +237,22 @@ printf '# Plan\n**Status:** blocked\n' > "$D/devflow/features/004_cart/plan.md"
 grep -q "plan Status is blocked" "$OUT" \
   && assert "blocked plan flagged as incoherent → resume" pass \
   || assert "blocked plan flagged as incoherent → resume" fail
+
+# T12: playbook candidate summary appears when Status: candidate entries exist
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+rm -f "$D/devflow/features/004_cart/handoff.md"
+cat > "$D/devflow/playbook.md" <<'EOF'
+<!--
+- **Status:** candidate
+-->
+## Entries
+### AP-001 — Test candidate
+- **Status:** candidate
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "Playbook: 1 candidate rule(s) pending review" "$OUT" \
+  && assert "session-start reports non-comment candidate count" pass \
+  || assert "session-start reports non-comment candidate count" fail
 rm -rf "$D"
 
 # ── summary ───────────────────────────────────────────────────────────────────

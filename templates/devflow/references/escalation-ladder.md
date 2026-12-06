@@ -35,12 +35,15 @@ Tried:      [bullet per approach + why it failed]
 Suspicion:  [best current theory, marked as unverified]
 Plan state: [done]/[pending] counts; deviations logged: [yes/no]
 Edits:      [each touched file → keep | discard (reason); never reverted automatically]
+Playbook candidate: [AP-NNN title (scope · fix) | none]
 
 Options:
   1. [most promising manual intervention]
   2. [alternative — e.g. re-plan the slice]
   3. Waive this step with documented exception
 ```
+
+When `Playbook candidate` identifies a known, reproducible AI anti-pattern (and `devflow/playbook.md` exists), record it automatically (`--status candidate --source ladder`).
 
 ## Cross-model rescue & Subtask Tier Auto-Escalation
 

@@ -80,6 +80,7 @@ Always read before starting:
 - `devflow/features/[NNN]_[feature-name]/plan.md`
 - `devflow/context/constitution.md`
 - `devflow/context/registry.md`
+- If `devflow/playbook.md` exists: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" query --paths <batch File List paths> --step implement --max 5 --feature [NNN]` (slice subagents: `--max 3`) and cite applied rules as `[playbook:AP-NNN]`
 
 Conditional — current batch touches **File List** entries tagged `[ui]` (set by `devflow.plan`):
 
@@ -192,8 +193,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh` (`query`) |
 | Dispatches (conditional) | `${CLAUDE_PLUGIN_ROOT}/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode) |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |

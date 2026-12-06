@@ -79,6 +79,7 @@ Name it before writing: `[test file path] :: [test name referencing the AC]`. Te
 2. **Rigor repeat check (2+ occurrences or `--never-again`):** Count existing instincts with the same `cause_key` or `backprop-[family]` domain. On **2+ entries** (or immediately if user says "never again"):
    - Propose an executable `check_cmd` (with optional `ratchet_max` count for legacy code) that fails on the pre-fix state (*Red*) and passes on the fixed state (*Green*), OR a standing `devflow.task` Step 4 clarification question if not statically checkable.
    - Once approved by user, promote to `.devflow-instincts.shared.yaml` (`devflow.learn promote`).
+3. **AI Playbook candidate (ADR 0036):** when the escape stemmed from a repeatable AI anti-pattern on concrete files and `devflow/playbook.md` exists, record a `candidate` entry (`cap 3/feature`): `bash "@devflow/scripts/playbook.sh" add --status candidate --source backprop --feature [NNN] --seen "[NNN]_[feature-name] (backprop <AC-ID>)" ...`.
 
 ### Step 7 — Notify
 
@@ -100,9 +101,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md` (Traceability) |
 | Reads | `references/backprop-patterns.md`, `assets/gap-log-entry.md`, `assets/report-template.md`, `@devflow/adapters/<adapter>/steps/test.md` (Test conventions) |
-| Runs | `@devflow/skills/devflow-backprop/scripts/trace-ac.sh`, `@devflow/scripts/devflow-state.sh` (`backprop`) |
+| Runs | `@devflow/skills/devflow-backprop/scripts/trace-ac.sh`, `@devflow/scripts/devflow-state.sh` (`backprop`), `@devflow/scripts/playbook.sh` (`add`) |
 | Writes | `task.md` — AC added/tightened, `## Notes` backprop entry |
 | Writes | `plan.md` — Traceability row for changed AC |
 | Writes | regression test file per adapter conventions |
-| Writes | `.devflow-instincts.yaml` via `devflow.learn log` |
+| Writes | `.devflow-instincts.yaml` via `devflow.learn log`; `devflow/playbook.md` (`candidate` entries) |
 | Related | `devflow-learn` (instinct store), `devflow-task` (Step 4 receives proposed standard questions), `devflow-test` (verification feeds backprop candidates) |

@@ -131,6 +131,35 @@ echo "--- T5: degenerate input allowed silently ---"
 out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "empty stdin silent" pass || assert "empty stdin silent" fail
 
+echo "--- T8: playbook.md rules surface without .devflow-instincts.yaml and once per session ---"
+PB_TMP=$(mktemp -d)
+mkdir -p "$PB_TMP/devflow"
+cat > "$PB_TMP/devflow/playbook.md" <<'EOF'
+---
+summary: Playbook test
+read_when: test
+updated: 2026-12-06
+owner: devflow
+---
+## Entries
+
+### AP-001 — Validate token expiry before refresh
+- **Status:** active
+- **Scope:** `src/auth/*.ts` · steps: implement · domain: typescript
+- **Seen:** 1 — 001_auth (ship)
+- **Anti-pattern:** Refreshing blindly without expiry check
+- **Fix:** Call `assertNotExpired()` in src/auth/jwt.ts
+EOF
+out_pb=$(printf '{"tool_input":{"file_path":"src/auth/login.ts"},"session_id":"pb1","cwd":"%s"}' "$PB_TMP" \
+  | DEVFLOW_PLAYBOOK_FILE="$PB_TMP/devflow/playbook.md" DEVFLOW_INSTINCTS_FILE="$PB_TMP/missing.yaml" DEVFLOW_OBSERVE_STATE_FILE="$PB_TMP/.obs.json" DEVFLOW_METRICS_DIR="$PB_TMP/.metrics" bash "$HOOK" 2>/dev/null || true)
+echo "$out_pb" | grep -qF "[playbook:AP-001]" \
+  && assert "playbook entry surfaces without instincts file" pass \
+  || assert "playbook entry surfaces without instincts file (output: '$out_pb')" fail
+out_pb2=$(printf '{"tool_input":{"file_path":"src/auth/logout.ts"},"session_id":"pb1","cwd":"%s"}' "$PB_TMP" \
+  | DEVFLOW_PLAYBOOK_FILE="$PB_TMP/devflow/playbook.md" DEVFLOW_INSTINCTS_FILE="$PB_TMP/missing.yaml" DEVFLOW_OBSERVE_STATE_FILE="$PB_TMP/.obs.json" DEVFLOW_METRICS_DIR="$PB_TMP/.metrics" bash "$HOOK" 2>/dev/null || true)
+[ -z "$out_pb2" ] && assert "playbook entry sent once per session" pass || assert "playbook entry sent once per session (output: '$out_pb2')" fail
+rm -rf "$PB_TMP"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed, $SKIP skipped"
 if [ ${#ERRORS[@]} -gt 0 ]; then

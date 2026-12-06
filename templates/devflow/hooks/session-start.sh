@@ -159,7 +159,14 @@ User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation
     fi
   fi
 
-  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE}${HOFF_NOTE} Next step: $NEXT_STEP — run $RUN, or $RUN_RESUME to re-orient after an interruption.
+  PB_NOTE=""
+  PB_FILE="$WORKSPACE_ROOT/devflow/playbook.md"
+  if [ -f "$PB_FILE" ]; then
+    PB_CANDS=$(awk 'BEGIN{c=0;n=0} /<!--/{c=1} c{if(/-->/)c=0;next} /^- \*\*Status:\*\*[[:space:]]*candidate/{n++} END{print n+0}' "$PB_FILE" 2>/dev/null || echo 0)
+    [ "${PB_CANDS:-0}" -gt 0 ] && PB_NOTE=" Playbook: $PB_CANDS candidate rule(s) pending review (devflow.learn playbook review)."
+  fi
+
+  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE}${HOFF_NOTE}${PB_NOTE} Next step: $NEXT_STEP — run $RUN, or $RUN_RESUME to re-orient after an interruption.
 User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN${AGY_ROOT_HINT}"
   df_context "$MSG"
   exit 0

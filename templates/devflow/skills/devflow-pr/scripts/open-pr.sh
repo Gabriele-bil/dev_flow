@@ -77,6 +77,7 @@ case "$SUBCMD" in
     fi
     [ -f devflow/context/registry.md ] && { git diff --quiet -- devflow/context/registry.md 2>/dev/null || git add -- devflow/context/registry.md; }
     [ -f devflow/context/product.md ] && { git diff --quiet -- devflow/context/product.md 2>/dev/null || git add -- devflow/context/product.md; }
+    [ -n "$(git status --porcelain -- devflow/playbook.md 2>/dev/null)" ] && git add -- devflow/playbook.md
 
     if git diff --cached --quiet; then
       echo "ERROR: dirty expected files exist but nothing staged" >&2

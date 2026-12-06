@@ -35,6 +35,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `risk.jsonl` | `pr-risk.sh` (`devflow.pr` Step 5b) | PR risk score snapshot at PR open (`score`, `class`, `core`, `types`, `files`) |
 | `handoffs.jsonl` | `devflow-state.sh handoff write\|consume` | session handoff write/consume lifecycle (`event`, `reason`, `lines`, `writer`, `age_s`, `via`) |
 | `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
+| `playbook.jsonl` | `playbook.sh query\|add\|seen\|recurrence` | playbook injections, candidate additions, dedup hits, and post-injection recurrences |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
@@ -88,6 +89,13 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 - `implement.wave`: `feature`, `wave`, `slices[]`, `duration_ms`
 - `implement.slice`: `feature`, `slice`, `route`, `model`, `result`, `files`, `escalations`, `duration_ms`
 - `implement.wave_fix`: `feature`, `wave`, `attributed`, `unattributed`, `duration_ms`
+
+### playbook.jsonl
+
+- `playbook.query`: `step`, `ids[]`, `paths_count`, `feature`
+- `playbook.add`: `id`, `source` (`ship`, `backprop`, `ladder`, `manual`), `status` (`candidate`, `active`), `feature`
+- `playbook.seen`: `id`, `seen`, `source`, `feature`
+- `playbook.recurrence`: `id`, `feature`
 
 ### instincts.jsonl
 

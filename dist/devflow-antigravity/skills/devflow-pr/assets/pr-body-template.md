@@ -6,7 +6,7 @@
 and how it fits into the product.]
 
 ## Decisions worth knowing
-[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, and Architecture decisions.]
+[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, Architecture decisions, and any `devflow/playbook.md` `candidate`/incremented entries added in this feature.]
 
 ## Review guide
 - **Where judgment matters:** [files/ranges requiring careful human review and why]
