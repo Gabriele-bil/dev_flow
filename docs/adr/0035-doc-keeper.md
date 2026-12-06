@@ -5,7 +5,7 @@
 - **Area:** state
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/17-analisi-doc-keeper.md` (D1–D6); `docs/00-piano-generale.md` (P3); `templates/devflow/scripts/verify-stamp.sh` (feature docs outside `devflow/` invalidate tree hash if edited after `devflow.test`); `templates/devflow/skills/devflow-init/SKILL.md` (`product.md` feature-status initialized as `planned` and never updated)
+- **Evidence:** analysis doc 17 (removed after implementation; see git history) (D1–D6); plan doc 00 (removed after implementation; see git history) (P3); `templates/devflow/scripts/verify-stamp.sh` (feature docs outside `devflow/` invalidate tree hash if edited after `devflow.test`); `templates/devflow/skills/devflow-init/SKILL.md` (`product.md` feature-status initialized as `planned` and never updated)
 - **Enforced by:** `templates/devflow/scripts/test-devflow-state.sh` (`product-status`); `templates/devflow/scripts/test-docs-packet.sh`; `templates/devflow/scripts/test-docs-drift.sh`; `templates/devflow/scripts/test-docs-index.sh`; `templates/devflow/scripts/validate-skills.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context

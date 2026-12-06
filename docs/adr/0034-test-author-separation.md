@@ -5,7 +5,7 @@
 - **Area:** quality
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/19-analisi-test-author-e2e.md` (D1–D4, §1.1, §2); `templates/devflow/skills/devflow-test/SKILL.md` (reads `plan.md`, implement summaries, and implemented function bodies)
+- **Evidence:** analysis doc 19 (removed after implementation; see git history) (D1–D4, §1.1, §2); `templates/devflow/skills/devflow-test/SKILL.md` (reads `plan.md`, implement summaries, and implemented function bodies)
 - **Enforced by:** `templates/devflow/scripts/test-test-brief.sh` (brief barrier, register, read-audit); `templates/devflow/hooks/tests/test-pre-scope-guard.sh` (`.test-owned` protection during `implement --fix`); `templates/devflow/scripts/test-run-mode.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context

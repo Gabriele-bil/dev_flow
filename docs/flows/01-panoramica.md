@@ -35,7 +35,6 @@ Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
 | [07-hooks.md](07-hooks.md) | eventi, guardie bloccanti, file di stato toccati dagli hook |
 | [08-adapter.md](08-adapter.md) | architettura adapter e i singoli stack |
 | [09-build-distribuzione-qualita.md](09-build-distribuzione-qualita.md) | build `dist/`, Antigravity, script di validazione e risultati attuali |
-| [10-stato-attuale.md](10-stato-attuale.md) | sintesi dello stato del plugin e incongruenze raccolte |
 
 ## Mappa globale dei comandi
 

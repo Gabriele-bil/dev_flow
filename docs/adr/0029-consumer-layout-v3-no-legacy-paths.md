@@ -5,7 +5,7 @@
 - **Area:** state
 - **Deciders:** maintainers
 - **Supersedes:** —
-- **Evidence:** `docs/13-analisi-architettura-design-docs.md` (D1, D3, D5–D13, D15, D18, D19); `templates/devflow/references/token-economy.md` (index-first rule covers code only); `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` (token checks across scattered root docs); `templates/devflow/scripts/verify-stamp.sh`
+- **Evidence:** analysis doc 13 (removed after implementation; see git history) (D1, D3, D5–D13, D15, D18, D19); `templates/devflow/references/token-economy.md` (index-first rule covers code only); `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` (token checks across scattered root docs); `templates/devflow/scripts/verify-stamp.sh`
 - **Enforced by:** `templates/devflow/scripts/validate-consumer-paths.sh`; `templates/devflow/scripts/test-consumer-paths.sh`; `templates/devflow/scripts/test-docs-index.sh`; `templates/devflow/scripts/test-verify-stamp.sh`; `templates/devflow/scripts/test-mermaid.sh`; `templates/devflow/skills/devflow-doctor/scripts/doctor.sh`
 
 ## Context
