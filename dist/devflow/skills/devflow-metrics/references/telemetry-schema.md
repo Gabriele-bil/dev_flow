@@ -32,6 +32,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `reviews.jsonl` | `devflow-state.sh review-log` (`devflow.ship`) | ship review synthesis (findings, validator discards, rework target) |
 | `runs.jsonl` | `devflow-state.sh run arm\|bump\|disarm` | autonomous run lifecycle (`run_id`, mode, result, duration) |
 | `feedback.jsonl` | `devflow-state.sh feedback` (devflow.pr) | workflow feedback note |
+| `risk.jsonl` | `pr-risk.sh` (`devflow.pr` Step 5b) | PR risk score snapshot at PR open (`score`, `class`, `core`, `types`, `files`) |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
@@ -70,6 +71,10 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### feedback.jsonl
 
 `feature`, `feedback` (user experience rating or note logged via `devflow-state.sh feedback`).
+
+### risk.jsonl
+
+`pr`, `feature`, `score`, `class` (`low`, `normal`, `high`), `adjusted_by_agent`, `primary_type`, `types[]`, `core` (boolean), `automerge` (`off`, `eligible`, `vetoed`), `labels_enabled` (boolean), `files[]` (for join with git reverts, 14-day hotfixes, and `backprop` events in `metrics.sh`).
 
 ### instincts.jsonl
 

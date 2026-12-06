@@ -200,6 +200,13 @@ agents:
       and secure coding. Use for security-focused review or via devflow.ship
       fan-out
     invoked_by: devflow.ship
+  - id: pr-risk-assessor
+    path: agents/pr-risk-assessor.md
+    description: >-
+      Read-only PR risk assessor for devflow.pr Step 5b. Reviews deterministic
+      pr-risk.sh output alongside the diff packet, explains WHY and REVIEW
+      FOCUS, and may raise (never lower) risk class
+    invoked_by: devflow.pr
 skills:
   core:
     - id: devflow-init

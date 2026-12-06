@@ -154,6 +154,7 @@ read_log "$METRICS_DIR/checks.jsonl" feature > "$ROWS/checks.json"
 read_log "$METRICS_DIR/verifications.jsonl" feature > "$ROWS/verifications.json"
 read_log "$METRICS_DIR/reviews.jsonl" feature > "$ROWS/reviews.json"
 read_log "$METRICS_DIR/runs.jsonl" feature > "$ROWS/runs.json"
+read_log "$METRICS_DIR/risk.jsonl" feature > "$ROWS/risk.json"
 
 # Collect sessions belonging to --feature so session-scoped logs (context,
 # sessions, filter-stats, observe, learnings) filter cleanly when --feature is set.
@@ -196,7 +197,8 @@ if [ -n "$EXPORT_FORMAT" ]; then
     --slurpfile checks "$ROWS/checks.json" \
     --slurpfile verifications "$ROWS/verifications.json" \
     --slurpfile reviews "$ROWS/reviews.json" \
-    --slurpfile runs "$ROWS/runs.json" '
+    --slurpfile runs "$ROWS/runs.json" \
+    --slurpfile risk "$ROWS/risk.json" '
     def tag($name): map(. + {log: $name, schema: (.schema // 1)});
     (
       ($turns[0] | tag("turns"))
@@ -212,6 +214,7 @@ if [ -n "$EXPORT_FORMAT" ]; then
       + ($verifications[0] | tag("verifications"))
       + ($reviews[0] | tag("reviews"))
       + ($runs[0] | tag("runs"))
+      + ($risk[0] | tag("risk"))
     ) | sort_by(.ts // "")')
   ROW_CNT=$(printf '%s' "$EXPORT_ROWS" | jq 'length')
   if [ "$EXPORT_FORMAT" = "ndjson" ]; then
@@ -985,6 +988,34 @@ FEATURES_JSON=$(jq -n --slurpfile feats "$ROWS/features.json" --slurpfile feed "
     recent_feedback: ($fb | reverse | .[0:5])
   }')
 
+# ── 8b. PR Risk Calibration (.devflow-metrics/risk.jsonl) ────────────────────
+REVERT_FILES_JSON="[]"
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  REVERT_FILES_JSON=$(git log -n 100 --grep="^Revert " --name-only --pretty=format: 2>/dev/null \
+    | awk 'NF' | sort -u | jq -R . | jq -s . 2>/dev/null || echo "[]")
+fi
+RISK_JSON=$(jq -n --slurpfile risk "$ROWS/risk.json" --slurpfile feats "$ROWS/features.json" --argjson rev_files "$REVERT_FILES_JSON" '
+  ($risk[0]) as $r | ($feats[0]) as $f |
+  ([$f[] | select(.event == "backprop") | .feature // empty] | unique) as $bp_feats |
+  ([$f[] | select((.feature // "") | startswith("fix/")) | .feature // empty] | unique) as $fix_feats |
+  ($r | map(. as $row |
+    (($row.feature != null) and (($bp_feats | index($row.feature)) != null)) as $has_bp |
+    ((($row.files // []) - $rev_files) | length < (($row.files // []) | length)) as $has_rev |
+    . + { incident: ($has_bp or $has_rev) }
+  )) as $joined |
+  ($joined | map(select(.class == "low"))) as $lows |
+  ($lows | map(select(.incident)) | length) as $false_lows |
+  {
+    total: ($r | length),
+    low: ($r | map(select(.class == "low")) | length),
+    normal: ($r | map(select(.class == "normal")) | length),
+    high: ($r | map(select(.class == "high")) | length),
+    avg_score: (if ($r | length) > 0 then ((([$r[].score // 0] | add) / ($r | length) * 10 | round) / 10) else 0 end),
+    agent_escalations: ($r | map(select(.adjusted_by_agent != null and .adjusted_by_agent != "")) | length),
+    false_lows: $false_lows,
+    false_low_rate_pct: (if ($lows | length) > 0 then (($false_lows * 1000 / ($lows | length) | round) / 10) else 0 end)
+  }')
+
 # ── 9. Unified Payload ────────────────────────────────────────────────────────
 PAYLOAD=$(
   jq -n \
@@ -1002,6 +1033,7 @@ PAYLOAD=$(
     --argjson velocity "$VELOCITY_JSON" \
     --argjson queries "$QUERIES_JSON" \
     --argjson features "$FEATURES_JSON" \
+    --argjson risk "$RISK_JSON" \
     '{
       ts: $ts,
       filter: (if $feature != "" then $feature else null end),
@@ -1016,7 +1048,8 @@ PAYLOAD=$(
       quality: $quality,
       velocity: $velocity,
       queries: $queries,
-      features: $features
+      features: $features,
+      risk: $risk
     }'
 )
 
@@ -1238,6 +1271,18 @@ if [ "$FEEDBACK_COUNT" -gt 0 ]; then
   echo "💬 Workflow Feedback ($FEEDBACK_COUNT notes)"
   echo "────────────────────────────────────────────────────────────────────────"
   q '.features.recent_feedback[] | "    • " + (.feature // "general") + ": " + .feedback'
+fi
+
+RISK_TOTAL=$(q '.risk.total // 0')
+if [ "$RISK_TOTAL" -gt 0 ]; then
+  HAS_ANY=1
+  echo ""
+  echo "⚖️  PR Risk Calibration (risk.jsonl)"
+  echo "────────────────────────────────────────────────────────────────────────"
+  printf '  PRs Scored:          %s (low: %s · normal: %s · high: %s · avg: %s/100)\n' \
+    "$RISK_TOTAL" "$(q '.risk.low')" "$(q '.risk.normal')" "$(q '.risk.high')" "$(q '.risk.avg_score')"
+  printf '  Agent Escalations:   %s · False Lows: %s (%s%%)\n' \
+    "$(q '.risk.agent_escalations')" "$(q '.risk.false_lows')" "$(q '.risk.false_low_rate_pct')"
 fi
 
 if [ "$HAS_ANY" -eq 0 ]; then

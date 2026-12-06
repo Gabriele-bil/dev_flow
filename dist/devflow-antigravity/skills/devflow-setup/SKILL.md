@@ -189,7 +189,7 @@ bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh" --check
 
 ### Step 7b - Gitignore (runtime artifacts & doc tracking)
 
-Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json` and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded).
+Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json`, `.devflow-risk.json`, and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded). Optional PR risk policy (P6): if `devflow/risk-policy.json` is missing, copy `${DEVFLOW_PLUGIN_ROOT}/references/risk-policy.default.json` (`labels_enabled: false`, `automerge.mode: off`; propose `core_paths` from `CODEOWNERS` / code index if present).
 
 ### Step 7c - Install adapter setup dependencies (required)
 
@@ -231,9 +231,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `${DEVFLOW_PLUGIN_ROOT}/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
+| Reads | `@devflow/config.md`, `${DEVFLOW_PLUGIN_ROOT}/references/project-layout.md`, `${DEVFLOW_PLUGIN_ROOT}/references/risk-policy.default.json`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
 | Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
-| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md` (fallback `owner: devflow`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**`, `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
+| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md` (fallback `owner: devflow`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**`, `devflow/risk-policy.json` (optional), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
 | Side effects | Installs adapter setup dependencies; UI adapters: installs `impeccable` (project scope) and runs `init`/`document` (`PRODUCT.md`, `DESIGN.md`) or DevFlow fallback |
 | Next step | `devflow.task` |

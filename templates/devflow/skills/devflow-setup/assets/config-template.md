@@ -26,6 +26,15 @@ Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADA
 | debug-pattern | `<debug-pattern>` |
 | protected-configs | `<protected-configs>` |
 | dev-port | `<dev-port>` |
+
+<!-- Optional P6 sections (missing section/key = plugin default): -->
+
+## Risk policy
+
+| Key | Value |
+| --- | --- |
+| labels | false |
+| automerge | off |
 ```
 
 ## Monorepo
@@ -70,4 +79,13 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | debug-pattern | `print\(:*.dart` |
 | protected-configs | `analysis_options.yaml` |
 | dev-port | `8080` |
+
+<!-- Optional P6 sections (missing section/key = plugin default): -->
+
+## Risk policy
+
+| Key | Value |
+| --- | --- |
+| labels | false |
+| automerge | off |
 ```

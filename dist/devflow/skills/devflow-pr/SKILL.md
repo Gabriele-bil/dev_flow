@@ -112,6 +112,18 @@ Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `#
 
 PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template.md`.
 
+## Step 5b - PR risk scoring (shadow mode, ADR 0037)
+
+After `open-pr.sh open`, before Step 6:
+
+1. Resolve PR number (`PR_NUM=$(gh pr view --json number -q .number 2>/dev/null || true)`) and compute deterministic score (writes `.devflow-risk.json` and appends one Telemetry v2 row to `.devflow-metrics/risk.jsonl`):
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-risk.sh" "[NNN]_[feature-name]" ${PR_NUM:+--pr "$PR_NUM"} --json > .devflow-risk.json
+   ```
+2. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation.
+3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, and `REVIEW FOCUS` via `gh pr comment` / `gh api` (if `gh` comment fails, warn and continue — never block PR creation).
+4. **Shadow default (`labels_enabled: false`):** do **not** apply `risk:*` labels and do **not** run `gh pr merge --auto` unless policy explicitly enables `labels` (reserved for Phase 4.8 after shadow calibration).
+
 ## Step 6 - Finalize status, commit, push, and notify user
 
 After successful `gh pr create`:
@@ -130,6 +142,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN
 
    Title: [PR title]
    Link: [PR URL returned by gh CLI]
+   Risk: [low|normal|high] ([score]/100) · [shadow (comment only) | labels applied]
    [UI preview: /tmp/devflow-ui-preview-[NNN]-[feature-name].png — drag into the PR to attach]   ← only if captured
    [Left unstaged: <paths>]                                                                      ← only if any
 
@@ -161,8 +174,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `references/commit-types.md`, `references/ui-screenshots.md`, `assets/pr-title.txt`, `assets/pr-body-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `devflow/risk-policy.json`, `${CLAUDE_PLUGIN_ROOT}/references/risk-policy.default.json`, `.devflow-risk.json` (Step 5b) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/pr-risk.sh` |
+| Dispatches (conditional) | `${CLAUDE_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (Step 5b) |
 | Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
-| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`) |
+| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`), `.devflow-risk.json`, `.devflow-metrics/risk.jsonl` |
 | Next step | - (end of pipeline) |

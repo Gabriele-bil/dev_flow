@@ -371,6 +371,28 @@ assert_contains "export csv --out writes file" "$EXP_CSV_MSG" "(csv) -> $T/expor
 assert_contains "export csv header present" "$(head -1 "$T/export.csv")" "log,schema,ts,host,plugin_version,feature,feature_source,run_id"
 teardown
 
+# T_RISK: risk.jsonl calibration (false_lows joined with backprop)
+setup
+mkdir -p .devflow-metrics
+cat > .devflow-metrics/risk.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-01T10:00:00Z","pr":10,"feature":"001_a","score":5,"class":"low","adjusted_by_agent":null,"primary_type":"docs","types":["docs"],"core":false,"automerge":"off","labels_enabled":false,"files":["README.md"]}
+{"schema":2,"ts":"2026-12-01T11:00:00Z","pr":11,"feature":"002_b","score":12,"class":"low","adjusted_by_agent":null,"primary_type":"tests","types":["tests"],"core":false,"automerge":"off","labels_enabled":false,"files":["tests/b.spec.ts"]}
+{"schema":2,"ts":"2026-12-01T12:00:00Z","pr":12,"feature":"003_c","score":65,"class":"high","adjusted_by_agent":"+high","primary_type":"migration","types":["migration"],"core":true,"automerge":"vetoed","labels_enabled":false,"files":["migrations/1.sql"]}
+JSONL
+cat > .devflow-metrics/features.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-02T10:00:00Z","feature":"002_b","event":"backprop","ac_id":"AC-1","gap":"edge_case"}
+JSONL
+RISK_OUT=$(bash "$METRICS_SH" --json)
+assert_equals "risk: total == 3" "$(echo "$RISK_OUT" | jq '.risk.total')" "3"
+assert_equals "risk: low == 2" "$(echo "$RISK_OUT" | jq '.risk.low')" "2"
+assert_equals "risk: high == 1" "$(echo "$RISK_OUT" | jq '.risk.high')" "1"
+assert_equals "risk: agent_escalations == 1" "$(echo "$RISK_OUT" | jq '.risk.agent_escalations')" "1"
+assert_equals "risk: false_lows == 1" "$(echo "$RISK_OUT" | jq '.risk.false_lows')" "1"
+assert_equals "risk: false_low_rate_pct == 50" "$(echo "$RISK_OUT" | jq '.risk.false_low_rate_pct')" "50"
+RISK_TEXT=$(bash "$METRICS_SH")
+assert_contains "risk text: prints PR Risk Calibration" "$RISK_TEXT" "PR Risk Calibration"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
