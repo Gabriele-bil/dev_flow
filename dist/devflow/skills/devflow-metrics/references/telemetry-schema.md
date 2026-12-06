@@ -36,7 +36,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `handoffs.jsonl` | `devflow-state.sh handoff write\|consume` | session handoff write/consume lifecycle (`event`, `reason`, `lines`, `writer`, `age_s`, `via`) |
 | `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
 | `playbook.jsonl` | `playbook.sh query\|add\|seen\|recurrence` | playbook injections, candidate additions, dedup hits, and post-injection recurrences |
-| `docs.jsonl` | `docs-packet.sh log` | doc-keeper runs (`docs_updated`, `docs_proposed`, `duration_ms`) |
+| `docs.jsonl` | `docs-packet.sh log`, `docs-drift.sh --log` | doc-keeper updates (`docs.update`) and drift audits (`docs.audit`) |
 | `tests.jsonl` | `test-brief.sh log` | test-author runs, arbitration verdicts (`code`, `test`, `spec`), and E2E suite stats |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
@@ -102,6 +102,7 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### docs.jsonl
 
 - `docs.update`: `feature`, `docs_updated`, `docs_proposed`, `duration_ms`
+- `docs.audit`: `stale_docs`, `broken_refs`, `broken_cmds`, `env_drift`, `product_drift`, `freshness_score`
 
 ### tests.jsonl
 

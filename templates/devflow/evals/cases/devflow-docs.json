@@ -1,0 +1,14 @@
+{
+  "skill_name": "devflow-docs",
+  "trigger": {
+    "positive": [
+      { "prompt": "Audit project documentation for dead links, stale coverage, and env var drift", "top_k": 3 },
+      { "prompt": "Check if README commands and product.md statuses are out of sync with the codebase", "top_k": 3 },
+      { "prompt": "Sync outdated documentation on a doc branch and open a docs PR", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "Explore architectural trade-offs and create an ADR before planning", "owner": "devflow-discover" },
+      { "prompt": "Add this recurring anti-pattern to devflow playbook and review candidates", "owner": "devflow-learn" }
+    ]
+  }
+}

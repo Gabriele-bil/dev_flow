@@ -35,6 +35,7 @@ Platform files inside `.github/` (e.g. `.github/SECURITY.md`, issue/PR templates
     ├── README.md                    ← root index: one row per section
     ├── config.md                    ← includes **Layout version:** 3
     ├── playbook.md                  ← AI anti-pattern playbook (ADR 0036; queried via playbook.sh)
+    ├── docs-audit.md                ← generated doc-drift report (ADR 0035; devflow.docs audit)
     ├── context/
     │   ├── README.md
     │   ├── constitution.md          ← non-negotiable engineering rules
@@ -95,7 +96,7 @@ Note on product files: `PRODUCT.md` (root or `<app>/PRODUCT.md`, written by `imp
 
 ## Frontmatter & Backlink Contract (D8)
 
-Every Markdown document inside `devflow/` — **except** `devflow/config.md`, `**/README.md`, `devflow/features/NNN_*/*`, and `devflow/board/**` — must start with YAML frontmatter and a backlink to its folder index:
+Every Markdown document inside `devflow/` — **except** `devflow/config.md`, `devflow/docs-audit.md`, `**/README.md`, `devflow/features/NNN_*/*`, and `devflow/board/**` — must start with YAML frontmatter and a backlink to its folder index:
 
 ```markdown
 ---

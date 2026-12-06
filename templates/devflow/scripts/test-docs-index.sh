@@ -106,6 +106,12 @@ assert_contains "T2h: root README distinguishes PRODUCT.md" "$(cat "$T/devflow/R
 bash "$IDX" --check --root "$T" >/dev/null 2>&1
 assert_eq "T3: --check passes on clean tree" "$?" "0"
 
+# docs-audit.md at devflow/ root is treated as ephemeral report (excluded from devflow/README.md index)
+echo "# Docs Audit" > "$T/devflow/docs-audit.md"
+bash "$IDX" --check --root "$T" >/dev/null 2>&1
+assert_eq "T3b: --check ignores devflow/docs-audit.md" "$?" "0"
+rm -f "$T/devflow/docs-audit.md"
+
 # Preserves user notes outside managed markers
 printf '\nCustom user note that must survive.\n' >> "$T/devflow/docs/README.md"
 bash "$IDX" --root "$T" >/dev/null

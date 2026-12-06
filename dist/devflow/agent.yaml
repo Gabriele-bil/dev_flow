@@ -150,6 +150,12 @@ pipeline:
         Generate and auto-sync a deterministic, static, read-only HTML project
         board in devflow/board/index.html showing tasks, Kanban pipeline,
         dependency DAG, Markdown docs, and command timings
+    - command: /devflow:docs
+      skill: devflow-docs
+      description: >-
+        Audit consumer documentation for dead links, command/env drift, stale
+        coverage, and product-status mismatches, and sync approved updates via
+        doc/NNN_docs-sync PRs
 agents:
   - id: step-runner
     path: agents/step-runner.md
@@ -219,8 +225,8 @@ agents:
     description: >-
       Maintains consumer project documentation in sync with feature changes
       according to the ## Docs doc map in devflow/config.md, writing proposals
-      to docs-proposals.md
-    invoked_by: devflow.implement
+      to docs-proposals.md, or audits flagged docs in read-only mode
+    invoked_by: devflow.implement, devflow.docs
   - id: test-author
     path: agents/test-author.md
     description: >-
@@ -374,6 +380,14 @@ skills:
         dependency DAG critical path, formatted Markdown specs, and per-command
         execution timings. Use when user runs devflow.board, opens the visual
         project kanban board, or inspects task lead times
+    - id: devflow-docs
+      path: skills/devflow-docs/SKILL.md
+      description: >-
+        Audits consumer documentation for dead links, command or environment
+        variable drift, stale coverage, and product-status mismatches, and syncs
+        approved updates via doc/NNN_docs-sync PRs. Use when the user runs
+        devflow.docs, asks to audit docs for drift, or wants to sync outdated
+        documentation
   adapters:
     flutter:
       path: adapters/flutter/ADAPTER.md

@@ -1,6 +1,6 @@
 ---
 name: doc-keeper
-description: Maintains consumer project documentation (README, API docs, CHANGELOG, managed context blocks) in sync with feature changes according to the ## Docs doc map in devflow/config.md, writing out-of-map proposals to docs-proposals.md. Dispatched by devflow.implement Step 7c.
+description: Maintains consumer project documentation (README, API docs, CHANGELOG, managed context blocks) in sync with feature changes according to the ## Docs doc map in devflow/config.md, writing out-of-map proposals to docs-proposals.md, or audits flagged docs in read-only mode. Dispatched by devflow.implement Step 7c and devflow.docs.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: medium
@@ -20,12 +20,13 @@ Maintains consumer project documentation in sync with verified code changes with
 
 ## Workflow
 
-1. Read `.devflow-docs-packet.md` first (open full source/doc files only for needed lines or sections).
-2. If mode is `quick`, check only broken path/symbol links in touched docs; do not draft new prose.
-3. For each doc marked `Mode: sync` or `Mode: managed` whose `Covers` matched changed files (or `CHANGELOG.md` `## [Unreleased]` when `Mode: sync` and no release generator is active):
+1. Read `.devflow-docs-packet.md` first (or flagged docs/findings passed by `devflow.docs audit`). Open full source/doc files only for needed lines or sections.
+2. If mode is `audit`: **do not edit any file** — verify semantically whether each flagged doc still matches referenced code (`path:line` citations) and return drift items under `PROPOSED:` (or `DOCS: nothing-to-do` when accurate).
+3. If mode is `quick`: check only broken path/symbol links in touched docs; do not draft new prose.
+4. For each doc marked `Mode: sync` or `Mode: managed` whose `Covers` matched changed files (or `CHANGELOG.md` `## [Unreleased]` when `Mode: sync` and no release generator is active):
    - Sync documented env vars, config keys, CLI flags, routes/DTOs, prerequisites, or removed symbol/path references directly evidenced by the diff, `task.md` ACs, or `plan.md` decisions.
    - Cite exact `path:line` or AC/decision sources internally while verifying; never polish untouched doc sections or speculate about unimplemented behavior.
-4. For `Mode: propose` items (`ARCHITECTURE.md` changes, architectural `[decision]` flags suggesting an ADR, or unmapped doc needs): append concise action bullets to `devflow/features/[NNN]_[feature-name]/docs-proposals.md`.
+5. For `Mode: propose` items (`ARCHITECTURE.md` changes, architectural `[decision]` flags suggesting an ADR, or unmapped doc needs): append concise action bullets to `devflow/features/[NNN]_[feature-name]/docs-proposals.md`.
 
 ## Output Format
 
@@ -53,4 +54,4 @@ PROPOSED:
 | Runs | Read-only git/file inspection (`git diff`, `grep`) |
 | Writes | Only `sync` and `managed` docs authorized in `.devflow-docs-packet.md`; `devflow/features/[NNN]_[feature-name]/docs-proposals.md` |
 | Returns | Fixed `DOCS:` / `UPDATED:` / `PROPOSED:` summary block |
-| Dispatched by | `devflow.implement` Step 7c (and `implement --fix` delta) |
+| Dispatched by | `devflow.implement` Step 7c (and `implement --fix` delta), `devflow.docs` (`audit` / `sync`) |
