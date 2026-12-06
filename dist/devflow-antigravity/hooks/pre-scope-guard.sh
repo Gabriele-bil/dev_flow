@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # pre-scope-guard.sh
-# PreToolUse soft-warning hook: checks whether a file being written/edited during
+# PreToolUse scope hook: checks whether a file being written/edited during
 # devflow.implement is listed in the active plan.md File List / Traceability.
 # Emits a non-blocking additionalContext reminder when touching an unlisted file
 # so the agent either stays in lane or logs the deviation in plan.md.
+# Hard-blocks (df_deny) only in two ADR 0034 cases: test-author reading a file
+# listed in .test-barrier.paths, and edits to test-author-owned tests in run mode.
 #
-# Triggered by: Write|Edit|MultiEdit (Claude Code), file-write tools (Antigravity CLI)
+# Triggered by: Write|Edit|MultiEdit and Read (Claude Code), file write/read tools (Antigravity CLI)
 # Input: host payload, parsed by lib/payload.sh (DF_FILE)
-# Output: lib/emit.sh df_context (additionalContext on Claude Code)
-# Always exits 0 (soft warn only, never hard-blocks).
+# Output: lib/emit.sh df_context (additionalContext) or df_deny
+# Always exits 0.
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"

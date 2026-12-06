@@ -7,7 +7,7 @@ Full catalog of setup anti-patterns, symptoms, and required fixes.
 | Anti-Pattern | Fix |
 | --- | --- |
 | Writing files inside `devflow/features/` during setup | Only `setup` migration rewrites `**ADRs:**` headers in existing `task.md`/`plan.md`; never create/delete features here. |
-| Skipping the questionnaire and guessing adapter | Always run the full questionnaire; no defaults. |
+| Skipping the questionnaire and guessing adapter | Always run the full questionnaire and ask the stack when undetectable; adapter defaults (`placeholder-map.md`) only fill constitution fields the user left empty — never replace a question. |
 | Regenerating setup files without `--force` on existing project | Check for managed markers; preserve non-managed content. |
 | Installing setup dependencies globally | Use project package manager (`pnpm add`, `flutter pub add`). |
 | Leaving required setup fields blank or hidden `[TODO: fill]` without surfacing them to the user | Fill resolved values, ask/resolve per questionnaire, or explicitly report remaining `[TODO: fill]` markers. |

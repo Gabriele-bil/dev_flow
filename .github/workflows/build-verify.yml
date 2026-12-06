@@ -47,6 +47,8 @@ jobs:
       CI: "true"   # yq-dependent suites fail instead of skipping
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # check-doc-impact compares against the PR base
 
       - name: Install jq, shellcheck, yq
         run: |
@@ -70,8 +72,27 @@ jobs:
       - name: Validate doc links
         run: bash templates/devflow/scripts/validate-doc-links.sh
 
+      - name: Validate doc coverage (every component documented, no snapshots)
+        run: bash templates/devflow/scripts/validate-doc-coverage.sh
+
+      - name: Generated doc inventories up to date
+        run: bash templates/devflow/scripts/docs-inventory.sh --check
+
+      - name: Docs covering changed paths were updated
+        if: github.event_name == 'pull_request'
+        run: bash templates/devflow/scripts/check-doc-impact.sh --base "origin/${{ github.base_ref }}" --strict
+
+      - name: Validate plugin ADRs
+        run: bash templates/devflow/scripts/validate-adrs.sh
+
+      - name: Validate consumer paths (no legacy v2 paths, ADR 0029)
+        run: bash templates/devflow/scripts/validate-consumer-paths.sh
+
       - name: Run trigger/routing evals
         run: bash templates/devflow/scripts/run-evals.sh
 
       - name: Run hook tests
         run: bash templates/devflow/scripts/run-hook-tests.sh
+
+      - name: Benchmark harness smoke test (offline, --dry-run)
+        run: bash scripts/test-benchmark-headless.sh

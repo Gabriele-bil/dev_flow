@@ -5,7 +5,7 @@ Sole owner of how DevFlow coordinates UI design artifacts with [impeccable](http
 ## Availability
 
 - **Available:** skill `impeccable` listed among host's available skills (Claude Code: `impeccable` or `impeccable:impeccable`; Antigravity: `impeccable`).
-- **UI adapter:** `angular`, `nextjs`, `flutter` (impeccable covers web + native iOS/Android). `nestjs` / backend-only → never applies.
+- **UI adapter:** any adapter whose `ADAPTER.md` declares `**UI adapter:** yes` (today `angular`, `nextjs`, `flutter`; impeccable covers web + native iOS/Android). `**UI adapter:** no` (e.g. `nestjs`) → never applies.
 - Not available mid-pipeline → never install mid-pipeline; only `devflow.setup` installs (**Install** below). Missing `DESIGN.md`/`PRODUCT.md` on a UI app stops `devflow.plan` and fails `devflow.doctor` (run `/devflow:setup`).
 
 ## Install (devflow.setup, UI adapter only)
@@ -47,7 +47,7 @@ Every UI project (and every declared UI app in a monorepo) **always** has `PRODU
 
 | Step | When | Action |
 | --- | --- | --- |
-| `devflow.setup` Step 7d | UI adapter (`angular`, `nextjs`, `flutter`) | Install `impeccable` if absent. Interactive + UI code exists + `impeccable` available → run `/impeccable init` + `/impeccable document` (root + each UI app cwd). Otherwise or declined → write missing `PRODUCT.md` / `DESIGN.md` (`owner: devflow`, extracting code tokens if present). Always write `devflow/design/ui-guidelines.md` (or `apps/<app>.md`) and refresh `devflow/` indexes. |
+| `devflow.setup` Step 7d | UI adapter (`ADAPTER.md` → `**UI adapter:** yes`) | Install `impeccable` if absent. Interactive + UI code exists + `impeccable` available → run `/impeccable init` + `/impeccable document` (root + each UI app cwd). Otherwise or declined → write missing `PRODUCT.md` / `DESIGN.md` (`owner: devflow`, extracting code tokens if present). Always write `devflow/design/ui-guidelines.md` (or `apps/<app>.md`) and refresh `devflow/` indexes. |
 | `devflow.init` Step 3 | UI stack chosen | If `impeccable` interactive → run `/impeccable init` (`PRODUCT.md`) and write `DESIGN.md` (`owner: devflow`) from Phase A/C answers. Otherwise write both `PRODUCT.md` and `DESIGN.md` (`owner: devflow`), plus `ui-guidelines.md`. |
 | `devflow.plan` Step 4e | Feature has UI files | `DESIGN.md` or `ui-guidelines.md` missing → stop, require `/devflow:setup`. Otherwise tag UI File List entries `[ui]`, add `ui-guidelines.md` (`apps/<app>.md`) to reads, and note design source in **Architecture decisions**. |
 | `devflow.implement` | Batch with `[ui]` entries | Include `devflow/design/ui-guidelines.md` (`apps/<app>.md`) constraints in the **Implement brief** to `impeccable` (monorepo: work in `<app-path>` cwd) or read directly with `DESIGN.md` when `impeccable` absent. |

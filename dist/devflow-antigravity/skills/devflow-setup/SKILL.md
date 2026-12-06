@@ -125,6 +125,8 @@ Build final values for template placeholders from:
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` + `steps/setup.md` | stack commands, key rules — per app in monorepo | yes |
 | **Mandatory questionnaire answers** | all unresolved placeholders | yes |
 
+**Precedence per field:** questionnaire answer (Step 3) > Step 3b codebase scan > value already in the existing file (`devflow/context/constitution.md`, `devflow/context/product.md` — offered as the `(Recommended)` option in Step 3, never silently kept over a different answer) > adapter defaults in `references/placeholder-map.md` (only for fields the user left empty).
+
 If a value cannot be inferred, keep a literal placeholder token:
 `[TODO: fill]`.
 
@@ -132,7 +134,7 @@ For constitution fields and the full required placeholder table, see `references
 
 ### Step 5 - Placeholder map (required)
 
-Collect and resolve every field in `references/placeholder-map.md` before render — adapter-scoped fields once per app in monorepo mode (§Step 3). Resolve `mcp-baseline` for `AGENTS.md` dynamically: include universal baseline (`context7`, `sequential-thinking`, code-index if present) and stack core tools (`dart`, `angular-cli`, `next-devtools`, `openapi`, `playwright`), but add conditional infrastructure servers ONLY when used in the project (`supabase` only if project uses Supabase; `postgres` only if project uses PostgreSQL; omit both if not used). Collect at least 3 features globally, regardless of mode. Ask: "List your key features (name, status, notes). Add as many as needed." Add one table row per feature; monorepo adds an **App** column too, left blank at setup time (no features exist yet — `devflow.task` fills it). `devflow.task` will maintain this table as features progress.
+Collect and resolve every field in `references/placeholder-map.md` before render — adapter-scoped fields once per app in monorepo mode (§Step 3). Resolve `mcp-baseline` for `AGENTS.md` dynamically: include universal baseline (`context7`, `sequential-thinking`, `code-review-graph` code-index MCP — always listed, per `references/placeholder-map.md`) and stack core tools (`dart`, `angular-cli`, `next-devtools`, `openapi`, `playwright`), but add conditional infrastructure servers ONLY when used in the project (`supabase` only if project uses Supabase; `postgres` only if project uses PostgreSQL; omit both if not used). Collect at least 3 features globally, regardless of mode. Ask: "List your key features (name, status, notes). Add as many as needed." Add one table row per feature; monorepo adds an **App** column too, left blank at setup time (no features exist yet — `devflow.task` fills it). `devflow.task` will maintain this table as features progress.
 
 ### Step 6 - Render token-lean content
 
@@ -196,7 +198,9 @@ Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.
 
 After successful file writes, install dependencies declared in the active adapter `Setup dependencies` section. Single-app: install from the consumer project root. Monorepo: install once per declared app, from that app's own directory (its own `package.json`/`pubspec.yaml` lives there, not at repo root). Full rules: `references/dependency-install.md`.
 
-**Design context (Step 7d, ADR 0030):** UI adapter (`angular`, `nextjs`, `flutter` — single-app or each declared UI app in monorepo) → follow `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` (`devflow.setup` row). Guarantee `PRODUCT.md` + `DESIGN.md` (root and `<app>/` in monorepo) via `/impeccable` when interactive+available, else DevFlow `assets/DESIGN-PRODUCT.template.md` / `assets/DESIGN.template.md` (`owner: devflow`, tokens deduced from code when present). Always write `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) from `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/templates/UI-GUIDELINES.template.md`, then re-run `docs-index.sh`. Never overwrite impeccable-owned files; skip design files for `nestjs`-only.
+### Step 7d - Design context (UI adapters, ADR 0030)
+
+UI adapter (`ADAPTER.md` → `**UI adapter:** yes` — single-app or each declared UI app in monorepo) → follow `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` (`devflow.setup` row). Guarantee `PRODUCT.md` + `DESIGN.md` (root and `<app>/` in monorepo) via `/impeccable` when interactive+available, else DevFlow `assets/DESIGN-PRODUCT.template.md` / `assets/DESIGN.template.md` (`owner: devflow`, tokens deduced from code when present). Always write `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) from `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/templates/UI-GUIDELINES.template.md`, then re-run `docs-index.sh`. Never overwrite impeccable-owned files; skip design files when no selected adapter is a UI adapter.
 
 ### Step 8 - Notify user
 

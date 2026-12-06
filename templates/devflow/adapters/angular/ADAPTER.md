@@ -2,6 +2,8 @@
 
 **Verified against:** @angular/core@22.2, @angular/cli@22.2, @angular/aria@22.2, @angular/ssr@22.2, @ngrx/signals@22.0, tailwindcss@4.3, vitest@5.0, @playwright/test@1.64 (2026-10-30)
 
+**UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
+
 Single source of truth for Angular behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
 Baseline: **standalone + signals-first + zoneless**, NgRx Signal Store for state (no `@ngrx/store`), native CSS animations (`@angular/animations` deprecated), Vitest, pnpm (`dev_port: 4200`). Keep output token-lean and imperative.

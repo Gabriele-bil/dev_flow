@@ -135,6 +135,7 @@ next_step_for() {
     plan:tested) echo "devflow.ship" ;;
     plan:shipped) echo "devflow.pr" ;;
     plan:blocked) echo "devflow.resume" ;;
+    plan:pr-opened) echo "devflow.task" ;;  # pipeline complete — next feature (state-machine.md, orientation.md)
     task:draft|task:clarified) echo "devflow.plan" ;;
     *) echo "" ;;
   esac

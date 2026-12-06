@@ -8,8 +8,8 @@ How this repo checks that core pipeline skills **trigger** correctly and
 
 | Tier | What it checks | Runs | Cost |
 | --- | --- | --- | --- |
-| 1. Structural | Frontmatter, required sections, style | `bash scripts/validate-skills.sh [--strict]` | Free |
-| 2. Trigger & routing | Positive prompts rank their skill in top-k; negative prompts rank the correct owner skill above the skill under test; no two descriptions collide | `bash scripts/run-evals.sh` | Free |
+| 1. Structural | Frontmatter, required sections, style | `bash templates/devflow/scripts/validate-skills.sh [--strict]` | Free |
+| 2. Trigger & routing | Positive prompts rank their skill in top-k; negative prompts rank the correct owner skill above the skill under test; no two descriptions collide | `bash templates/devflow/scripts/run-evals.sh` | Free |
 | 3. Behavioral | An agent following the skill actually does what it promises | Not implemented yet | Tokens |
 
 Tier 2 is a **lexical approximation**: it scores prompts against skill

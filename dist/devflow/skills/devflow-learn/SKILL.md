@@ -1,7 +1,7 @@
 ---
 name: learn
 description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
-argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id> [--playbook], playbook [add|list|review|enforce|retire]]"
+argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire]]"
 ---
 
 > **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
@@ -55,7 +55,7 @@ Ask per entry-quality and schema rules in `references/instinct-schema.md`:
 2. Action: "Action to take" (one imperative sentence; concrete mechanism, 1–3 sentences, never generic advice)
 3. Domain: file type or area (`flutter`, `typescript`, `devflow`, `general`)
 4. Confidence: 0.0–1.0 (default `0.75` manual; `0.5` auto-captured at feature close)
-5. Optional Rigor fields: `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), `ratchet_max` (integer cap; `0` = zero tolerance).
+5. Optional Rigor fields: `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), `ratchet_max` (integer cap; `0` = zero tolerance). A `check_cmd` on a local instinct is stored for review only — `check` gates on the team store, so it becomes enforced when the instinct is `promote`d.
 
 #### Step 2 — Derive id and check dedup
 
@@ -140,7 +140,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" boost "<I
 
 ### Sub-command: check (Rigor Ratchet Gate)
 
-Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`), run `Detect:` rules on `Status: active`/`enforced` entries in `devflow/playbook.md`, and validate playbook format:
+Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` (team gate; local `check_cmd` entries stay inert until promoted) against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`), run `Detect:` rules on `Status: active`/`enforced` entries in `devflow/playbook.md`, and validate playbook format:
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" check

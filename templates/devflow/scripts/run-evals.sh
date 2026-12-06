@@ -12,7 +12,7 @@
 #      path must exist on disk; every command: /devflow.<step> must name a core
 #      skill. Fails on mismatch.
 # This is a lexical approximation (bag-of-words overlap), not semantic
-# judgment -- see evals/README.md. Usage: bash scripts/run-evals.sh
+# judgment -- see evals/README.md. Usage: bash templates/devflow/scripts/run-evals.sh
 #
 # Bash-3.2 compatible on purpose (macOS ships no newer bash by default) --
 # no associative arrays, only parallel indexed arrays.

@@ -112,8 +112,9 @@ Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry
 - **Question:** What automated test and verification threshold should `devflow.test` and `devflow.ship` enforce?
 - **Options:**
   - `(Recommended) Standard Gate (80% unit coverage + per-AC runtime/E2E verification)` — happy path + ≥1 error path per public surface
-  - `Strict Thorough Gate (90% coverage + mandatory Playwright/Maestro E2E + 5-agent ship fan-out)` — recommended for fintech, healthcare, or multi-tenant auth systems
+  - `Strict Thorough Gate (90% coverage + mandatory Playwright/Maestro E2E + opus ship reviewers)` — recommended for fintech, healthcare, or multi-tenant auth systems
   - `Quick MVP Gate (70% coverage + core AC verification)` — fast iteration for internal prototypes
+- **Destination:** render the choice as a `Test gate: <Standard|Strict|Quick> — coverage <N>%` bullet in the constitution `key-decisions` placeholder (per app in monorepo). `devflow.test` Step 2b uses this coverage number over the adapter `test-coverage-threshold`; depth (E2E, reviewers) still follows the per-feature `**Complexity:**` profile.
 
 ### QC.3 — MCP Client Configuration (Asked if `--mcp` passed or user opts in)
 - **Question:** Which AI coding host should receive generated MCP configuration?

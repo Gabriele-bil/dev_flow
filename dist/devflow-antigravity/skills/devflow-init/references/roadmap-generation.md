@@ -123,8 +123,8 @@ owner: devflow
 
 ## 5. Final `.devflow-state.json` Initialization (Post-Hook Override)
 
-Because the `PostToolUse` hook `hooks/post-task-create.sh` fires on every `Write` to `devflow/features/[NNN]_*/task.md` and sets `next_feature_number` to `NNN + 1`, writing `001` through `NNN` sequentially leaves `.devflow-state.json` without `feature` pointing to `001`.
+The `PostToolUse` hook `hooks/post-task-create.sh` fires on every `Write` to `devflow/features/[NNN]_*/task.md`: it raises `next_feature_number` to `NNN + 1` and sets `feature`/`feature_path` only when no feature is recorded yet. It never writes `branch`, `task_status` or `next_step`, and it keeps any stale `feature` left from an earlier state file — so after writing `001` through `NNN` the cache is incomplete (and may point elsewhere).
 
 **Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `devflow/context/product.md` have been written, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
 
-Remove temporary `.devflow-init-answers.tmp` if present.
+`.devflow-init-answers.tmp` is removed in SKILL Step 5, after the completion report — not here.

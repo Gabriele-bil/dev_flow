@@ -35,6 +35,13 @@ df_deny() {
   fi
 }
 
+# df_block <reason> — generic {"decision":"block"} control JSON for Claude Code
+# events that accept it (e.g. PreModelSwitch). No Antigravity equivalent: the
+# caller is expected to be Claude-only. Caller exits 0 afterwards.
+df_block() {
+  jq -cn --arg r "$1" '{decision: "block", reason: $r}'
+}
+
 # df_context <text> — add context for the model. Falls back to systemMessage on
 # events where Claude Code does not accept additionalContext.
 # Every injection is measured in .devflow-metrics/context.jsonl (hook, size).

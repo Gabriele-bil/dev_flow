@@ -4,7 +4,7 @@ mainAgent: false
 model: inherit
 tools: [read_file, run_command]
 name: finding-validator
-description: Re-checks blocking review findings from devflow.ship, devflow.plan, or devflow.task against the cited file, line, or source document, discarding unsupported findings and classifying confirmed plan/task findings as proven or suspected. Use when devflow.ship, devflow.plan, or devflow.task has blocking review findings.
+description: Re-checks blocking review findings from devflow.ship, devflow.plan, or devflow.task against the cited file, line, or source document, discarding unsupported findings and classifying confirmed plan/task findings as proven or suspected; also arbitrates disputed test-author test failures as code, test, or spec. Use when devflow.ship, devflow.plan, or devflow.task has blocking review findings, or a test-author test dispute needs arbitration.
 ---
 
 
@@ -21,11 +21,12 @@ Read-only — the working tree is shared with the orchestrator.
 
 ## Input
 
-The orchestrator's prompt gives mode (`ship` default, `plan`, or `task`) plus mode inputs:
+The orchestrator's prompt gives mode (`ship` default, `plan`, `task`, or `test`) plus mode inputs:
 
 - **`ship`:** path to `.devflow-review-packet.md`, numbered Critical + Required findings (`[agent] file:line — description + fix`).
 - **`plan`:** full draft `plan.md` inline (or path), `task.md` path, numbered `critical` + `major` findings from `plan-reviewer`.
 - **`task`:** raw input (idea text or path), full draft `task.md` inline, numbered `required` findings from `task-reviewer`.
+- **`test`:** `task.md` path, numbered disputes from `test-author` `DISPUTES:` or a failing run (`<test path> :: <AC-ID> — expected vs observed`, decisive failure lines from `.devflow-verify/<name>.log`), and the arbitration round (`1` or `2`).
 
 ## Workflow
 
@@ -42,14 +43,19 @@ Per finding, in order:
      - **CONFIRMED (proven)** — cited source settles both the mistake and the exact replacement text.
      - **CONFIRMED (suspected)** — valid concern, but multiple reasonable fixes exist, fix alters scope/behavior, or source shows an undocumented deviation without settling the fix.
 
+- **`test` mode** (ADR 0034 arbitration, `devflow-test` Step 6):
+  1. Read the cited AC in `task.md` (and `## Test plan` row), the disputed test body, and only the implementation lines the failure points at.
+  2. Verdict: **CODE** (test matches AC wording, implementation violates it → `implement --fix`), **TEST** (test asserts something the AC does not say or uses a wrong selector/contract → `test-author` fixes it), or **SPEC** (AC ambiguous or silent, both readings defensible → `devflow.backprop`). Uncertain between CODE and TEST → **CODE** (the test-author test stands). Never edit either side.
+
 ## Output
 
 Final message, nothing before or after:
 
 ```text
-VALIDATION: <N> confirmed · <M> discarded
+VALIDATION: <N> confirmed · <M> discarded   (test mode: <N> code · <M> test · <K> spec)
 - #1 CONFIRMED (rework: implement | plan | spec)   # ship mode
 - #1 CONFIRMED (proven | suspected)                # plan / task mode
+- #1 CODE | TEST | SPEC — <AC-ID, decisive line>  # test mode
 - #2 DISCARDED — <evidence, file:line, one phrase>
 ```
 
@@ -63,7 +69,7 @@ VALIDATION: <N> confirmed · <M> discarded
 
 | | |
 | --- | --- |
-| Reads | `ship`: `.devflow-review-packet.md`, cited files, `devflow/context/constitution.md` · `plan`: draft `plan.md`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, cited source ranges · `task`: raw input, draft `task.md`, `devflow/context/product.md`, cited ADRs |
+| Reads | `ship`: `.devflow-review-packet.md`, cited files, `devflow/context/constitution.md` · `plan`: draft `plan.md`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, cited source ranges · `task`: raw input, draft `task.md`, `devflow/context/product.md`, cited ADRs · `test`: `task.md` AC + `## Test plan`, disputed test, cited implementation lines, `.devflow-verify/*.log` |
 | Writes | nothing |
 | Returns | `VALIDATION:` line + one line per finding |
-| Dispatched by | `devflow-ship` Step 3b, `devflow-plan` Step 4f, `devflow-task` Step 5b, `devflow-auto` Step 1 |
+| Dispatched by | `devflow-ship` Step 3b, `devflow-plan` Step 4f, `devflow-task` Step 5b, `devflow-auto` Step 1, `devflow-test` Step 6 / run-mode orchestrator (`test` mode, max 2 rounds per test) |

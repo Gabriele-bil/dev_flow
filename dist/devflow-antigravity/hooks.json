@@ -61,15 +61,6 @@
         ]
       },
       {
-        "matcher": "read_url_content",
-        "hooks": [
-          {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-fetch-cache.sh\"",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "invoke_subagent",
         "hooks": [
           {
@@ -95,15 +86,6 @@
           {
             "command": "bash \"hooks/lib/async-run.sh\" 5 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/observe.sh\" post'",
             "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "run_command",
-        "hooks": [
-          {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-bash-output-filter.sh\"",
-            "timeout": 10
           }
         ]
       },
@@ -139,15 +121,6 @@
         "hooks": [
           {
             "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-check-artifacts.sh\"'",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "read_url_content",
-        "hooks": [
-          {
-            "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-fetch-cache.sh\"'",
             "timeout": 5
           }
         ]

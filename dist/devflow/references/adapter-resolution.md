@@ -29,7 +29,6 @@ Identical to pre-monorepo behavior — no new reads, no new questions.
 
 - `@devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP).
 - `@devflow/adapters/<adapter>/steps/<step>.md` for the active step's commands, plan sections, checklists.
--
 
 ## Working-directory scoping (monorepo only)
 

@@ -90,14 +90,19 @@ dev_flow/
 ├── templates/
 │   └── devflow/                     # Plugin source — edit here
 │       ├── manifest.json            # Plugin metadata (name, version, author)
+│       ├── agent.yaml               # Machine-readable catalog of steps, agents, skills, adapters, hooks
 │       ├── config.md                # Active adapter id
 │       ├── AGENTS.md                # Global agent rules
 │       ├── CONTRIBUTING.md
 │       ├── ETHOS.md
+│       ├── assets/                  # Shared templates (ADR, task, playbook, run report)
+│       ├── evals/                   # Tier-2 trigger-routing eval cases (run-evals.sh)
 │       ├── hooks/
 │       │   ├── hooks.json           # Lifecycle hook config
-│       │   └── *.sh                 # Hook scripts
-│       ├── skills/                  # Core pipeline skills (devflow-*)
+│       │   ├── *.sh                 # Hook scripts
+│       │   ├── lib/                 # Shared hook helpers (payload, emit, async-run)
+│       │   └── tests/               # Hook behavioral suites (run-hook-tests.sh)
+│       ├── skills/                  # Core pipeline skills (devflow-*); each may ship references/, assets/, scripts/
 │       │   ├── devflow-auto/
 │       │   ├── devflow-backprop/
 │       │   ├── devflow-beautify/        # optional step, no slash command
@@ -142,7 +147,6 @@ dev_flow/
 │       │   ├── task-reviewer.md
 │       │   └── test-author.md
 │       ├── references/
-│       │   ├── accessibility-checklist.md
 │       │   ├── adapter-resolution.md
 │       │   ├── complexity-scoring.md
 │       │   ├── dependency-dag.md
@@ -155,6 +159,7 @@ dev_flow/
 │       │   ├── model-selection.md
 │       │   ├── orientation.md
 │       │   ├── project-layout.md
+│       │   ├── risk-policy.default.json
 │       │   ├── run-mode.md
 │       │   ├── security-checklist.md
 │       │   ├── security-threat-model.md
@@ -163,31 +168,34 @@ dev_flow/
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
 │       │   └── verification-levels.md
-│       └── scripts/
-│           ├── board.sh
+│       └── scripts/                 # Shared runtime + quality scripts (test-*.sh suites omitted below)
+│           ├── agy-statusline.sh        # Antigravity TUI status line (Antigravity build only)
 │           ├── check-adapter-versions.sh
 │           ├── check-dag.sh
+│           ├── check-doc-impact.sh      # Docs whose covers: frontmatter matches changed paths
 │           ├── devflow-state.sh
 │           ├── docs-drift.sh
 │           ├── docs-index.sh
+│           ├── docs-inventory.sh        # Regenerates counts / hooks table blocks in docs
 │           ├── docs-packet.sh
-│           ├── doctor.sh
 │           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
 │           ├── next-adr-number.sh
 │           ├── playbook.sh
 │           ├── pr-risk.sh
-│           ├── review-packet.sh
 │           ├── run-evals.sh
 │           ├── run-hook-tests.sh
 │           ├── test-brief.sh
 │           ├── validate-adapters.sh
 │           ├── validate-adrs.sh
 │           ├── validate-consumer-paths.sh
+│           ├── validate-doc-coverage.sh # Source → doc coverage, no snapshots
 │           ├── validate-doc-links.sh
 │           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh
+│       # Skill-local scripts: skills/devflow-board/scripts/board.sh,
+│       # skills/devflow-doctor/scripts/doctor.sh, skills/devflow-ship/scripts/review-packet.sh, …
 ├── dist/
 │   ├── devflow/                     # Claude Code build — do not edit directly
 │   │   ├── .claude-plugin/          # Claude Code plugin manifest (generated)
@@ -199,6 +207,8 @@ dev_flow/
 │       └── ...                      # skills/agents with Claude-only frontmatter removed
 ├── scripts/
 │   ├── benchmark-headless.sh        # Offline --dry-run / live benchmark harness vs metrics.sh --compare
+│   ├── benchmarks/                  # Benchmark task definitions (tasks.json)
+│   ├── test-benchmark-headless.sh   # Self-test for the benchmark harness
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
 │   ├── create-adapter.sh            # Scaffold a new technology adapter
 │   ├── install-plugin.sh            # Unified local installer (Claude Code + Antigravity CLI)
@@ -342,7 +352,7 @@ Any host (Antigravity included): `npx impeccable install` from the project root.
 
 ## Agents
 
-Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agents/): the code reviewers are dispatched by `devflow.ship`, the brainstormer by `devflow.brainstorm`, the task reviewer by `devflow.task`, the plan reviewer by `devflow.plan` / `devflow.blueprint`, the step runner by `devflow.run` / `devflow.auto`:
+Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agents/): the code reviewers and finding validator are dispatched by `devflow.ship`, the brainstormer by `devflow.brainstorm`, the task reviewer by `devflow.task`, the plan reviewer by `devflow.plan` / `devflow.blueprint`, the slice implementer and doc keeper by `devflow.implement`, the test author by `devflow.test` / `devflow.hotfix`, the PR risk assessor by `devflow.pr`, the step runner by `devflow.run` / `devflow.auto`:
 
 | Agent | File | Role |
 | ------- | ------ | ------ |
@@ -371,16 +381,22 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`accessibility-checklist.md`](templates/devflow/skills/devflow-beautify/references/accessibility-checklist.md) | WCAG 2.1 AA checklist (`devflow-beautify`) — keyboard, screen readers, touch targets |
 | [`adapter-resolution.md`](templates/devflow/references/adapter-resolution.md) | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | [`complexity-scoring.md`](templates/devflow/references/complexity-scoring.md) | Feature complexity score (0–20) → `quick` / `standard` / `thorough` depth profiles |
+| [`dependency-dag.md`](templates/devflow/references/dependency-dag.md) | Task dependency DAG rules (`Blockers`/`Unlocks`) shared by `devflow.blueprint` and `devflow.init` |
 | [`design-skill.md`](templates/devflow/references/design-skill.md) | `impeccable` integration, `DESIGN.md`/`PRODUCT.md` fallback ownership (`owner: devflow`), and monorepo per-app routing |
+| [`discovery-axes.md`](templates/devflow/references/discovery-axes.md) | Six architectural discovery axes used by `devflow.discover` and `devflow.init` |
 | [`escalation-ladder.md`](templates/devflow/references/escalation-ladder.md) | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
+| [`invest-criteria.md`](templates/devflow/references/invest-criteria.md) | INVEST quality criteria and vertical slicing rules for `devflow.task` and `devflow.init` |
+| [`lead-review.md`](templates/devflow/references/lead-review.md) | Lead/PM review gate protocol shared by `devflow.task` (Step 5b) and `devflow.plan` (Step 4f) |
 | [`mcp-catalog.md`](templates/devflow/references/mcp-catalog.md) | MCP server catalog across adapters — universal baseline, stack-specific, client configs |
 | [`model-selection.md`](templates/devflow/references/model-selection.md) | Haiku / Sonnet / Opus guide per pipeline step |
 | [`orientation.md`](templates/devflow/references/orientation.md) | Session-start routing tree mapping project state and layout version to the active pipeline entry point |
 | [`project-layout.md`](templates/devflow/references/project-layout.md) | Consumer layout v3 contract, root allowlist, YAML frontmatter schema, and recursive index rules |
+| [`risk-policy.default.json`](templates/devflow/references/risk-policy.default.json) | Default PR risk policy (weights, thresholds, core/security paths, labels, automerge) overridable by `devflow/risk-policy.json` |
 | [`run-mode.md`](templates/devflow/references/run-mode.md) | Run-mode contract shared by `devflow.run` and `devflow.auto` |
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |
 | [`state-machine.md`](templates/devflow/references/state-machine.md) | Canonical pipeline statuses, legal transitions, and active feature resolution |
+| [`story-splitting.md`](templates/devflow/references/story-splitting.md) | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |

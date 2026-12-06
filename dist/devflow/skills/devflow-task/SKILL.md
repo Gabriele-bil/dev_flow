@@ -106,7 +106,7 @@ Load only on need — default path reads none:
 
 ### Step 5b - PM review (conditional)
 
-**Trigger:** draft has ≥ 3 use cases, or input came from an attached file or ticket — and not run mode. Otherwise skip. Run mode (`.devflow-run.json` present) → skip: task runs inside a step-runner, which cannot dispatch subagents.
+**Trigger:** draft has ≥ 3 use cases, or input came from an attached file or ticket — and not run mode. Otherwise skip. Run mode (`.devflow-run.json` present) → skip here: task runs inside a step-runner, which cannot dispatch subagents. `devflow.auto` launches `task-reviewer` from the orchestrator after the task step-runner returns (`devflow-auto` Step 1, item 1).
 
 1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with raw input, full draft inline, and resolved app.
 2. Follow `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (`LGTM` → Step 6; any `required` → challenge via `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md`; log via `devflow-state.sh gate --gate task-review`).

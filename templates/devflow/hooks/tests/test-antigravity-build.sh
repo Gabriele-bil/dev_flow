@@ -118,6 +118,7 @@ while IFS= read -r script_cmd; do
 done < <(jq -r '
   .hooks | to_entries[] | select(.key | IN("SessionStart","PreToolUse","PostToolUse","Stop"))
   | .value[] | .hooks[] | select(.async == true) | .command
+  | select(test("hooks/(post-bash-output-filter|pre-fetch-cache|post-fetch-cache)\\.sh") | not)
 ' "$CC_HOOKS_JSON")
 if [ -z "$MISSING_ASYNC" ]; then
   pass "every async:true hook wrapped in hooks/lib/async-run.sh"
@@ -125,9 +126,18 @@ else
   fail "async hook(s) missing wrapper:$MISSING_ASYNC" ""
 fi
 
+# Verify hooks inert on agy are not registered
+INERT_FOUND=$(jq -r '.devflow[][] | (if has("hooks") then .hooks[] else . end) | .command' "$AGY_HOOKS" \
+  | grep -E 'hooks/(post-bash-output-filter|pre-fetch-cache|post-fetch-cache)\.sh' || true)
+if [ -z "$INERT_FOUND" ]; then
+  pass "agy-inert hooks (output filter, fetch cache) not registered"
+else
+  fail "agy-inert hook(s) registered" "$INERT_FOUND"
+fi
+
 # Verify NO guard / synchronous hook uses async-run.sh
 SYNC_WRAPPED=""
-for guard in pre-config-protect.sh pre-scope-guard.sh pre-bash-destructive-guard.sh pre-bash-stamp-guard.sh pre-fetch-cache.sh pre-agent-fanout-cap.sh stop-format-typecheck.sh stop-debug-check.sh pre-invocation.sh; do
+for guard in pre-config-protect.sh pre-scope-guard.sh pre-bash-destructive-guard.sh pre-bash-stamp-guard.sh pre-agent-fanout-cap.sh stop-format-typecheck.sh stop-debug-check.sh pre-invocation.sh; do
   if jq -r '.devflow[][] | (if has("hooks") then .hooks[] else . end) | .command' "$AGY_HOOKS" \
     | grep -F "$guard" | grep -qF "async-run.sh"; then
     SYNC_WRAPPED="$SYNC_WRAPPED $guard"

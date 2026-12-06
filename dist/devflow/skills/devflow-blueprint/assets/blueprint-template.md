@@ -17,7 +17,7 @@ owner: devflow
 
 **ID:** BLUEPRINT-[slug]
 **Date:** [YYYY-MM-DD]
-**Status:** approved
+**Status:** approved <!-- draft | approved — draft while edited after review; re-run the adversarial gate to re-approve -->
 **Steps:** [N] total · [P] parallel-safe
 
 ---

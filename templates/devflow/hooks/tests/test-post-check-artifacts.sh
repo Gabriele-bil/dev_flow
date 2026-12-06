@@ -44,6 +44,33 @@ out=$(printf '%s' "$PAYLOAD" | DEVFLOW_METRICS_DIR="$T/.devflow-metrics" bash "$
 if [ -z "$out" ]; then pass "T2: silent when no active implementing plan"; else fail "T2" "$out"; fi
 teardown
 
+# T3: workspace and file names that merely start with devflow/docs still get the
+# scope check (path filter is workspace-relative and exact-prefix)
+T=$(mktemp -d); T=$(cd "$T" && pwd -P); W="$T/devflow-app"
+mkdir -p "$W/devflow/features/001_demo" "$W/src" "$W/docs"
+printf '# Plan - Demo\n\n**Status:** implementing\n\n## File List\n\n### 001. `src/a.ts` - create [pending]\n' \
+  > "$W/devflow/features/001_demo/plan.md"
+echo "x" > "$W/src/docsearch.ts"
+PAYLOAD=$(jq -cn --arg cwd "$W" --arg fp "$W/src/docsearch.ts" \
+  '{hook_event_name:"PostToolUse", tool_name:"Write", cwd:$cwd, tool_input:{file_path:$fp}}')
+printf '%s' "$PAYLOAD" | DEVFLOW_METRICS_DIR="$W/.devflow-metrics" bash "$HOOK_SH" >/dev/null
+if grep -qF '"check":"check-scope"' "$W/.devflow-metrics/checks.jsonl" 2>/dev/null; then
+  pass "T3a: src/docsearch.ts in a devflow-* workspace runs check-scope"
+else
+  fail "T3a: check-scope not run" "$(cat "$W/.devflow-metrics/checks.jsonl" 2>/dev/null)"
+fi
+rm -f "$W/.devflow-metrics/checks.jsonl"
+echo "x" > "$W/docs/guide.md"
+PAYLOAD=$(jq -cn --arg cwd "$W" --arg fp "$W/docs/guide.md" \
+  '{hook_event_name:"PostToolUse", tool_name:"Write", cwd:$cwd, tool_input:{file_path:$fp}}')
+printf '%s' "$PAYLOAD" | DEVFLOW_METRICS_DIR="$W/.devflow-metrics" bash "$HOOK_SH" >/dev/null
+if ! grep -qF '"check":"check-scope"' "$W/.devflow-metrics/checks.jsonl" 2>/dev/null; then
+  pass "T3b: docs/ stays excluded"
+else
+  fail "T3b: docs/guide.md was scope-checked" ""
+fi
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

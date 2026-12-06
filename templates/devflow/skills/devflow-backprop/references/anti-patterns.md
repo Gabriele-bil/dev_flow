@@ -4,8 +4,8 @@
 
 | Anti-Pattern | Fix |
 | --- | --- |
-| Rewriting task.md Summary/scope during backprop | Touch only AC, subtask, Traceability, Notes — scope changes go through devflow.task |
-| Classifying every gap as "missing requirement" | Check existing subtasks first; most gaps are incomplete criteria |
+| Rewriting task.md Summary/scope during backprop | Touch only AC, use case, Traceability, Notes — scope changes go through devflow.task |
+| Classifying every gap as "missing requirement" | Check existing use cases first; most gaps are incomplete criteria |
 | Regression test asserting the buggy behavior | Test asserts the tightened AC, not current output |
 | Skipping the instinct log | Step 6 is the loop-closer — without it, backprop is a plain bugfix |
 | Fixing unrelated code "while tracing" | Trace is read-only until Step 4 approval |

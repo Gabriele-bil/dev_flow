@@ -6,11 +6,11 @@ Taxonomy and gap families for `devflow.backprop` Step 3. Adapted from Forge's ba
 
 | Class | Signal | Spec action |
 | --- | --- | --- |
-| **missing criterion** | Subtask exists; behavior it implies was never stated as an AC | Add AC under the subtask |
+| **missing criterion** | Use case (`UC-N`) exists; behavior it implies was never stated as an AC | Add `AC-N (UC-N)` under the use case |
 | **incomplete criterion** | AC exists; failure occurred inside its blind spot (boundary, error path, empty state) | Rewrite AC with the boundary explicit |
-| **missing requirement** | No subtask relates to the behavior at all | Add subtask + AC; large scope → `devflow.task` |
+| **missing requirement** | No use case relates to the behavior at all | Add use case + AC; large scope → `devflow.task` |
 
-Decision order: check existing ACs first, then subtasks, then declare missing requirement. Most escaped bugs are **incomplete criteria** — resist jumping to "missing requirement".
+Decision order: check existing ACs first, then use cases, then declare missing requirement. Most escaped bugs are **incomplete criteria** — resist jumping to "missing requirement".
 
 ## Gap families
 
@@ -32,13 +32,13 @@ Failure fits no family → tag `other` with a 2-3 word label; recurring `other` 
 2+ instincts sharing a `backprop-[family]` domain in `.devflow-instincts.yaml` → the gap is systemic to this project, not incidental:
 
 1. Propose the family's standard question (table above, adapted to project vocabulary) as a standing `devflow.task` Step 4 clarification question.
-2. On user acceptance: log as instinct — `domain: clarify`, `trigger: "clarifying any task.md"`, `action: "ask: [question]"`, confidence 0.9. The `session-start-learnings` hook injects it; `devflow.task` Step 4 picks it up.
+2. On user acceptance: log as instinct — `domain: clarify`, `trigger: "clarifying any task.md"`, `action: "ask: [question]"`, confidence 0.9 — then promote it to `.devflow-instincts.shared.yaml` (`devflow.learn promote --force`) so it reaches the whole team. The `session-start-learnings` hook injects it; `devflow.task` Step 4 picks it up. When the gap is statically checkable, the SKILL's alternative is a `check_cmd` on the family instinct, promoted the same way.
 
 ## Worked example
 
 Bug: submit button double-tap creates two records.
 
-- Trace: `order_submit_service.dart` → Traceability → subtask "user submits order" → AC "order saved on submit".
+- Trace: `order_submit_service.dart` → Traceability → `UC-1` "user submits order" → `AC-1` "order saved on submit".
 - Class: **incomplete criterion** (AC silent on repeated submission). Family: **concurrency**.
 - Tightened AC: "submit disabled while request in flight; repeated taps create exactly one order".
 - Regression: `order_submit_test.dart :: 'double tap creates single order'` — fails before fix.

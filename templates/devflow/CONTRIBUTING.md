@@ -230,3 +230,23 @@ Trigger list (ADR required when changing):
 - telemetry schema
 
 Not required for: rules inside a single skill, bugfixes, adapter technology skills, or documentation-only edits. Validate with `bash templates/devflow/scripts/validate-adrs.sh`.
+
+## Keeping Documentation Current
+
+The repo docs (`README.md`, `templates/devflow/README.md`, `docs/architecture.md`, `docs/flows/*.md`) describe the plugin source. Four checks keep them honest, all in CI (`build-verify.yml`):
+
+| Check | Catches | Command |
+| --- | --- | --- |
+| Doc → source | A doc cites a path, script or `devflow.*` command that no longer exists | `bash templates/devflow/scripts/validate-doc-links.sh` |
+| Source → doc | A skill, agent, hook, reference or script exists but no inventory doc names it; hardcoded test-result snapshots | `bash templates/devflow/scripts/validate-doc-coverage.sh` |
+| Change impact | A PR changes files a doc declares in its `covers:` frontmatter without updating that doc | `bash templates/devflow/scripts/check-doc-impact.sh [--base origin/main] [--strict]` |
+| Generated inventories | Counts and the `hooks.json` table are stale | `bash templates/devflow/scripts/docs-inventory.sh --check` (drop `--check` to regenerate) |
+
+Rules:
+
+- **Update the covering doc in the same PR.** Each `docs/flows/*.md` lists the sources it describes in `covers:`. If a change does not alter documented behavior (pure refactor, test-only), add `Docs-Impact: none` to a commit message; CI then skips the impact check for that PR.
+- **Never hand-write counts or inventories.** Put them in a `<!-- generated:<block> -->` … `<!-- /generated:<block> -->` block (`inventory-counts`, `hooks-table`) and run `docs-inventory.sh`. New block types are added to that script.
+- **No snapshots in prose.** No pass counts, validation dates or "results as of" sections: name the command that produces them.
+- **Inconsistencies go to GitHub issues, not into the docs.** A doc describes the current behavior; a mismatch you notice and cannot fix in the same PR becomes an issue, never a "Notes / inconsistencies" section (those rot).
+- **New component → inventory docs.** A new skill, agent, hook, reference or shared script must be named where `validate-doc-coverage.sh` expects it (the script prints the exact file).
+- **Semantic audit before each release.** The checks above prove presence, not accuracy. Before cutting a release, run a read-only audit of `docs/architecture.md` and `docs/flows/` against the source (one agent per 2–3 flow files, comparing each claim with the `SKILL.md` / script it describes) and fix what it finds.

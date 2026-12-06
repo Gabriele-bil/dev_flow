@@ -83,8 +83,11 @@ if [ -d "$WORKSPACE_ROOT/devflow/features" ]; then
 fi
 
 # Map plan status to the next devflow pipeline step.
-# Source of truth: references/state-machine.md — keep this case in sync.
-# Unknown status: keep whatever next_step the skills last wrote.
+# Source of truth: references/state-machine.md (## plan.md statuses, next_step
+# column); tests/test-pre-compact.sh (T3b) checks this case against that table.
+# pr-opened (pipeline complete) maps to devflow.task — the next feature — as in
+# state-machine.md, orientation.md and devflow-state.sh next_step_for. Unknown status: keep whatever next_step the
+# skills last wrote.
 case "$PLAN_STATUS" in
   "ready")        NEXT_STEP="devflow.implement" ;;
   "implementing") NEXT_STEP="devflow.implement" ;;

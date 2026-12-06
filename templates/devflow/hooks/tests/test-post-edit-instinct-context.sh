@@ -160,6 +160,55 @@ out_pb2=$(printf '{"tool_input":{"file_path":"src/auth/logout.ts"},"session_id":
 [ -z "$out_pb2" ] && assert "playbook entry sent once per session" pass || assert "playbook entry sent once per session (output: '$out_pb2')" fail
 rm -rf "$PB_TMP"
 
+echo "--- T9: team store .devflow-instincts.shared.yaml merged, team wins on same id ---"
+if ! command -v yq >/dev/null 2>&1; then
+  skip "yq not installed — shared-store merge needs yq"
+else
+  SH_TMP=$(mktemp -d)
+  cat > "$SH_TMP/.devflow-instincts.shared.yaml" <<'EOF'
+instincts:
+  - id: team-only
+    trigger: "when working on this project"
+    confidence: 0.7
+    domain: typescript
+    scope: team
+    action: "team rule: prefer named exports"
+  - id: both-stores
+    trigger: "when working on this project"
+    confidence: 0.9
+    domain: typescript
+    scope: team
+    action: "team version of the shared rule"
+EOF
+  cat > "$SH_TMP/.devflow-instincts.yaml" <<'EOF'
+instincts:
+  - id: both-stores
+    trigger: "when working on this project"
+    confidence: 0.6
+    domain: typescript
+    scope: local
+    action: "local version of the shared rule"
+EOF
+  out_sh=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"src/x.ts"},"session_id":"sh1","cwd":"%s"}' "$SH_TMP" \
+    | DEVFLOW_PLAYBOOK_FILE="$SH_TMP/missing.md" bash "$HOOK" 2>/dev/null || true)
+  echo "$out_sh" | grep -qF "team rule: prefer named exports" \
+    && assert "team-only instinct surfaced from shared store" pass \
+    || assert "team-only instinct surfaced from shared store (output: '$out_sh')" fail
+  echo "$out_sh" | grep -qF "team version of the shared rule" \
+    && assert "same id: team entry wins" pass \
+    || assert "same id: team entry wins (output: '$out_sh')" fail
+  echo "$out_sh" | grep -qF "local version of the shared rule" \
+    && assert "same id: local entry dropped" fail \
+    || assert "same id: local entry dropped" pass
+  rm -f "$SH_TMP/.devflow-instincts.yaml"
+  out_sh2=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"src/y.ts"},"session_id":"sh2","cwd":"%s"}' "$SH_TMP" \
+    | DEVFLOW_PLAYBOOK_FILE="$SH_TMP/missing.md" bash "$HOOK" 2>/dev/null || true)
+  echo "$out_sh2" | grep -qF "team version of the shared rule" \
+    && assert "shared store alone (no local file) is read" pass \
+    || assert "shared store alone (no local file) is read (output: '$out_sh2')" fail
+  rm -rf "$SH_TMP"
+fi
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed, $SKIP skipped"
 if [ ${#ERRORS[@]} -gt 0 ]; then

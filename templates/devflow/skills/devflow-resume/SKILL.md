@@ -76,7 +76,7 @@ On confirmation:
 3. Do **not** execute the next pipeline skill here. Print the exact command and re-entry notes for the user to run next:
    - `implementing` with `[pending]` entries: `/devflow.implement` (resume at first `[pending]` File List entry of an unblocked slice; never re-implement `[done]` files; non-discarded `## Deviations` outrank plan text; apply `Read first` and `Carry forward`).
    - `implementing` with zero `[pending]` entries (interrupted `--fix` re-entry): `/devflow.implement --fix <findings>`.
-   - `implemented`: offer optional `/devflow.beautify` (`quick`: default no) or `/devflow.test`.
+   - `implemented`: `/devflow.test` (beautify is an optional step offered at `devflow.implement` exit, not a command — `@devflow/skills/devflow-beautify/SKILL.md`; mention it only when not `quick`).
    - Stale run marker re-arm requested: `/devflow.run` or `/devflow.auto`.
    - All other statuses: `/devflow.<step>` matching `next_step`.
 

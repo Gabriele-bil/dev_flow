@@ -74,13 +74,13 @@ Next: review actions, then run /devflow:docs sync
 1. If `devflow/docs-audit.md` is missing or older than latest commits, run Steps 2–4 first. If zero actionable items exist → report clean and stop.
 2. Present proposed `sync`/`managed`/`product-status` actions and confirm scope with user (unless `.devflow-run.json` active).
 3. Resolve next feature number `NNN` from `.devflow-state.json` (`next_feature_number` or highest `devflow/features/NNN_*` + 1) and create branch `doc/NNN_docs-sync` from base (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" base` → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" branch doc/NNN_docs-sync`).
-4. Write compact `devflow/features/NNN_docs-sync/task.md` (`**Branch:** doc/NNN_docs-sync`, `**Status:** draft`) and `plan.md` (`**Status:** ready`, `**Complexity:** 2 (quick)`) listing ONLY the approved `sync`/`managed` docs in `## File List`.
+4. Write compact `devflow/features/NNN_docs-sync/task.md` (`**Branch:** doc/NNN_docs-sync`, `**Status:** draft`) and `plan.md` (`**Status:** ready`, `**Complexity:** 2 (quick)`) listing ONLY the approved `sync`/`managed` docs in `## File List`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync NNN_docs-sync` (cache from the new files).
 
 ### Step 6 - Execute Sync & Open PR
 
-1. Build doc packet (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-packet.sh" NNN_docs-sync`) and dispatch `${CLAUDE_PLUGIN_ROOT}/agents/doc-keeper.md` (`sonnet`) to apply approved `sync`/`managed` updates (writes `propose`-only items to `devflow/features/NNN_docs-sync/docs-proposals.md`; never edits `devflow/adr/` or `ARCHITECTURE.md` directly).
+1. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing NNN_docs-sync`, then build doc packet (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-packet.sh" NNN_docs-sync`) and dispatch `${CLAUDE_PLUGIN_ROOT}/agents/doc-keeper.md` (`sonnet`) to apply approved `sync`/`managed` updates (writes `propose`-only items to `devflow/features/NNN_docs-sync/docs-proposals.md`; never edits `devflow/adr/` or `ARCHITECTURE.md` directly).
 2. Fix `devflow/context/product.md` feature-status mismatches deterministically via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" product-status <feature> <status>`.
-3. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh"` and format check (`verify-stamp.sh run format` if adapter configures one), mark `plan.md` entries `[done]`, then hand off to `devflow.test` → `devflow.ship` → `devflow.pr` (produces low-risk `docs`-only PR on `doc/NNN_docs-sync`).
+3. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh"` and format check (`verify-stamp.sh run format` if adapter configures one), mark each entry `[done]` (`devflow-state.sh mark-done <path> NNN_docs-sync`), `devflow-state.sh set plan implemented NNN_docs-sync`, then hand off to `devflow.test` → `devflow.ship` → `devflow.pr` (legal path `ready → implementing → implemented → tested → shipped → pr-opened`; produces low-risk `docs`-only PR on `doc/NNN_docs-sync`).
 
 ## Common Rationalizations
 
@@ -105,5 +105,5 @@ Next: review actions, then run /devflow:docs sync
 | Reads | `devflow/config.md` (`## Docs`), consumer docs (`README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `devflow/docs/**`, `devflow/context/product.md`), `.env.example`, `package.json`, `Makefile`, `devflow/docs-audit.md` (`sync`) |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/docs-drift.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/docs-packet.sh` (`sync`), `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh` (`sync`), `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Dispatches | `${CLAUDE_PLUGIN_ROOT}/agents/doc-keeper.md` (`audit` read-only on flagged docs; `sync` for map-bounded edits) |
-| Writes | `devflow/docs-audit.md`, `.devflow-metrics/docs.jsonl` (`docs.audit`); `sync` additionally writes `doc/NNN_docs-sync` feature docs and approved `sync`/`managed` docs |
+| Writes | `devflow/docs-audit.md`, `.devflow-metrics/docs.jsonl` (`docs.audit`); `sync` additionally writes `doc/NNN_docs-sync` feature docs (`plan.md` Status `ready → implementing → implemented` via `devflow-state.sh`) and approved `sync`/`managed` docs |
 | Next step | `audit`: `/devflow:docs sync` · `sync`: `devflow.test` → `devflow.ship` → `devflow.pr` |

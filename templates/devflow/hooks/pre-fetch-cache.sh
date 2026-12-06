@@ -9,6 +9,8 @@
 # Cache hit: denies the live fetch (lib/emit.sh df_deny) with the cached body
 # as the reason, so the model reads it in place of a live fetch. Cache miss, stale, or any
 # missing dependency: silent exit 0 — fetch proceeds normally.
+# Deliberately synchronous (exception to the async-I/O hook rule): it must be
+# able to deny the fetch, so the conditional HEAD is capped with --max-time 5.
 #
 # Dependencies: jq, curl, shasum (or sha256sum).
 

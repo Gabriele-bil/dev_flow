@@ -107,7 +107,7 @@ The brief must be self-contained: a new agent handed only this section and the p
 
 ### Step 6 — Adversarial review gate
 
-Before writing the final file, dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
+Before writing the final file, dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`, `Model: 'pro'`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
 
 Then:
 
@@ -117,9 +117,11 @@ Then:
 
 Maximum two adversarial review rounds. If critical issues persist after two rounds, stop and surface to the user.
 
+**Host without subagents:** run the review inline by following `${DEVFLOW_PLUGIN_ROOT}/agents/plan-reviewer.md` (mode `blueprint`, same axes and `PLAN REVIEW:` output) in a separate pass over the finished draft, and record `Mode: single context — reviewer not separated` under `## Review notes`.
+
 ### Step 7 — Write blueprint file
 
-Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md` (include YAML frontmatter + backlink), then refresh the index with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/plans`.
+Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md` (include YAML frontmatter + backlink) with `**Status:** approved` — only a blueprint that passed Step 6 is approved. Later edits to steps, dependencies or briefs: set `**Status:** draft`, re-run Step 6 on the edited blueprint, then set `approved` again; then refresh the index with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/plans`.
 
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 

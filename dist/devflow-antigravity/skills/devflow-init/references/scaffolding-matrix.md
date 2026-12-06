@@ -27,7 +27,7 @@ Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, alwa
 
 ## 2. Workspace & Git Initialization (All Modes)
 
-Run from the resolved project root (`<project-slug>/` or `.`):
+Run from the resolved project root (`<project-slug>/` or `.`). **Nx exception:** `create-nx-workspace` creates the project root itself, so run §3.A step 2 first from the parent directory, then run this section inside `<project-slug>/` (never create `<project-slug>/` beforehand — that nests a second folder):
 
 ```bash
 mkdir -p devflow/features devflow/plans devflow/adr devflow/context
@@ -67,7 +67,7 @@ Ensure `.gitignore` includes stack-standard ignores plus DevFlow runtime state i
 Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
 
 1. **Check latest Nx version:** `npm view create-nx-workspace version`
-2. **Scaffold workspace root:**
+2. **Scaffold workspace root** (from the **parent** directory, before §2 — the generator creates `<project-slug>/`; current-directory mode: run from `..` with `<project-slug>` = the current, still-empty folder name):
    ```bash
    npx --yes create-nx-workspace@latest <project-slug> \
      --preset=apps \

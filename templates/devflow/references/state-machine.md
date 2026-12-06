@@ -90,7 +90,7 @@ clarified → done      (legacy: features created before devflow.clarify was fol
 | `beautified` | Beautify step applied | `devflow-beautify` exit (Step 6) | `devflow.test` |
 | `tested` | Tests pass + `verification.md` has no FAIL | `devflow.test` exit (Step 7) | `devflow.ship` |
 | `shipped` | Ship gate passed | `devflow.ship` Step 5 | `devflow.pr` |
-| `pr-opened` | PR open toward main | `devflow.pr` Step 6 (committed & pushed) | — (pipeline complete) |
+| `pr-opened` | PR open toward the repo base branch (`devflow-state.sh base`) | `devflow.pr` Step 6 (committed & pushed) | `devflow.task` (pipeline complete — next feature) |
 | `blocked` | Escalation ladder Level 5 | any skill per `references/escalation-ladder.md` | `devflow.resume` |
 
 ## Legal transitions
@@ -113,7 +113,7 @@ Backward transitions — always written to `plan.md`, never silent:
 
 ## Unblock reset table
 
-Used by `devflow.resume` Step 2b for `blocked`, an invalid status, or `implemented`+ with `[pending]` entries left:
+Used by `devflow.resume` Step 2b for `blocked`, an invalid status, `implemented`+ with `[pending]` entries left, or `tested`/`shipped` without a valid `verification.md` (missing, Result FAIL, or `**Tree:**` mismatch → reset as if blocked during `devflow.test`):
 
 | Blocked during | Reset `plan.md` Status to | Resume step |
 | --- | --- | --- |
@@ -193,14 +193,14 @@ Shared by two orchestrators, distinguished by `from`/`until` vocabulary:
 Lifecycle:
 
 - Written by `devflow.run` Step 0 (after user confirmation) or `devflow.auto` Step 0 (immediately on execution) with `devflow-state.sh run arm --orchestrator <o> --from <x> --until <y> [--feature F]`; no other skill arms run mode. `run arm` refuses a stale marker (exit 2), adds the file to `.gitignore`
-- Deleted by the owning orchestrator (`devflow.run` or `devflow.auto`) on every exit path (complete, contract failure, block, handoff) — `devflow-state.sh run disarm`; `run feature <NNN_name>` sets `feature` after `devflow.auto`'s task step (written by the `task → plan` step-runner); `run status` prints it
+- Deleted by the owning orchestrator (`devflow.run` or `devflow.auto`) on every exit path (complete, contract failure, block, handoff) — `devflow-state.sh run disarm`; `run feature <NNN_name>` sets `feature` after `devflow.auto`'s task step (written by the `devflow-task` step-runner); `run status` prints it
 - Never committed — the arming orchestrator appends it to `.gitignore` when present
 - Stale marker (found at session start, no run in progress) → `devflow.resume` asks: continue interactively (delete marker) or re-arm the orchestrator named in `from`/`until` (`devflow.run` or `devflow.auto`); corrupted → `devflow-state.sh run disarm` (user-confirmed)
 
 Optional fields, read by `devflow-ship` Step 4b (autonomous grader loop):
 
 - `ship_grader_iterations` — max auto-resend cycles for a Required-only (zero Critical) Ship Gate verdict before surfacing the report instead of looping again. Absent → default 2.
-- `ship_grader_iteration_count` — running counter for the current feature's ship gate, incremented by `devflow.ship` on each auto-resend (`devflow-state.sh run bump`, exit 3 at the cap), reset to 0 whenever `devflow.run` re-arms the marker for a new `from`/`until` span. Critical findings ignore this counter entirely — they always hard-stop regardless of iterations remaining.
+- `ship_grader_iteration_count` — running counter for the current feature's ship gate, incremented by `devflow.ship` on each auto-resend (`devflow-state.sh run bump`, exit 3 at the cap), starting at 0 on every `run arm` (each run gets a fresh marker — `run arm` refuses an existing one, so a counter is never carried across runs). Critical findings ignore this counter entirely — they always hard-stop regardless of iterations remaining.
 
 ## Handoff file (session & context pressure)
 

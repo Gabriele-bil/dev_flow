@@ -79,7 +79,7 @@ Before writing any test, enumerate coverage gaps:
 2. For each: note whether a happy-path test case and at least one error/edge-path case exist or will be written
 3. Explicitly name any public surface with no test coverage — do not silently skip. Also verify AC test coverage with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh" "devflow/features/[NNN]_[feature-name]/task.md"`.
 
-Report gap inventory before writing tests so user can see what will and will not be covered. If adapter defines `test-coverage-threshold`, flag any public surface that would cause feature to fall below it.
+Report gap inventory before writing tests so user can see what will and will not be covered. Coverage threshold: `devflow/context/constitution.md` `Test gate: … coverage <N>%` line (written by `devflow.init` QC.2) when present, else the adapter's `test-coverage-threshold`; flag any public surface that would cause feature to fall below it.
 
 **Run mode** (`.devflow-run.json` present): no inventory in output — nobody reads it. Only surfaces left without a test go to `verification.md` → `## Coverage gaps` (one line each: `symbol` — `file` — reason).
 
@@ -138,7 +138,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/features/[NNN]_[feature-name]/task.md` |
 | Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`, `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`, `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh` (`build`, `register`, `audit`, `log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh` (no subcommand = build brief, `register`, `audit`, `log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Dispatches (conditional) | `${CLAUDE_PLUGIN_ROOT}/agents/test-author.md` (Step 3–6), `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` (arbitration escalation) |
 | Reads (conditional) | `.devflow-test-brief.md`, `.devflow-run.json` (existence — run-mode switch), `devflow/test-quarantine.md`; `references/anti-patterns.md` (when unsure / retry) |
 | Reads (optional) | `${CLAUDE_PLUGIN_ROOT}/references/testing-patterns.md` — stack-agnostic patterns reference |

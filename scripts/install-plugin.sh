@@ -15,7 +15,7 @@
 #   -s, --scope <scope>        Antigravity scope: global (default) or workspace
 #   -w, --workspace-dir <dir>  Target workspace path for workspace scope (default: pwd)
 #   -b, --build                Rebuild plugin before installation
-#   -v, --validate             Validate plugin integrity before installation
+#   -v, --validate             Run the CI quality gates (validators, evals, hook tests) before installing
 #   -u, --uninstall            Uninstall DevFlow from specified target(s)
 #   -n, --dry-run              Show actions without modifying filesystem
 #   -h, --help                 Display this help message
@@ -56,7 +56,7 @@ Options:
   -s, --scope <scope>        Scope for Antigravity: global (default) or workspace
   -w, --workspace-dir <dir>  Workspace directory for workspace scope (default: current directory)
   -b, --build                Rebuild dist/devflow before installing
-  -v, --validate             Run validation checks before installing
+  -v, --validate             Run the CI quality gates (validators, evals, hook tests) before installing
   -u, --uninstall            Uninstall DevFlow from target platform(s)
   -n, --dry-run              Preview actions without executing
   -h, --help                 Show this help message
@@ -170,8 +170,21 @@ validate_plugin() {
   fi
 
   step "Validating plugin integrity..."
-  if [ -f "$ROOT_DIR/templates/devflow/scripts/validate-skills.sh" ]; then
-    bash "$ROOT_DIR/templates/devflow/scripts/validate-skills.sh" --strict
+  # Same deterministic gates as CI (build-verify.yml, job quality-gates),
+  # minus shellcheck (optional locally) and the dist/ sync check.
+  local VDIR="$ROOT_DIR/templates/devflow/scripts" GATE
+  for GATE in "validate-skills.sh --strict" "validate-adapters.sh --strict" \
+              "validate-doc-links.sh" "validate-doc-coverage.sh" "docs-inventory.sh --check" \
+              "validate-adrs.sh" "validate-consumer-paths.sh" \
+              "run-evals.sh" "run-hook-tests.sh"; do
+    [ -f "$VDIR/${GATE%% *}" ] || continue
+    # shellcheck disable=SC2086
+    bash "$VDIR"/$GATE || fail "validation failed: ${GATE%% *}"
+  done
+  if command -v shellcheck >/dev/null 2>&1; then
+    shellcheck -S warning "$ROOT_DIR"/scripts/*.sh "$ROOT_DIR"/scripts/builders/*.sh \
+      "$ROOT_DIR"/templates/devflow/hooks/*.sh "$ROOT_DIR"/templates/devflow/hooks/lib/*.sh \
+      "$ROOT_DIR"/templates/devflow/hooks/tests/*.sh "$VDIR"/*.sh || fail "validation failed: shellcheck"
   fi
 
   if command -v agy >/dev/null 2>&1 && [ -d "$AGY_DIST_DIR" ]; then

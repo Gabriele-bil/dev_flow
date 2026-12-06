@@ -54,7 +54,7 @@ Transitions: `ready → implementing → implemented → tested → shipped → 
 
 ### Step 3 - Verify
 
-1. Full adapter test suite; failures per `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (max 3 bounded attempts → block).
+1. Full adapter test suite; failures per `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (Level 1 retries → Level 2 debug → Level 3 re-approach → Level 4 decompose — a fix needing more than 3 files routes `devflow.task` instead — → Level 5 `blocked` with stuck-report).
 2. `verification.md` per `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md` — AC-1, AC-2 with evidence, zero FAIL. Status `tested`, then `shipped`.
 
 ### Step 4 - PR

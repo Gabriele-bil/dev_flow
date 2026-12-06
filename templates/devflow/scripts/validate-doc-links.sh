@@ -2,7 +2,7 @@
 # devflow doc-link integrity validator
 # Checks that file paths, markdown links, and devflow.<verb> mentions
 # referenced in README/CONTRIBUTING/docs actually resolve to something real.
-# Usage: bash scripts/validate-doc-links.sh
+# Usage: bash templates/devflow/scripts/validate-doc-links.sh
 # Exit 0: all references resolve
 # Exit 1: one or more dead references found
 

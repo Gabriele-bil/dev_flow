@@ -1,3 +1,11 @@
+---
+covers:
+  - templates/devflow/adapters/**
+  - scripts/create-adapter.sh
+  - templates/devflow/scripts/validate-adapters.sh
+  - templates/devflow/scripts/check-adapter-versions.sh
+  - "!templates/devflow/adapters/*/scripts/test-*"
+---
 # 08 — Adapter di stack
 
 Gli adapter sono il punto in cui DevFlow diventa specifico per uno stack. Le skill core (`devflow-plan`, `devflow-implement`, …) sono agnostiche: comandi di build/test, sezioni extra del piano, matrici di caricamento delle skill tecnologiche e template di progetto vivono in `templates/devflow/adapters/<adapter>/`.
@@ -25,10 +33,13 @@ adapters/<adapter>/
 │   └── pr.md      → devflow.pr
 ├── templates/              [R] scaffolding applicato da devflow.setup
 │   ├── AGENTS.template.md        [R]
+│   ├── ARCHITECTURE.template.md  [R]
 │   ├── REGISTRY.template.md      [R]
 │   ├── CONSTITUTION.template.md  [R]
+│   ├── UI-GUIDELINES.template.md [O] obbligatorio se ADAPTER.md dichiara **UI adapter:** yes
 │   └── PRODUCT.template.md       [O]
-└── skills/<stack>-<topic>/SKILL.md   skill tecnologiche
+├── scripts/                [O] check deterministici dell'adapter (check-<adapter>.sh, check-*.sh, test-*.sh)
+└── skills/<stack>-<topic>/SKILL.md   skill tecnologiche (con eventuali scripts/check-*.sh)
 ```
 
 Motivazione dichiarata nello schema: invece di un `ADAPTER.md` monolitico in ogni prompt, ogni skill di pipeline carica **solo** il core `ADAPTER.md` più il proprio `steps/<step>.md` → meno token, contesto focalizzato.
@@ -37,8 +48,8 @@ Motivazione dichiarata nello schema: invece di un `ADAPTER.md` monolitico in ogn
 
 | File | Sezione / chiave obbligatoria | Opzionali |
 | --- | --- | --- |
-| `ADAPTER.md` | riga `**Verified against:** <pkg>@<x.y>, … (YYYY-MM-DD)`; `## Technology skills`; `## MCP`; `## Step files` | `## Caveman response rules` |
-| `setup.md` | `## Setup: templates` | `## Setup dependencies` (solo warning se manca) |
+| `ADAPTER.md` | riga `**Verified against:** <pkg>@<x.y>, … (YYYY-MM-DD)`; riga `**UI adapter:** yes\|no`; `## Technology skills`; `## MCP`; `## Step files` | `## Caveman response rules` (presente in tutti e 4 gli adapter) |
+| `setup.md` | `## Setup: templates`; `## Setup: config commands` con le chiavi `format`, `lint`, `analyze`, `test`, `debug-pattern`, `protected-configs`, `dev-port` | `## Setup dependencies` (solo warning se manca) |
 | `plan.md` | `## Plan: extra sections and templates`; `### … dependency ordering` | `### State plan`, `### Forms plan`, `### Data model`, `### Localization` |
 | `implement.md` | `## Implement: skill load decision matrix`; `## Implement: commands and checklist`; `### Pre-handoff checklist (implement)` | `### CLI conventions`, `### Codegen` |
 | `beautify.md` | `## Beautify: commands`; `### Beautify: … review axes`; `### Beautify: … accessibility …`; `### Beautify: performance profiling trigger` | `### Beautify: web interface guidelines` |
@@ -49,6 +60,8 @@ Regole sulle skill di adapter (schema §4 + `validate-adapters.sh` §9):
 
 - ogni cartella in `skills/` deve essere nominata (tra backtick) in una riga della **skill load decision matrix** di `implement.md` — è l'**unica sorgente di trigger**; altrimenti la skill è "unreachable" e il validatore fallisce;
 - ogni `@devflow/...` citato in `ADAPTER.md` deve esistere su disco;
+- i template `ARCHITECTURE.template.md` (sempre) e `UI-GUIDELINES.template.md` (solo se `ADAPTER.md` dichiara `**UI adapter:** yes`: oggi `angular`, `flutter`, `nextjs`; `nestjs` dichiara `no`) sono controllati come obbligatori da `validate-adapters.sh`. La riga `**UI adapter:**` è l'unica fonte di verità su quali adapter sono UI: la leggono il validatore e lo schema, e `devflow-setup` (Step 7d, contesto di design) deve fare lo stesso;
+- `--strict` aggiunge solo **warning** (exit code invariato): soglia numerica `test-coverage-threshold: NN`, placeholder `{{mcp-baseline}}` in `AGENTS.template.md`, nessun blocco `bash` vuoto negli step file. Lo schema lo descrive così;
 - le skill passano `validate-skills.sh` (frontmatter `name`/`description`, `## Purpose`, `## When NOT to Use` che nomina la decision matrix, `## I/O Reference`, max 100 righe per gli SKILL.md di adapter).
 
 ---
@@ -100,17 +113,31 @@ flowchart TD
 | `devflow-status` | tutte le feature | App per riga |
 | `devflow-setup` | — | scrive lei la tabella `## Apps` |
 
+### Comandi dell'adapter nel `config.md` del consumer (ADR 0024)
+
+`devflow.setup` copia i valori di `adapters/<adapter>/steps/setup.md` → `## Setup: config commands` nella tabella `## Commands` di `devflow/config.md` (in monorepo una sezione `### <app>` per app). Hook e script leggono **questa tabella** con `df_config_cmd` (`hooks/lib/payload.sh`) o `devflow-state.sh config-cmd`; chiave mancante o placeholder (`—`) = controllo saltato.
+
+| Chiave | angular | flutter | nestjs | nextjs | Consumatore |
+| --- | --- | --- | --- | --- | --- |
+| `format` | — | `dart format {files:*.dart}` | — | — | `stop-format-typecheck.sh` |
+| `lint` | `pnpm run lint` | — | `npm run lint` | `pnpm lint` | `stop-format-typecheck.sh` |
+| `analyze` | `pnpm exec tsc --noEmit` | `dart analyze` | `npx tsc --noEmit` | `pnpm exec tsc --noEmit` | `stop-format-typecheck.sh` |
+| `test` | `pnpm run test -- --watch=false` | `flutter test` | `npm test -- --passWithNoTests` | `pnpm test -- --passWithNoTests --watchAll=false` | skill |
+| `debug-pattern` | `console\.log\(:*.ts` | `print\(:*.dart` | `console\.log\(:*.ts` | `console\.log\(:*.ts,*.tsx` | `stop-debug-check.sh` |
+| `protected-configs` | `eslint.config.*, .eslintrc*, tsconfig*.json` | `analysis_options.yaml` | come angular | come angular | `pre-config-protect.sh` |
+| `dev-port` | `4200` | `8080` | `3000` | `3000` | `devflow-worktree` (`skills/devflow-worktree/scripts/worktree.sh`) |
+
 ### Risoluzione "parallela" negli hook e negli script
 
 Alcuni componenti non leggono il reference ma rifanno il parsing di `config.md` in bash:
 
 | Componente | Cosa fa con l'adapter |
 | --- | --- |
-| `hooks/stop-format-typecheck.sh` | legge `**Adapter:**`; se assente auto-rileva (`.dart` → flutter, `next.config.*`/`"next"` in `package.json` → nextjs, `.ts` → angular); in monorepo parsa `## Apps` e lancia format/analyze per app con comandi **hardcoded** (dart format/analyze; `pnpm lint` + `tsc`; `pnpm run lint` + `tsc` per angular/nestjs) |
-| `hooks/stop-debug-check.sh` | `flutter` → scan Dart, `angular` → scan TS, altro → rilevamento per estensione |
+| `hooks/stop-format-typecheck.sh` | in monorepo raggruppa i file cambiati per `Path` di `## Apps`; per ogni gruppo esegue `format`/`lint`/`analyze` della tabella `## Commands` (per app) nella cartella dell'app. Nessun comando hardcoded, nessun auto-rilevamento dell'adapter |
+| `hooks/stop-debug-check.sh` | cerca i pattern di `debug-pattern` (per app) nei file modificati |
 | `hooks/metrics-collect.sh` | registra `adapter` nella telemetria |
 | `hooks/post-bash-output-filter.sh` | riconosce le classi di comando degli adapter (flutter/dart, pnpm/npm/yarn/ng) |
-| `hooks/pre-config-protect.sh` | lista hardcoded di file di config lint/analyzer per Flutter, Angular e comuni |
+| `hooks/pre-config-protect.sh` | config comuni hardcoded (`.editorconfig`, `biome.json`, `prettier.config.js`, `.prettierrc*`) + glob di `protected-configs` (per app) |
 | `scripts/devflow-state.sh lint plan [--adapter A]` | risolve l'adapter (`## Apps` + `**App:**` o `**Adapter:**`) e ricava i **test target** dai blocchi `bash` di `adapters/<adapter>/steps/test.md` (più le parole chiave playwright/maestro/vitest/jest): ogni slice del piano deve nominarne uno |
 
 ---
@@ -121,7 +148,7 @@ Ricavato con grep sui riferimenti in `templates/devflow/skills`, `agents`, `refe
 
 | Skill / componente | `ADAPTER.md` | `steps/` | `templates/` | skill di adapter |
 | --- | --- | --- | --- | --- |
-| `devflow-setup` | sì (MCP baseline, comandi) | `setup.md` (template + `Setup dependencies`) | tutti e 4 (fallback: `skills/devflow-setup/templates/`) | — |
+| `devflow-setup` | sì (MCP baseline, comandi) | `setup.md` (template, `Setup: config commands`, `Setup dependencies`) | tutti (fallback: `skills/devflow-setup/assets/`) | — |
 | `devflow-init` | sì | `setup.md` (installazione dipendenze per app) | via setup | — |
 | `devflow-plan` | sì (Technology skills per tipo di feature) | `plan.md` | — | `common-clean-code` citata direttamente |
 | `devflow-implement` | sì | `implement.md` (decision matrix + comandi + checklist) | — | caricate per riga della matrix |
@@ -130,7 +157,7 @@ Ricavato con grep sui riferimenti in `templates/devflow/skills`, `agents`, `refe
 | `devflow-backprop` | — | `test.md` (convenzioni test) | — | — |
 | `devflow-hotfix` | — | `implement.md` + `test.md` | — | — |
 | `devflow-pr` | sì | `pr.md` | — | — |
-| `devflow-run`, `devflow-worktree` | sì (worktree: "base dev port", con tabella di fallback) | — | — | — |
+| `devflow-run`, `devflow-worktree` | sì (worktree: `dev-port` da `config.md` `## Commands`, con fallback alla porta base dell'adapter) | — | — | — |
 | `devflow-ship`, `-resume`, `-status`, `-auto` | solo risoluzione | — | — | — |
 | agent `security-auditor`, reference `security-*`, `accessibility-checklist`, `testing-patterns`, `verification-levels` | sì | — | — | — |
 | `references/token-economy.md` | — | — | — | `common-caveman` |
@@ -275,13 +302,27 @@ Solo `skills/`, nessun `ADAPTER.md`/`steps/`/`templates/` (esclusa dal controllo
 | `common-web-interface-guidelines` | audit UI/accessibilità (Vercel Web Interface Guidelines) | matrix angular e nextjs, `beautify.md` nextjs |
 | `common-caveman` | stile di risposta compresso | `references/token-economy.md` |
 
+### 4.6 Script deterministici (`adapters/<stack>/scripts/`)
+
+Ogni adapter ha una cartella `scripts/`, opzionale per lo schema (`ADAPTER.schema.md` §5, quindi non richiesta da `validate-adapters.sh`), con check deterministici e i relativi test a fixture:
+
+| Adapter | Script | Scopo |
+| --- | --- | --- |
+| angular | `check-angular.sh`, `check-boundaries.sh` | wrapper di tutti i check dell'adapter (`--rule <skill>`, `--warn`); confini architetturali e divieto di `@ngrx/store` |
+| flutter | `check-flutter.sh`, `codegen.sh` | wrapper dei check; `build_runner` con `--delete-conflicting-outputs` |
+| nestjs | `check-nestjs.sh` | wrapper dei check |
+| nextjs | `check-nextjs.sh`, `check-boundaries.sh` | wrapper dei check; posizione dei confini server/client dell'App Router |
+| common | `check-hardcoded-styles.sh` | colori e tipografia hardcoded fuori dai token di tema (angular, flutter, nextjs) |
+
+Exit code comune: 0 pulito (o `--warn`), 1 violazioni, 2 errore d'uso. Molte skill di adapter hanno anche `scripts/check-*.sh` propri (es. `check-riverpod.sh`, `check-aria.sh`), citati nel loro `SKILL.md`. I test `test-*.sh` di `adapters/*/scripts/` e `adapters/*/skills/*/scripts/` girano in `run-hook-tests.sh` e vengono rimossi dal build.
+
 ---
 
 ## 5. Come le skill di pipeline usano `steps/`
 
 | Step file | Contenuto tipico | Consumo |
 | --- | --- | --- |
-| `setup.md` | path dei template adapter (preferiti) e fallback globale; `Setup dependencies` (`js-runtime-dependencies`, `js-dev-dependencies`, `flutter-dependencies`, …) | `devflow-setup` Step 2 legge dipendenze e template; `devflow-init` installa le dipendenze per app |
+| `setup.md` | path dei template adapter (preferiti) e fallback globale; `Setup: config commands` (valori di default per `## Commands` di `config.md`); `Setup dependencies` (`js-runtime-dependencies`, `js-dev-dependencies`, `flutter-dependencies`, …) | `devflow-setup` Step 2 legge dipendenze, template e comandi; `devflow-init` installa le dipendenze per app |
 | `plan.md` | sezioni extra da aggiungere a `plan.md` del consumer + ordering delle dipendenze | `devflow-plan` |
 | `implement.md` | **skill load decision matrix** (pattern path/contenuto → skill), comandi format/lint/test/build, CLI conventions, pre-handoff checklist | `devflow-implement` carica solo le skill delle righe che matchano i file del batch; `devflow-hotfix` |
 | `beautify.md` | comandi (di norma gli stessi di implement), assi di review dello stack, accessibilità, trigger di profiling | `devflow-beautify` |
@@ -290,11 +331,13 @@ Solo `skills/`, nessun `ADAPTER.md`/`steps/`/`templates/` (esclusa dal controllo
 
 ## 6. `templates/` (usati da `devflow.setup`)
 
-`devflow-setup` risolve la directory template in quest'ordine: `@devflow/adapters/<adapter>/templates/` (preferita) → `skills/devflow-setup/templates/` (fallback globale con gli stessi 4 file). Esegue un questionario completo, poi sostituisce i placeholder `{{...}}` e scrive nel consumer `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `<progetto>/docs/product.md` dentro blocchi `<!-- devflow-managed ... -->`. In monorepo i template **non** vengono forkati: `constitution.md` riceve un blocco condiviso più un blocco per app.
+`devflow-setup` risolve la directory template in quest'ordine: `@devflow/adapters/<adapter>/templates/` (preferita) → `skills/devflow-setup/assets/` (fallback globale con gli stessi template, più `config-template.md`, `DESIGN*.template.md` e altri asset). Esegue un questionario completo, poi sostituisce i placeholder `{{...}}` e scrive nel consumer, dentro blocchi `<!-- devflow-managed:start:<id> -->`: `AGENTS.md` (root), `ARCHITECTURE.md` (più `<app>/ARCHITECTURE.md` in monorepo), `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` e, per gli adapter UI, `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`). In monorepo i template **non** vengono forkati: `devflow/context/constitution.md` riceve un blocco condiviso più un blocco per app.
 
 - `AGENTS.template.md`: regole operative brevi + elenco "quando tocchi X → leggi skill Y"; **nessun `@`-import** di skill (verrebbero caricate in ogni sessione). In `--strict` il validatore richiede il placeholder `{{mcp-baseline}}`.
+- `ARCHITECTURE.template.md` (obbligatorio): panoramica dell'architettura con diagramma Mermaid dei componenti (al massimo ~20 nodi) e confini; il risultato riporta `**Verified at:** <sha>` e viene validato con `scripts/validate-mermaid.sh`.
 - `REGISTRY.template.md`: registro compatto di pattern e convenzioni.
 - `CONSTITUTION.template.md`: stack, layer, principi non negoziabili.
+- `UI-GUIDELINES.template.md` (obbligatorio con `**UI adapter:** yes`: `angular`, `flutter`, `nextjs`; assente in `nestjs`): mappatura token → codice, libreria condivisa, stati, accessibilità.
 - `PRODUCT.template.md`: stato prodotto (opzionale; presente in tutti e 4 gli adapter).
 
 ## 7. `deprecated-apis.txt`
@@ -307,22 +350,23 @@ Non è letto a runtime da nessuna skill né hook: serve a impedire che documenta
 
 ## 8. `scripts/create-adapter.sh`
 
-Uso: `bash scripts/create-adapter.sh <adapter-name>` (nome lowercase `[a-z0-9-]+`, la directory non deve esistere).
+Uso: `bash scripts/create-adapter.sh <adapter-name> [--ui]` (nome lowercase `[a-z0-9-]+`, la directory non deve esistere; `--ui` per un adapter UI).
 
 ```mermaid
 flowchart TD
     A["create-adapter.sh NAME"] --> B{"NAME valido<br/>e directory assente?"}
     B -- "no" --> E1["exit 1 con errore"]
     B -- "sì" --> C["mkdir steps/, templates/, skills/NAME-architecture/"]
-    C --> D["1. ADAPTER.md<br/>Verified against: NAME@0.0 (data odierna)<br/>Technology skills, MCP, Caveman, Step files"]
-    D --> F["2-7. steps: setup, plan, implement,<br/>beautify, test, pr con sezioni richieste"]
-    F --> G["8. templates: AGENTS (con mcp-baseline),<br/>REGISTRY, CONSTITUTION"]
+    C --> D["1. ADAPTER.md<br/>Verified against: sdk:NAME@0.0 (data odierna)<br/>UI adapter: yes/no, Technology skills,<br/>MCP, Caveman, Step files"]
+    D --> F["2-7. steps: setup (con Setup: config commands),<br/>plan, implement, beautify, test, pr"]
+    F --> G["8. templates: AGENTS (con mcp-baseline),<br/>ARCHITECTURE, REGISTRY, PRODUCT, CONSTITUTION,<br/>UI-GUIDELINES solo con --ui"]
     G --> H["9. deprecated-apis.txt (solo header)"]
-    H --> I["10. skills/NAME-architecture/SKILL.md"]
-    I --> J["Esegue validate-adapters.sh"]
+    H --> I["10. skills/NAME-architecture/<br/>SKILL.md, references/, scripts/check-boundaries.sh"]
+    I --> Y["11. voce dell'adapter in agent.yaml<br/>(se manca)"]
+    Y --> J["Esegue validate-adapters.sh"]
 ```
 
-Lo scheletro passa lo schema, ma va completato a mano: `Verified against` reale, comandi nei blocchi `bash` (generati vuoti/commentati), skill aggiuntive con righe nella decision matrix.
+Lo scheletro passa lo schema (incluse `## Setup: config commands`, con tutte le chiavi a `—` tranne `dev-port: 3000`, `ARCHITECTURE.template.md` e, con `--ui`, `**UI adapter:** yes` + `UI-GUIDELINES.template.md`), ma va completato a mano: `Verified against` reale (il placeholder `sdk:<name>@0.0` non viene controllato da `check-adapter-versions.sh`), comandi nei blocchi `bash` (generati vuoti/commentati) e in `## Setup: config commands`, skill aggiuntive con righe nella decision matrix. Il `setup.md` generato descrive `AGENTS.template.md` come gli adapter reali: puntatori "quando tocchi X → leggi skill Y", nessun `@`-import. La cartella `scripts/` dell'adapter (opzionale) non viene generata.
 
 ## 9. `scripts/check-adapter-versions.sh`
 
@@ -336,25 +380,11 @@ Output: `✗` nuova major, `⚠` nuova minor; riepilogo `Results: N checked, M n
 
 **Chi lo chiama:** il workflow CI settimanale `.github/workflows/adapter-freshness.yml` (cron lunedì 06:00 UTC), oltre all'uso manuale indicato in `CONTRIBUTING.md`. La riga `Verified against` è a sua volta resa obbligatoria da `validate-adapters.sh`.
 
-## 10. Stato di validazione attuale
+## 10. Come verificare gli adapter
 
-`bash templates/devflow/scripts/validate-adapters.sh` e `--strict` → exit 0: `✓ adapters/angular`, `✓ adapters/flutter`, `✓ adapters/nestjs`, `✓ adapters/nextjs`, `✓ adapters/common (shared library: 4 skills)`, `Results: 4 ok, 0 error(s), 0 warning(s)`.
+```bash
+bash templates/devflow/scripts/validate-adapters.sh           # contratto: errori → exit 1
+bash templates/devflow/scripts/validate-adapters.sh --strict  # aggiunge warning di stile
+```
 
----
-
-## Note e incongruenze rilevate
-
-1. **Hook con comandi hardcoded, non presi dagli adapter.** `hooks/stop-format-typecheck.sh` usa `pnpm run lint` + `pnpm exec tsc --noEmit` per `angular|nestjs`, mentre `adapters/nestjs/steps/implement.md` prescrive `npm run lint`/`npm run build`. Su un progetto NestJS con npm (senza `pnpm` nel PATH) il controllo viene saltato. Inoltre l'auto-rilevamento senza `config.md` classifica qualsiasi progetto `.ts` non-Next come `angular`, NestJS compreso.
-2. **`stop-debug-check.sh`** gestisce esplicitamente solo `flutter` e `angular`; `nextjs` e `nestjs` passano dal ramo generico per estensione.
-3. **`pre-config-protect.sh`** ha sezioni hardcoded solo per Flutter, Angular e comuni (nessuna specifica per NestJS/Next.js).
-4. **`Adapter root` nel `config.md` del consumer** vale `devflow/adapters/<adapter>/` (da `skills/devflow-setup/assets/config-template.md`), ma il commento in `scripts/builders/build-claude.sh` dice che nel progetto consumer `devflow/` contiene solo `config.md` e `features/`: quel path non esiste. Le skill in realtà caricano `@devflow/adapters/...`, risolto sulla root del plugin, quindi il campo è di fatto informativo.
-5. **`devflow-worktree`** cerca una "base dev port" in `ADAPTER.md`, ma nessuno dei 4 `ADAPTER.md` ne dichiara una: si usa sempre la tabella di fallback della skill.
-6. **`references/adapter-resolution.md`**, sezione "Load adapter contract": c'è un bullet vuoto (`-`) residuo in fondo alla lista.
-7. **`create-adapter.sh` vs adapter esistenti:**
-   - la skill generata ha `disable-model-invocation: true`, nessuna delle 39 skill di adapter esistenti (35 di stack + 4 common) lo usa;
-   - il `setup.md` generato dice "skill references (`@...`) only", mentre tutti gli adapter reali (e il template AGENTS generato dallo stesso script) vietano gli `@`-import;
-   - non aggiorna `templates/devflow/agent.yaml`, e `run-evals.sh` (catalog drift) fallisce finché la nuova skill di adapter non viene catalogata lì;
-   - non crea `PRODUCT.template.md` (opzionale per lo schema, presente in tutti gli adapter reali);
-   - la riga `Verified against: <name>@0.0` verrebbe interpretata da `check-adapter-versions.sh` come pacchetto npm `<name>`.
-8. **Flutter** è l'unico adapter senza `## Caveman response rules` (opzionale per lo schema) e il suo `ADAPTER.md` non elenca le skill `common-*`, che pure la sua decision matrix carica (`common-clean-code`, `common-state-patterns`).
-9. **Header dello schema:** `ADAPTER.schema.md` descrive la modalità `--strict` come "checks threshold formats, non-empty code blocks, etc.", ma in `--strict` questi controlli producono solo **warning** (exit 0), non errori.
+L'output elenca una riga `✓`/`✗` per adapter (`angular`, `flutter`, `nestjs`, `nextjs`), una riga per la libreria `common` e il riepilogo `Results: N ok, E error(s), W warning(s)`. Lo stesso controllo gira in CI (`build-verify.yml`, job `quality-gates`, con `--strict`); i test a fixture degli script di adapter girano in `run-hook-tests.sh`.

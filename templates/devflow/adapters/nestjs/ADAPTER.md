@@ -2,6 +2,8 @@
 
 **Verified against:** @nestjs/core@12.3, typeorm@1.1, prisma@7.10, bullmq@6.5, jest@30.5, vitest@5.0, zod@4.6 (2026-10-30)
 
+**UI adapter:** no — backend/API only: no `UI-GUIDELINES.template.md`, no design context
+
 Single source of truth for NestJS behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
 Baseline: **NestJS 12 · Express v5 default · ESM (Vitest) or CommonJS (Jest 30) · ORM per project (TypeORM 1 or Prisma 7) · class-validator DTOs or Standard Schema · `@nestjs/jwt` + Passport · Supertest** (`dev_port: 3000`). Backend/API only — no DOM, no UI framework. Keep output token-lean and imperative.

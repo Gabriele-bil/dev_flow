@@ -29,7 +29,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
 | `git commit` / `push` to feature branch at step boundaries (`devflow.auto` orchestrator only, after step-runner `RESULT: ok`) | ❌ | ✅ |
 | Open PR (commit-if-dirty, push-if-ahead, terminal status commit/push) via `devflow-pr` | ❌ | ✅ |
-| PR risk score, comment, `risk:*` labels, and native `gh pr merge --auto` on eligible `docs` PRs (`devflow-pr` Step 5b) | — (no PR) | ✅ |
+| PR risk score, comment, `risk:*` labels, and native `gh pr merge --auto` on eligible low-risk PRs — `docs` / `tests` / small `ui` by default, per `risk-policy` `automerge.allowed_types` (`devflow-pr` Step 5b) | — (no PR) | ✅ |
 | Direct `gh pr merge` without `--auto` (blocked by `pre-bash-destructive-guard.sh`) | ❌ | ❌ |
 | Edit `devflow/config.md`, CI/tooling configs | ❌ | ❌ |
 | Install deps not in plan; delete files outside plan scope | ❌ | ❌ |
@@ -68,7 +68,7 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 | `devflow.ship` Step 4b fix loop | `implement --fix → test --changed` | `code-reviewer` / `security-auditor` / `finding-validator` + `test-author` arbitration (max 2 rounds/test) |
 
 - **Coordinated `implement` node (Doc 16 Fase 3/5 + Doc 17 Fase 3):** in `devflow.run`/`devflow.auto`, `devflow.implement` runs in the orchestrator (never reading full source bodies, only File List, Slice 1 contracts, `SLICE:`/`DOCS:` summaries). Slice 1 runs in orchestrator or a `strong` `slice-implementer` subagent; downstream slices schedule via `devflow-state.sh waves --json` (`.ready_slices` availability queue by default, or `wave` barrier when `## Parallelism` sets `scheduling: wave`) per `@devflow/skills/devflow-implement/references/orchestration.md`; Step 7c dispatches `doc-keeper` (`docs-packet.sh`) as the closing node before final `format` stamp and `set plan implemented`. (`implement --fix → test --changed` in Step 4b stays in one `step-runner`.)
-- **Coordinated `test-author` dispatch (ADR 0034):** before running the `devflow-test` `step-runner`, orchestrator builds `.devflow-test-brief.md` (`test-brief.sh`), dispatches `@devflow/agents/test-author.md`, registers authored paths (`test-brief.sh register`), then dispatches `devflow-test` in `step-runner` (runs suite, `test-brief.sh audit`, Step 6b `verification.md`). Failed test disputes arbitrate in orchestrator / `finding-validator` (`pre-scope-guard.sh` denies edits to `.test-owned` while armed).
+- **Coordinated `test-author` dispatch (ADR 0034):** before running the `devflow-test` `step-runner`, orchestrator builds `.devflow-test-brief.md` (`test-brief.sh`), dispatches `@devflow/agents/test-author.md`, registers authored paths (`test-brief.sh register`), then dispatches `devflow-test` in `step-runner` (runs suite, `test-brief.sh audit`, Step 6b `verification.md`). Failed test disputes arbitrate in orchestrator / `finding-validator` `test` mode (verdict `CODE`/`TEST`/`SPEC`; `pre-scope-guard.sh` denies edits to `.test-owned` while armed).
 
 | | Claude Code | Antigravity CLI |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 - Every check (format, lint, analyze, codegen, test, e2e, build) through `@devflow/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
 - Output written for a human reader (inventories, proposals, menus) goes to the feature files named by the skill, not the notify block.
 - Input contracts never forced; failure → orchestrator stops.
-- Context pressure → handoff per `state-machine.md` → **Handoff file**, stop.
+- Context pressure inside a step → write a `context-pressure` handoff per `state-machine.md` → **Handoff file** and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
 
 ## Disarm
 
