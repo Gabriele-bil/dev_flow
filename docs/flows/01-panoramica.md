@@ -1,6 +1,6 @@
 # 01 — Panoramica del plugin DevFlow
 
-DevFlow (`templates/devflow/manifest.json`, versione **3.1.0**) è un plugin per **Claude Code** e **Antigravity CLI** che implementa una pipeline di sviluppo *spec-driven*:
+DevFlow (`templates/devflow/manifest.json`, versione **3.2.0**) è un plugin per **Claude Code** e **Antigravity CLI** che implementa una pipeline di sviluppo *spec-driven*:
 idea → task → plan → implement → [beautify] → test → ship → PR.
 
 Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
@@ -13,13 +13,13 @@ Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
 
 | Componente | Dove | Quantità |
 | --- | --- | --- |
-| Skill core della pipeline (`devflow.*`) | `templates/devflow/skills/devflow-*/SKILL.md` | 23 |
+| Skill core della pipeline (`devflow.*`) | `templates/devflow/skills/devflow-*/SKILL.md` | 24 |
 | Subagent | `templates/devflow/agents/*.md` | 11 (`code-reviewer`, `security-auditor`, `finding-validator`, `task-reviewer`, `plan-reviewer`, `brainstormer`, `step-runner`, `pr-risk-assessor`, `slice-implementer`, `doc-keeper`, `test-author`) |
 | Hook lifecycle | `templates/devflow/hooks/*.sh` + `hooks.json` | 26 script + `lib/` |
 | Reference condivise | `templates/devflow/references/*.md` | 20 (+ `risk-policy.default.json`) |
 | Adapter di stack | `templates/devflow/adapters/{angular,flutter,nestjs,nextjs}` + `common` | 4 stack + 1 comune (39 skill di adapter) |
-| Script di supporto | `templates/devflow/scripts/*.sh` | 20 (+ suite `test-*.sh`) |
-| Eval di routing | `templates/devflow/evals/cases/*.json` | 23 (una per skill) |
+| Script di supporto | `templates/devflow/scripts/*.sh` | 24 (+ suite `test-*.sh`) |
+| Eval di routing | `templates/devflow/evals/cases/*.json` | 24 (una per skill) |
 | Build | `scripts/build-plugin.sh` + `scripts/builders/*` | → `dist/devflow`, `dist/devflow-antigravity` |
 
 ## Indice dei documenti
@@ -30,7 +30,7 @@ Vincoli di design (da [`docs/architecture.md`](../architecture.md)):
 | [02-setup-e-ideazione.md](02-setup-e-ideazione.md) | `setup`, `init`, `brainstorm`, `discover`, `blueprint` |
 | [03-pipeline-core.md](03-pipeline-core.md) | `task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr` |
 | [04-orchestratori-e-recovery.md](04-orchestratori-e-recovery.md) | `run`, `auto`, `hotfix`, `resume`, `backprop` |
-| [05-utility.md](05-utility.md) | `status`, `doctor`, `metrics`, `board`, `learn`, `worktree` |
+| [05-utility.md](05-utility.md) | `status`, `doctor`, `metrics`, `board`, `learn`, `docs`, `worktree` |
 | [06-agenti.md](06-agenti.md) | gli 11 subagent e chi li lancia |
 | [07-hooks.md](07-hooks.md) | eventi, guardie bloccanti, file di stato toccati dagli hook |
 | [08-adapter.md](08-adapter.md) | architettura adapter e i singoli stack |

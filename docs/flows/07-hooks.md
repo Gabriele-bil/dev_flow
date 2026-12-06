@@ -52,6 +52,8 @@ Tutti i comandi hanno la forma `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh" [
 | SessionEnd | — | `metrics-collect.sh session-end` | 10 | **sì** |
 
 > **Aggiornamento v3.1.0:** `session-start.sh` valida la coerenza di `handoff.md` tramite `DF_SOURCE` (routing diretto su restart coerenti) e segnala eventuali voci `candidate` in `devflow/playbook.md`; `pre-scope-guard.sh` protegge i test in `.test-owned` scritti da `test-author` durante `implementing` (deny in run mode, soft warn in interattivo); `pre-bash-destructive-guard.sh` blocca `gh pr merge` diretto senza `--auto`; `post-edit-instinct-context.sh` inietta regole pertinenti da `devflow/playbook.md`; `stop-handoff-state.sh` aggiorna la sezione `## State` di `handoff.md` come fallback a fine turno.
+>
+> **Aggiornamento v3.2.0 (Fase 5 — ADR 0038):** `pre-scope-guard.sh` agganciato anche su `PreToolUse` `Read`/`read_file` per bloccare (best-effort) letture di `.test-barrier.paths` quando `DF_AGENT_TYPE == "test-author"`; `hooks/lib/payload.sh` supporta profiling opt-in (`DEVFLOW_HOOK_PROFILE=1` → `.devflow-metrics/hooks.jsonl`) ed estrae `DF_MCP_TOOL` registrato da `observe.sh`; `pre-fetch-cache.sh` emette telemetria sanitizzata in `.devflow-metrics/fetch-cache.jsonl` (senza URL o payload).
 
 `pre-invocation.sh` non compare in `hooks.json`: lo aggiunge solo il builder Antigravity (evento `PreInvocation`, vedi sotto).
 
