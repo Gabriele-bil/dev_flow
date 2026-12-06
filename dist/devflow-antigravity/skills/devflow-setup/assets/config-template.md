@@ -26,6 +26,40 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 | debug-pattern | `<debug-pattern>` |
 | protected-configs | `<protected-configs>` |
 | dev-port | `<dev-port>` |
+
+<!-- Optional P6 sections (missing section/key = plugin default): -->
+
+## Risk policy
+
+| Key | Value |
+| --- | --- |
+| labels | true |
+| automerge | native |
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | heavy |
+| slice_break_files | 8 |
+| archive | off |
+
+## Parallelism
+
+| Key | Value |
+| --- | --- |
+| max_slices | 3 |
+
+## Docs
+
+| Doc | Covers (glob) | Kind | Mode |
+| --- | --- | --- | --- |
+| README.md | `package.json, .env.example, src/cli/**` | readme | sync |
+| devflow/context/product.md | `devflow/features/**` | product-status | managed |
+| ARCHITECTURE.md | `src/core/**` | architecture | propose |
+| devflow/adr/ | `—` | adr | propose |
+| CHANGELOG.md | `—` | changelog | sync |
 ```
 
 ## Monorepo
@@ -70,4 +104,38 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | debug-pattern | `print\(:*.dart` |
 | protected-configs | `analysis_options.yaml` |
 | dev-port | `8080` |
+
+<!-- Optional P6 sections (missing section/key = plugin default): -->
+
+## Risk policy
+
+| Key | Value |
+| --- | --- |
+| labels | true |
+| automerge | native |
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | heavy |
+| slice_break_files | 8 |
+| archive | off |
+
+## Parallelism
+
+| Key | Value |
+| --- | --- |
+| max_slices | 3 |
+
+## Docs
+
+| Doc | Covers (glob) | Kind | Mode |
+| --- | --- | --- | --- |
+| README.md | `package.json, .env.example, apps/*/src/cli/**` | readme | sync |
+| devflow/context/product.md | `devflow/features/**` | product-status | managed |
+| ARCHITECTURE.md | `packages/**, apps/*/src/core/**` | architecture | propose |
+| devflow/adr/ | `—` | adr | propose |
+| CHANGELOG.md | `—` | changelog | sync |
 ```

@@ -41,6 +41,7 @@ Tutti i comandi hanno la forma `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh" [
 | PreCompact | — | `pre-compact.sh` | 15 | no |
 | PreCompact | — | `metrics-collect.sh pre-compact` | 10 | **sì** |
 | Stop | — | `stop-format-typecheck.sh` | 90 | no |
+| Stop | — | `stop-handoff-state.sh` | 5 | no |
 | Stop | — | `stop-notify.sh` | 10 | **sì** |
 | Stop | — | `stop-debug-check.sh` | 15 | no |
 | Stop | — | `stop-learn-distill.sh` | 15 | no |
@@ -49,6 +50,8 @@ Tutti i comandi hanno la forma `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh" [
 | UserPromptSubmit | — | `metrics-collect.sh prompt` | 10 | **sì** |
 | SubagentStop | — | `metrics-collect.sh subagent-stop` | 10 | **sì** |
 | SessionEnd | — | `metrics-collect.sh session-end` | 10 | **sì** |
+
+> **Aggiornamento v3.1.0:** `session-start.sh` valida la coerenza di `handoff.md` tramite `DF_SOURCE` (routing diretto su restart coerenti) e segnala eventuali voci `candidate` in `devflow/playbook.md`; `pre-scope-guard.sh` protegge i test in `.test-owned` scritti da `test-author` durante `implementing` (deny in run mode, soft warn in interattivo); `pre-bash-destructive-guard.sh` blocca `gh pr merge` diretto senza `--auto`; `post-edit-instinct-context.sh` inietta regole pertinenti da `devflow/playbook.md`; `stop-handoff-state.sh` aggiorna la sezione `## State` di `handoff.md` come fallback a fine turno.
 
 `pre-invocation.sh` non compare in `hooks.json`: lo aggiunge solo il builder Antigravity (evento `PreInvocation`, vedi sotto).
 

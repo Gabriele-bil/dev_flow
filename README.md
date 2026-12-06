@@ -74,7 +74,8 @@ Skills are the only entry point (2.0.0): there are no command wrappers. Each ste
 | `devflow/README.md` | Index-first documentation map (`~Tokens` + summaries across `devflow/**/README.md`) | all steps (index-first exploration) |
 | `devflow/context/registry.md` | Shared patterns and conventions summary | setup + plan → pr |
 | `devflow/context/constitution.md` | Architecture, stack, layout (`Layout version: 3` in `devflow/config.md`) | setup + plan → pr |
-| `devflow/context/product.md` | Domain/feature roadmap & actor specs (distinct from root `PRODUCT.md` design brief) | setup + task |
+| `devflow/context/product.md` | Domain/feature roadmap & actor specs (distinct from root `PRODUCT.md` design brief; updated deterministically by `devflow-state.sh product-status`) | setup + task + implement + pr |
+| `devflow/playbook.md` | Project AI anti-pattern playbook (`AP-NNN`), queried deterministically by `playbook.sh query` and maintained via `devflow.learn playbook` | plan, implement, ship, backprop |
 | `devflow/design/ui-guidelines.md` | Stack UI implementation guidelines (theme token path, shared libs, states, a11y, i18n; `devflow/design/apps/<app>.md` in monorepo) | plan (`[ui]`), implement, beautify |
 
 `devflow.setup` manages `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/design/ui-guidelines.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes (plus `DESIGN.md`/`PRODUCT.md` fallbacks when `impeccable` cannot run). By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files. Upgrading from 2.x? Run `/devflow.setup` (interactive) for atomic `git mv` migration — v3 drops legacy root path fallbacks (ADR 0029).
@@ -338,8 +339,12 @@ Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agent
 | Brainstormer | [`agents/brainstormer.md`](templates/devflow/agents/brainstormer.md) | Generates distinct product directions for a framed problem — value mechanism, riskiest assumption, smallest test, size — in a clean context |
 | Task Reviewer | [`agents/task-reviewer.md`](templates/devflow/agents/task-reviewer.md) | Product-manager second read of a draft `task.md` (≥ 3 use cases or file/ticket input): source fidelity, product overlap, INVEST, BDD criteria, async states, scope boundaries |
 | Plan Reviewer | [`agents/plan-reviewer.md`](templates/devflow/agents/plan-reviewer.md) | Engineering-lead critique of a draft `plan.md` (`standard`/`thorough`) or blueprint before it is written: codebase fit, reuse, contracts-first slicing, dependencies, risks, over-engineering |
-| Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity |
+| Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity, and `devflow/playbook.md` compliance |
 | Security Auditor | [`agents/security-auditor.md`](templates/devflow/agents/security-auditor.md) | Exploitable vulnerabilities, threat modeling, secure coding |
+| PR Risk Assessor | [`agents/pr-risk-assessor.md`](templates/devflow/agents/pr-risk-assessor.md) | Read-only PR risk assessment for `devflow.pr` Step 5b (blast radius, `WHY` / `REVIEW FOCUS`, one-way risk escalation; paired with `risk:*` labels and native `gh pr merge --auto` for `docs`) |
+| Slice Implementer | [`agents/slice-implementer.md`](templates/devflow/agents/slice-implementer.md) | Implements one disjoint `plan.md` vertical slice inside wave orchestration (`devflow.implement` / run mode), returning structured `SLICE:` results |
+| Doc Keeper | [`agents/doc-keeper.md`](templates/devflow/agents/doc-keeper.md) | Updates `sync`/`managed` docs declared in `## Docs` (and writes out-of-map proposals to `docs-proposals.md`) at `devflow.implement` Step 7c |
+| Test Author | [`agents/test-author.md`](templates/devflow/agents/test-author.md) | Writes acceptance, unit, integration, and E2E tests exclusively from `.devflow-test-brief.md` without reading implementation function bodies (ADR 0034) |
 
 `devflow.ship` runs `code-reviewer` (plus `security-auditor` on `standard`/`thorough` profiles) in parallel, synthesizes reports into a Ship Gate Report, and routes to `devflow.pr` only if no blockers are found.
 

@@ -22,8 +22,8 @@ if ! df_read_input; then
   exit 0
 fi
 DF_EVENT="${DF_EVENT:-SessionStart}"
-if [ -n "${DF_RAW:-}" ]; then
-  [ "$(printf '%s' "$DF_RAW" | jq -r '.source // empty' 2>/dev/null)" = "compact" ] && COMPACT_MODE=true
+if [ "$DF_SOURCE" = "compact" ]; then
+  COMPACT_MODE=true
 fi
 
 AGY_ROOT_HINT=""
@@ -107,7 +107,13 @@ if [ "$KNOWN_STEP" = true ]; then
   # Slash form per host (skills are the commands): /devflow:<step> on Claude
   # Code, /devflow-<step> on Antigravity. The build rewrites literal names, not
   # this one, which comes from the state file.
-  if [ "$DF_HOST" = "antigravity" ]; then RUN="/devflow-${NEXT_STEP#devflow.}"; else RUN="/devflow:${NEXT_STEP#devflow.}"; fi
+  if [ "$DF_HOST" = "antigravity" ]; then
+    RUN="/devflow-${NEXT_STEP#devflow.}"
+    RUN_RESUME="/devflow-resume"
+  else
+    RUN="/devflow:${NEXT_STEP#devflow.}"
+    RUN_RESUME="/devflow:resume"
+  fi
   COMPACT_NOTE=""
   if [ "$COMPACT_MODE" = true ] && [ -f "$STATE_FILE" ]; then
     P_STATUS=$(jq -r '.plan_status // empty' "$STATE_FILE" 2>/dev/null || true)
@@ -118,11 +124,49 @@ if [ "$KNOWN_STEP" = true ]; then
     [ -n "$P_DONE" ] && [ -n "$P_TOT" ] && COMPACT_NOTE="${COMPACT_NOTE}, progress=${P_DONE}/${P_TOT}"
     [ -n "$P_PEND" ] && COMPACT_NOTE="${COMPACT_NOTE}, next files: ${P_PEND}"
     COMPACT_NOTE="${COMPACT_NOTE}]"
-    if [ -n "$FEATURE" ] && [ -f "$WORKSPACE_ROOT/devflow/features/$FEATURE/handoff.md" ] && grep -qE '^\*\*Consumed:\*\*[[:space:]]*—' "$WORKSPACE_ROOT/devflow/features/$FEATURE/handoff.md" 2>/dev/null; then
-      COMPACT_NOTE="${COMPACT_NOTE} Unconsumed handoff.md present — run /devflow.resume."
+  fi
+
+  # Check unconsumed handoff.md coherence (ADR 0031, D7): coherent → direct step; incoherent → resume
+  HOFF_FILE="$WORKSPACE_ROOT/devflow/features/${FEATURE}/handoff.md"
+  HOFF_NOTE=""
+  if [ -n "$FEATURE" ] && [ -f "$HOFF_FILE" ] && grep -qE '^\*\*Consumed:\*\*[[:space:]]*—' "$HOFF_FILE" 2>/dev/null; then
+    H_HDR=$(grep -m1 '^\*\*Written:\*\*' "$HOFF_FILE" 2>/dev/null || true)
+    H_WRITTEN=$(printf '%s' "$H_HDR" | sed -nE 's/^\*\*Written:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p')
+    H_TO=$(printf '%s' "$H_HDR" | sed -nE 's/.*\*\*Step:\*\*[^→]*→[[:space:]]*([^[:space:]·]+).*/\1/p')
+    S_SAVED=$(jq -r '.saved_at // empty' "$STATE_FILE" 2>/dev/null || true)
+    P_PLAN_ST=""
+    [ -f "$WORKSPACE_ROOT/devflow/features/${FEATURE}/plan.md" ] && P_PLAN_ST=$(grep -m1 '^\*\*Status:\*\*' "$WORKSPACE_ROOT/devflow/features/${FEATURE}/plan.md" 2>/dev/null | sed 's/^\*\*Status:\*\*[[:space:]]*//' | tr -d '\r ' || true)
+
+    INCOHERENT_WHY=""
+    if [ -f "$WORKSPACE_ROOT/.devflow-run.json" ]; then
+      INCOHERENT_WHY="stale .devflow-run.json marker"
+    elif [ "$P_PLAN_ST" = "blocked" ] || [ "$NEXT_STEP" = "devflow.resume" ]; then
+      INCOHERENT_WHY="plan Status is blocked"
+    elif [ -n "$H_TO" ] && [ "$H_TO" != "$NEXT_STEP" ]; then
+      INCOHERENT_WHY="handoff target ($H_TO) differs from state next_step ($NEXT_STEP)"
+    elif [ -n "$S_SAVED" ] && [ -n "$H_WRITTEN" ] && [[ "$S_SAVED" > "$H_WRITTEN" ]]; then
+      INCOHERENT_WHY="state updated ($S_SAVED) after handoff ($H_WRITTEN)"
+    fi
+
+    if [ -n "$INCOHERENT_WHY" ]; then
+      MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE} Unconsumed handoff.md incoherent ($INCOHERENT_WHY) — run $RUN_RESUME to diagnose.
+User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN${AGY_ROOT_HINT}"
+      df_context "$MSG"
+      exit 0
+    else
+      H_NEXT_ACT=$(awk '/^## Next action/{on=1;next} on&&/^## /{exit} on&&NF{print;exit}' "$HOFF_FILE" 2>/dev/null || true)
+      HOFF_NOTE=" [handoff ready${DF_SOURCE:+ · source=$DF_SOURCE}${H_NEXT_ACT:+ · Next action: $H_NEXT_ACT} — $RUN reads & consumes handoff.md directly]"
     fi
   fi
-  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE} Next step: $NEXT_STEP — run $RUN, or /devflow.resume to re-orient after an interruption.
+
+  PB_NOTE=""
+  PB_FILE="$WORKSPACE_ROOT/devflow/playbook.md"
+  if [ -f "$PB_FILE" ]; then
+    PB_CANDS=$(awk 'BEGIN{c=0;n=0} /<!--/{c=1} c{if(/-->/)c=0;next} /^- \*\*Status:\*\*[[:space:]]*candidate/{n++} END{print n+0}' "$PB_FILE" 2>/dev/null || echo 0)
+    [ "${PB_CANDS:-0}" -gt 0 ] && PB_NOTE=" Playbook: $PB_CANDS candidate rule(s) pending review (devflow.learn playbook review)."
+  fi
+
+  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE}${HOFF_NOTE}${PB_NOTE} Next step: $NEXT_STEP — run $RUN, or $RUN_RESUME to re-orient after an interruption.
 User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN${AGY_ROOT_HINT}"
   df_context "$MSG"
   exit 0

@@ -622,6 +622,120 @@ assert_equals "check-layout: Layout version 3 passes exit 0" "$rc" "0"
 assert_contains "check-layout: prints v3" "$out" "layout: v3"
 teardown
 
+# ── product-status (17 fase 1) ───────────────────────────────────────────────
+setup
+feature 022_pet-profile draft implementing
+out=$(st product-status 022 in-progress)
+assert_contains "product-status: missing product.md skips cleanly" "$out" "not found (skipped)"
+
+mkdir -p devflow/context
+cat > devflow/context/product.md <<'PEOF'
+---
+summary: Product spec
+read_when: Before task
+updated: 2026-01-01
+---
+<!-- devflow-managed:start:feature-status -->
+## Feature status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Pet profile | planned | Pet CRUD |
+| Auth login | implemented | OAuth2 |
+<!-- devflow-managed:end:feature-status -->
+
+## Custom User Notes
+Keep this untouched.
+PEOF
+
+out=$(st product-status 022 in-progress)
+assert_contains "product-status: matches slug and updates to in-progress" "$out" "updated: devflow/context/product.md"
+assert_contains "product-status: row status updated" "$(grep 'Pet profile' devflow/context/product.md)" "| Pet profile | in-progress | Pet CRUD |"
+assert_contains "product-status: unrelated row preserved" "$(grep 'Auth login' devflow/context/product.md)" "| Auth login | implemented | OAuth2 |"
+assert_contains "product-status: custom user notes preserved" "$(cat devflow/context/product.md)" "Keep this untouched."
+
+out=$(st product-status shipped 022)
+assert_contains "product-status: shipped normalizes to implemented" "$out" "022_pet-profile → implemented"
+assert_contains "product-status: row updated to implemented" "$(grep 'Pet profile' devflow/context/product.md)" "| Pet profile | implemented | Pet CRUD |"
+
+# Appends row when feature is missing; monorepo App column supported
+feature 023_billing draft implementing
+sed -i.bak 's/^\*\*Status:\*\* draft/**App:** api\n**Status:** draft/' devflow/features/023_billing/task.md
+cat > devflow/context/product.md <<'PEOF'
+<!-- devflow-managed:start:feature-status -->
+## Feature status
+
+| Feature | App | Status | Notes |
+| --- | --- | --- | --- |
+| Auth login | web | implemented | OAuth2 |
+<!-- devflow-managed:end:feature-status -->
+PEOF
+out=$(st product-status 023 in-progress --notes "Stripe checkout")
+assert_contains "product-status: appends missing row with App column" "$out" "added: devflow/context/product.md"
+assert_contains "product-status: appended row has App and Notes" "$(grep '023_billing' devflow/context/product.md)" "| 023_billing | api | in-progress | Stripe checkout |"
+
+out=$(st product-status 023 bogus); rc=$?
+assert_equals "product-status: invalid status exits 2" "$rc" "2"
+
+# Missing managed markers skips cleanly without corrupting file
+printf '## Feature status\n\n| Feature | Status | Notes |\n| --- | --- | --- |\n| X | planned | Y |\n' > devflow/context/product.md
+out=$(st product-status 023 implemented)
+assert_contains "product-status: missing markers skips cleanly" "$out" "managed block missing"
+teardown
+
+# ── session-cfg, handoff archive & handoffs.jsonl telemetry (21 f2-3) ────────
+setup
+feature 024_sess draft implementing
+mkdir -p devflow
+cat > devflow/config.md <<'CEOF'
+# DevFlow Config
+**Layout version:** 3
+**Adapter:** nextjs
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | always |
+| slice_break_files | 6 |
+| archive | on |
+CEOF
+assert_equals "session-cfg: reads suggest_clear" "$(st session-cfg suggest_clear heavy)" "always"
+assert_equals "session-cfg: reads slice_break_files" "$(st session-cfg slice_break_files 8)" "6"
+assert_equals "session-cfg: missing key returns default" "$(st session-cfg unknown_key fallback)" "fallback"
+
+st handoff write 024 --step devflow.plan --next devflow.implement --reason planned-boundary --body - >/dev/null <<'HEOF'
+## Done this session
+- First handoff
+## Next action
+/devflow.implement
+## Read first
+- plan.md
+HEOF
+st handoff write 024 --step devflow.implement --next devflow.test --reason planned-boundary --body - >/dev/null <<'HEOF'
+## Done this session
+- Second handoff
+## Next action
+/devflow.test
+## Read first
+- plan.md
+HEOF
+ARCH_CNT=$(ls devflow/features/024_sess/.handoffs/handoff-*.md 2>/dev/null | wc -l | tr -d ' ')
+assert_equals "handoff archive: previous handoff archived when archive=on" "$ARCH_CNT" "1"
+st handoff consume 024 --via step >/dev/null
+assert_contains "handoffs.jsonl: records handoff.write" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.write"'
+assert_contains "handoffs.jsonl: records handoff.consume" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.consume"'
+
+# slice-log telemetry (16 fase 2)
+st slice-log 024 --event wave --wave 2 --slices 2,3 --duration-ms 1200 >/dev/null
+st slice-log 024 --event slice --slice 2 --route mid --model sonnet --result ok --files 3 --escalations 0 --duration-ms 800 >/dev/null
+st slice-log 024 --event wave_fix --wave 2 --attributed 1 --unattributed 0 >/dev/null
+assert_equals "slices.jsonl: 3 rows recorded" "$(wc -l < .devflow-metrics/slices.jsonl | tr -d ' ')" "3"
+assert_contains "slices.jsonl: implement.wave recorded" "$(cat .devflow-metrics/slices.jsonl)" '"event":"implement.wave"'
+assert_contains "slices.jsonl: implement.slice recorded" "$(cat .devflow-metrics/slices.jsonl)" '"event":"implement.slice"'
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

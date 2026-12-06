@@ -55,7 +55,7 @@ All generated sections use `<!-- devflow-managed:start:<section-id> -->...<!-- d
    - If `next.config.js`, `next.config.mjs`, or `next.config.ts` exists, or `next` is in `package.json`, adapter is `nextjs`.
    - If `nest-cli.json` exists, or `@nestjs/core` is in `package.json`, adapter is `nestjs`.
 2. If the stack cannot be detected automatically, ask the user: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait for their choice.
-3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` → **Setup: config commands**.
+3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` → **Setup: config commands** (and optional P6 `## Risk policy` / `## Sessions` / `## Docs` defaults — setting `CHANGELOG.md` to `off` when release-please/`.changeset`/`.releaserc*` is detected).
 
 **Monorepo:**
 
@@ -182,6 +182,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/managed-blocks.sh" repl
 - file exists, no `--force`: replaces only the matching `<!-- devflow-managed:start:<section-id> -->...<!-- devflow-managed:end:<section-id> -->` block, preserving user content byte-for-byte
 - exit 3 (marker-less DevFlow-looking headings present): stop, list conflicts, ask user whether to replace with managed blocks (`--append` after confirmation) or abort — never duplicate sections (plugin `CONTRIBUTING.md` → **Managed-Section Discipline**)
 - file exists + `--force`: overwrite full file (preserving frontmatter + backlink for `devflow/context/*.md`)
+- `devflow/playbook.md` (ADR 0036): create from `${CLAUDE_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` if missing; if present, update only `<!-- devflow-managed:start:playbook-intro -->` (never overwrite `## Entries`, even on `--force`)
 
 After writing, generate and verify recursive indexes (D9, D11):
 ```bash
@@ -191,7 +192,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" --check
 
 ### Step 7b - Gitignore (runtime artifacts & doc tracking)
 
-Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json` and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded).
+Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json`, `.devflow-risk.json`, and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded). Optional PR risk policy (P6): if `devflow/risk-policy.json` is missing, copy `${CLAUDE_PLUGIN_ROOT}/references/risk-policy.default.json` (`labels_enabled: true`, `automerge.mode: native` on `docs`; propose `core_paths` from `CODEOWNERS` / code index if present).
 
 ### Step 7c - Install adapter setup dependencies (required)
 
@@ -233,9 +234,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/config.md`, `${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
+| Reads | `@devflow/config.md`, `${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`, `${CLAUDE_PLUGIN_ROOT}/references/risk-policy.default.json`, `assets/config-template.md`, `assets/notify-template.md`, `assets/*.template.md` + `${CLAUDE_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` (fallback), `references/{managed-blocks,migration,questionnaire,placeholder-map,dependency-install,architecture-generation}.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/setup.md` (including `Setup dependencies`) — per declared app in monorepo mode |
 | Reads (conditional) | `references/anti-patterns.md` (Anti-patterns catalog — when unsure / retry) |
 | Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/managed-blocks.sh` (`frontmatter`, `replace`, `check`), `scripts/token-budget.sh`, `scripts/ensure-gitignore.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
-| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md` (fallback `owner: devflow`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md`, `devflow/docs/**`, `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
+| Writes | `AGENTS.md` (root), `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md` (fallback `owner: devflow`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/context/{registry,constitution,product}.md`, `devflow/playbook.md`, `devflow/**/README.md`, `devflow/docs/**`, `devflow/risk-policy.json` (optional), `@devflow/config.md` (`**Layout version:** 3`); `.gitignore` |
 | Side effects | Installs adapter setup dependencies; UI adapters: installs `impeccable` (project scope) and runs `init`/`document` (`PRODUCT.md`, `DESIGN.md`) or DevFlow fallback |
 | Next step | `devflow.task` |

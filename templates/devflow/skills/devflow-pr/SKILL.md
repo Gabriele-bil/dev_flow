@@ -101,7 +101,7 @@ bash "@devflow/skills/devflow-pr/scripts/open-pr.sh" open \
 rm -f "$BODY_FILE"
 ```
 
-Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`) and `task.md` (`## Assumptions & Risks`, `## Notes`). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow.discover`).
+Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`), `task.md` (`## Assumptions & Risks`, `## Notes`), `docs-proposals.md` (into `## Documentation` alongside `doc-keeper` updates), and added/incremented `devflow/playbook.md` entries (summarize `candidate` rules under `## Decisions worth knowing` so reviewers inspect them before merge). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow.discover`).
 
 **PR prose fidelity:** Write concrete mechanisms, touched layers, and verified command outputs. Never use AI-slop boosters (`seamless`, `robust`, `comprehensive`, `transformative`, `in conclusion`) or claim checks passed unless they were executed in Step 3.
 - **Plan↔diff two-way match:** compare `plan.md` **File List** against `git diff --name-only "$BASE_BRANCH"...HEAD` both ways — explain planned files absent from diff and diff files absent from **File List** in **Decisions worth knowing** or **Autonomous Decisions & Discrepancies**.
@@ -110,13 +110,26 @@ Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `#
 
 PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template.md`.
 
+## Step 5b - PR risk scoring, labels, and native automerge (ADR 0037)
+
+After `open-pr.sh open`, before Step 6:
+
+1. Resolve PR number (`PR_NUM=$(gh pr view --json number -q .number 2>/dev/null || true)`) and compute deterministic score (writes `.devflow-risk.json` and appends one Telemetry v2 row to `.devflow-metrics/risk.jsonl`):
+   ```bash
+   bash "@devflow/scripts/pr-risk.sh" "[NNN]_[feature-name]" ${PR_NUM:+--pr "$PR_NUM"} --json > .devflow-risk.json
+   ```
+2. Dispatch `@devflow/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation; raising above `low` disqualifies automerge.
+3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `gh pr comment` / `gh api` (if `gh` fails, warn and continue — never block PR creation).
+4. **Labels (`labels_enabled: true` default):** create missing labels idempotently (`gh label create "risk:low" --color "0E8A16" --force`, `"risk:normal"` `"FBCA04"`, `"risk:high"` `"D93F0B"`, `"automerge-candidate"` `"1D76DB"` — warn and continue on permission errors), remove stale `risk:*` / `automerge-candidate` labels, then `gh pr edit "$PR_NUM" --add-label ...` matching final risk class (`+ automerge-candidate` when eligible).
+5. **Native automerge (`automerge_mode: native` default on `docs`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score`, `types` ⊆ `allowed_types` [`docs`], zero vetoes), and checks are not failing, run `gh pr merge "$PR_NUM" --auto --<method>` (`squash` default). Direct `gh pr merge` without `--auto` is forbidden and blocked by `pre-bash-destructive-guard.sh`.
+
 ## Step 6 - Finalize status, commit, push, and notify user
 
 After successful `gh pr create`:
 
 1. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `devflow/context/registry.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `devflow/context/registry.md` under `## Conventions & Patterns` using the template of `@devflow/skills/devflow-learn/SKILL.md` → `promote` (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
 
-2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), commit updated status files (plus `devflow/context/registry.md` and `devflow/board/board-data.*` if modified), and push:
+2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), update `devflow/context/product.md` feature status to `implemented` via `devflow-state.sh product-status`, commit updated status files (plus `devflow/context/registry.md`, `devflow/context/product.md`, and `devflow/board/board-data.*` if modified), and push:
 
 ```bash
 bash "@devflow/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
@@ -128,6 +141,7 @@ bash "@devflow/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-na
 
    Title: [PR title]
    Link: [PR URL returned by gh CLI]
+   Risk: [low|normal|high] ([score]/100) · [automerge enabled | label applied | shadow]
    [UI preview: /tmp/devflow-ui-preview-[NNN]-[feature-name].png — drag into the PR to attach]   ← only if captured
    [Left unstaged: <paths>]                                                                      ← only if any
 
@@ -159,8 +173,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `references/commit-types.md`, `references/ui-screenshots.md`, `assets/pr-title.txt`, `assets/pr-body-template.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `@devflow/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `@devflow/scripts/devflow-state.sh`, `@devflow/scripts/verify-stamp.sh` |
-| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
-| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`) |
+| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `devflow/playbook.md` (Step 5 candidate summary); `docs-proposals.md` (Step 5 `## Documentation`); `devflow/risk-policy.json`, `@devflow/references/risk-policy.default.json`, `.devflow-risk.json` (Step 5b) |
+| Runs | `@devflow/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `@devflow/scripts/devflow-state.sh`, `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/pr-risk.sh` |
+| Dispatches (conditional) | `@devflow/agents/pr-risk-assessor.md` (Step 5b) |
+| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, `.devflow-docs-packet.md`, PR body temp file |
+| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`), `.devflow-risk.json`, `.devflow-metrics/risk.jsonl` |
 | Next step | - (end of pipeline) |

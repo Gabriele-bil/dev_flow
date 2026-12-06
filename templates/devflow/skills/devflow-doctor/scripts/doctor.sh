@@ -810,6 +810,39 @@ if [[ "$_HAS_UI_APP" == true && -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPA
   fi
 fi
 
+# E2E smoke readiness check (ADR 0033)
+if [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" && "$DETECTED_ADAPTER" != "unknown" ]]; then
+  case "$DETECTED_ADAPTER" in
+    nextjs|angular)
+      if [[ -f "$WORKSPACE_ROOT/playwright.config.ts" || -f "$WORKSPACE_ROOT/playwright.config.js" || -f "$WORKSPACE_ROOT/playwright.config.mjs" ]]; then
+        if [[ -x "$WORKSPACE_ROOT/node_modules/.bin/playwright" ]] || command -v playwright >/dev/null 2>&1; then
+          PIPELINE_RESULTS+=("E2E Smoke Target|OK|Playwright config and runner detected")
+        else
+          PIPELINE_RESULTS+=("E2E Smoke Target|WARN|Playwright config found but playwright binary missing")
+          WARNINGS=$((WARNINGS + 1))
+          REMEDIATIONS+=("Install Playwright browsers/runner: npx playwright install")
+        fi
+      else
+        PIPELINE_RESULTS+=("E2E Smoke Target|INFO|No playwright.config.* found — E2E specs will mark L4b N/A (PARTIAL) until configured")
+      fi
+      ;;
+    flutter)
+      if command -v maestro >/dev/null 2>&1 || [[ -d "$WORKSPACE_ROOT/integration_test" ]]; then
+        PIPELINE_RESULTS+=("E2E Smoke Target|OK|Flutter E2E target ready (maestro or integration_test/)")
+      else
+        PIPELINE_RESULTS+=("E2E Smoke Target|INFO|Neither maestro nor integration_test/ found — UI E2E will mark L4b N/A (PARTIAL)")
+      fi
+      ;;
+    nestjs)
+      if compgen -G "$WORKSPACE_ROOT/test/*.e2e-spec.ts" >/dev/null 2>&1 || [[ -f "$WORKSPACE_ROOT/test/jest-e2e.json" ]]; then
+        PIPELINE_RESULTS+=("E2E Smoke Target|OK|NestJS Supertest e2e target configured")
+      else
+        PIPELINE_RESULTS+=("E2E Smoke Target|INFO|No test/jest-e2e.json or *.e2e-spec.ts found")
+      fi
+      ;;
+  esac
+fi
+
 # ── Section 6: Startup Context Audit (--context) ────────────────────────────
 CONTEXT_RESULTS=()
 CONTEXT_TOTAL_TOKENS=0

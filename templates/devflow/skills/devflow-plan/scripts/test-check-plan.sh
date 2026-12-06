@@ -57,6 +57,56 @@ if grep -qF "missing '**Complexity:**" <<< "$out" && grep -qF "missing '## Archi
 else
   fail "T3b: output" "$out"
 fi
+
+# T4: standard profile or tagged ACs enforce ## Test plan + [e2e] mapping
+cat > devflow/features/001_demo/task.md <<'EOF'
+# Task
+## Acceptance Criteria
+- [ ] **AC-1 (UC-1) [e2e] — Flow:** GIVEN u WHEN submit THEN saved
+- [ ] **AC-2 (UC-1) [unit] — Rule:** GIVEN v WHEN check THEN ok
+EOF
+cat > devflow/features/001_demo/plan.md <<'EOF'
+# Plan
+**Complexity:** 8 (standard)
+## Architecture impact
+none
+## Traceability
+| UC-1 | AC-1, AC-2 | src/existing.ts |
+## Test plan
+| AC | Level | Case | Test file | Selectors / Contract |
+| --- | --- | --- | --- | --- |
+| AC-1 | e2e | submit flow | e2e/demo.spec.ts | data-testid: submit-btn |
+| AC-2 | unit | rule check | src/existing.spec.ts | — |
+## File List
+### 001. `src/existing.ts` - modify [pending]
+EOF
+bash "$CHK_SH" devflow/features/001_demo/plan.md
+assert_eq "T4a: valid ## Test plan with [e2e] row passes" "$?" "0"
+
+cat > devflow/features/001_demo/plan.md <<'EOF'
+# Plan
+**Complexity:** 8 (standard)
+## Architecture impact
+none
+## Traceability
+| UC-1 | AC-1, AC-2 | src/existing.ts |
+## Test plan
+| AC | Level | Case | Test file | Selectors / Contract |
+| --- | --- | --- | --- | --- |
+| AC-1 | unit | unit only | src/existing.spec.ts | — |
+## File List
+### 001. `src/existing.ts` - modify [pending]
+EOF
+set +e
+out=$(bash "$CHK_SH" devflow/features/001_demo/plan.md)
+rc=$?
+set -e
+assert_eq "T4b: missing e2e row and missing AC-2 exit 1" "$rc" "1"
+if grep -qF "no e2e-level row" <<< "$out" && grep -qF "missing AC-2 in ## Test plan" <<< "$out"; then
+  pass "T4c: catches missing e2e mapping and uncovered AC in ## Test plan"
+else
+  fail "T4c: output" "$out"
+fi
 teardown
 
 echo ""

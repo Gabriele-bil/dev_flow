@@ -54,6 +54,7 @@ Resolve adapter, adapter root, and app working directory per `${DEVFLOW_PLUGIN_R
 
 Read before starting:
 
+- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —`, read first, honor `## Carry forward`, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`; on chat pause follow `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`)
 - `devflow/context/constitution.md`
 - `devflow/context/registry.md`
 
@@ -95,7 +96,7 @@ On error: resolve autonomously; max 3 attempts; then escalate per `${DEVFLOW_PLU
 
 ### Step 6 - Notify user
 
-`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan beautified`.
+`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan beautified`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`handoff write [NNN] --step devflow.beautify --next devflow.test --reason planned-boundary --body -`) and suggest `/clear` per `suggest_clear`.
 
 **Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`).
 
@@ -134,7 +135,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads (conditional) | `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) — UI consistency, states, and a11y rules; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/analysis-axes.md`, `references/accessibility-checklist.md` (a11y axis), `references/improvement-rules.md` (Step 4), `assets/report-template.md` (Step 6), `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Writes | improvements to existing files only (no new files) |
-| Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates) |
+| Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates); `handoff.md` (boundary) |
 | Next step | `devflow.test` |
 | Reads (adapter) | `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/beautify.md` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

@@ -30,12 +30,17 @@
 #   devflow-state.sh run feature <NNN_name> | bump | status | disarm [--result R] [--steps S]
 #   devflow-state.sh handoff write [F] --step S --next N --reason R [--body file|-]
 #   devflow-state.sh handoff show [F] [--section next|read|carry]
-#   devflow-state.sh handoff consume [F] | lint [F]
+#   devflow-state.sh handoff consume [F] [--via resume|step|session-start] | lint [F]
+#   devflow-state.sh session-cfg <key> [default]
+#                                         read key from devflow/config.md ## Sessions (P6 optional)
 #   devflow-state.sh config-cmd <key> [app]
 #                                         read key from devflow/config.md ## Commands (exit 1 if missing)
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
+#   devflow-state.sh slice-log [F] --event wave|slice|wave_fix [--wave N] [--slices S] [--slice N] [--route R] [--model M] [--result R] [--files N] [--escalations N] [--duration-ms N]
 #   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
 #   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
+#   devflow-state.sh product-status [F] <planned|in-progress|implemented|deprecated> [--notes TEXT]
+#                                         update devflow/context/product.md feature-status managed table
 #   devflow-state.sh feedback [F] <note...>
 #                                         record user experience feedback for the feature
 #   devflow-state.sh lint plan|task [F] [--adapter A]
@@ -339,6 +344,53 @@ cmd_review_log() {
       rework_target:$rw, iteration:$iter}' 2>/dev/null) || true
   [ -n "$row" ] && df_metric reviews "$row" artifact
   echo "review logged for $FEATURE (critical:$crit required:$req optional:$opt discarded:$disc rework:$rework)"
+}
+
+cmd_slice_log() {
+  local feat="" ev="" wave="" slices="" slice="" route="" model="" res="" files=0 esc=0 dur=0 attr=0 unattr=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --event) ev="$2"; shift 2 ;;
+      --wave) wave="$2"; shift 2 ;;
+      --slices) slices="$2"; shift 2 ;;
+      --slice) slice="$2"; shift 2 ;;
+      --route) route="$2"; shift 2 ;;
+      --model) model="$2"; shift 2 ;;
+      --result) res="$2"; shift 2 ;;
+      --files) files="$2"; shift 2 ;;
+      --escalations) esc="$2"; shift 2 ;;
+      --duration-ms) dur="$2"; shift 2 ;;
+      --attributed) attr="$2"; shift 2 ;;
+      --unattributed) unattr="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  case "$ev" in wave|slice|wave_fix) ;; *) die "usage: slice-log [feature] --event wave|slice|wave_fix ..." 2 ;; esac
+  need_feature "$feat"
+  [ -n "$HAS_JQ" ] || { echo "slice-log skipped: jq not installed"; return 0; }
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local row
+  row=$(jq -cn \
+    --arg ts "$(now)" --arg feat "$FEATURE" --arg ev "implement.$ev" \
+    --arg wave "$wave" --arg slices "$slices" --arg slice "$slice" \
+    --arg route "$route" --arg model "$model" --arg res "$res" \
+    --argjson files "${files:-0}" --argjson esc "${esc:-0}" --argjson dur "${dur:-0}" \
+    --argjson attr "${attr:-0}" --argjson unattr "${unattr:-0}" \
+    '{ts:$ts, feature:$feat, event:$ev,
+      wave:(if $wave=="" then null else ($wave|tonumber? // $wave) end),
+      slices:(if $slices=="" then null else ($slices|split(",")) end),
+      slice:(if $slice=="" then null else ($slice|tonumber? // $slice) end),
+      route:(if $route=="" then null else $route end),
+      model:(if $model=="" then null else $model end),
+      result:(if $res=="" then null else $res end),
+      files:(if $ev=="implement.slice" then $files else null end),
+      escalations:(if $ev=="implement.slice" then $esc else null end),
+      attributed:(if $ev=="implement.wave_fix" then $attr else null end),
+      unattributed:(if $ev=="implement.wave_fix" then $unattr else null end),
+      duration_ms:$dur} | with_entries(select(.value != null))' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric slices "$row" artifact
+  echo "slice-log recorded: implement.$ev ($FEATURE)"
 }
 
 cmd_backprop() {
@@ -724,7 +776,7 @@ cmd_lint() {
       if (index(clean, "<!--") > 0) { sub(/<!--.*/, "", clean); in_comment = 1 }
       if (clean ~ /^[[:space:]]*```/) { in_fence = !in_fence; clean = "" }
 
-      if (!in_fence && clean != "" && (sec == "Overview" || sec == "Architecture decisions" || sec == "Risks and mitigations" || sec == "Open questions" || sec == "Traceability" || sec == "File List" || sec == "Decision flags" || sec == "Implementation checkpoints" || sec == "Edge Cases & Error Handling")) {
+      if (!in_fence && clean != "" && (sec == "Overview" || sec == "Architecture decisions" || sec == "Risks and mitigations" || sec == "Open questions" || sec == "Traceability" || sec == "Test plan" || sec == "File List" || sec == "Decision flags" || sec == "Implementation checkpoints" || sec == "Edge Cases & Error Handling")) {
         if (clean ~ /(^|[^[:alnum:]_])(TODO|TBD|[Pp]laceholder)([^[:alnum:]_]|$)|\{\{/) {
           add_err(NR, "placeholder or unresolved template marker in " sec)
         }
@@ -1137,6 +1189,27 @@ cmd_branch() {
   fi
 }
 
+_session_cfg() {
+  local key="$1" def="${2:-}" cfg="devflow/config.md" val=""
+  if [ -f "$cfg" ] && grep -q '^## Sessions' "$cfg" 2>/dev/null; then
+    val=$(awk -v k="$key" '
+      /^## Sessions/ { on=1; next }
+      on && /^## / { exit }
+      on && /^\|/ {
+        if ($0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) next
+        n = split($0, c, "|")
+        c1 = c[2]; c2 = c[3]
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c1)
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c2)
+        sub(/[[:space:]]*<!--.*$/, "", c2)
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c2)
+        if (c1 == k && c2 != "" && c2 != "—") { print c2; exit }
+      }
+    ' "$cfg")
+  fi
+  printf '%s' "${val:-$def}"
+}
+
 cmd_handoff() {
   local sub="$1"; shift || die "usage: handoff write|show|consume|lint [feature] ..."
   local feat=""
@@ -1160,6 +1233,11 @@ cmd_handoff() {
       need_feature "$feat"
       _acquire_lock "$FDIR/.state"
       local hoff="$FDIR/handoff.md" plan="$FDIR/plan.md" task="$FDIR/task.md"
+      if [ -f "$hoff" ] && [ "$(_session_cfg archive off)" = "on" ]; then
+        mkdir -p "$FDIR/.handoffs"
+        cp -f "$hoff" "$FDIR/.handoffs/handoff-$(date -u +%Y%m%dT%H%M%SZ).md" 2>/dev/null || true
+        df_gitignore ".handoffs/"
+      fi
       local body_txt=""
       if [ "$body_src" = "-" ]; then
         body_txt=$(cat)
@@ -1318,7 +1396,15 @@ cmd_handoff() {
       } > "$tmp_out"
       mv -f "$tmp_out" "$hoff" || { rm -f "$tmp_out"; rm -rf "$tmp_dir"; die "could not write $hoff"; }
       rm -rf "$tmp_dir"
-      local nlines; nlines=$(wc -l < "$hoff" | tr -d ' ')
+      local nlines bytes writer="model"
+      nlines=$(wc -l < "$hoff" | tr -d ' ')
+      bytes=$(wc -c < "$hoff" | tr -d ' ')
+      [ "$reason" = "auto-fallback" ] && writer="script-fallback"
+      if [ -n "$HAS_JQ" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric handoffs "$(jq -cn --arg ts "$(now)" --arg f "$FEATURE" --arg sf "$step" --arg st "$next" \
+          --arg r "$reason" --arg w "$writer" --argjson l "$nlines" --argjson b "$bytes" \
+          '{ts:$ts, event:"handoff.write", feature:$f, step_from:$sf, step_to:$st, reason:$r, lines:$l, bytes:$b, writer:$w}')" artifact
+      fi
       echo "handoff written: $hoff ($nlines lines · reason: $reason)"
       _release_lock
       ;;
@@ -1351,12 +1437,25 @@ cmd_handoff() {
       ' "$hoff"
       ;;
     consume)
-      feat="$1"
+      local via="step"
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --via) via="$2"; shift 2 ;;
+          *) feat="$1"; shift ;;
+        esac
+      done
       need_feature "$feat"
       _acquire_lock "$FDIR/.state"
-      local hoff="$FDIR/handoff.md" ts_now tmp
+      local hoff="$FDIR/handoff.md" ts_now tmp written_ts age_s=0
       [ -f "$hoff" ] || die "$hoff not found" 1
       ts_now=$(now)
+      written_ts=$(grep -m1 '^\*\*Written:\*\*' "$hoff" 2>/dev/null | sed -nE 's/^\*\*Written:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p' || true)
+      if [ -n "$HAS_JQ" ] && [ -n "$written_ts" ]; then
+        local w_ep n_ep
+        w_ep=$(jq -rn --arg t "$written_ts" '$t | fromdateiso8601? // empty' 2>/dev/null || true)
+        n_ep=$(date -u +%s)
+        [ -n "$w_ep" ] && [ "$n_ep" -ge "$w_ep" ] && age_s=$((n_ep - w_ep))
+      fi
       tmp=$(mktemp "$hoff.XXXXXX") || die "mktemp failed"
       if grep -q '^\*\*Consumed:\*\*' "$hoff"; then
         awk -v t="$ts_now" '!done && /^\*\*Consumed:\*\*/ { print "**Consumed:** " t; done=1; next } { print }' "$hoff" > "$tmp"
@@ -1366,6 +1465,10 @@ cmd_handoff() {
         { printf '**Consumed:** %s\n' "$ts_now"; cat "$hoff"; } > "$tmp"
       fi
       mv -f "$tmp" "$hoff" || { rm -f "$tmp"; die "could not write $hoff"; }
+      if [ -n "$HAS_JQ" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric handoffs "$(jq -cn --arg ts "$ts_now" --arg f "$FEATURE" --arg v "$via" --argjson age "$age_s" \
+          '{ts:$ts, event:"handoff.consume", feature:$f, age_s:$age, via:$v}')" artifact
+      fi
       echo "handoff consumed: $hoff ($ts_now)"
       _release_lock
       ;;
@@ -1545,6 +1648,182 @@ cmd_check_layout() {
   echo "layout: v$ver"
 }
 
+_normalize_product_status() {
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    planned) echo "planned" ;;
+    in-progress|in_progress|implementing) echo "in-progress" ;;
+    implemented|shipped|pr-opened) echo "implemented" ;;
+    deprecated) echo "deprecated" ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_product_status() {
+  local feat="" raw_status="" status="" notes="" notes_set=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --notes) notes="$2"; notes_set=1; shift 2 ;;
+      --feature) feat="$2"; shift 2 ;;
+      -*) die "product-status: unknown option $1" 2 ;;
+      *)
+        if [ -z "$raw_status" ] && _normalize_product_status "$1" >/dev/null 2>&1; then
+          raw_status="$1"
+        elif [ -z "$feat" ]; then
+          feat="$1"
+        elif [ -z "$raw_status" ]; then
+          raw_status="$1"
+        else
+          die "usage: product-status [feature] <planned|in-progress|implemented|deprecated> [--notes TEXT]" 2
+        fi
+        shift
+        ;;
+    esac
+  done
+  [ -n "$raw_status" ] || die "usage: product-status [feature] <planned|in-progress|implemented|deprecated> [--notes TEXT]" 2
+  status=$(_normalize_product_status "$raw_status") || die "product-status: invalid status '$raw_status' (expected: planned|in-progress|implemented|deprecated)" 2
+  need_feature "$feat"
+
+  local pfile="devflow/context/product.md"
+  if [ ! -f "$pfile" ]; then
+    echo "product-status: $pfile not found (skipped)"
+    return 0
+  fi
+
+  _acquire_lock "$FDIR/.state"
+  if ! grep -qF '<!-- devflow-managed:start:feature-status -->' "$pfile" || ! grep -qF '<!-- devflow-managed:end:feature-status -->' "$pfile"; then
+    _release_lock
+    echo "product-status: feature-status managed block missing in $pfile (skipped)"
+    return 0
+  fi
+
+  local f_num="${FEATURE%%_*}" f_slug="${FEATURE#*_}" f_title="" f_app="" today tmp action
+  [ "$f_slug" = "$FEATURE" ] && f_slug=""
+  if [ -f "$FDIR/task.md" ]; then
+    f_title=$(awk '/^#[[:space:]]+/ {
+      t = $0
+      sub(/^#[[:space:]]+/, "", t)
+      sub(/^(Task|Feature):[[:space:]]*/, "", t)
+      sub(/^TASK-[0-9]+:[[:space:]]*/, "", t)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", t)
+      print t
+      exit
+    }' "$FDIR/task.md" 2>/dev/null)
+    f_app=$(_field "$FDIR/task.md" "App" | tr -d ' `')
+  fi
+  if [ -z "$f_app" ] && [ -f "$FDIR/plan.md" ]; then
+    f_app=$(_field "$FDIR/plan.md" "App" | tr -d ' `')
+  fi
+  today=$(date -u +%Y-%m-%d)
+
+  tmp=$(mktemp "$pfile.XXXXXX") || { _release_lock; die "mktemp failed"; }
+  action=$(awk -v feat_id="$FEATURE" -v f_num="$f_num" -v f_slug="$f_slug" -v f_title="$f_title" -v f_app="$f_app" \
+               -v new_status="$status" -v new_notes="$notes" -v notes_set="$notes_set" -v today="$today" -v out_file="$tmp" '
+    function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+    function clean_md(s) {
+      s = trim(s)
+      gsub(/[`*]/, "", s)
+      return trim(s)
+    }
+    function norm(s) {
+      s = tolower(clean_md(s))
+      gsub(/[-_[:space:]]+/, " ", s)
+      return trim(s)
+    }
+    function is_match(cell,    c, nl) {
+      c = clean_md(cell)
+      if (c == "" || c ~ /^\{\{/) return 0
+      if (tolower(c) == tolower(feat_id)) return 1
+      if (f_slug != "" && tolower(c) == tolower(f_slug)) return 1
+      if (f_slug != "" && norm(c) == norm(f_slug)) return 1
+      if (f_title != "" && norm(c) == norm(f_title)) return 1
+      if (f_num != "" && (c ~ ("^" f_num "([_-]|$)") || tolower(c) ~ ("^task-" f_num "([^0-9]|$)"))) return 1
+      return 0
+    }
+    function format_row(arr, ncols,    k, r) {
+      r = "|"
+      for (k = 1; k <= ncols; k++) r = r " " trim(arr[k]) " |"
+      return r
+    }
+    function build_new_row(    arr, k, res) {
+      for (k = 1; k <= ncols; k++) arr[k] = "—"
+      if (c_feat > 0) arr[c_feat] = feat_id
+      if (c_stat > 0) arr[c_stat] = new_status
+      if (c_app > 0) arr[c_app] = (f_app != "" ? f_app : "—")
+      if (c_notes > 0) arr[c_notes] = (notes_set == 1 ? new_notes : (f_title != "" ? f_title : "—"))
+      return format_row(arr, ncols)
+    }
+    BEGIN {
+      in_fm = 0; fm_done = 0; in_block = 0; in_table = 0; sep_seen = 0
+      c_feat = 0; c_stat = 0; c_app = 0; c_notes = 0; ncols = 0
+      matched = 0; buf_count = 0; insert_after = -1
+    }
+    {
+      lines[NR] = $0
+      if (NR == 1 && $0 ~ /^---[[:space:]]*$/) { in_fm = 1 }
+      else if (in_fm && !fm_done) {
+        if ($0 ~ /^---[[:space:]]*$/) { fm_done = 1 }
+        else if ($0 ~ /^updated:[[:space:]]*/) { lines[NR] = "updated: " today }
+      }
+      if ($0 ~ /<!-- devflow-managed:start:feature-status -->/) { in_block = 1; next }
+      if (in_block && $0 ~ /<!-- devflow-managed:end:feature-status -->/) {
+        if (!matched && c_feat > 0 && c_stat > 0 && insert_after > 0) {
+          new_row = build_new_row()
+          insert_line = insert_after
+        }
+        in_block = 0
+        next
+      }
+      if (in_block) {
+        if ($0 ~ /^\|/) {
+          n = split($0, raw, "|")
+          # pipe-delimited: raw[2]..raw[n-1] (or raw[n] if no trailing pipe)
+          last_c = (trim(raw[n]) == "" ? n - 1 : n)
+          col_cnt = last_c - 1
+          if (c_feat == 0 && tolower($0) ~ /feature/ && tolower($0) ~ /status/) {
+            ncols = col_cnt
+            for (k = 1; k <= ncols; k++) {
+              h = tolower(trim(raw[k + 1]))
+              if (h ~ /^feature/) c_feat = k
+              else if (h ~ /^status/) c_stat = k
+              else if (h ~ /^app/) c_app = k
+              else if (h ~ /^notes/) c_notes = k
+            }
+            insert_after = NR
+          } else if (c_feat > 0 && $0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) {
+            sep_seen = 1
+            insert_after = NR
+          } else if (c_feat > 0 && sep_seen && col_cnt == ncols) {
+            insert_after = NR
+            for (k = 1; k <= ncols; k++) cols[k] = trim(raw[k + 1])
+            if (!matched && is_match(cols[c_feat])) {
+              cols[c_stat] = new_status
+              if (notes_set == 1 && c_notes > 0) cols[c_notes] = new_notes
+              if (c_app > 0 && f_app != "" && (cols[c_app] == "" || cols[c_app] == "—")) cols[c_app] = f_app
+              lines[NR] = format_row(cols, ncols)
+              matched = 1
+            }
+          }
+        }
+      }
+    }
+    END {
+      for (i = 1; i <= NR; i++) {
+        print lines[i] > out_file
+        if (insert_line == i && new_row != "") {
+          print new_row > out_file
+        }
+      }
+      if (matched) print "updated"
+      else if (new_row != "") print "added"
+      else print "unchanged"
+    }
+  ' "$pfile") || { rm -f "$tmp"; _release_lock; die "failed to update $pfile"; }
+
+  mv -f "$tmp" "$pfile" || { rm -f "$tmp"; _release_lock; die "could not write $pfile"; }
+  _release_lock
+  echo "product-status: $FEATURE → $status ($action: $pfile)"
+}
+
 case "$1" in
   check-layout) cmd_check_layout ;;
   resolve) resolve_feature "$2" && echo || exit 1 ;;
@@ -1562,10 +1841,13 @@ case "$1" in
   sync) need_feature "$2"; _acquire_lock "$FDIR/.state"; merge_state; printf 'synced · '; status_line; _release_lock ;;
   feedback) shift; cmd_feedback "$@" ;;
   review-log) shift; cmd_review_log "$@" ;;
+  slice-log) shift; cmd_slice_log "$@" ;;
   backprop) shift; cmd_backprop "$@" ;;
   gate) shift; cmd_gate "$@" ;;
+  product-status) shift; cmd_product_status "$@" ;;
   run) shift; cmd_run "$@" ;;
   handoff) shift; cmd_handoff "$@" ;;
+  session-cfg) shift; [ -n "${1:-}" ] || die "usage: session-cfg <key> [default]"; _session_cfg "$1" "${2:-}"; echo ;;
   config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;
   ""|-h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0" ;;
   *) die "unknown command '$1' (see --help)" ;;

@@ -17,6 +17,7 @@
 #   DF_TOOL(shell|write|edit|read|explore|ask|fetch|subagent|other|"")
 #   DF_FILE DF_CMD DF_URL DF_IS_ERROR(true|false|"") DF_SESSION DF_TRANSCRIPT
 #   DF_WORKSPACE (cwd is changed to it; DEVFLOW_WORKSPACE overrides)
+#   DF_SOURCE (SessionStart source: startup|resume|clear|compact|fork|"")
 #   Telemetry: DF_CALL_ID (tool_use_id, or conversationId-stepIdx on agy)
 #   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE DF_MCP_SERVER
 #   DF_RESPONSE_CHARS (size of the tool output fed back to the model)
@@ -26,7 +27,7 @@ df_read_input() {
   DF_RAW="$(cat 2>/dev/null || true)"
   DF_HOST="${DEVFLOW_HOST:-}"
   DF_EVENT="" DF_TOOL_RAW="" DF_TOOL="" DF_FILE="" DF_CMD="" DF_URL=""
-  DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE=""
+  DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE="" DF_SOURCE=""
   DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_MCP_SERVER="" DF_RESPONSE_CHARS=0
   DF_ERROR_RAW="" DF_EXIT_CODE=""
   local cwd_in="" event_in="" agy_shape=""
@@ -53,6 +54,7 @@ df_read_input() {
         @sh "DF_EXIT_CODE=\($ec // "")",
         @sh "DF_SESSION=\(.session_id // .conversationId // "")",
         @sh "DF_TRANSCRIPT=\(.transcript_path // .transcriptPath // "")",
+        @sh "DF_SOURCE=\(.source // "")",
         @sh "cwd_in=\(.cwd // ((.workspacePaths // [])[0]) // "")",
         @sh "DF_CALL_ID=\(.tool_use_id // (if .stepIdx != null then "\(.conversationId // "")-\(.stepIdx)" else "" end))",
         @sh "DF_AGENT_TYPE=\(.agent_type // "")",

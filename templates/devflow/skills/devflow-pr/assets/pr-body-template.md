@@ -6,7 +6,7 @@
 and how it fits into the product.]
 
 ## Decisions worth knowing
-[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, and Architecture decisions.]
+[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, Architecture decisions, and any `devflow/playbook.md` `candidate`/incremented entries added in this feature.]
 
 ## Review guide
 - **Where judgment matters:** [files/ranges requiring careful human review and why]
@@ -19,6 +19,9 @@ and how it fits into the product.]
 
 ## Testing
 [What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "@devflow/scripts/devflow-state.sh" report` → its Verification line.]
+
+## Documentation
+[`UPDATED` paths (`path:line`) synced by `doc-keeper`, plus any `PROPOSED` entries from `docs-proposals.md` — or "no doc changes".]
 
 ## Checklist
 [Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file.]

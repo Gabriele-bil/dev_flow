@@ -47,6 +47,7 @@ Applicable when the adapter is Web/UI (`nextjs`, `angular`) or Mobile (`flutter`
 - **Automated Web E2E:** Execute adapter-defined browser specs (e.g. `pnpm exec playwright test --grep "[feature]"`, `npm run e2e`).
 - **Automated Mobile E2E:** Execute mobile flows using Maestro (`maestro test .maestro/[feature].yaml`) or Flutter integration tests (`flutter test integration_test/features/[feature]/ -d emulator-[ID]`).
 - **Interactive Browser/Device Agent:** In agentic environments equipped with browser or emulator tools (e.g. Playwright MCP, Chrome DevTools MCP, or emulator driver), navigate to dev server or launch app on emulator, execute the user interaction flow, verify console logs/device state, and record verification evidence.
+- **Smoke E2E per profile (ADR 0033):** `quick` → optional; `standard` → at least 1 smoke E2E spec covering the primary user flow (`UC-1`); `thorough` → 1 smoke E2E spec per active Use Case (`UC-1..N`), using Slice 1 UI selectors / API contracts. Individual `[e2e]`/`[api]` ACs lacking a dedicated spec or runner remain `PARTIAL` (`L4a/L4b: N/A`, never `FAIL`); flaky E2E failures follow root-cause fixing (no `retry(N)` or quarantine list).
 - **No browser/device runner available:** If no automated E2E exists and no browser/device tool is configured or running, mark `L4b: N/A` (verdict PARTIAL).
 
 ## Procedure (per AC)

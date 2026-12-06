@@ -1,6 +1,6 @@
-# 10 — Stato attuale del plugin (snapshot 2026-12-04, branch `next`)
+# 10 — Stato attuale del plugin (aggiornato v3.1.0, 2026-12-06)
 
-Questa è la sintesi dell'analisi documentata in 01–09. Ogni documento ha una sezione finale **"Note e incongruenze rilevate"** con l'elenco completo e i riferimenti `file:step`. Qui sono raccolte per priorità.
+Questa sintesi nasce dallo snapshot iniziale (2026-12-04) aggiornato con i risultati di Fase 3 (`3.0.0`) e Fase 4 (`3.1.0`, ADR 0031–0037). Alcuni problemi storici F1–F15 / C1–C20 elencati più sotto risultano ora superati (in particolare `devflow.auto` F1/F2 ora orchestano implement + reviewer + doc-keeper + test-author, `stop-handoff-state.sh` copre `handoff.md`, e gli hook di stack/layout usano consumer v3).
 
 ## Salute generale
 

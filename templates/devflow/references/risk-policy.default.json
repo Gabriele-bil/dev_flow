@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "labels_enabled": true,
+  "thresholds": {
+    "low": 20,
+    "normal": 50
+  },
+  "core_paths": [],
+  "security_paths": [
+    "src/auth/**",
+    "**/auth/**",
+    "**/*guard*",
+    "**/*crypto*",
+    "**/*session*",
+    "**/*permission*"
+  ],
+  "use_codeowners": true,
+  "types": {
+    "docs": [
+      "*.md",
+      "*.mdx",
+      "docs/**",
+      "devflow/docs/**"
+    ],
+    "tests": [
+      "**/*.spec.*",
+      "**/*.test.*",
+      "*_test.dart",
+      "test/**",
+      "tests/**",
+      "e2e/**",
+      "integration_test/**",
+      ".maestro/**"
+    ],
+    "ui": [
+      "**/*.tsx",
+      "**/*.jsx",
+      "**/*.html",
+      "**/*.scss",
+      "**/*.css",
+      "lib/ui/**",
+      "**/widgets/**",
+      "**/components/**"
+    ],
+    "config": [
+      "*.json",
+      "*.yaml",
+      "*.yml",
+      "*.toml",
+      ".env*",
+      "tsconfig*.json"
+    ],
+    "ci": [
+      ".github/**",
+      ".gitlab-ci.yml",
+      "Dockerfile*",
+      "docker-compose*.yml",
+      "infra/**",
+      "terraform/**"
+    ],
+    "deps": [
+      "package.json",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      "pubspec.yaml",
+      "pubspec.lock"
+    ],
+    "migration": [
+      "migrations/**",
+      "prisma/migrations/**",
+      "supabase/migrations/**",
+      "**/migrations/**"
+    ]
+  },
+  "weights": {
+    "core_paths": 25,
+    "public_api": 15,
+    "delete_rename": 5,
+    "new_dep": 10,
+    "major_bump": 15,
+    "low_test_ratio": 10,
+    "partial_ac": 5,
+    "partial_ac_max": 15,
+    "e2e_gap": 10,
+    "coverage_gaps": 5,
+    "thorough": 10,
+    "decision_flag": 3,
+    "decision_flag_max": 15,
+    "required_exception": 10,
+    "hotfix": 10,
+    "non_devflow": 10,
+    "churn": 5,
+    "history_backprop_revert": 10
+  },
+  "labels": {
+    "low": "risk:low",
+    "normal": "risk:normal",
+    "high": "risk:high",
+    "automerge": "automerge-candidate"
+  },
+  "automerge": {
+    "mode": "native",
+    "method": "squash",
+    "max_score": 10,
+    "allowed_types": [
+      "docs"
+    ],
+    "never_automerge_paths": [
+      ".github/**"
+    ],
+    "never_automerge_authors": []
+  }
+}

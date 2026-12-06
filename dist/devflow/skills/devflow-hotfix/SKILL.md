@@ -49,7 +49,7 @@ Transitions: `ready → implementing → implemented → tested → shipped → 
 ### Step 2 - Failing test, then fix
 
 1. Resolve adapter + app per `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`; read `steps/test.md`, `steps/implement.md`. Status `implementing`.
-2. Write regression test (AC-2); run it. Must FAIL **on its assertion** for the reported reason (Prove-It — a broken import, compile error, or fixture error is not a failure seen; record the failure line). Passes or fails elsewhere → root cause or test wrong → back to Step 1.1.
+2. Build specification brief (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh" [NNN]`) and dispatch `${CLAUDE_PLUGIN_ROOT}/agents/test-author.md` to write the AC-2 regression test (without reading any fix; hosts without subagents write inline from `.devflow-test-brief.md` and record `Mode: single context — test author not separated` in `verification.md`), then run `test-brief.sh register [NNN] <test path>` and execute the test. Must FAIL **on its assertion** for the reported reason (Prove-It — a broken import, compile error, or fixture error is not a failure seen; record the failure line). Passes or fails elsewhere → root cause or test wrong → back to Step 1.1.
 3. Minimal fix at root cause, File List files only. Needs >3 files or design → stop, route `devflow.task`.
 4. Regression test passes; adapter format + analyze clean (monorepo: `(cd "<app-path>" && …)`). Mark entries `[done]`; Status `implemented`.
 
@@ -77,6 +77,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | Bug report from `$ARGUMENTS`, codebase, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, adapter `steps/test.md` + `steps/implement.md` |
 | Reads | `assets/hotfix-spec-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md` |
+| Runs (conditional) | `${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh`, `${CLAUDE_PLUGIN_ROOT}/agents/test-author.md` (Step 2 regression test) |
 | Writes | `devflow/features/[NNN]_hotfix-[name]/task.md`, `plan.md`, `verification.md`, fix files, regression test, `.devflow-state.json` (via `devflow-state.sh`) |
 | Side effects | Branch `fix/*` from up-to-date base |
 | Next step | `devflow-pr` (executed in Step 4) |

@@ -1,7 +1,7 @@
 ---
 name: implement
 description: "Implements a DevFlow plan file by file, following the adapter's architecture conventions and validating with the available MCP servers. Use when the user runs devflow.implement, asks to execute plan.md, or reaches the third pipeline step."
-argument-hint: "[optional-plan-path] [--slice <N>] [--fix <findings|files>]"
+argument-hint: "[optional-plan-path] [--slice <N>] [--sequential] [--fix <findings|files>]"
 disable-model-invocation: true
 effort: medium
 ---
@@ -12,10 +12,11 @@ effort: medium
 
 ## Quick Start
 
-Run `/devflow:implement [optional plan path] [--slice <N>] [--fix <findings|files>]`.
+Run `/devflow:implement [optional plan path] [--slice <N>] [--sequential] [--fix <findings|files>]`.
 
 - If an argument is passed, use it as the `plan.md` path
 - `--slice <N>` → **slice-by-slice mode**: implement only `Slice <N>` (after confirming its `deps:` slices are `[done]`), run Step 5–6 checks and slice checkpoint, mark `Slice <N>` entries `[done]`, keep `plan.md` `**Status:** implementing` while `[pending]` slices remain, and stop for human review with a proposed commit subject (never commit automatically during implement)
+- `--sequential` → force classic linear Step 4 even when `waves` has parallel slices
 - `--fix` → **re-entry mode** (see below): targeted fixes only
 - If no argument is passed, resolve feature with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 
@@ -57,13 +58,7 @@ If any item fails → stop, report which check failed, do not touch application 
 
 ## Re-entry mode (`--fix`)
 
-Targeted rework after the plan was already implemented. Callers: `devflow.ship` fix loop, `devflow.backprop` Step 5, user with explicit findings.
-
-- Input: list of findings (`file:line` + description) or File List paths. Empty list → stop.
-- Entry: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing` (documented backward transition).
-- Scope: edit only files named by the findings (+ their direct callers when the fix changes a contract). Never touch other `[done]` markers; never re-implement untouched files; new file needed → add File List entry `[done]` + **Traceability** row + `## Deviations` entry.
-- Skip Step 3 branch creation (verify only) and Step 7 registry unless a shared element changed.
-- Run Steps 5–6 (codegen, format, analyze) on touched files; exit via Step 8 (`**Status:** implemented`). Next step `devflow.test` (beautify offered per Step 8) — re-entry never skips test.
+Targeted rework on explicit findings/paths (from `devflow.ship` Step 4b, `devflow.backprop`, or user). Sets `Status: implementing`, edits only named files (+ callers on contract change), **never** edits `test-author` tests (`.test-owned`, ADR 0034), runs Steps 5–6 (+ delta Step 7c if public contracts changed), and exits via Step 8 (`implemented` → `devflow.test`). Full rules: `references/reentry-and-docs.md`.
 
 ## Workflow
 
@@ -75,9 +70,11 @@ Resolve adapter, adapter root, and app working directory per `${CLAUDE_PLUGIN_RO
 
 Always read before starting:
 
+- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —` — read first, load `## Read first` before general reads, honor `## Carry forward`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`)
 - `devflow/features/[NNN]_[feature-name]/plan.md`
 - `devflow/context/constitution.md`
 - `devflow/context/registry.md`
+- If `devflow/playbook.md` exists: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" query --paths <batch File List paths> --step implement --max 5 --feature [NNN]` (slice subagents: `--max 3`) and cite applied rules as `[playbook:AP-NNN]`
 
 Conditional — current batch touches **File List** entries tagged `[ui]` (set by `devflow.plan`):
 
@@ -91,9 +88,7 @@ Read `references/context-loading.md` for reuse pre-check (≥70% shared candidat
 
 **Large File Lists (>5 files):** emit a 3–5 bullet inline plan aligned with **File List** order before editing. On Antigravity (`update_steps` available), publish slices/steps live and update each from `in_progress` to `done`.
 
-**Long sessions / session resume:** at each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff. A file written but not yet marked is re-checked, not rewritten, on resume. When resuming an interrupted session: run `devflow.resume` (first-class entry point — reads state, cross-checks markers, confirms position). Fallback without state: re-read `plan.md`, find the first `[pending]` entry, confirm resume position to the user before continuing. Never re-implement a `[done]` file unless explicitly asked.
-
-**Context-pressure handoff:** host compaction warning, or >20 files into a large plan → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step devflow.implement --next devflow.implement --reason context-pressure --body -` (extended schema: `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file**), then tell user: restart session + `devflow.resume`. Cheap insurance — a handoff written one file early beats context death mid-file.
+**Long sessions, resume & handoff (ADR 0031):** checkpoint every slice (or every 5 files) with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <paths...>`; follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` and `references/reentry-and-docs.md` for `slice_break_files`, `context-pressure`, and `user-pause` handoffs. Never re-implement `[done]` entries unless asked.
 
 ### Step 2 - MCP usage
 
@@ -109,9 +104,11 @@ Verify git branch against `task.md` `**Branch:**` or `.devflow-state.json` (conv
 
 ### Step 4 - Implement files
 
-Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing`.
+Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing`; `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" product-status [NNN] in-progress`.
 
-Implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
+**Mode selection (`--slice`, sequential, or wave-orchestrated, ADR 0032):**
+- **Orchestrated wave mode** (default on `standard`/`thorough` interactive runs when `--sequential`/`--slice` are absent, host supports subagents, and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" waves [NNN] --json` has ≥2 slices in at least one wave): follow `references/orchestration.md` — confirm waves once, implement `Slice 1` in main context, dispatch waves ≥2 via `${CLAUDE_PLUGIN_ROOT}/agents/slice-implementer.md`, run Step 5–6 checks once per wave, and reconcile `DEVIATIONS:`/`FLAGS:`/`REGISTRY:` in the orchestrator.
+- **Sequential mode** (`quick` profile, `--sequential`, unsliced plan, single-slice waves, or host without subagents): implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
 
 **Verify-criteria first:** per subtask, before writing code, state the check that proves it done — test name, command, or observable behavior. Implement loop is self-verifying, not clarification-driven. For `fix/` features where `### 001.` is the regression test, enforce observe-fail → fix → observe-pass: run `### 001.` before editing production code and confirm it fails **on its assertion** (compile/import/fixture errors do not count; if it passes or cannot fail on the assertion, stop before applying any fix).
 
@@ -165,9 +162,13 @@ Confined deviations are appended to `plan.md` `## Deviations` in Step 4 the mome
 
 Read by `devflow.beautify`, `devflow.resume`, and `devflow.pr`. Omit if fully aligned.
 
+### Step 7c - Docs (`doc-keeper`, ADR 0035)
+
+Before `devflow.test` and `set plan implemented`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-packet.sh" [NNN]` (`quick` → `--mode quick`; `--fix` → `--delta` only on public contract/route/config changes). When triggered, dispatch `${CLAUDE_PLUGIN_ROOT}/agents/doc-keeper.md` (`sync`/`managed` paths in `## Docs`; proposals → `docs-proposals.md`), refresh `docs-index.sh` + `verify-stamp.sh run format` if docs changed, and log via `docs-packet.sh log`. Full protocol: `references/reentry-and-docs.md`.
+
 ### Step 8 - Notify user
 
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implemented`.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implemented`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [NNN] --step devflow.implement --next devflow.test --reason planned-boundary --body -`) and include `/clear` hint per `suggest_clear` (default `heavy` suggests `/clear` before test).
 
 Respond using template in `assets/notify-template.md`, then offer the optional beautify step (not a slash command): `Run beautify (readability, conventions, design tokens, a11y basics) before test? (Recommended for standard/thorough)` — `quick` profile: default no. Yes → execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md` exactly (`implemented` → `beautified`). No → next `devflow.test` (`implemented → tested` is legal). `--fix` re-entry: offer only when the fix touched UI or conventions.
 
@@ -186,13 +187,14 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/{constitution,registry}.md`, `references/{context-loading,build-discipline,reentry-and-docs}.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/{ADAPTER,steps/implement}.md`, `assets/{registry-update-template,notify-template}.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `mark-done`, `checkpoint`, `handoff`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Reads (conditional) | `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `.devflow-docs-packet.md` (Step 7c); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh` (`query`), `${CLAUDE_PLUGIN_ROOT}/scripts/docs-packet.sh` (`Step 7c` + `log`), `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh` |
+| Dispatches (conditional) | `${CLAUDE_PLUGIN_ROOT}/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode); `${CLAUDE_PLUGIN_ROOT}/agents/doc-keeper.md` (Step 7c) |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file) |
+| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/features/[NNN]_[feature-name]/docs-proposals.md` (Step 7c proposals); `sync`/`managed` docs declared in `devflow/config.md` `## Docs`; `devflow/context/product.md` — `in-progress` status row via `product-status` |
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (state-machine.md → Checkpoint file) |
 | Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
 | Next step | optional beautify (Step 8 offer → `${CLAUDE_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md`), then `devflow.test` |

@@ -74,6 +74,8 @@ Always read:
 
 Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `${CLAUDE_PLUGIN_ROOT}/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
 
+**Session handoff entry (ADR 0031):** if `devflow/features/[NNN]_[feature-name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before other reads, honor `## Carry forward`, and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`. On chat pause mid-step, follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Boundary & user-pause protocol**.
+
 **Exploration (planning research):** structural questions about existing code (who calls X, where is Y, blast radius) → index-first per `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index does not cover.
 
 ### Step 2 - MCP usage
@@ -88,6 +90,7 @@ Before planning any file:
 2. **Scan the project's shared folder** (e.g. `lib/shared/`, `src/shared/`, `components/shared/`) — list components that partially or fully cover any UI need in this feature.
 3. **Decide for each candidate:** reuse as-is / extend / parameterise / create new. Document the decision under **Architecture decisions** in `plan.md`.
 4. **Plan new shared components:** if this feature introduces a UI pattern generic enough for reuse elsewhere, list it under its shared path in the **File List** from the start — not as an afterthought.
+5. **Query AI playbook (ADR 0036):** if `devflow/playbook.md` exists, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" query --paths <target folders> --step plan --max 5 --feature [NNN]` and incorporate active rules into **Architecture decisions** (cite `[playbook:AP-NNN]`).
 
 > **Rule:** New component only when no shared one covers ≥70% of the need; extend first.
 
@@ -111,6 +114,8 @@ Analyze:
 ### Step 4b - Dependency pass & Contracts First
 
 Verify **File list** order per Dependency ordering. **Contracts First:** migrations and shared contracts (types, schemas, state interfaces shared by ≥2 slices or `[P]` files) MUST sit in the first blocking slice (`deps: none`) before consumers; shared components before consumers. Never copy contracts across parallel slices. Never plan or cite `task.md` rows marked `[wont]` or `[retired]`. **Entry `001` is never discovery work** (for `fix/` features, `001` is the fail-first regression test).
+
+**Test plan & Testability contract (ADR 0033):** populate `## Test plan` covering every active AC from `task.md` (`[e2e]` ACs need an `e2e` row; `standard`: ≥1 primary-flow smoke E2E; `thorough`: 1 per UC). For `[e2e]`/`[api]` ACs, declare stable UI selectors (`data-testid` / accessible role+name / Flutter `Key`) and API contracts (`METHOD /route`, status codes) inside `Slice 1`.
 
 **Scope fidelity & 4-Part Brief:** every **File List** entry must map to ≥1 **Traceability** row (no gold-plating, one concern per entry) and include the 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`) per `assets/plan-template.md`. Optionally tag slices/entries with `[route: light|mid|strong]` per `${CLAUDE_PLUGIN_ROOT}/references/model-selection.md` (`light` requires a complete 4-part brief and exact test target). Run or resolve-check cheap read-only `Test` commands (~1–2 min, no shared writes) while planning and rescope pre-existing failures (`references/anti-patterns.md`).
 
@@ -150,7 +155,7 @@ Read by `devflow.implement` and `devflow.beautify`. Not triggered → no tags, z
 
 ### Step 5 - Write plan file
 
-Create `devflow/features/[NNN]_[feature-name]/plan.md` using `assets/plan-template.md` (`--revise`: amend in place, reset touched `[done]` to `[pending]`, append `## Deviations`, increment `**Plan reworks:**`). Verify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh" "devflow/features/[NNN]_[feature-name]/plan.md"` and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` (exit 2 blocks `ready`), then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]`.
+Create `devflow/features/[NNN]_[feature-name]/plan.md` using `assets/plan-template.md` (`--revise`: amend in place, reset touched `[done]` to `[pending]`, append `## Deviations`, increment `**Plan reworks:**`). Verify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh" "devflow/features/[NNN]_[feature-name]/plan.md"` and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` (exit 2 blocks `ready`), record `**Parallel waves:**` under `## Architecture decisions` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" waves [NNN]`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]`.
 
 Header: copy `**App:**` from `task.md` verbatim when present (omit entire line in single-app repos — never invent); write `**Verified at:** <short-sha> (<YYYY-MM-DD>)[, dirty tree]` from `git rev-parse --short HEAD` (append `, dirty tree` when `git status --porcelain` is non-empty outside `devflow/`).
 
@@ -170,7 +175,7 @@ Read-only cross-check of `task.md` + `plan.md` + `devflow/context/constitution.m
 
 ### Step 6 - Notify user
 
-Respond using `assets/notify-template.md` (`/devflow:implement`, recommending `/clear` or new chat for `standard`/`thorough`).
+Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [NNN] --step devflow.plan --next devflow.implement --reason planned-boundary --body -`). Respond using `assets/notify-template.md` (`/devflow:implement`, suggesting `/clear` per `suggest_clear` — default `heavy` recommends `/clear` here).
 
 ## Anti-Patterns
 
@@ -192,10 +197,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` (Step 1 — index-first exploration) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `references/planning-rules.md`, `references/constitution-gate.md` (Step 0b); `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (Step 4f); `assets/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b); `assets/notify-template.md` (Step 6) |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
-| Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`, `handoff`), `${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh` (`query`, if `devflow/playbook.md` exists) |
+| Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge), `handoff.md` (boundary) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
-| Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`) |
+| Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `devflow/playbook.md` (via `playbook.sh query`); `.devflow-run.json` (existence — run-mode switch, `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`) |
 | Reads (conditional) | `DESIGN.md`, `<app>/DESIGN.md`, `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`), `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` (Step 4e — design source + UI tagging) |
 | Writes (optional) | `devflow/features/[NNN]_[feature-name]/data-model.md` (Step 4c — triggered when feature touches persistent entities) |
 | Dispatches (conditional) | `plan-reviewer`, `finding-validator` (Step 4f — `standard`/`thorough`, interactive only) |

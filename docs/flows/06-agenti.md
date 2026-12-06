@@ -1,13 +1,14 @@
 # 06 — Subagent (agenti)
 
-DevFlow definisce sette subagent in `templates/devflow/agents/*.md`. Girano in un contesto separato da quello principale: questo permette di usare un modello diverso senza invalidare la cache della conversazione, di avere una "lettura a freddo" non condizionata dalla sessione che ha scritto il codice o la spec, e di tenere fuori dal contesto principale l'output degli step.
+DevFlow definisce undici subagent in `templates/devflow/agents/*.md`. Girano in un contesto separato da quello principale: questo permette di usare un modello diverso senza invalidare la cache della conversazione, di avere una "lettura a freddo" non condizionata dalla sessione che ha scritto il codice o la spec, e di tenere fuori dal contesto principale l'output degli step.
 
-Gli agenti si dividono in tre famiglie:
+Gli agenti si dividono in quattro famiglie:
 
 | Famiglia | Agenti | Scrive file? |
 | --- | --- | --- |
-| Revisori di ship | `code-reviewer`, `security-auditor`, `finding-validator` | no |
+| Revisori di ship / rischio PR | `code-reviewer`, `security-auditor`, `finding-validator`, `pr-risk-assessor` | no |
 | Revisori della spec | `task-reviewer`, `plan-reviewer`, `brainstormer` | no |
+| Esecuzione orchestrata / docs / test | `slice-implementer`, `doc-keeper`, `test-author` | sì (scope confinato) |
 | Esecutore di step | `step-runner` | sì (tutto ciò che scrive lo step) |
 
 Regola comune: **un subagent non può lanciare altri subagent.** Per questo `devflow.ship` resta sempre nel contesto dell'orchestratore, e i gate di revisione di `task`/`plan` vengono saltati in run mode, quando quegli step girano dentro uno `step-runner`.
@@ -21,10 +22,14 @@ Modalità di dispatch (identica in tutte le skill): su Claude Code tool `Agent` 
 | `code-reviewer` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `security-auditor` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `finding-validator` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
+| `pr-risk-assessor` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | — |
 | `task-reviewer` | `sonnet` | medium | 15 | Read, Grep, Glob (niente Bash) | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `plan-reviewer` | `sonnet` | high | 30 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `brainstormer` | `sonnet` | high | 10 | Read, Grep, Glob (niente Bash) | Write, Edit, MultiEdit, NotebookEdit | 1h |
-| `step-runner` | *(non impostato: eredita / per-call)* | medium | 200 | *(non impostato: tutti)* | — | — |
+| `slice-implementer` | `sonnet` | medium | 40 | *(scope: "Files owned" della slice)* | — | — |
+| `doc-keeper` | `sonnet` | medium | 25 | Read, Grep, Glob, Edit, Write, Bash (read-only) | — | — |
+| `test-author` | `sonnet` | medium | 35 | Read, Grep, Glob, Edit, Write, Bash (solo stamp test) | — | — |
+| `step-runner` | `sonnet` | medium | 200 | *(non impostato: tutti)* | — | — |
 
 **Traduzione per Antigravity** (`scripts/builders/build-antigravity.sh`): rimuove `tools`, `disallowedTools`, `model`, `effort`, `maxTurns`, `experimental`; aggiunge `subagent: true`, `model` tradotto (`haiku` → `flash_lite`, `opus` → `pro`, `sonnet`/vuoto → `inherit`), `tools` mappati sui nomi agy (`Read|Grep|Glob` → `read_file`, `Bash` → `run_command`, `Write` → `write_file`, `Edit|MultiEdit` → `edit_file`, …; lo `step-runner` riceve un set esplicito Read/Grep/Glob/Bash/Write/Edit), `mainAgent: true` solo per `code-reviewer` e `security-auditor` (gli altri `false`), e per gli agenti senza Bash `commandExecutionPolicy: off` + `inheritMcp: false`. Il build fallisce se un agente read-only su Claude Code risulterebbe con tool di scrittura su Antigravity.
 

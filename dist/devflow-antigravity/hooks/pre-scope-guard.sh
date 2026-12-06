@@ -20,16 +20,17 @@ FILE_PATH="$DF_FILE"
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
 REL_PATH="${FILE_PATH#"$WORKSPACE_ROOT/"}"
+REL_PATH="${REL_PATH#./}"
 BASENAME="$(basename "$FILE_PATH")"
 
-# Skip DevFlow artifacts, allowed root/app docs, and test files (D1)
+# Skip DevFlow artifacts and allowed root/app docs (D1)
 case "$REL_PATH" in
-  devflow/*|.devflow*|AGENTS.md|README.md|CHANGELOG.md|LICENSE|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|ARCHITECTURE.md|*/DESIGN.md|*/PRODUCT.md|*/ARCHITECTURE.md|test/*|tests/*|e2e/*|integration_test/*|.maestro/*)
+  devflow/*|.devflow*|AGENTS.md|README.md|CHANGELOG.md|LICENSE|CONTRIBUTING.md|DESIGN.md|PRODUCT.md|ARCHITECTURE.md|*/DESIGN.md|*/PRODUCT.md|*/ARCHITECTURE.md)
     exit 0
     ;;
 esac
 case "$BASENAME" in
-  *.test.*|*.spec.*|*_test.*|.checkpoint.json|handoff.md|plan.md|task.md|verification.md|data-model.md)
+  .checkpoint.json|handoff.md|plan.md|task.md|verification.md|data-model.md)
     exit 0
     ;;
 esac
@@ -62,6 +63,38 @@ fi
 if ! grep -qE '^\*\*Status:\*\*[[:space:]]*implementing' "$PLAN_FILE" 2>/dev/null; then
   exit 0
 fi
+
+# ADR 0034: protect test-author owned test files during implement / implement --fix
+FEATURE_DIR="$(dirname "$PLAN_FILE")"
+IS_TEST_OWNED=false
+if [[ -f "$FEATURE_DIR/.test-owned" ]] && grep -qxF "$REL_PATH" "$FEATURE_DIR/.test-owned" 2>/dev/null; then
+  IS_TEST_OWNED=true
+elif [[ -f "$FEATURE_DIR/.checkpoint.json" ]] && command -v jq >/dev/null 2>&1; then
+  if jq -e --arg p "$REL_PATH" '(.test_author_files // []) | index($p) != null' "$FEATURE_DIR/.checkpoint.json" >/dev/null 2>&1; then
+    IS_TEST_OWNED=true
+  fi
+fi
+
+if [[ "$IS_TEST_OWNED" == true ]]; then
+  if [[ -f "$WORKSPACE_ROOT/.devflow-run.json" ]]; then
+    df_deny "Blocked (ADR 0034): '${REL_PATH}' is owned by test-author. Do not alter failing tests during implement --fix; arbitrate code vs test vs spec."
+  else
+    df_context "⚠️ Test Ownership Guard (ADR 0034): '${REL_PATH}' was authored by test-author. Do not rewrite failing assertions to pass — arbitrate code vs test vs spec first."
+  fi
+  exit 0
+fi
+
+# Non-owned test files remain exempt during general implementation
+case "$REL_PATH" in
+  test/*|tests/*|e2e/*|integration_test/*|.maestro/*)
+    exit 0
+    ;;
+esac
+case "$BASENAME" in
+  *.test.*|*.spec.*|*_test.*)
+    exit 0
+    ;;
+esac
 
 # Check if relative path or basename is referenced in plan.md
 if grep -qF "$REL_PATH" "$PLAN_FILE" 2>/dev/null || grep -qF "$BASENAME" "$PLAN_FILE" 2>/dev/null; then

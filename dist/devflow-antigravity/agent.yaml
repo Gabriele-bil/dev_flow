@@ -1,5 +1,5 @@
 name: devflow
-version: 2.2.0
+version: 3.1.0
 description: >-
   Spec-driven development pipeline: task → plan → implement → [beautify] → test
   → ship → pr
@@ -200,6 +200,33 @@ agents:
       and secure coding. Use for security-focused review or via devflow.ship
       fan-out
     invoked_by: devflow.ship
+  - id: pr-risk-assessor
+    path: agents/pr-risk-assessor.md
+    description: >-
+      Read-only PR risk assessor for devflow.pr Step 5b. Reviews deterministic
+      pr-risk.sh output alongside the diff packet, explains WHY and REVIEW
+      FOCUS, and may raise (never lower) risk class
+    invoked_by: devflow.pr
+  - id: slice-implementer
+    path: agents/slice-implementer.md
+    description: >-
+      Implements one vertical slice of plan.md in isolation on a shared working
+      tree with disjoint file ownership, returning a structured SLICE result
+      without touching plan.md or global stamps
+    invoked_by: devflow.implement
+  - id: doc-keeper
+    path: agents/doc-keeper.md
+    description: >-
+      Maintains consumer project documentation in sync with feature changes
+      according to the ## Docs doc map in devflow/config.md, writing proposals
+      to docs-proposals.md
+    invoked_by: devflow.implement
+  - id: test-author
+    path: agents/test-author.md
+    description: >-
+      Writes acceptance, unit, integration, and E2E tests exclusively from
+      .devflow-test-brief.md without reading implementation function bodies
+    invoked_by: devflow.test
 skills:
   core:
     - id: devflow-init
@@ -787,14 +814,16 @@ hooks:
     matcher: Write|Edit|MultiEdit
     script: hooks/pre-scope-guard.sh
     description: >-
-      Soft-warn when writing or editing a file not listed in the active plan.md
-      File List or Traceability table
+      Soft-warn when writing or editing a file not listed in active plan.md File
+      List, and protect test-author owned tests (.test-owned) during
+      implement / implement --fix (deny in run mode, soft warn in interactive)
   - event: PreToolUse
     matcher: Bash
     script: hooks/pre-bash-destructive-guard.sh
     description: >-
       Block catastrophic rm -rf, hard-reset/clean/discard, force-push to
-      main/master, and commit --no-verify/--no-gpg-sign
+      main/master, commit --no-verify/--no-gpg-sign, and direct gh pr merge
+      without --auto
   - event: PreToolUse
     matcher: Bash
     script: hooks/pre-bash-stamp-guard.sh
@@ -876,7 +905,10 @@ hooks:
     async: true
     description: Log mid-session model switches
   - event: Stop
-    script: hooks/stop-format-typecheck.sh
+    script: hooks/stop-handoff-state.sh
+    description: >-
+      Refresh deterministic ## State section in handoff.md when no fresher
+      narrative handoff was written during the turn
     description: >-
       Run adapter format+analyze on files modified this response (dart
       format/analyze or pnpm lint/tsc)

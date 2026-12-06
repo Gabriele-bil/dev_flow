@@ -38,8 +38,8 @@ cat > good-task.md <<'EOF'
 ### UC-1: Sign in
 ### UC-2: Invalid password
 ## Acceptance Criteria
-- [ ] **AC-1 (UC-1) — Valid:** GIVEN valid creds WHEN submitted THEN dashboard opens
-- [ ] **AC-2 (UC-2) — Error:** GIVEN bad password WHEN submitted THEN error displays
+- [ ] **AC-1 (UC-1) [e2e] — Valid:** GIVEN valid creds WHEN submitted THEN dashboard opens
+- [ ] **AC-2 (UC-2) [unit] — Error:** GIVEN bad password WHEN submitted THEN error displays
 ## Scope Boundaries
 **In scope**
 - Login
@@ -48,6 +48,14 @@ cat > good-task.md <<'EOF'
 EOF
 bash "$CHK_SH" good-task.md
 assert_eq "T3: valid task.md exits 0" "$?" "0"
+
+sed 's/ \[e2e\]//' good-task.md > untagged-task.md
+set +e
+out=$(bash "$CHK_SH" untagged-task.md)
+rc=$?
+set -e
+assert_eq "T3b: untagged AC exits 1" "$rc" "1"
+assert_eq "T3c: reports missing verification tag" "$(printf '%s' "$out" | grep -c 'missing verification tag' || true)" "1"
 
 cat > bad-task.md <<'EOF'
 # Task - Bad

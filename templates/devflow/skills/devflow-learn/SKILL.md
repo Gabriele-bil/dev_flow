@@ -1,7 +1,7 @@
 ---
 name: devflow-learn
-description: "Manages local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml): logs, searches, lists, checks, prunes, boosts and promotes them, with optional Rigor check_cmd and ratchet_max, to the team store and devflow/context/registry.md. Use when the user asks to log a finding, search learnings, run rigor checks, manage instincts or promote team patterns."
-argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id>]"
+description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
+argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id> [--playbook], playbook [add|list|review|retire]]"
 ---
 
 # Skill: devflow.learn
@@ -15,6 +15,7 @@ Read, write, and maintain persistent instincts across local and team stores:
 - **Local instincts** (`.devflow-instincts.yaml`, gitignored): machine-specific learnings and auto-detected churn signals.
 - **Shared team instincts** (`.devflow-instincts.shared.yaml`, committed): shared architectural gotchas and conventions for the whole team.
 - **Conventions registry** (`devflow/context/registry.md`): human-readable architectural patterns and reusable components.
+- **AI Playbook** (`devflow/playbook.md`, committed): project anti-patterns (`AP-NNN`) and verified fixes injected deterministically into `plan`, `implement`, `ship`, and post-edit context (`@devflow/scripts/playbook.sh`).
 - **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `devflow/context/registry.md`, and Rigor `check_cmd` ratchets.
 
 ## Core Principles
@@ -42,7 +43,7 @@ Record a manual instinct in `.devflow-instincts.yaml` (local store).
 
 #### Step 0 — Discoverability diagnosis (check existing rules first)
 
-Grep `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.shared.yaml`, and `.devflow-instincts.yaml` for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, or no deterministic `check_cmd`) and tighten/move that rule or attach `check_cmd` instead of duplicating.
+Grep `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.shared.yaml`, `.devflow-instincts.yaml`, and `devflow/playbook.md` (or run `playbook.sh match`) for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, `candidate` not yet promoted, or no deterministic `check_cmd`) and tighten/move that rule instead of duplicating.
 
 #### Step 1 — Collect information (if not provided)
 
@@ -107,6 +108,8 @@ Promote a high-confidence local instinct to `.devflow-instincts.shared.yaml` (co
 bash "@devflow/skills/devflow-learn/scripts/instincts.sh" promote "<ID>" [--force] [--registry|--no-registry]
 ```
 
+**Optional `--playbook`:** instead of (or in addition to) `registry.md`, convert the instinct into an `active` `devflow/playbook.md` rule via `bash "@devflow/scripts/playbook.sh" add --status active ...` (must include a concrete `Scope` glob and concrete `Fix` path/`` `symbol` ``; run `playbook.sh lint` after writing).
+
 **Optional `--rule` (Antigravity glob rule):** when a promoted domain instinct targets specific file types, also write `.agents/rules/<ID>.md` with `trigger: glob`, a **comma-separated string** for `globs` (never a YAML array — e.g. `globs: "**/*.dart, lib/**/*.dart"`), `description`, and `<ACTION>`.
 
 ---
@@ -119,7 +122,7 @@ Remove local instincts with `confidence < 0.3` (shared team instincts are protec
 bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune
 ```
 
-**`prune --stale`:** run `bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune --stale` to list local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` and never cited (`[instinct:<id>]`) in `devflow/features/*/plan.md`; ask before removing.
+**`prune --stale`:** run `bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune --stale` to list local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` and never cited (`[instinct:<id>]`) in `devflow/features/*/plan.md`; also inspect `.devflow-metrics/playbook.jsonl` for `active` playbook entries queried ≥20 times with zero `[playbook:AP-NNN]` citations and offer `playbook.sh status <ID> retired` after user confirmation.
 
 ---
 
@@ -135,11 +138,23 @@ bash "@devflow/skills/devflow-learn/scripts/instincts.sh" boost "<ID>"
 
 ### Sub-command: check (Rigor Ratchet Gate)
 
-Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`):
+Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`) and validate `devflow/playbook.md` format if present:
 
 ```bash
 bash "@devflow/skills/devflow-learn/scripts/instincts.sh" check
+[ -f devflow/playbook.md ] && bash "@devflow/scripts/playbook.sh" lint
 ```
+
+---
+
+### Sub-command: playbook
+
+Manage project AI anti-patterns in `devflow/playbook.md` (seeded from `@devflow/assets/PLAYBOOK.template.md` if missing):
+
+- **`playbook add`**: collect `--title`, `--scope` (path glob + `steps` + `domain`), `--anti-pattern`, `--fix` (concrete file path or `` `symbol` ``), optional `--why`/`--detect`; run `bash "@devflow/scripts/playbook.sh" add --status active --source manual ... && bash "@devflow/scripts/playbook.sh" lint`.
+- **`playbook list`**: run `bash "@devflow/scripts/playbook.sh" stats` and print active/candidate entries.
+- **`playbook review`**: list every `Status: candidate` entry and confirm each with the user — promote (`status <AP-NNN> active`), edit fields + `lint`, or retire (`status <AP-NNN> retired --reason "<reason>"`).
+- **`playbook retire <AP-NNN> [--reason <R>]`**: run `bash "@devflow/scripts/playbook.sh" status "<AP-NNN>" retired [--reason "<R>"]`.
 
 ---
 
@@ -157,7 +172,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/instincts.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/instincts.yaml`, `assets/registry-pattern.md` |
-| Runs | `@devflow/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `@devflow/assets/PLAYBOOK.template.md` |
+| Runs | `@devflow/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `@devflow/scripts/playbook.sh` (`add`, `match`, `status`, `stats`, `lint`, `query`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

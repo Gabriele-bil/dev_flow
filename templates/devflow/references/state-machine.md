@@ -243,9 +243,16 @@ Checkpoint decisions: [decisions or —]
 
 Lifecycle:
 
-- Written via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <from> --next <to> --reason <r> --body <file|->` (auto-carries unresolved `## Open questions` and `## Dead ends` from prior `handoff.md`; validated by `handoff lint`)
-- Marked consumed via `bash "@devflow/scripts/devflow-state.sh" handoff consume [F]` (`**Consumed:** <ISO-8601 UTC>` — never deleted on read)
-- Deleted by `devflow.pr` Step 2 before staging — never committed
+- Written via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <from> --next <to> --reason <r> --body <file|->` (auto-carries unresolved `## Open questions` and `## Dead ends` from prior `handoff.md`; validated by `handoff lint`).
+- Marked consumed via `bash "@devflow/scripts/devflow-state.sh" handoff consume [F] [--via <resume|step|session-start>]` (`**Consumed:** <ISO-8601 UTC>` — never deleted on read).
+- Deleted by `devflow.pr` Step 2 before staging (along with `.handoffs/` when `archive: on`) — never committed.
+
+**Boundary & user-pause protocol (ADR 0031):**
+- **Optional `## Sessions` in `devflow/config.md` (P6):** keys `handoff` (`step` default \| `pressure` \| `off`), `suggest_clear` (`heavy` default \| `always` \| `never`), `slice_break_files` (`8` default), `archive` (`off` default \| `on`). Missing section/key uses defaults; Level 5 `blocked` handoffs remain mandatory.
+- **Step entry:** when `devflow/features/[NNN]_[name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before general Step 1 docs (skipping files marked irrelevant), obey `## Carry forward` like `devflow/context/constitution.md`, and run `devflow-state.sh handoff consume [F] --via step`.
+- **Step exit:** unless `handoff` is `off` or `pressure`, write `handoff.md` (`--reason planned-boundary`) and suggest `/clear` per `suggest_clear` (`heavy` suggests `/clear` on `plan → implement`, `implement` slice boundary `> slice_break_files`, `implement/beautify → test`, `test → ship`; `task → plan` and `ship → pr` omit `/clear` under `heavy`).
+- **User pause in chat:** when the user asks to pause mid-step, mark completed work `[done]` (and `checkpoint` if in implement), call `handoff write --reason user-pause`, and print the restart command (`/devflow.<step>` or `/clear` + `/devflow.<step>`).
+- **Stop fallback:** `hooks/stop-handoff-state.sh` refreshes `## State` (`--reason auto-fallback`) if state changed after the last handoff write; never overwrites a newer narrative handoff.
 
 ## Anti-Patterns
 

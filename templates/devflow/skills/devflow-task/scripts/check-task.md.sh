@@ -77,6 +77,10 @@ else
         echo "$FILE:$lnum: AC-$acn missing GIVEN or THEN"
         VIOLATIONS=$((VIOLATIONS + 1))
       fi
+      if ! grep -qE '\[(e2e|api|unit)\]' <<< "$rest"; then
+        echo "$FILE:$lnum: AC-$acn missing verification tag ([e2e], [api], or [unit])"
+        VIOLATIONS=$((VIOLATIONS + 1))
+      fi
     fi
   done <<< "$AC_LINES"
 fi

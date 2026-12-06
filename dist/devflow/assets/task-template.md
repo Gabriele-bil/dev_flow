@@ -63,12 +63,13 @@ Used by `devflow.task` Step 9 — write `devflow/features/[NNN]_[feature-name]/t
 ## Acceptance Criteria
 
 <!-- BDD Gherkin format: Given / When / Then. Exactly one When per scenario. -->
+<!-- Tag each active AC with [e2e] (user UI interaction), [api] (external API/route), or [unit] (domain/internal rule). -->
 <!-- Default: compact single-line format for token efficiency; indented multiline allowed for complex assertions. -->
 
-- [ ] **AC-1 (UC-1) — [Scenario Title]:** GIVEN [initial state] WHEN [single trigger action] THEN [observable outcome] *(Idea | Ticket | Clarification | Default)*
-- [ ] **AC-2 (UC-1) — [Async Loading & Protection]:** GIVEN [action initiated] WHEN [request in progress] THEN [loading indicator displayed] AND [submit controls disabled]
-- [ ] **AC-3 (UC-2) — [Edge / Empty State]:** GIVEN [empty condition] WHEN [viewed] THEN [informative fallback displayed]
-- [ ] **AC-4 (UC-3) — [Error & Recovery]:** GIVEN [invalid state or failure] WHEN [action attempted] THEN [clear error message displayed] AND [user can retry]
+- [ ] **AC-1 (UC-1) [e2e] — [Scenario Title]:** GIVEN [initial state] WHEN [single trigger action] THEN [observable outcome] *(Idea | Ticket | Clarification | Default)*
+- [ ] **AC-2 (UC-1) [e2e] — [Async Loading & Protection]:** GIVEN [action initiated] WHEN [request in progress] THEN [loading indicator displayed] AND [submit controls disabled]
+- [ ] **AC-3 (UC-2) [unit] — [Edge / Empty State]:** GIVEN [empty condition] WHEN [viewed] THEN [informative fallback displayed]
+- [ ] **AC-4 (UC-3) [api] — [Error & Recovery]:** GIVEN [invalid state or failure] WHEN [action attempted] THEN [clear error message displayed] AND [user can retry]
 
 ---
 
@@ -109,7 +110,7 @@ Format rules:
 - **Source fidelity**: never invent metrics, SLAs, personas, or domain rules not grounded in user input or `devflow/context/product.md`. Tag each Use Case and Acceptance Criterion with its origin (`(Idea)`, `(Ticket)`, `(Clarification)`, `(Default)`), and isolate every `(Default)` item in `## Assumptions & Risks`.
 - **User Story**: strictly Connextra format. Real persona (never tech role); intent-based action (no compound conjunctions); true value (no tautology).
 - **Use Cases**: at least 1 Happy Path (`UC-1`) and 1-2 Alternative/Error/Edge Case scenarios (`UC-2`, `UC-3`). Isolate Read/View from Action/Write.
-- **Acceptance criteria**: strict BDD Gherkin (`GIVEN ... WHEN ... THEN ...`), exactly one `When` per scenario. Mapped directly to Use Cases (e.g. `AC-1 (UC-1)`). Observable, falsifiable, binary pass/fail. Explicit async coverage (loading, disabled controls to prevent double submit, error recovery).
+- **Acceptance criteria**: strict BDD Gherkin (`GIVEN ... WHEN ... THEN ...`), exactly one `When` per scenario. Mapped directly to Use Cases (e.g. `AC-1 (UC-1)`) and tagged `[e2e]`, `[api]`, or `[unit]` (ADR 0033). Observable, falsifiable, binary pass/fail. Explicit async coverage (loading, disabled controls to prevent double submit, error recovery).
 - **Permanent IDs (`[wont]` / `[retired]`)**: once `UC-N` or `AC-N` is written, never delete, renumber, or reuse its ID. If the user cuts a criterion or use case later, keep its ID in place and mark it `- [~] **AC-N (UC-M) [wont]:** [original text] — Reason: [why cut]` (or `[retired]` when superseded). Prevents broken traceability links and stops downstream agents from re-proposing cut scope.
 - **Scope boundaries**: In-scope defines functional commitments; Out-of-scope marks explicit trade-offs and non-goals.
 - **Assumptions & Risks**: structured bullets feed directly into `plan.md` architecture decisions and risks/mitigations table.

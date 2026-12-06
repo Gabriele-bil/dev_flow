@@ -73,6 +73,26 @@ echo "--- T5: degenerate input → silent ---"
 out=$(printf '' | bash "$HOOK" 2>/dev/null)
 [ -z "$out" ] && assert "empty stdin silent" pass || assert "empty stdin silent" fail
 
+echo "--- T6: test-author owned test while implemented (devflow.test active) → allowed ---"
+printf 'tests/auth.spec.ts\n' > "$D/devflow/features/001_login/.test-owned"
+out=$(run_hook "$D/tests/auth.spec.ts")
+[ -z "$out" ] && assert "test-owned file allowed during devflow.test (Status: implemented)" pass || assert "test-owned file allowed during devflow.test (got '$out')" fail
+
+echo "--- T7: test-author owned test while implementing (interactive --fix) → soft warn ---"
+sed -i.bak 's/implemented/implementing/' "$D/devflow/features/001_login/plan.md"
+out=$(run_hook "$D/tests/auth.spec.ts")
+printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext | test("Test Ownership Guard")' >/dev/null 2>&1 \
+  && assert "interactive --fix warns on test-author owned file" pass || assert "interactive --fix warns (got '$out')" fail
+printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
+  && assert "interactive --fix does not hard-deny" fail || assert "interactive --fix does not hard-deny" pass
+
+echo "--- T8: test-author owned test while implementing (run mode .devflow-run.json) → deny ---"
+printf '{"until":"pr"}\n' > "$D/.devflow-run.json"
+out=$(run_hook "$D/tests/auth.spec.ts")
+printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny" and (.hookSpecificOutput.permissionDecisionReason | test("ADR 0034"))' >/dev/null 2>&1 \
+  && assert "run mode denies editing test-author owned file during implement --fix" pass || assert "run mode denies test-author edit (got '$out')" fail
+rm -f "$D/.devflow-run.json"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

@@ -22,12 +22,12 @@ Run one DevFlow pipeline step (or step group) for an orchestrator, in a context 
 
 ## Input
 
-The orchestrator's prompt gives: the skill file(s) to execute, in order (`Skills:` — one path, or a group joined by `→`, each with its own arguments), the feature (`NNN_name` or `none yet`), and the orchestrator (`devflow.run`, `devflow.auto`, or `devflow.ship` fix loop).
+The orchestrator's prompt gives: the skill file(s) to execute, in order (`Skills:` — one path, or a group joined by `→`, each with its own arguments), the feature (`NNN_name` or `none yet`), the orchestrator (`devflow.run`, `devflow.auto`, or `devflow.ship` fix loop), and optionally `Handoff: <path to handoff.md>` when a boundary handoff exists.
 
 ## Workflow
 
-1. Read the first skill file and execute its workflow exactly, run-mode clauses active, against the given feature.
-2. Write every status boundary the skill writes (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set …`) — the next step starts from `plan.md`, not from your context.
+1. Read `Handoff:` first if provided (`## Read first`, `## Carry forward`, `## Dead ends`) and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume <NNN> --via step` so exploration is not repeated; then read the first skill file and execute its workflow against the given feature with run-mode clauses active.
+2. Write every status boundary the skill writes (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set …`) and write/update the exit boundary `handoff.md` (`devflow-state.sh handoff write … --reason planned-boundary`) for the next step — the next step starts from `plan.md` + `handoff.md`, not from this subagent's context.
 3. Stop at the end of the skill's notify step. Group: skill reached its exit status → next skill in the group, reusing what this context already read (constitution, registry, adapter files, explored code) instead of re-reading it; skill did not → stop the group there.
 4. `devflow-task` finished with feature `none yet` → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run feature <NNN_name>` before the next skill.
 
@@ -59,7 +59,7 @@ Choose according to the real situation:
 
 | | |
 | --- | --- |
-| Reads | the skill file(s) named by the orchestrator and whatever those skills read |
-| Writes | whatever those skills write, including their status boundaries; `.devflow-run.json` `feature` after `devflow-task` |
+| Reads | optional `Handoff:` file (`devflow/features/<NNN>/handoff.md`), skill file(s) named by the orchestrator, and whatever those skills read |
+| Writes | whatever those skills write, including status boundaries and next-step `handoff.md`; `.devflow-run.json` `feature` after `devflow-task` |
 | Returns | `RESULT:` line + `REPORT:` block |
 | Dispatched by | `devflow-run` Step 1, `devflow-auto` Step 1, `devflow-ship` Step 4b (run mode) |

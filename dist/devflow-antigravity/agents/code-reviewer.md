@@ -89,6 +89,7 @@ Skip this axis when the dispatch roster includes `security-auditor` (`standard`/
 - No silent assumptions where spec is ambiguous — flag; guessed behavior is a defect
 - **Zero internal leak:** user-facing copy, alerts, and UI never expose raw internal IDs, database column names, or technical jargon (**Required**)
 - **Contract omissions:** when a contract changes (file format, payload, schema, config key, CLI flag, env var), search by content (`grep` the old literal/key across the repo, not just the touched folder) to verify counterparts moved with it — fixtures, samples, seed data, templates, docs, generated clients (**Required**)
+- **Playbook compliance (ADR 0036):** when the review packet includes `### devflow/playbook.md` rules matching changed files, any violation in the diff is **Required**; cite `[playbook:AP-NNN]` in the finding (**Required**)
 - "While I'm here" refactors outside plan scope — flag; belongs in `devflow.learn` or a new task
 
 ### 7. Simplicity

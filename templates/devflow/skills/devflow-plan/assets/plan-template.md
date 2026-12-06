@@ -27,6 +27,7 @@ state the vertical-slice execution order here.]
 ## Architecture decisions
 
 - **ADR alignment:** [e.g. Aligned with ADR-001 (Chosen Option X), or "None / standard codebase patterns"]
+- **Parallel waves:** [`devflow-state.sh waves` output, e.g. `1 → {2, 3} → 4` or `sequential (single slice)`]
 - **[Decision title]**: [One-line rationale.]
 - [2-5 bullets total; omit only if truly trivial]
 
@@ -68,6 +69,17 @@ state the vertical-slice execution order here.]
 
 ---
 
+## Test plan
+
+| AC | Level | Case | Test file | Selectors / Contract |
+| --- | --- | --- | --- | --- |
+| AC-1 | e2e | [primary user flow] | [`e2e/feature.spec.ts`] | `data-testid` / accessible role / Flutter `Key` |
+| AC-2 | unit | [domain rule / edge case] | [`src/feature.spec.ts`] | [input → output contract] |
+
+<!-- Every active AC from task.md needs ≥1 row; [e2e] ACs need an e2e row; Slice 1 declares stable UI selectors (data-testid / ARIA role / Key) and API contracts (METHOD /route, status codes). -->
+
+---
+
 ## File List
 
 Ordered by implementation sequence. Each file must be implemented
@@ -78,17 +90,13 @@ in this order to respect dependencies.
 
 **Parallelism markers (optional):** Mark parallelizable leaf files with a `[P]` prefix on the entry line. A file is `[P]`-eligible only when: (1) no other `[P]` file in the same batch touches it, and (2) it does not modify shared contracts, migrations, or state-management contracts. `[P]` coexists with `[pending]`/`[done]` — `[P]` = parallelism potential, status markers = completion state. Do not mark files that touch shared contracts, migrations, or state-management contracts.
 
-**Slice dependency annotations (optional):** When file entries are grouped
-under vertical slices, head each group with a bold slice line:
-`**Slice N — [name]** (deps: none | N, M) [route: light | mid | strong]`. `deps:` lists slice numbers that
-must be fully `[done]` before this slice starts; omit the annotation when
-slices are strictly sequential (each depends on the previous). Same notation
-as the `devflow.blueprint` dependency graph, one level down. Read by
-`devflow.resume` (resume ordering), `devflow.backprop` (re-implementation
-scoped to affected slice + dependents), and any future parallel slice
-execution. Prefer slice orderings whose first slice leaves the app exercisable by hand; under the first hands-on slice heading, add a `*Try it:* <screen to open | command to run | endpoint to hit>` line so the human has an immediate interactive checkpoint.
+**Slice dependency annotations:** Mandatory when File List has ≥2 slices (single-slice or ≤5-file plans may omit; missing `deps:` defaults to sequential chain). Head each slice group with:
+`**Slice N — [name]** (deps: none | N, M) [route: light | mid | strong]`.
+`deps:` lists slice numbers that must be `[done]` before this slice starts. Parallel (non-ancestor) slices MUST have disjoint File List paths (`devflow-state.sh lint plan` enforces this); shared barrels, routers, DI registrations, or localization catalogs go either in `Slice 1` or in a final integration slice depending on all producers (`deps: 2, 3`). Prefer slice orderings whose first slice leaves the app exercisable by hand; under the first hands-on slice heading, add `*Try it:* <screen to open | command to run | endpoint to hit>`.
 
 **Contracts First rule:** Shared contracts (types, interfaces, DTOs, DB schemas, state contracts) shared across ≥2 slices or `[P]` files MUST sit in `Slice 1` (`deps: none`). Parallel slices/files consume contracts via `--after` / `deps:` and never copy or redeclare another slice's contract.
+
+**Testability contract (Slice 1, ADR 0033):** When `task.md` contains `[e2e]` or `[api]` ACs, `Slice 1` MUST declare stable UI selectors (`data-testid` or accessible role + name for Web; `Key(...)` / `Semantics` label for Flutter) and API contracts (`METHOD /route`, request/response shapes, status codes) so tests never depend on implementation internals.
 
 **Fail-first regression rule (`fix/` features):** When the feature branch type is `fix/`, `### 001.` MUST be the regression test. Its `Test` bullet must specify running the test before any production fix and observing it fail **on its assertion** (a compile, import, or fixture error is not a failure seen), recording the failure line; a test that cannot fail on its assertion blocks before any fix.
 
@@ -145,6 +153,7 @@ After **Implementation checkpoints**, append **every extra plan section** requir
 
 - [ ] Constitution Gate passed (Step 0b) — no Critical violations
 - [ ] Every `task.md` use case / subtask appears in **Traceability** with its acceptance criterion
+- [ ] `## Test plan` covers every active AC (`[e2e]` ACs have an `e2e` row) and `Slice 1` declares UI selectors / API contracts for `[e2e]`/`[api]` ACs
 - [ ] Every **File List** entry maps to ≥1 **Traceability** row — no orphan/gold-plated files
 - [ ] **File list** order respects **Dependency ordering** (and any stated exceptions)
 - [ ] All **adapter-specific sections** from `ADAPTER.md` are present or correctly omitted per adapter rules (e.g. i18n keys for UI)

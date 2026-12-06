@@ -4,7 +4,8 @@
     "positive": [
       { "prompt": "Log this finding as a project instinct for next time", "top_k": 3 },
       { "prompt": "Search past learnings before we start this feature", "top_k": 3 },
-      { "prompt": "Prune outdated instincts from devflow-instincts.yaml", "top_k": 3 }
+      { "prompt": "Prune outdated instincts from devflow-instincts.yaml", "top_k": 3 },
+      { "prompt": "Add this recurring anti-pattern to devflow playbook and review candidates", "top_k": 3 }
     ],
     "negative": [
       { "prompt": "The pipeline is blocked, unblock it and continue where it stopped", "owner": "devflow-resume" },

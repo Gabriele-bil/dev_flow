@@ -164,4 +164,14 @@ Per DevFlow Git Safety Protocol (AGENTS.md): never skip hooks or bypass signing 
 the user explicitly asked for it. Ask the user to confirm and run it manually."
 fi
 
+# ── gh pr merge without --auto (ADR 0037) ─────────────────────────────────────
+while IFS= read -r SEG; do
+  echo "$SEG" | grep -qE '(^|[[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)' || continue
+  if ! echo "$SEG" | grep -qE '(^|[[:space:]])(--auto|-h|--help)([[:space:]]|$)'; then
+    block "Blocked (ADR 0037): direct 'gh pr merge' without '--auto' bypasses GitHub branch protections and required checks.
+
+Use 'gh pr merge <PR> --auto --squash' only when PR risk policy allows native auto-merge on low-risk docs, or let a human merge on GitHub."
+  fi
+done <<< "$BLANKED"
+
 exit 0

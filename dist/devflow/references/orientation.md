@@ -24,6 +24,7 @@ devflow/config.md missing `**Layout version:** 3` (or < 3)?
 Stack / architecture undecided?          → devflow.discover
 Plan contradicts an accepted ADR?       → devflow.discover --supersede ADR-NNN
 .devflow-run.json, plan Status blocked, handoff.md incoherent, or state inconsistent? → devflow.resume
+(Coherent unconsumed handoff.md → enter next step directly; step reads & consumes it.)
 Urgent bug, root cause known, ≤3 files?  → devflow.hotfix
 Raw idea, no task.md:
   no concrete actor / problem yet        → devflow.brainstorm
