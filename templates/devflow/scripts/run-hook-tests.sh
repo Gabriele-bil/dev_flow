@@ -87,6 +87,11 @@ if ! bash "$SCRIPT_DIR/test-test-brief.sh"; then
   FAILED=1
 fi
 
+echo ""
+if ! bash "$SCRIPT_DIR/test-run-mode.sh"; then
+  FAILED=1
+fi
+
 for t in "$(dirname "$SCRIPT_DIR")"/skills/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/skills/*/scripts/test-*.sh; do
   [ -f "$t" ] || continue
   echo ""

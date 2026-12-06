@@ -7,7 +7,7 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 - **Main context runs on the session model.** A `model:` on a skill is a model switch for that turn: the next request re-reads the whole conversation with no cache hits, which on a long session costs more than a smaller model saves. Core skills set only `effort` — on Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 an effort change keeps the cache.
 - **A different model means a subagent.** Subagents have their own context and cache, so their model never touches the main conversation's cache: ship's reviewers (`agents/*.md`) and the `step-runner` that `devflow.run` / `devflow.auto` dispatch per step.
 - **Aliases only** (`opus`, `sonnet`, `haiku`, `fable`), never full model IDs — they follow the current model generation and the provider. The Agent tool's per-call `model` takes the same aliases.
-- **Antigravity CLI:** the build strips `effort`, `maxTurns` and `experimental`, and translates `agents/*.md` `model:` tiers to Antigravity subagent tiers (`haiku` → `flash_lite`, `opus` → `pro`, `sonnet` / unset → `inherit`), with `mainAgent: false` on internal pipeline agents (`step-runner`, `finding-validator`, `brainstormer`, `task-reviewer`, `plan-reviewer`). Calls to `invoke_subagent` can pass `Model: 'pro'` on `thorough` / `strong` slices and `'flash_lite'` on `light` slices.
+- **Antigravity CLI:** the build strips `effort`, `maxTurns` and `experimental`, and translates `agents/*.md` `model:` tiers to Antigravity subagent tiers (`haiku` → `flash_lite`, `opus` → `pro`, `sonnet` / unset → `inherit`), with `mainAgent: false` on internal pipeline agents (`step-runner`, `finding-validator`, `brainstormer`, `task-reviewer`, `plan-reviewer`, `slice-implementer`, `doc-keeper`, `test-author`, `pr-risk-assessor`). Calls to `invoke_subagent` can pass `Model: 'pro'` on `thorough` / `strong` slices and `'flash_lite'` on `light` slices.
 
 ## Decision Table
 
@@ -15,9 +15,9 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 | --- | --- | --- | --- |
 | `devflow-task` | session model | step-runner, `sonnet` | medium |
 | `devflow-plan` | session model | step-runner, `sonnet` (complexity not yet known) | high |
-| `devflow-implement` | session model | step-runner, `sonnet` (`thorough`: `opus`) | medium |
+| `devflow-implement` | session model (+ `slice-implementer` waves ≥2 & `doc-keeper` Step 7c) | orchestrator context (slices via `slice-implementer` `[route:]` + `doc-keeper`; `--fix` in Step 4b step-runner, `sonnet`) | medium |
 | `devflow-beautify` | session model | step-runner, `sonnet` | medium |
-| `devflow-test` | session model | step-runner, `sonnet` | medium |
+| `devflow-test` | session model (+ `test-author` subagent) | orchestrator dispatches `test-author` (`sonnet`; `thorough`: `opus`; `light`: `haiku`) → step-runner runs suite + Step 6b, `sonnet` | medium |
 | `devflow-ship` | session model — orchestrates the fan-out (subagents cannot dispatch subagents) | same, in the orchestrator's context | medium |
 | `devflow-pr` | session model | orchestrator's context | low |
 | `devflow-blueprint`, `devflow-init` | session model | — | high |
@@ -32,13 +32,17 @@ Skills not listed run on the session model with the effort in their frontmatter 
 | `security-auditor` | `sonnet` | high | per-call `model: opus` |
 | `finding-validator` (Step 3b, blocking findings only) | `sonnet` | medium | `sonnet` |
 
-**Spec agents** (dispatched by skill in interactive mode, or by `devflow.auto` orchestrator between step-runners — a step-runner cannot dispatch subagents):
+**Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner cannot dispatch subagents):
 
-| Agent | Model | Effort | `thorough` profile |
+| Agent | Model | Effort | `thorough` / notes |
 | --- | --- | --- | --- |
 | `brainstormer` (brainstorm Step 3) | `sonnet` | high | `sonnet` |
 | `task-reviewer` (task Step 5b / `devflow.auto`, ≥ 3 use cases or file/ticket input) | `sonnet` | medium | `sonnet` |
 | `plan-reviewer` (plan Step 4f / `devflow.auto`, `standard`+; blueprint Step 6) | `sonnet` | high | per-call `model: opus`; blueprint always `opus` |
+| `slice-implementer` (`devflow.implement` Step 4 / run mode waves) | `sonnet` (`mid`) | medium | `[route: light]` → `haiku`, `[route: strong]` → `opus` |
+| `doc-keeper` (`devflow.implement` Step 7c / run mode closing node) | `sonnet` | medium | `haiku` when `quick` / status-only |
+| `test-author` (`devflow.test`, `devflow.hotfix` / run mode before test suite) | `sonnet` | medium | per-call `model: opus` on `thorough`; `haiku` for `light` unit subsets |
+| `pr-risk-assessor` (`devflow.pr` Step 5b shadow assessment) | `sonnet` | medium | `haiku` when `primary_type` is `docs` or `tests` only |
 
 Never below `sonnet` for ship reviewers — `hooks/pre-model-switch.sh` blocks the switch.
 
