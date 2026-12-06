@@ -87,7 +87,7 @@ DONE=$(echo "$DONE" | tr -d '[:space:]')
 PENDING=$(grep -cE '^###.*\[pending\]' "$PLAN_FILE" 2>/dev/null || true)
 PENDING=$(echo "$PENDING" | tr -d '[:space:]')
 [ -z "$PENDING" ] && PENDING=0
-PENDING_JSON=$(grep -E '^###.*\[pending\]' "$PLAN_FILE" 2>/dev/null | grep -oE '`[^`]+`' | tr -d '`' | jq -Rn '[inputs | select(length > 0)]' 2>/dev/null || echo "[]")
+PENDING_JSON=$({ grep -E '^###.*\[pending\]' "$PLAN_FILE" 2>/dev/null || true; } | { grep -oE '`[^`]+`' 2>/dev/null || true; } | tr -d '`' | jq -Rn '[inputs | select(length > 0)]' 2>/dev/null || echo "[]")
 
 # Status -> next_step (keep in sync with state-machine.md)
 case "$PLAN_STATUS" in
@@ -120,13 +120,21 @@ if [ -f .devflow-state.json ]; then
 fi
 [ -n "$STATE_STATUS" ] && [ "$STATE_STATUS" != "$PLAN_STATUS" ] && DRIFT=true
 
+QUARANTINE_CNT=0
+if [ -f devflow/test-quarantine.md ]; then
+  QUARANTINE_CNT=$(grep -cE '^(\|[^-]|-[[:space:]]+[^[:space:]])' devflow/test-quarantine.md 2>/dev/null || true)
+  QUARANTINE_CNT=$(echo "$QUARANTINE_CNT" | tr -d '[:space:]')
+  [ -z "$QUARANTINE_CNT" ] && QUARANTINE_CNT=0
+fi
+
 jq -n \
   --arg a "$ADAPTER" --arg app "$APP" --arg f "$FEATURE" --arg p "$PLAN_FILE" \
   --arg s "$PLAN_STATUS" --arg n "$NEXT" --arg c "$COMPLEXITY" --arg h "$HEALTH" \
   --argjson done "$DONE" --argjson pending "$PENDING" --argjson pf "$PENDING_JSON" \
-  --argjson ckpt "$CKPT" --argjson drift "$DRIFT" \
+  --argjson ckpt "$CKPT" --argjson drift "$DRIFT" --argjson qcnt "$QUARANTINE_CNT" \
   '{schema_version: 1, generated_at: (now | todate), adapter: $a, app: $app, feature: $f,
     plan_path: $p, plan_status: $s, next_step: $n, complexity: $c,
     progress: {done: $done, pending: $pending, total: ($done + $pending)},
-    pending_files: $pf, checkpoint_present: $ckpt, state_drift: $drift, health: $h}'
+    pending_files: $pf, checkpoint_present: $ckpt, state_drift: $drift,
+    quarantined_tests: $qcnt, health: $h}'
 exit $EXIT

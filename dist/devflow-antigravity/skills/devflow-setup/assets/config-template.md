@@ -15,7 +15,7 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 
 ## Commands
 
-<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. -->
+<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. Optional extra key: `mutation` (thorough feature-scoped mutation testing). -->
 
 | Key | Value |
 | --- | --- |
@@ -49,6 +49,7 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 
 | Key | Value |
 | --- | --- |
+| scheduling | availability |
 | max_slices | 3 |
 
 ## Docs
@@ -127,6 +128,7 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 
 | Key | Value |
 | --- | --- |
+| scheduling | availability |
 | max_slices | 3 |
 
 ## Docs

@@ -99,6 +99,18 @@ else
 fi
 teardown
 
+# T6: quarantined_tests counts devflow/test-quarantine.md entries when present
+setup
+mkdir -p devflow/features/001_login
+printf '# Config\n**Layout version:** 3\n**Adapter:** nextjs\n' > devflow/config.md
+printf '# Plan\n**Status:** tested\n' > devflow/features/001_login/plan.md
+printf -- '- e2e/a.spec.ts | flaky timer | 2026-12-06\n- e2e/b.spec.ts | network race | 2026-12-06\n' > devflow/test-quarantine.md
+set +e
+out=$(bash "$STATUS_SH" 001_login)
+set -e
+assert_eq "T6: quarantined_tests == 2" "$(printf '%s' "$out" | jq -r '.quarantined_tests')" "2"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

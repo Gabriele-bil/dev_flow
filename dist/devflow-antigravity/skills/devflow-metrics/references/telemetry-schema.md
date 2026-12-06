@@ -36,7 +36,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `handoffs.jsonl` | `devflow-state.sh handoff write\|consume` | session handoff write/consume lifecycle (`event`, `reason`, `lines`, `writer`, `age_s`, `via`) |
 | `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
 | `playbook.jsonl` | `playbook.sh query\|add\|seen\|recurrence` | playbook injections, candidate additions, dedup hits, and post-injection recurrences |
-| `docs.jsonl` | `docs-packet.sh log` | doc-keeper runs (`docs_updated`, `docs_proposed`, `duration_ms`) |
+| `docs.jsonl` | `docs-packet.sh log`, `docs-drift.sh --log` | doc-keeper updates (`docs.update`) and drift audits (`docs.audit`) |
 | `tests.jsonl` | `test-brief.sh log` | test-author runs, arbitration verdicts (`code`, `test`, `spec`), and E2E suite stats |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
@@ -102,6 +102,7 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### docs.jsonl
 
 - `docs.update`: `feature`, `docs_updated`, `docs_proposed`, `duration_ms`
+- `docs.audit`: `stale_docs`, `broken_refs`, `broken_cmds`, `env_drift`, `product_drift`, `freshness_score`
 
 ### tests.jsonl
 
@@ -130,6 +131,14 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### subagents.jsonl
 
 `agent_type`, `agent_id`, `model`, `api_calls`, token fields as in `turns.jsonl`, `peak_context_tokens`, `tool_calls`, `duration_ms`, `estimated_cost_usd`, `command` active in the parent session. Subagent usage lives in its own transcript, so these tokens are not part of `turns.jsonl`.
+
+### hooks.jsonl (opt-in via `DEVFLOW_HOOK_PROFILE=1`)
+
+Emitted on hook exit by `hooks/lib/payload.sh` only when `DEVFLOW_HOOK_PROFILE=1` (zero overhead by default): `ts`, `hook` (script filename), `event` (`PreToolUse`, `PostToolUse`, `Stop`, ...), `duration_ms`, `sync` (`true` for synchronous guards/hooks, `false` for async hooks).
+
+### fetch-cache.jsonl
+
+Sanitized `WebFetch` cache telemetry emitted by `hooks/pre-fetch-cache.sh` (zero URLs or content stored, P5): `ts`, `hit` (`true`/`false`), `status` (`"304"`, `"miss"`, `"no_validator"`, HTTP status), `age_sec` (cache entry age in seconds, `0` on miss). Note: `tools.jsonl` also extracts `mcp_tool` alongside `mcp_server` when calling MCP tools.
 
 ## Host coverage
 

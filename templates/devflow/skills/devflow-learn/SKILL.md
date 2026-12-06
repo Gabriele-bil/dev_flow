@@ -1,7 +1,7 @@
 ---
 name: devflow-learn
 description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
-argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id> [--playbook], playbook [add|list|review|retire]]"
+argument-hint: "[log, search <query>, list, check, prune [--stale], boost <id>, promote <id> [--playbook], playbook [add|list|review|enforce|retire]]"
 ---
 
 # Skill: devflow.learn
@@ -122,7 +122,7 @@ Remove local instincts with `confidence < 0.3` (shared team instincts are protec
 bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune
 ```
 
-**`prune --stale`:** run `bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune --stale` to list local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` and never cited (`[instinct:<id>]`) in `devflow/features/*/plan.md`; also inspect `.devflow-metrics/playbook.jsonl` for `active` playbook entries queried ≥20 times with zero `[playbook:AP-NNN]` citations and offer `playbook.sh status <ID> retired` after user confirmation.
+**`prune --stale`:** run `bash "@devflow/skills/devflow-learn/scripts/instincts.sh" prune --stale` (local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` with zero `[instinct:<id>]` citations in `devflow/features/*/plan.md`) AND `bash "@devflow/scripts/playbook.sh" prune --stale` (active/enforced `devflow/playbook.md` rules queried ≥20 times in `.devflow-metrics/playbook.jsonl` with zero `[playbook:AP-NNN]` citations, or `Scope` globs matching zero files on disk); offer `playbook.sh status <ID> retired` after user confirmation.
 
 ---
 
@@ -138,12 +138,14 @@ bash "@devflow/skills/devflow-learn/scripts/instincts.sh" boost "<ID>"
 
 ### Sub-command: check (Rigor Ratchet Gate)
 
-Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`) and validate `devflow/playbook.md` format if present:
+Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`), run `Detect:` rules on `Status: active`/`enforced` entries in `devflow/playbook.md`, and validate playbook format:
 
 ```bash
 bash "@devflow/skills/devflow-learn/scripts/instincts.sh" check
-[ -f devflow/playbook.md ] && bash "@devflow/scripts/playbook.sh" lint
+[ -f devflow/playbook.md ] && bash "@devflow/scripts/playbook.sh" check && bash "@devflow/scripts/playbook.sh" lint
 ```
+
+Pass `--promote-enforced` to `playbook.sh check` (or run `playbook enforce`) to promote passing `active` entries with `Detect:` to `Status: enforced`.
 
 ---
 
@@ -154,6 +156,7 @@ Manage project AI anti-patterns in `devflow/playbook.md` (seeded from `@devflow/
 - **`playbook add`**: collect `--title`, `--scope` (path glob + `steps` + `domain`), `--anti-pattern`, `--fix` (concrete file path or `` `symbol` ``), optional `--why`/`--detect`; run `bash "@devflow/scripts/playbook.sh" add --status active --source manual ... && bash "@devflow/scripts/playbook.sh" lint`.
 - **`playbook list`**: run `bash "@devflow/scripts/playbook.sh" stats` and print active/candidate entries.
 - **`playbook review`**: list every `Status: candidate` entry and confirm each with the user — promote (`status <AP-NNN> active`), edit fields + `lint`, or retire (`status <AP-NNN> retired --reason "<reason>"`).
+- **`playbook enforce <AP-NNN> --detect "<cmd>" [--ratchet <N>]`**: attach/verify `Detect:` (recommended when `Seen >= 3` or post-injection recurrence > 0) and promote `Status: enforced` via `bash "@devflow/scripts/playbook.sh" enforce "<AP-NNN>" --detect "<cmd>" [--ratchet <N>]`.
 - **`playbook retire <AP-NNN> [--reason <R>]`**: run `bash "@devflow/scripts/playbook.sh" status "<AP-NNN>" retired [--reason "<R>"]`.
 
 ---
@@ -173,6 +176,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `@devflow/assets/PLAYBOOK.template.md` |
-| Runs | `@devflow/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `@devflow/scripts/playbook.sh` (`add`, `match`, `status`, `stats`, `lint`, `query`) |
+| Runs | `@devflow/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `@devflow/scripts/playbook.sh` (`add`, `match`, `status`, `enforce`, `check`, `prune`, `stats`, `lint`, `query`) |
 | Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

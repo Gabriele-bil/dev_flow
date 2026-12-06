@@ -3,6 +3,8 @@
 Questo documento descrive gli skill che **concatenano** altri step della pipeline (orchestratori) e quelli che **riparano o rientrano** in una pipeline interrotta o difettosa:
 
 > **Aggiornamento v3.1.0 (Fase 4 — block 4.7):** in `devflow.run` e `devflow.auto` l'orchestratore esegue nel proprio contesto le wave di `devflow.implement` (`slice-implementer` + chiusura `doc-keeper`) e il dispatch di `test-author` prima dello `step-runner` di `devflow.test`; ogni `step-runner` riceve/consuma `Handoff:` quando presente e l'orchestratore aggiorna un handoff di recovery `planned-boundary` dopo ogni nodo completato. `devflow.hotfix` delega il test di regressione a `test-author`; `devflow.backprop` cattura voci `candidate` per `devflow/playbook.md`.
+>
+> **Aggiornamento v3.2.0 (Fase 5 — 5.2, 5.6):** l'orchestratore di `devflow.implement` passa allo scheduling a coda DAG per disponibilità (`.ready_slices` da `devflow-state.sh waves --json`, fallback `scheduling: wave` in `## Parallelism`), sbloccando ogni slice dipendente al completamento dei soli `deps:` diretti, ed estrae `Playbook:` per singola slice / `step-runner`.
 
 | Skill | Ruolo | Invocabile dal modello? |
 | --- | --- | --- |

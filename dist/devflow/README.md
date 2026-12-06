@@ -46,7 +46,7 @@ Full setup:
    - `code-review-graph` (registered by step 4)
    - `dart` (`dart mcp-server`) for Flutter adapters/projects
 
-Architecture and design rationale: [`docs/architecture.md`](../../docs/architecture.md) · honest comparison with Forge, spec-kit, and vanilla agents: [`docs/comparison.md`](../../docs/comparison.md).
+Architecture and design rationale: [`docs/architecture.md`](../../docs/architecture.md).
 
 ## Adapters
 

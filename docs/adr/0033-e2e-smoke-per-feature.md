@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/19-analisi-test-author-e2e.md` (D5, D6, §1.2, §2.5, §4.1–4.3); `templates/devflow/references/verification-levels.md` (L4 optional in `standard`, `PARTIAL` on missing target in `thorough`); `templates/devflow/skills/devflow-test/SKILL.md`
-- **Enforced by:** pending: `check-task` / `check-plan` lint checks for AC tags (`[e2e]`/`[api]`/`[unit]`) and `## Test plan`, plus E2E target smoke check in `templates/devflow/skills/devflow-doctor/scripts/doctor.sh`
+- **Enforced by:** `templates/devflow/skills/devflow-task/scripts/test-task-scripts.sh` (AC tags); `templates/devflow/skills/devflow-plan/scripts/test-check-plan.sh` (`## Test plan`); `templates/devflow/scripts/test-devflow-state.sh` (`lint plan` slice targets); `templates/devflow/skills/devflow-doctor/scripts/test-doctor.sh` (E2E target smoke check)
 
 ## Context
 
@@ -25,10 +25,3 @@ Acceptance criteria in `task.md` carry `[e2e]`, `[api]`, or `[unit]` tags, and `
 
 - `devflow.setup` checks and configures adapter E2E infrastructure (e.g. Playwright `webServer` with worktree port offset, Maestro / `integration_test`) and `devflow.doctor` verifies E2E target dry-run startup.
 - Uncovered user-facing ACs (`L4 N/A` / `PARTIAL`) feed the PR risk score signal in ADR 0037.
-
-## Implementation
-
-- Update `templates/devflow/skills/devflow-task/SKILL.md` and `bdd-acceptance-criteria.md` for `[e2e]`/`[api]`/`[unit]` AC tags.
-- Update `templates/devflow/skills/devflow-plan/assets/plan-template.md` and `consistency-check.md` (`## Test plan` and Slice 1 testability contract).
-- Update `templates/devflow/references/verification-levels.md`, `templates/devflow/references/complexity-scoring.md`, `templates/devflow/skills/devflow-test/SKILL.md`, and adapter `setup` / `test` step files.
-- Add E2E smoke readiness check in `templates/devflow/skills/devflow-doctor/scripts/doctor.sh` and `templates/devflow/skills/devflow-doctor/SKILL.md`.

@@ -1,14 +1,14 @@
-# 10 — Stato attuale del plugin (aggiornato v3.1.0, 2026-12-06)
+# 10 — Stato attuale del plugin (aggiornato v3.2.0, 2026-12-06)
 
-Questa sintesi nasce dallo snapshot iniziale (2026-12-04) aggiornato con i risultati di Fase 3 (`3.0.0`) e Fase 4 (`3.1.0`, ADR 0031–0037). Alcuni problemi storici F1–F15 / C1–C20 elencati più sotto risultano ora superati (in particolare `devflow.auto` F1/F2 ora orchestano implement + reviewer + doc-keeper + test-author, `stop-handoff-state.sh` copre `handoff.md`, e gli hook di stack/layout usano consumer v3).
+Questa sintesi nasce dallo snapshot iniziale (2026-12-04) aggiornato con i risultati di Fase 3 (`3.0.0`), Fase 4 (`3.1.0`, ADR 0031–0037) e Fase 5 (`3.2.0`, ADR 0038 + ADR retroattive `0005`–`0009`/`0011`–`0019` + `devflow.docs` + `playbook` enforce/recurrence + barriera L2/L3 `test-author` + automerge default `docs`/`tests`/piccole `ui` + scheduling DAG a disponibilità `16 fase 5` + telemetria P2). Alcuni problemi storici F1–F15 / C1–C20 elencati più sotto risultano ora superati (in particolare `devflow.auto` F1/F2 ora orchestano implement + reviewer + doc-keeper + test-author, `stop-handoff-state.sh` copre `handoff.md`, `learn check` è implementato anche con playbook `Detect:`/ratchet, e gli hook di stack/layout usano consumer v3).
 
 ## Salute generale
 
 | Controllo | Esito | Dettaglio |
 | --- | --- | --- |
-| `validate-skills.sh --strict` | ✅ PASS | 62 skill (23 core + 39 adapter), 0 warning |
+| `validate-skills.sh --strict` | ✅ PASS | 63 skill (24 core + 39 adapter), 0 warning |
 | `validate-adapters.sh` (anche `--strict`) | ✅ PASS | 4 adapter + `common` |
-| `run-evals.sh` | ✅ PASS | routing top-k 30/30, catalogo in sync, 16 SKIP |
+| `run-evals.sh` | ✅ PASS | routing top-k 34/34, catalogo in sync |
 | `run-hook-tests.sh` | ✅ PASS | 24/24 script passano il controllo di sintassi, 660 test, 0 failure (349 in `hooks/tests/`, 311 in `scripts/test-*`) |
 | `validate-doc-links.sh` | ✅ PASS | anche con i nuovi doc in `docs/flows/` |
 | `dist/` vs `templates/` | ✅ in sync | rebuild in una copia scratch + `diff -rq`: nessuna differenza; `agy plugin validate --strict` passa |

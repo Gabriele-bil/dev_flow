@@ -83,6 +83,11 @@ if ! bash "$SCRIPT_DIR/test-docs-packet.sh"; then
 fi
 
 echo ""
+if ! bash "$SCRIPT_DIR/test-docs-drift.sh"; then
+  FAILED=1
+fi
+
+echo ""
 if ! bash "$SCRIPT_DIR/test-test-brief.sh"; then
   FAILED=1
 fi

@@ -83,7 +83,7 @@ Dipendenze morbide (conviene, non è obbligatorio): 19 fase 1 prima di 18 (il se
 | P1 | **Numerazione ADR in conflitto** | 13 §6, 14 §2.6, 16 §0, 19 §0 | Riassegnati `0029–0037` nell'ordine di questo piano (tabella §6; niente ADR di rinomina dopo D1) |
 | P2 | **Decisioni di 14 (D1–D6) e 15 (E1–E4)** | 14 §0, 15 §0 | **Chiuso (2026-12-05)**: `14-A` (gerundio) scartato (D1–D4 decaduti); `D5–D6` accettati; `E1=b, E2=a+b, E3=skill+hook nella stessa PR, E4=b` |
 | P3 | **Chi aggiorna `ARCHITECTURE.md`** | 13 §3.2, 17 §2 | `ship` resta proprietario (prima dello stamp, escluso dall'hash per D19); nella doc map di 17 `ARCHITECTURE.md` ha `Mode: propose` |
-| P4 | **Roadmap non allineate alle decisioni** | 17, 18, 19 | Roadmap riallineate alle rispettive §0 (rimossi `devflow.risk --dry-run`, CI/`glab`, GitHub Actions di esempio, FAIL da `standard`, ripetizione 3×, fase 3 di 19) |
+| P4 | **Roadmap non allineate alle decisioni** | 17, 18, 19 | Roadmap riallineate alle rispettive §0 (rimossi comando separato `risk --dry-run`, CI/`glab`, GitHub Actions di esempio, FAIL da `standard`, ripetizione 3×, fase 3 di 19) |
 | P5 | `risk.jsonl` è fuori dal perimetro dell'ADR 0027 | 12 §7 | Va nell'ADR `0037` (doc 18), non in un emendamento della 0027 |
 | P6 | **Sezioni nuove in `devflow/config.md`** | vari | Regola comune: ogni sezione è facoltativa, chiave mancante = default. Solo `Layout version` richiede migrazione; le altre si aggiungono con `setup` senza bump di layout |
 | P7 | `devflow/playbook.md` e contratto degli indici di 13 | 13 §2.2, 20 §2.2 | Il template di 20 includerà frontmatter `summary`/`read_when`/`updated` e riga in `devflow/README.md` |
@@ -184,7 +184,7 @@ Questi file vengono modificati da più analisi. L'ordine del §4 serve soprattut
 | `skills/devflow-implement/SKILL.md` | 13, 16, 17, 19, 20, 21 | 3.2 → 4.4 → 4.5 (Step 4) → 4.6a (Step 1) → 4.6b (Step 7c) → 4.7 |
 | `skills/devflow-setup/` + `config-template.md` | 0024, 13, 17, 18, 20, 21 | 1.4 → 3.2 (migrazione) → 4.2 → 4.4 → 4.6a → 4.6b |
 | `scripts/devflow-state.sh` | 0020, 0021, 0023/21, 0027, 0028, 16, 17 | 1.1 → 1.3 → 1.5 (lock: dopo, tutto passa dal lock) → 1.7 → 1.8 → 4.1 |
-| `skills/devflow-plan/references/plan-template.md` + `consistency-check.md` | 13 (`Architecture impact`), 16 (`deps:`, wave), 19 (`## Test plan`) | 3.3 → 4.3 → 4.5; `check-plan.sh` (15 PR5) segue ciascuno |
+| `skills/devflow-plan/assets/plan-template.md` + `consistency-check.md` | 13 (`Architecture impact`), 16 (`deps:`, wave), 19 (`## Test plan`) | 3.3 → 4.3 → 4.5; `check-plan.sh` (15 PR5) segue ciascuno |
 | `skills/devflow-ship/SKILL.md` | 0027, 0028, 13, 20, 21 | 1.7 → 1.8 → 3.3 → 4.4 → 4.6a |
 | `skills/devflow-resume/SKILL.md` + `orientation.md` | 0023, 21 | **1.3 una volta sola** (la nota di 0023 "orientation invariato" è superata da 21 D7) |
 | `hooks/session-start.sh`, `pre-compact.sh` | 21, 20 (facoltativo), F5 | 1.9 (F5) → 4.4 |

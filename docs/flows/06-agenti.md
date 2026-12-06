@@ -2,6 +2,8 @@
 
 DevFlow definisce undici subagent in `templates/devflow/agents/*.md`. Girano in un contesto separato da quello principale: questo permette di usare un modello diverso senza invalidare la cache della conversazione, di avere una "lettura a freddo" non condizionata dalla sessione che ha scritto il codice o la spec, e di tenere fuori dal contesto principale l'output degli step.
 
+> **Aggiornamento v3.2.0 (Fase 5):** `doc-keeper` supporta modalità `audit` read-only per `devflow.docs` oltre al sync in `devflow.implement`; `slice-implementer` e `step-runner` ricevono il sottoinsieme filtrato del playbook (`playbook.sh query --plan --slice`); `pr-risk.sh` applica la penalità `+10` `barrier_reads` dai audit di `test-author`.
+
 Gli agenti si dividono in quattro famiglie:
 
 | Famiglia | Agenti | Scrive file? |

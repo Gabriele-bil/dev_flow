@@ -84,6 +84,7 @@
     "partial_ac_max": 15,
     "e2e_gap": 10,
     "coverage_gaps": 5,
+    "barrier_reads": 10,
     "thorough": 10,
     "decision_flag": 3,
     "decision_flag_max": 15,
@@ -102,9 +103,11 @@
   "automerge": {
     "mode": "native",
     "method": "squash",
-    "max_score": 10,
+    "max_score": 15,
     "allowed_types": [
-      "docs"
+      "docs",
+      "tests",
+      "ui"
     ],
     "never_automerge_paths": [
       ".github/**"

@@ -1,8 +1,10 @@
 # 05 — Skill di utilità
 
-Questo documento descrive le sei skill di supporto alla pipeline DevFlow: nessuna di loro fa avanzare lo stato di una feature, ma servono a **osservarlo** (`status`, `board`, `metrics`), a **diagnosticare l'ambiente** (`doctor`), a **gestire la memoria di progetto** (`learn`) e a **parallelizzare il lavoro** (`worktree`).
+Questo documento descrive le skill di supporto alla pipeline DevFlow: nessuna di loro fa avanzare lo stato di una feature, ma servono a **osservarlo** (`status`, `board`, `metrics`), a **diagnosticare l'ambiente** (`doctor`), a **mantenere documentazione e memoria di progetto** (`docs`, `learn`) e a **parallelizzare il lavoro** (`worktree`).
 
-Sorgenti: `templates/devflow/skills/devflow-{status,doctor,metrics,board,learn,worktree}/SKILL.md`, gli script in `templates/devflow/scripts/` e gli hook in `templates/devflow/hooks/`.
+> **Aggiornamento v3.2.0 (Fase 5 — ADR 0035, 0036, 0038):** aggiunta la skill `devflow.docs` (`audit` read-only → `devflow/docs-audit.md` con `scripts/docs-drift.sh` e `doc-keeper`, `sync` su `doc/NNN_docs-sync` → `devflow.pr`); esteso `playbook.sh` / `devflow.learn check` (`Detect:` + ratchet `enforced`, `prune --stale`, tasso di ricomparsa post-iniezione in `metrics.sh`); aggiunti stream P2 `hooks.jsonl` (`DEVFLOW_HOOK_PROFILE=1`), `fetch-cache.jsonl`, breakdown `mcp_tools` / `avg_ms` in `metrics.sh`, `velocity` + `status_timeline` in `board.sh`, e `scripts/benchmark-headless.sh` (`--dry-run`, `--compare`).
+
+Sorgenti: `templates/devflow/skills/devflow-{status,doctor,metrics,board,learn,docs,worktree}/SKILL.md`, gli script in `templates/devflow/scripts/` e gli hook in `templates/devflow/hooks/`.
 
 | Skill | Comando | Scrive file? | Script principale | Invocabile dal modello |
 | --- | --- | --- | --- | --- |

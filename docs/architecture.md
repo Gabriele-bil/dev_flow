@@ -1,6 +1,6 @@
 # DevFlow Architecture
 
-How the plugin is put together and why. Companion to [`docs/comparison.md`](comparison.md) (positioning vs alternatives) and [`templates/devflow/README.md`](../templates/devflow/README.md) (component inventory).
+How the plugin is put together and why. Companion to [`templates/devflow/README.md`](../templates/devflow/README.md) (component inventory).
 
 ## Design constraints
 

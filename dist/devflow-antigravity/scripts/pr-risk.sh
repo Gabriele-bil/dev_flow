@@ -250,6 +250,16 @@ if [[ -n "$FDIR" && -f "$FDIR/verification.md" ]]; then
   COV_GAPS=$(awk '/^## Coverage gaps/{on=1;next} on&&/^## /{exit} on&&/^- /{if($0 !~ /^- *(none|—)/i) n++} END{print n+0}' "$FDIR/verification.md")
 fi
 
+# Check tests.jsonl / verification.md for test-author barrier reads (Doc 19 Level 2)
+BARRIER_READS=0
+if [[ -n "$FEATURE" && -f ".devflow-metrics/tests.jsonl" ]]; then
+  BARRIER_READS=$(jq -s --arg f "$FEATURE" '[.[] | select(.feature == $f and .event == "test.author") | (.barrier_reads // 0)] | max // 0' ".devflow-metrics/tests.jsonl" 2>/dev/null || echo 0)
+fi
+if [[ "${BARRIER_READS:-0}" -eq 0 && -n "$FDIR" && -f "$FDIR/verification.md" ]]; then
+  _br_line=$(awk '/^## Test independence/{on=1;next} on&&/^## /{exit} on{print}' "$FDIR/verification.md" | grep -oE 'barrier_reads=[0-9]+' | head -1 | cut -d= -f2 || true)
+  [[ -n "$_br_line" ]] && BARRIER_READS="$_br_line"
+fi
+
 # Check reviews.jsonl for any confirmed Critical in feature history
 if [[ -n "$FEATURE" && -f ".devflow-metrics/reviews.jsonl" ]]; then
   CRIT_ROWS=$(jq -s --arg f "$FEATURE" '[.[] | select(.feature == $f and (.critical // 0) > 0)] | length' ".devflow-metrics/reviews.jsonl" 2>/dev/null || echo 0)
@@ -461,6 +471,7 @@ FINAL_JSON=$(jq -n \
   --argjson partial_ac "$PARTIAL_AC" \
   --argjson e2e_gap "$E2E_GAP" \
   --argjson cov_gaps "$COV_GAPS" \
+  --argjson barrier_reads "${BARRIER_READS:-0}" \
   --argjson churn "$CHURN" \
   --argjson hist_bp "$HIST_BACKPROP" '
   ($p[0]) as $pol | ($pol.weights // {}) as $w | ($pol.thresholds // {low:20,normal:50}) as $th |
@@ -474,6 +485,7 @@ FINAL_JSON=$(jq -n \
   (([ ($partial_ac * ($w.partial_ac // 5)), ($w.partial_ac_max // 15) ] | min)) as $pts_partial |
   (if $e2e_gap == 1 then ($w.e2e_gap // 10) else 0 end) as $pts_e2e |
   (if $cov_gaps > 0 then ($w.coverage_gaps // 5) else 0 end) as $pts_cov |
+  (if $barrier_reads > 0 then ($w.barrier_reads // 10) else 0 end) as $pts_barrier |
   (if $thorough == 1 then ($w.thorough // 10) else 0 end) as $pts_thorough |
   (([ ($dec_flags * ($w.decision_flag // 3)), ($w.decision_flag_max // 15) ] | min)) as $pts_flags |
   ($req_exc * ($w.required_exception // 10)) as $pts_req_exc |
@@ -494,6 +506,7 @@ FINAL_JSON=$(jq -n \
     {group:"evidence", signal:"partial_ac", points:$pts_partial, detail:"\($partial_ac) PARTIAL AC(s)"},
     {group:"evidence", signal:"e2e_gap", points:$pts_e2e, detail:"L4/e2e missing or PARTIAL"},
     {group:"evidence", signal:"coverage_gaps", points:$pts_cov, detail:"\($cov_gaps) coverage gap(s)"},
+    {group:"evidence", signal:"barrier_reads", points:$pts_barrier, detail:"\($barrier_reads) test-author barrier read(s)"},
     {group:"process", signal:"thorough", points:$pts_thorough, detail:"thorough profile"},
     {group:"process", signal:"decision_flags", points:$pts_flags, detail:"\($dec_flags) open flag(s)"},
     {group:"process", signal:"required_exceptions", points:$pts_req_exc, detail:"\($req_exc) ship exception(s)"},
@@ -524,15 +537,15 @@ FINAL_JSON=$(jq -n \
     end
   ) as $class |
 
-  ($pol.automerge // {mode:"off",max_score:10,allowed_types:["docs","tests"],never_automerge_authors:[]}) as $am |
+  ($pol.automerge // {mode:"off",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
   (($am.never_automerge_authors // []) | index($author) != null) as $author_veto |
   (
     if ($am.mode // "off") == "off" then {eligible:false, status:"off", reason:"automerge.mode is off"}
     elif $class != "low" then {eligible:false, status:"vetoed", reason:"class is \($class), requires low"}
-    elif $score > ($am.max_score // 10) then {eligible:false, status:"vetoed", reason:"score \($score) > max_score \($am.max_score // 10)"}
+    elif $score > ($am.max_score // 15) then {eligible:false, status:"vetoed", reason:"score \($score) > max_score \($am.max_score // 15)"}
     elif $a.never_automerge_path then {eligible:false, status:"vetoed", reason:"never_automerge_paths matched"}
     elif $author_veto then {eligible:false, status:"vetoed", reason:"author in never_automerge_authors"}
-    elif (($a.types - ($am.allowed_types // ["docs","tests"])) | length) > 0 then {eligible:false, status:"vetoed", reason:"types outside allowed_types"}
+    elif (($a.types - ($am.allowed_types // ["docs","tests","ui"])) | length) > 0 then {eligible:false, status:"vetoed", reason:"types outside allowed_types"}
     else {eligible:true, status:"eligible", reason:"meets \($am.mode) policy"}
     end
   ) as $am_eval |

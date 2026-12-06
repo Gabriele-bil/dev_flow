@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "devflow",
   "displayName": "DevFlow",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Spec-driven development pipeline: idea → task → plan → implement → beautify → test → ship → PR. Adapter-based architecture — supports Angular, Flutter, NestJS and Next.js.",
   "suggestedPrompts": [
     "Run /devflow-setup to configure DevFlow for this workspace",

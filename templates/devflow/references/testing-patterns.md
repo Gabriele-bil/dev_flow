@@ -95,7 +95,7 @@ Before blaming current feature changes for an unexpected failure or dismissing a
 1. **Isolation run:** run the failing test file alone. If it passes alone but fails in the suite → shared state or ordering pollution between tests; fix test setup/teardown.
 2. **Paired control (candidate vs baseline):** if an untouched test fails in isolation, run the exact same command on the pre-feature baseline (`devflow-checkpoint/<branch>/implement` or `main`) and on the candidate branch:
    - Control **passes** + candidate **fails** → genuine regression caused by this feature; fix before proceeding.
-   - Control **fails** + candidate **fails** → pre-existing broken test on baseline; document both command outputs as evidence in the test report and log via `devflow.learn`. Never silently skip without paired evidence.
+   - Control **fails** + candidate **fails** → pre-existing broken test on baseline; document both command outputs as evidence in the test report, log via `devflow.learn`, and record the flaky/broken spec in optional `devflow/test-quarantine.md` (`path | reason | date` — never used for tests of the active feature). Never silently skip without paired evidence.
 
 ## Canonical Edge Matrix
 
@@ -132,3 +132,7 @@ Coverage % alone is misleading. These matter more:
 | High coverage, no assertions | Tests exist but prove nothing |
 
 Run coverage with assertions: `if coverage > 0 but 0 assertions → fail`.
+
+## Mutation Testing (Optional `thorough` Gate, Doc 19 §4.5)
+
+When `**Complexity:** thorough` and `devflow/config.md` `## Commands` defines an optional `mutation` command (e.g. Stryker scoped to changed TS feature files, or `mutation_test` on Dart), run it after detail unit tests pass via `verify-stamp.sh run mutation -- <cmd>` (scoped to the feature's source files). When `mutation` is unset, skip cleanly (`P6`).

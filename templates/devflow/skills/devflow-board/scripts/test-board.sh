@@ -223,6 +223,29 @@ else
   pass "T5c: invalid --port exits non-zero"
 fi
 
+# T6: Velocity summary & per-task status_timeline from .devflow-metrics/{features,runs,checks}.jsonl
+mkdir -p "$T/.devflow-metrics"
+cat > "$T/.devflow-metrics/features.jsonl" <<'JSONL'
+{"schema":2,"ts":"2026-12-01T08:00:00Z","event":"start","feature":"001_foundation"}
+{"schema":2,"ts":"2026-12-01T09:00:00Z","event":"transition","feature":"001_foundation","from":"draft","to":"implementing"}
+{"schema":2,"ts":"2026-12-01T10:00:00Z","event":"complete","feature":"001_foundation","to":"pr-opened"}
+JSONL
+cat > "$T/.devflow-metrics/checks.jsonl" <<'JSONL'
+{"schema":2,"ts":"2026-12-01T09:30:00Z","check":"test","result":"pass"}
+{"schema":2,"ts":"2026-12-01T09:40:00Z","check":"lint","result":"fail"}
+JSONL
+cat > "$T/.devflow-metrics/runs.jsonl" <<'JSONL'
+{"schema":2,"ts":"2026-12-01T08:05:00Z","event":"armed"}
+{"schema":2,"ts":"2026-12-01T10:00:00Z","event":"done","duration_sec":120}
+JSONL
+DEVFLOW_WORKSPACE_ROOT="$T" bash "$BOARD_SH" --sync --quiet
+assert_equals "T6a: velocity.features_started == 1" "$(jq -r '.velocity.features_started' "$DATA")" "1"
+assert_equals "T6b: velocity.checks_pass_rate_pct == 50" "$(jq -r '.velocity.checks_pass_rate_pct' "$DATA")" "50"
+assert_equals "T6c: velocity.autonomous_runs_completed == 1" "$(jq -r '.velocity.autonomous_runs_completed' "$DATA")" "1"
+assert_equals "T6d: TASK-001 status_timeline has 3 events" "$(jq -r '.tasks[] | select(.id=="TASK-001") | .status_timeline | length' "$DATA")" "3"
+if grep -qF "velocity-summary" "$T/devflow/board/index.html"; then pass "T6e: board HTML renders velocity-summary container"; else fail "T6e: board HTML renders velocity-summary container" "not found"; fi
+if grep -qF "Lifecycle Status Timeline" "$T/devflow/board/index.html"; then pass "T6f: board HTML renders Lifecycle Status Timeline"; else fail "T6f: board HTML renders Lifecycle Status Timeline" "not found"; fi
+
 teardown
 
 echo ""

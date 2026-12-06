@@ -55,7 +55,7 @@ REVERT_CMD=$(
 
 # ── Ensure instincts file exists and lock concurrent writers ─────────────────
 df_lock "$INSTINCTS_FILE" || exit 0
-trap 'df_unlock "$INSTINCTS_FILE"' EXIT
+trap 'df_unlock "$INSTINCTS_FILE"; df_profile_hook_exit' EXIT
 if [ ! -f "$INSTINCTS_FILE" ]; then
   printf '%s\n' "# DevFlow project instincts" "instincts: []" > "$INSTINCTS_FILE"
 fi

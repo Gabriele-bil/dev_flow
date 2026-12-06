@@ -48,6 +48,7 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 | `devflow.resume` | [`templates/devflow/skills/devflow-resume/SKILL.md`](templates/devflow/skills/devflow-resume/SKILL.md) | Interrupted or `blocked` feature → state resynced / unblocked (user-confirmed) → correct step re-entered |
 | `devflow.run` | [`templates/devflow/skills/devflow-run/SKILL.md`](templates/devflow/skills/devflow-run/SKILL.md) | Approved plan → implement → [beautify] → test unattended, stops before ship |
 | `devflow.backprop` | [`templates/devflow/skills/devflow-backprop/SKILL.md`](templates/devflow/skills/devflow-backprop/SKILL.md) | Escaped bug → spec gap classified, AC tightened, regression test |
+| `devflow.docs` | [`templates/devflow/skills/devflow-docs/SKILL.md`](templates/devflow/skills/devflow-docs/SKILL.md) | Consumer repo → `devflow/docs-audit.md` (`audit`) or synced docs on `doc/NNN_docs-sync` → `devflow.pr` (`sync`) |
 | `devflow.worktree` | [`templates/devflow/skills/devflow-worktree/SKILL.md`](templates/devflow/skills/devflow-worktree/SKILL.md) | Feature → isolated git worktree with port offset for parallel work |
 | `devflow.learn` | [`templates/devflow/skills/devflow-learn/SKILL.md`](templates/devflow/skills/devflow-learn/SKILL.md) | — → manage instincts (local vs shared team gotchas, promote to `devflow/context/registry.md`) |
 | `devflow.metrics` | [`templates/devflow/skills/devflow-metrics/SKILL.md`](templates/devflow/skills/devflow-metrics/SKILL.md) | — → telemetry dashboard (tokens/cost, step duration, pass@1, error categories, feature funnel) |
@@ -104,6 +105,7 @@ dev_flow/
 │       │   ├── devflow-board/
 │       │   ├── devflow-brainstorm/
 │       │   ├── devflow-discover/
+│       │   ├── devflow-docs/
 │       │   ├── devflow-doctor/
 │       │   ├── devflow-hotfix/
 │       │   ├── devflow-implement/
@@ -130,11 +132,15 @@ dev_flow/
 │       ├── agents/
 │       │   ├── brainstormer.md
 │       │   ├── code-reviewer.md
+│       │   ├── doc-keeper.md
 │       │   ├── finding-validator.md
 │       │   ├── plan-reviewer.md
-│       │   ├── task-reviewer.md
+│       │   ├── pr-risk-assessor.md
 │       │   ├── security-auditor.md
-│       │   └── step-runner.md
+│       │   ├── slice-implementer.md
+│       │   ├── step-runner.md
+│       │   ├── task-reviewer.md
+│       │   └── test-author.md
 │       ├── references/
 │       │   ├── accessibility-checklist.md
 │       │   ├── adapter-resolution.md
@@ -162,14 +168,19 @@ dev_flow/
 │           ├── check-adapter-versions.sh
 │           ├── check-dag.sh
 │           ├── devflow-state.sh
+│           ├── docs-drift.sh
 │           ├── docs-index.sh
+│           ├── docs-packet.sh
 │           ├── doctor.sh
 │           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
 │           ├── next-adr-number.sh
+│           ├── playbook.sh
+│           ├── pr-risk.sh
 │           ├── review-packet.sh
 │           ├── run-evals.sh
 │           ├── run-hook-tests.sh
+│           ├── test-brief.sh
 │           ├── validate-adapters.sh
 │           ├── validate-adrs.sh
 │           ├── validate-consumer-paths.sh
@@ -187,6 +198,7 @@ dev_flow/
 │       ├── rules/                   # devflow-orientation.md (static routing rule)
 │       └── ...                      # skills/agents with Claude-only frontmatter removed
 ├── scripts/
+│   ├── benchmark-headless.sh        # Offline --dry-run / live benchmark harness vs metrics.sh --compare
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
 │   ├── create-adapter.sh            # Scaffold a new technology adapter
 │   ├── install-plugin.sh            # Unified local installer (Claude Code + Antigravity CLI)

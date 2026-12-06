@@ -736,6 +736,67 @@ assert_contains "slices.jsonl: implement.wave recorded" "$(cat .devflow-metrics/
 assert_contains "slices.jsonl: implement.slice recorded" "$(cat .devflow-metrics/slices.jsonl)" '"event":"implement.slice"'
 teardown
 
+# ── availability-queue DAG scheduling (16 fase 5) ────────────────────────────
+setup
+feature 025_dag draft implementing
+cat > devflow/features/025_dag/plan.md <<'PEOF'
+# Plan
+**Status:** implementing
+
+## File List
+
+**Slice 1 — Contracts** (deps: none) [route: mid]
+### 001. `src/contracts.ts` - create [pending]
+
+**Slice 2 — Fast branch** (deps: 1) [route: light]
+### 002. `src/fast.ts` - create [pending]
+
+**Slice 3 — Slow branch** (deps: 1) [route: mid]
+### 003. `src/slow.ts` - create [pending]
+
+**Slice 4 — Depends only on Slice 2** (deps: 2) [route: light]
+### 004. `src/after_fast.ts` - create [pending]
+
+**Slice 5 — Join 2 and 3** (deps: 2, 3) [route: strong]
+### 005. `src/join.ts` - create [pending]
+PEOF
+
+assert_equals "parallel-cfg default scheduling == availability" "$(st parallel-cfg scheduling availability)" "availability"
+w0=$(st waves 025 --json)
+assert_equals "dag init: scheduling == availability" "$(printf '%s' "$w0" | jq -r '.scheduling')" "availability"
+assert_equals "dag init: ready_slices == [1]" "$(printf '%s' "$w0" | jq -c '.ready_slices')" "[1]"
+
+st mark-done src/contracts.ts --feature 025 >/dev/null
+w1=$(st waves 025 --json)
+assert_equals "after slice 1: ready_slices == [2,3]" "$(printf '%s' "$w1" | jq -c '.ready_slices')" "[2,3]"
+
+st mark-done src/fast.ts --feature 025 >/dev/null
+w2=$(st waves 025 --json)
+assert_equals "after slice 2 (while 3 pending): ready_slices == [3,4]" "$(printf '%s' "$w2" | jq -c '.ready_slices')" "[3,4]"
+assert_equals "slice 4 unlocked before slice 3 finishes" "$(printf '%s' "$w2" | jq '.slices[] | select(.id==4) | .ready')" "true"
+assert_equals "slice 5 still blocked waiting on slice 3" "$(printf '%s' "$w2" | jq '.slices[] | select(.id==5) | .ready')" "false"
+
+st mark-done src/slow.ts --feature 025 >/dev/null
+w3=$(st waves 025 --json)
+assert_equals "after slice 3: ready_slices == [4,5]" "$(printf '%s' "$w3" | jq -c '.ready_slices')" "[4,5]"
+
+cat > devflow/config.md <<'CEOF'
+# DevFlow Config
+**Layout version:** 3
+**Adapter:** nextjs
+
+## Parallelism
+
+| Key | Value |
+| --- | --- |
+| scheduling | wave |
+| max_slices | 2 |
+CEOF
+w_ov=$(st waves 025 --json)
+assert_equals "parallel-cfg override: scheduling == wave" "$(printf '%s' "$w_ov" | jq -r '.scheduling')" "wave"
+assert_equals "parallel-cfg override: max_slices == 2" "$(printf '%s' "$w_ov" | jq -r '.max_slices')" "2"
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

@@ -34,6 +34,15 @@
         ]
       },
       {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-scope-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "run_command",
         "hooks": [
           {

@@ -210,7 +210,7 @@ Exit code: 0 ok · 1 non trovato · 2 rifiutato · 3 cap raggiunto. `jq` opziona
 
 | Script | Scopo | Chi lo chiama |
 | --- | --- | --- |
-| `measure-session-tokens.sh` | aggrega token (input/output, cache read/write) e mix di tool call (explore = Read+Grep+Glob, bash, `mcp__*`) dai transcript JSONL di Claude Code; `--project <dir>` per tutti i transcript di un progetto. Serve come evidenza A/B per modifiche alle istruzioni | nessuno script, skill o hook: solo uso manuale (citato da `docs/tokless-gap-analysis.md`) |
+| `measure-session-tokens.sh` | aggrega token (input/output, cache read/write) e mix di tool call (explore = Read+Grep+Glob, bash, `mcp__*`) dai transcript JSONL di Claude Code; `--project <dir>` per tutti i transcript di un progetto. Serve come evidenza A/B per modifiche alle istruzioni | nessuno script, skill o hook: solo uso manuale (citato dalla gap analysis tokless) |
 
 ### 4.4 Matrice CI
 
@@ -233,7 +233,7 @@ Eseguite il 2026-12-04 sul branch `next` (working tree pulito a parte `docs/flow
 | `bash templates/devflow/scripts/validate-adapters.sh` | **PASS** (exit 0) | `✓ adapters/angular` · `flutter` · `nestjs` · `nextjs` · `✓ adapters/common (shared library: 4 skills)` · `Results: 4 ok, 0 error(s), 0 warning(s)` |
 | `bash templates/devflow/scripts/validate-adapters.sh --strict` | **PASS** (exit 0) | stesso output, 0 warning |
 | `bash templates/devflow/scripts/run-evals.sh` | **PASS** (exit 0) | `Loaded 23 core skill descriptions.`, nessuna collisione, 16 righe `SKIP` (skill con `disable-model-invocation: true`, o owner con quel flag), `Trigger top-k pass rate: 30/30 (100%)`, `OK: agent.yaml in sync with filesystem`, `Results: 0 error(s), 0 warning(s)` |
-| `bash templates/devflow/scripts/validate-doc-links.sh` | **FAIL** (exit 1) al primo run | `checked 264 reference(s) across 8 file(s), 1 file(s) with dead references`: unico file in errore `docs/flows/01-panoramica.md`, con link verso `02-…`–`10-….md` non ancora scritti al momento del run. Tutti gli altri doc (`README.md`, plugin README/CONTRIBUTING/ETHOS/AGENTS, `docs/architecture.md`, `docs/comparison.md`) passano. Secondo run, dopo la scrittura di questo file e di [08-adapter.md](08-adapter.md): `checked 506 reference(s) across 16 file(s), 7 file(s) with dead references`. 08 e 09 passano; falliscono `01`–`07` di `docs/flows/` (scritti in parallelo, link o path non ancora risolti) |
+| `bash templates/devflow/scripts/validate-doc-links.sh` | **FAIL** (exit 1) al primo run | `checked 264 reference(s) across 8 file(s), 1 file(s) with dead references`: unico file in errore `docs/flows/01-panoramica.md`, con link verso `02-…`–`10-….md` non ancora scritti al momento del run. Tutti gli altri doc (`README.md`, plugin README/CONTRIBUTING/ETHOS/AGENTS, `docs/architecture.md`, documento di comparazione) passano. Secondo run, dopo la scrittura di questo file e di [08-adapter.md](08-adapter.md): `checked 506 reference(s) across 16 file(s), 7 file(s) with dead references`. 08 e 09 passano; falliscono `01`–`07` di `docs/flows/` (scritti in parallelo, link o path non ancora risolti) |
 | `run-hook-tests.sh`, `check-adapter-versions.sh` | non eseguiti | fuori dal perimetro di questa analisi (il secondo richiede rete) |
 | Rebuild in copia scratch + `diff -rq dist/` | **IN SYNC** | nessuna differenza; `agy plugin validate --strict` → "Validation passed" |
 
@@ -248,7 +248,7 @@ Eseguite il 2026-12-04 sul branch `next` (working tree pulito a parte `docs/flow
 3. **Riscrittura parziale nel build Claude.** `@devflow/<dir>/` diventa `${CLAUDE_PLUGIN_ROOT}` solo in `skills/*/SKILL.md` e `agents/*.md`. Reference, file in `skills/*/references/`, adapter e step file restano con `@devflow/` e si appoggiano alla nota "Plugin root" (scelta documentata nel commento del builder, ma da tenere presente).
 4. **`agy-statusline.sh` spedito anche in `dist/devflow/`.** È uno script solo-Antigravity, ma `build-plugin.sh` lo copia nel build Claude Code (da lì passa poi in quello agy).
 5. **`--validate` di `install-plugin.sh`** esegue solo `validate-skills.sh --strict` (+ `agy plugin validate`), non i gate che invece girano in CI (`validate-adapters`, `run-evals`, `validate-doc-links`, hook test).
-6. **`measure-session-tokens.sh`** non è chiamato da nulla nel repo (né skill, né hook, né CI): è uno strumento manuale, citato solo da `docs/tokless-gap-analysis.md`.
+6. **`measure-session-tokens.sh`** non è chiamato da nulla nel repo (né skill, né hook, né CI): è uno strumento manuale, citato solo dalla gap analysis tokless.
 7. **`skills-lock.json`** riguarda solo la skill esterna `clarity` in `.agents/skills/`: nessuno script lo usa e non ha legami con il build del plugin, nonostante stia nella root accanto ai file di release.
 8. **Header di `validate-skills.sh` e `validate-doc-links.sh`**: indicano come uso `bash scripts/validate-*.sh`, ma il percorso reale dalla root del repo è `templates/devflow/scripts/...` (lo stesso vale per i path citati in `evals/README.md`).
 9. **Directory `templates/` fantasma.** Entrambi i builder prevedono di copiare una cartella `templates/` alla root del plugin che non esiste (i template stanno in `adapters/*/templates/` e `skills/devflow-setup/templates/`): il build Claude emette un warning di skip a ogni esecuzione.

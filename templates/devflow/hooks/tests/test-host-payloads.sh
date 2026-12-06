@@ -190,6 +190,26 @@ jq -cn --arg cwd "$WS" --arg f "$WS/devflow/docs/runbooks/deploy.md" '{hook_even
   && assert "post-edit-accumulate updates nested and root devflow indexes" pass \
   || assert "post-edit-accumulate index regeneration failed" fail
 
+echo "--- T7: DEVFLOW_HOOK_PROFILE opt-in telemetry + DF_MCP_TOOL ---"
+HOOK_WS=$(mktemp -d); HOOK_WS=$(cd "$HOOK_WS" && pwd -P)
+printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"Bash","tool_input":{"command":"echo hi"}}' "$HOOK_WS" \
+  | (cd /tmp && bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") >/dev/null
+[ ! -f "$HOOK_WS/.devflow-metrics/hooks.jsonl" ] \
+  && assert "hooks.jsonl NOT created when DEVFLOW_HOOK_PROFILE is unset" pass \
+  || assert "hooks.jsonl created unexpectedly when DEVFLOW_HOOK_PROFILE unset" fail
+printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"Bash","tool_input":{"command":"echo hi"}}' "$HOOK_WS" \
+  | (cd /tmp && DEVFLOW_HOOK_PROFILE=1 bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") >/dev/null
+[ -f "$HOOK_WS/.devflow-metrics/hooks.jsonl" ] \
+  && jq -e '.hook == "pre-bash-destructive-guard.sh" and .event == "PreToolUse" and (.duration_ms | type == "number") and .sync == true' "$HOOK_WS/.devflow-metrics/hooks.jsonl" >/dev/null 2>&1 \
+  && assert "hooks.jsonl records hook timing when DEVFLOW_HOOK_PROFILE=1" pass \
+  || assert "hooks.jsonl malformed or missing ($(cat "$HOOK_WS/.devflow-metrics/hooks.jsonl" 2>/dev/null || true))" fail
+mcp_t=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; printf "%s|%s" "$DF_MCP_SERVER" "$DF_MCP_TOOL"' _ "$HOOKS_DIR"))
+[ "$mcp_t" = "context7|query-docs" ] \
+  && assert "DF_MCP_SERVER and DF_MCP_TOOL extracted from call_mcp_tool" pass \
+  || assert "DF_MCP_TOOL extraction failed ($mcp_t)" fail
+rm -rf "$HOOK_WS"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

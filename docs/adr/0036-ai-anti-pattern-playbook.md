@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `docs/20-analisi-playbook-anti-pattern.md` (D1–D10); `docs/00-piano-generale.md` (P7); `templates/devflow/scripts/verify-stamp.sh` (excludes `devflow/` from tree hash); `templates/devflow/skills/devflow-ship/SKILL.md` (confirmed/fixed review findings discarded after fix loop)
-- **Enforced by:** pending: `playbook.sh` (`query|add|seen|lint|renumber`) test suite and `docs-index.sh --check` frontmatter verification
+- **Enforced by:** `templates/devflow/scripts/test-playbook.sh` (`query|match|add|seen|status|enforce|check|prune|lint|stats|renumber`); `templates/devflow/scripts/test-metrics.sh` (`playbook.jsonl` recurrence rate); `templates/devflow/hooks/tests/test-post-edit-instinct-context.sh`; `templates/devflow/hooks/tests/test-session-start.sh`; `templates/devflow/scripts/test-docs-index.sh`; `templates/devflow/scripts/run-evals.sh`
 
 ## Context
 
@@ -26,9 +26,3 @@ Local `.devflow-instincts.yaml` captures noisy churn stubs and is gitignored; `.
 - `devflow.pr` stages `devflow/playbook.md` and summarizes added/incremented `candidate` entries in the PR body for human review (in both interactive and autonomous runs).
 - `devflow/playbook.md` is never part of `doc-keeper`'s doc map; only `playbook.sh` and explicit pipeline steps write it.
 - Telemetry emits v2 events (`playbook.query`, `playbook.add`, `playbook.seen`, `playbook.recurrence`) for `devflow.metrics`.
-
-## Implementation
-
-- New `PLAYBOOK.template.md` in `devflow-setup` and `playbook.sh` (+ test suite) in `templates/devflow/scripts/`.
-- Update `templates/devflow/skills/devflow-setup/SKILL.md`, `templates/devflow/skills/devflow-init/SKILL.md`, `templates/devflow/skills/devflow-learn/SKILL.md` (+ evals).
-- Update `templates/devflow/skills/devflow-plan/SKILL.md`, `templates/devflow/skills/devflow-implement/SKILL.md`, `templates/devflow/skills/devflow-ship/SKILL.md`, `templates/devflow/skills/devflow-backprop/SKILL.md`, `templates/devflow/skills/devflow-pr/SKILL.md`, `templates/devflow/agents/code-reviewer.md`, `templates/devflow/references/escalation-ladder.md`, `templates/devflow/references/run-mode.md`, and `templates/devflow/scripts/metrics.sh`.

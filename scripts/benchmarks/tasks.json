@@ -1,0 +1,29 @@
+[
+  {
+    "id": "bench-001",
+    "name": "API health endpoint",
+    "feature": "001_api-health",
+    "prompt": "Add GET /health endpoint returning 200 OK with unit test.",
+    "expected_steps": ["task", "plan", "implement", "test"],
+    "baseline_tokens": 1800,
+    "baseline_cost_usd": 0.012
+  },
+  {
+    "id": "bench-002",
+    "name": "Form validation helper",
+    "feature": "002_form-validation",
+    "prompt": "Extract email validation helper and add edge-case tests.",
+    "expected_steps": ["task", "plan", "implement", "test", "ship"],
+    "baseline_tokens": 2400,
+    "baseline_cost_usd": 0.016
+  },
+  {
+    "id": "bench-003",
+    "name": "Route auth guard",
+    "feature": "003_auth-guard",
+    "prompt": "Protect admin routes behind session check with negative test.",
+    "expected_steps": ["task", "plan", "implement", "test", "ship", "pr"],
+    "baseline_tokens": 3100,
+    "baseline_cost_usd": 0.021
+  }
+]

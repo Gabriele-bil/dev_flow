@@ -278,7 +278,7 @@ process_devflow_root() {
   for f in "$dir"/*.md; do
     [[ -f "$f" ]] || continue
     base=$(basename "$f")
-    [[ "$base" == "README.md" || "$base" == "config.md" ]] && continue
+    [[ "$base" == "README.md" || "$base" == "config.md" || "$base" == "docs-audit.md" || "$base" == "test-quarantine.md" ]] && continue
     check_doc_contract "$f" true || true
     sum=$(md_cell "$(fm_field "$f" "summary")")
     rw=$(md_cell "$(fm_field "$f" "read_when")")

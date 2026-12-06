@@ -26,13 +26,14 @@ Orchestrator prompt provides:
 - `Slice: <N> — <name> · route: <light|mid|strong>`
 - `Files owned (only these): <paths>`
 - `Contracts (read, never edit): <Slice 1 contract paths>`
-- `Briefs:` 4-part briefs (`Change`, `Contract`, `Test`, `Out of scope`) + `Carry forward` / playbook rules
+- `Briefs:` 4-part briefs (`Change`, `Contract`, `Test`, `Out of scope`) + `Carry forward` constraints
+- `Playbook:` up to 3 slice-matched `playbook.sh query --plan ... --slice N` rules (when `devflow/playbook.md` exists)
 - `Adapter: <name> · app dir: <path> · implement rules: <path to steps/implement.md>`
 
 ## Workflow
 
 1. Read `devflow/context/constitution.md` (app block only in monorepo), adapter `steps/implement.md` + triggered technology skills, and `Contracts` paths.
-2. Implement each owned file in order following the 4-part brief, `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/references/build-discipline.md`, and adapter rules.
+2. Implement each owned file in order following the 4-part brief, `Playbook:` constraints (cite `[playbook:AP-NNN]` in `DEVIATIONS`/`FLAGS` when triggered), `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/references/build-discipline.md`, and adapter rules.
 3. Run targeted slice test (`verify-stamp.sh run test:<scope> -- ...`) when a slice test target exists; resolve local errors within 3 bounded attempts (Level 1 escalation).
 4. Record any confined deviation, autonomous decision flag, or reusable shared-pattern candidate in the output block instead of editing `plan.md` or `registry.md`.
 
