@@ -154,7 +154,7 @@ Read by `devflow.implement` and `devflow.beautify`. Not triggered → no tags, z
 
 ### Step 5 - Write plan file
 
-Create `devflow/features/[NNN]_[feature-name]/plan.md` using `assets/plan-template.md` (`--revise`: amend in place, reset touched `[done]` to `[pending]`, append `## Deviations`, increment `**Plan reworks:**`). Verify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh" "devflow/features/[NNN]_[feature-name]/plan.md"` and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` (exit 2 blocks `ready`), then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]`.
+Create `devflow/features/[NNN]_[feature-name]/plan.md` using `assets/plan-template.md` (`--revise`: amend in place, reset touched `[done]` to `[pending]`, append `## Deviations`, increment `**Plan reworks:**`). Verify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-plan/scripts/check-plan.sh" "devflow/features/[NNN]_[feature-name]/plan.md"` and `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" lint plan [NNN]` (exit 2 blocks `ready`), record `**Parallel waves:**` under `## Architecture decisions` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" waves [NNN]`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync [NNN]`.
 
 Header: copy `**App:**` from `task.md` verbatim when present (omit entire line in single-app repos — never invent); write `**Verified at:** <short-sha> (<YYYY-MM-DD>)[, dirty tree]` from `git rev-parse --short HEAD` (append `, dirty tree` when `git status --porcelain` is non-empty outside `devflow/`).
 

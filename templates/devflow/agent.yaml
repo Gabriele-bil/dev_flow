@@ -207,6 +207,13 @@ agents:
       pr-risk.sh output alongside the diff packet, explains WHY and REVIEW
       FOCUS, and may raise (never lower) risk class
     invoked_by: devflow.pr
+  - id: slice-implementer
+    path: agents/slice-implementer.md
+    description: >-
+      Implements one vertical slice of plan.md in isolation on a shared working
+      tree with disjoint file ownership, returning a structured SLICE result
+      without touching plan.md or global stamps
+    invoked_by: devflow.implement
 skills:
   core:
     - id: devflow-init

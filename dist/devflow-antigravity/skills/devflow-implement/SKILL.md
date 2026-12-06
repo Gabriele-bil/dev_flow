@@ -1,7 +1,7 @@
 ---
 name: devflow-implement
 description: "Implements a DevFlow plan file by file, following the adapter's architecture conventions and validating with the available MCP servers. Use when the user runs devflow.implement, asks to execute plan.md, or reaches the third pipeline step."
-argument-hint: "[optional-plan-path] [--slice <N>] [--fix <findings|files>]"
+argument-hint: "[optional-plan-path] [--slice <N>] [--sequential] [--fix <findings|files>]"
 disable-model-invocation: true
 ---
 
@@ -10,10 +10,11 @@ disable-model-invocation: true
 
 ## Quick Start
 
-Run `/devflow-implement [optional plan path] [--slice <N>] [--fix <findings|files>]`.
+Run `/devflow-implement [optional plan path] [--slice <N>] [--sequential] [--fix <findings|files>]`.
 
 - If an argument is passed, use it as the `plan.md` path
 - `--slice <N>` → **slice-by-slice mode**: implement only `Slice <N>` (after confirming its `deps:` slices are `[done]`), run Step 5–6 checks and slice checkpoint, mark `Slice <N>` entries `[done]`, keep `plan.md` `**Status:** implementing` while `[pending]` slices remain, and stop for human review with a proposed commit subject (never commit automatically during implement)
+- `--sequential` → force classic linear Step 4 even when `waves` has parallel slices
 - `--fix` → **re-entry mode** (see below): targeted fixes only
 - If no argument is passed, resolve feature with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 
@@ -110,7 +111,9 @@ Verify git branch against `task.md` `**Branch:**` or `.devflow-state.json` (conv
 
 Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing`; `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" product-status [NNN] in-progress`.
 
-Implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
+**Mode selection (`--slice`, sequential, or wave-orchestrated, ADR 0032):**
+- **Orchestrated wave mode** (default on `standard`/`thorough` interactive runs when `--sequential`/`--slice` are absent, host supports subagents, and `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" waves [NNN] --json` has ≥2 slices in at least one wave): follow `references/orchestration.md` — confirm waves once, implement `Slice 1` in main context, dispatch waves ≥2 via `${DEVFLOW_PLUGIN_ROOT}/agents/slice-implementer.md`, run Step 5–6 checks once per wave, and reconcile `DEVIATIONS:`/`FLAGS:`/`REGISTRY:` in the orchestrator.
+- **Sequential mode** (`quick` profile, `--sequential`, unsliced plan, single-slice waves, or host without subagents): implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
 
 **Verify-criteria first:** per subtask, before writing code, state the check that proves it done — test name, command, or observable behavior. Implement loop is self-verifying, not clarification-driven. For `fix/` features where `### 001.` is the regression test, enforce observe-fail → fix → observe-pass: run `### 001.` before editing production code and confirm it fails **on its assertion** (compile/import/fixture errors do not count; if it passes or cannot fail on the assertion, stop before applying any fix).
 
@@ -187,8 +190,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`), `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
+| Dispatches (conditional) | `${DEVFLOW_PLUGIN_ROOT}/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode) |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
 | Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/context/product.md` — `in-progress` status row via `product-status` |

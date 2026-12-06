@@ -27,6 +27,7 @@ state the vertical-slice execution order here.]
 ## Architecture decisions
 
 - **ADR alignment:** [e.g. Aligned with ADR-001 (Chosen Option X), or "None / standard codebase patterns"]
+- **Parallel waves:** [`devflow-state.sh waves` output, e.g. `1 → {2, 3} → 4` or `sequential (single slice)`]
 - **[Decision title]**: [One-line rationale.]
 - [2-5 bullets total; omit only if truly trivial]
 
@@ -89,15 +90,9 @@ in this order to respect dependencies.
 
 **Parallelism markers (optional):** Mark parallelizable leaf files with a `[P]` prefix on the entry line. A file is `[P]`-eligible only when: (1) no other `[P]` file in the same batch touches it, and (2) it does not modify shared contracts, migrations, or state-management contracts. `[P]` coexists with `[pending]`/`[done]` — `[P]` = parallelism potential, status markers = completion state. Do not mark files that touch shared contracts, migrations, or state-management contracts.
 
-**Slice dependency annotations (optional):** When file entries are grouped
-under vertical slices, head each group with a bold slice line:
-`**Slice N — [name]** (deps: none | N, M) [route: light | mid | strong]`. `deps:` lists slice numbers that
-must be fully `[done]` before this slice starts; omit the annotation when
-slices are strictly sequential (each depends on the previous). Same notation
-as the `devflow.blueprint` dependency graph, one level down. Read by
-`devflow.resume` (resume ordering), `devflow.backprop` (re-implementation
-scoped to affected slice + dependents), and any future parallel slice
-execution. Prefer slice orderings whose first slice leaves the app exercisable by hand; under the first hands-on slice heading, add a `*Try it:* <screen to open | command to run | endpoint to hit>` line so the human has an immediate interactive checkpoint.
+**Slice dependency annotations:** Mandatory when File List has ≥2 slices (single-slice or ≤5-file plans may omit; missing `deps:` defaults to sequential chain). Head each slice group with:
+`**Slice N — [name]** (deps: none | N, M) [route: light | mid | strong]`.
+`deps:` lists slice numbers that must be `[done]` before this slice starts. Parallel (non-ancestor) slices MUST have disjoint File List paths (`devflow-state.sh lint plan` enforces this); shared barrels, routers, DI registrations, or localization catalogs go either in `Slice 1` or in a final integration slice depending on all producers (`deps: 2, 3`). Prefer slice orderings whose first slice leaves the app exercisable by hand; under the first hands-on slice heading, add `*Try it:* <screen to open | command to run | endpoint to hit>`.
 
 **Contracts First rule:** Shared contracts (types, interfaces, DTOs, DB schemas, state contracts) shared across ≥2 slices or `[P]` files MUST sit in `Slice 1` (`deps: none`). Parallel slices/files consume contracts via `--after` / `deps:` and never copy or redeclare another slice's contract.
 

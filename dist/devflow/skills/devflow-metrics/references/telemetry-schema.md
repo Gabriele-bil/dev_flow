@@ -34,6 +34,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `feedback.jsonl` | `devflow-state.sh feedback` (devflow.pr) | workflow feedback note |
 | `risk.jsonl` | `pr-risk.sh` (`devflow.pr` Step 5b) | PR risk score snapshot at PR open (`score`, `class`, `core`, `types`, `files`) |
 | `handoffs.jsonl` | `devflow-state.sh handoff write\|consume` | session handoff write/consume lifecycle (`event`, `reason`, `lines`, `writer`, `age_s`, `via`) |
+| `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
@@ -81,6 +82,12 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 
 - `handoff.write`: `feature`, `step_from`, `step_to`, `reason` (`planned-boundary`, `slice-boundary`, `context-pressure`, `user-pause`, `blocked`, `auto-fallback`), `lines`, `bytes`, `writer` (`model`, `script-fallback`)
 - `handoff.consume`: `feature`, `age_s`, `via` (`resume`, `step`, `session-start`)
+
+### slices.jsonl
+
+- `implement.wave`: `feature`, `wave`, `slices[]`, `duration_ms`
+- `implement.slice`: `feature`, `slice`, `route`, `model`, `result`, `files`, `escalations`, `duration_ms`
+- `implement.wave_fix`: `feature`, `wave`, `attributed`, `unattributed`, `duration_ms`
 
 ### instincts.jsonl
 

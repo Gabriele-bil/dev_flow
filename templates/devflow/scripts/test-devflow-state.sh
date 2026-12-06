@@ -726,6 +726,14 @@ assert_equals "handoff archive: previous handoff archived when archive=on" "$ARC
 st handoff consume 024 --via step >/dev/null
 assert_contains "handoffs.jsonl: records handoff.write" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.write"'
 assert_contains "handoffs.jsonl: records handoff.consume" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.consume"'
+
+# slice-log telemetry (16 fase 2)
+st slice-log 024 --event wave --wave 2 --slices 2,3 --duration-ms 1200 >/dev/null
+st slice-log 024 --event slice --slice 2 --route mid --model sonnet --result ok --files 3 --escalations 0 --duration-ms 800 >/dev/null
+st slice-log 024 --event wave_fix --wave 2 --attributed 1 --unattributed 0 >/dev/null
+assert_equals "slices.jsonl: 3 rows recorded" "$(wc -l < .devflow-metrics/slices.jsonl | tr -d ' ')" "3"
+assert_contains "slices.jsonl: implement.wave recorded" "$(cat .devflow-metrics/slices.jsonl)" '"event":"implement.wave"'
+assert_contains "slices.jsonl: implement.slice recorded" "$(cat .devflow-metrics/slices.jsonl)" '"event":"implement.slice"'
 teardown
 
 echo ""

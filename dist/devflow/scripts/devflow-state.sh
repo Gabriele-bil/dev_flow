@@ -36,6 +36,7 @@
 #   devflow-state.sh config-cmd <key> [app]
 #                                         read key from devflow/config.md ## Commands (exit 1 if missing)
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
+#   devflow-state.sh slice-log [F] --event wave|slice|wave_fix [--wave N] [--slices S] [--slice N] [--route R] [--model M] [--result R] [--files N] [--escalations N] [--duration-ms N]
 #   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
 #   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
 #   devflow-state.sh product-status [F] <planned|in-progress|implemented|deprecated> [--notes TEXT]
@@ -343,6 +344,53 @@ cmd_review_log() {
       rework_target:$rw, iteration:$iter}' 2>/dev/null) || true
   [ -n "$row" ] && df_metric reviews "$row" artifact
   echo "review logged for $FEATURE (critical:$crit required:$req optional:$opt discarded:$disc rework:$rework)"
+}
+
+cmd_slice_log() {
+  local feat="" ev="" wave="" slices="" slice="" route="" model="" res="" files=0 esc=0 dur=0 attr=0 unattr=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --event) ev="$2"; shift 2 ;;
+      --wave) wave="$2"; shift 2 ;;
+      --slices) slices="$2"; shift 2 ;;
+      --slice) slice="$2"; shift 2 ;;
+      --route) route="$2"; shift 2 ;;
+      --model) model="$2"; shift 2 ;;
+      --result) res="$2"; shift 2 ;;
+      --files) files="$2"; shift 2 ;;
+      --escalations) esc="$2"; shift 2 ;;
+      --duration-ms) dur="$2"; shift 2 ;;
+      --attributed) attr="$2"; shift 2 ;;
+      --unattributed) unattr="$2"; shift 2 ;;
+      *) feat="$1"; shift ;;
+    esac
+  done
+  case "$ev" in wave|slice|wave_fix) ;; *) die "usage: slice-log [feature] --event wave|slice|wave_fix ..." 2 ;; esac
+  need_feature "$feat"
+  [ -n "$HAS_JQ" ] || { echo "slice-log skipped: jq not installed"; return 0; }
+  command -v df_metric >/dev/null 2>&1 || return 0
+  df_metrics_dir >/dev/null 2>&1 || return 0
+  local row
+  row=$(jq -cn \
+    --arg ts "$(now)" --arg feat "$FEATURE" --arg ev "implement.$ev" \
+    --arg wave "$wave" --arg slices "$slices" --arg slice "$slice" \
+    --arg route "$route" --arg model "$model" --arg res "$res" \
+    --argjson files "${files:-0}" --argjson esc "${esc:-0}" --argjson dur "${dur:-0}" \
+    --argjson attr "${attr:-0}" --argjson unattr "${unattr:-0}" \
+    '{ts:$ts, feature:$feat, event:$ev,
+      wave:(if $wave=="" then null else ($wave|tonumber? // $wave) end),
+      slices:(if $slices=="" then null else ($slices|split(",")) end),
+      slice:(if $slice=="" then null else ($slice|tonumber? // $slice) end),
+      route:(if $route=="" then null else $route end),
+      model:(if $model=="" then null else $model end),
+      result:(if $res=="" then null else $res end),
+      files:(if $ev=="implement.slice" then $files else null end),
+      escalations:(if $ev=="implement.slice" then $esc else null end),
+      attributed:(if $ev=="implement.wave_fix" then $attr else null end),
+      unattributed:(if $ev=="implement.wave_fix" then $unattr else null end),
+      duration_ms:$dur} | with_entries(select(.value != null))' 2>/dev/null) || true
+  [ -n "$row" ] && df_metric slices "$row" artifact
+  echo "slice-log recorded: implement.$ev ($FEATURE)"
 }
 
 cmd_backprop() {
@@ -1793,6 +1841,7 @@ case "$1" in
   sync) need_feature "$2"; _acquire_lock "$FDIR/.state"; merge_state; printf 'synced · '; status_line; _release_lock ;;
   feedback) shift; cmd_feedback "$@" ;;
   review-log) shift; cmd_review_log "$@" ;;
+  slice-log) shift; cmd_slice_log "$@" ;;
   backprop) shift; cmd_backprop "$@" ;;
   gate) shift; cmd_gate "$@" ;;
   product-status) shift; cmd_product_status "$@" ;;

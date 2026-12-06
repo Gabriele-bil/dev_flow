@@ -44,6 +44,12 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 | suggest_clear | heavy |
 | slice_break_files | 8 |
 | archive | off |
+
+## Parallelism
+
+| Key | Value |
+| --- | --- |
+| max_slices | 3 |
 ```
 
 ## Monorepo
@@ -106,4 +112,10 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | suggest_clear | heavy |
 | slice_break_files | 8 |
 | archive | off |
+
+## Parallelism
+
+| Key | Value |
+| --- | --- |
+| max_slices | 3 |
 ```
