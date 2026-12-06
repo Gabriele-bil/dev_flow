@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.1.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v3.0.0...devflow-v3.1.0) (2026-12-06)
+
+
+### Features
+
+* **product-status (`4.1`):** Deterministic `devflow-state.sh product-status` updates `devflow/context/product.md` (`planned` → `in-progress` in `devflow.implement`, `implemented` in `devflow.pr`), supporting both single-app and monorepo tables (`test-devflow-state.sh`).
+* **pr-risk & automerge (`4.2`, `4.8`, ADR 0037):** Deterministic `scripts/pr-risk.sh`, read-only `agents/pr-risk-assessor.md`, optional P6 `## Risk policy`, `.devflow-metrics/risk.jsonl` calibration in `metrics.sh`, Step 5b PR risk comment + active `risk:*` / `automerge-candidate` labeling + native `gh pr merge --auto` on eligible `docs` PRs (`score <= 10`), and direct `gh pr merge` blocking in `hooks/pre-bash-destructive-guard.sh`.
+* **e2e & testability (`4.3`, ADR 0033):** Mandatory `[e2e]`/`[api]`/`[unit]` AC tags in `task-template.md` / `check-task.md.sh`, `## Test plan` + Slice 1 selector/API Testability Contract + Pass J consistency check in `devflow.plan`, profile-based smoke E2E targets (`standard`: ≥1 flow; `thorough`: 1 per UC; graceful `PARTIAL` degradation), and E2E readiness checks in `doctor.sh`.
+* **session handoffs (`4.4`, ADR 0031):** Explicit `handoff.md` lifecycle (`planned-boundary`, `slice-boundary`, `context-pressure`, `user-pause`, `blocked`, `auto-fallback`), optional P6 `## Sessions` in `devflow/config.md`, direct step routing on coherent restarts via `DF_SOURCE` in `hooks/session-start.sh`, synchronous `hooks/stop-handoff-state.sh` fallback, and `.devflow-metrics/handoffs.jsonl`.
+* **parallel slice orchestration (`4.5`, ADR 0032):** Wave DAG execution in `devflow.implement` (`agents/slice-implementer.md`, `references/orchestration.md`), `deps:` / `Parallel waves:` checks + Pass K, optional P6 `## Parallelism`, `devflow-state.sh` locking + `slice-log` → `.devflow-metrics/slices.jsonl`.
+* **AI anti-pattern playbook (`4.6a`, ADR 0036):** `devflow/playbook.md` (`assets/PLAYBOOK.template.md`, `scripts/playbook.sh`), `devflow.learn playbook`, automatic `candidate` capture from `ship`/`backprop`/`escalation-ladder` (capped 3/feature), deterministic injection into `plan`, `implement`, `review-packet.sh`, and `hooks/post-edit-instinct-context.sh`, `session-start.sh` candidate count summary, `code-reviewer` Required compliance rule, and `playbook.jsonl`.
+* **doc-keeper & `## Docs` (`4.6b`, ADR 0035):** `agents/doc-keeper.md`, `scripts/docs-packet.sh`, optional P6 `## Docs` map in `devflow/config.md`, `devflow.implement` Step 7c (pre-`test` sync + `docs-proposals.md`), `## Documentation` PR body section, and `docs.jsonl`.
+* **test-author separation (`4.6c`, ADR 0034):** `agents/test-author.md`, `scripts/test-brief.sh` (spec-only brief, `.test-owned` registration, `.devflow-observe.jsonl` barrier read audit, `tests.jsonl`), arbitration loop across `devflow.test` / `devflow.ship`, regression test dispatch in `devflow.hotfix`, and `pre-scope-guard.sh` protection (denied in run mode, warned interactively).
+* **coordinated run mode (`4.7`):** Unified dispatch across `references/run-mode.md`, `references/model-selection.md`, `agents/step-runner.md`, `devflow.run`, and `devflow.auto` — orchestrator-level `implement` waves + `doc-keeper` + `test-author`, `Handoff:` prompt channel, orchestrator recovery lifebuoy, and `scripts/test-run-mode.sh`.
+
 ## [3.0.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.2.0...devflow-v3.0.0) (2026-12-05)
 
 
