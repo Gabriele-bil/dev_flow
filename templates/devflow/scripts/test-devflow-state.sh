@@ -622,6 +622,67 @@ assert_equals "check-layout: Layout version 3 passes exit 0" "$rc" "0"
 assert_contains "check-layout: prints v3" "$out" "layout: v3"
 teardown
 
+# ── product-status (17 fase 1) ───────────────────────────────────────────────
+setup
+feature 022_pet-profile draft implementing
+out=$(st product-status 022 in-progress)
+assert_contains "product-status: missing product.md skips cleanly" "$out" "not found (skipped)"
+
+mkdir -p devflow/context
+cat > devflow/context/product.md <<'PEOF'
+---
+summary: Product spec
+read_when: Before task
+updated: 2026-01-01
+---
+<!-- devflow-managed:start:feature-status -->
+## Feature status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Pet profile | planned | Pet CRUD |
+| Auth login | implemented | OAuth2 |
+<!-- devflow-managed:end:feature-status -->
+
+## Custom User Notes
+Keep this untouched.
+PEOF
+
+out=$(st product-status 022 in-progress)
+assert_contains "product-status: matches slug and updates to in-progress" "$out" "updated: devflow/context/product.md"
+assert_contains "product-status: row status updated" "$(grep 'Pet profile' devflow/context/product.md)" "| Pet profile | in-progress | Pet CRUD |"
+assert_contains "product-status: unrelated row preserved" "$(grep 'Auth login' devflow/context/product.md)" "| Auth login | implemented | OAuth2 |"
+assert_contains "product-status: custom user notes preserved" "$(cat devflow/context/product.md)" "Keep this untouched."
+
+out=$(st product-status shipped 022)
+assert_contains "product-status: shipped normalizes to implemented" "$out" "022_pet-profile → implemented"
+assert_contains "product-status: row updated to implemented" "$(grep 'Pet profile' devflow/context/product.md)" "| Pet profile | implemented | Pet CRUD |"
+
+# Appends row when feature is missing; monorepo App column supported
+feature 023_billing draft implementing
+sed -i.bak 's/^\*\*Status:\*\* draft/**App:** api\n**Status:** draft/' devflow/features/023_billing/task.md
+cat > devflow/context/product.md <<'PEOF'
+<!-- devflow-managed:start:feature-status -->
+## Feature status
+
+| Feature | App | Status | Notes |
+| --- | --- | --- | --- |
+| Auth login | web | implemented | OAuth2 |
+<!-- devflow-managed:end:feature-status -->
+PEOF
+out=$(st product-status 023 in-progress --notes "Stripe checkout")
+assert_contains "product-status: appends missing row with App column" "$out" "added: devflow/context/product.md"
+assert_contains "product-status: appended row has App and Notes" "$(grep '023_billing' devflow/context/product.md)" "| 023_billing | api | in-progress | Stripe checkout |"
+
+out=$(st product-status 023 bogus); rc=$?
+assert_equals "product-status: invalid status exits 2" "$rc" "2"
+
+# Missing managed markers skips cleanly without corrupting file
+printf '## Feature status\n\n| Feature | Status | Notes |\n| --- | --- | --- |\n| X | planned | Y |\n' > devflow/context/product.md
+out=$(st product-status 023 implemented)
+assert_contains "product-status: missing markers skips cleanly" "$out" "managed block missing"
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

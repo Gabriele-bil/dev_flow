@@ -79,15 +79,26 @@ rm -f .env.local
 bash "$PR_SH" clean-tree >/dev/null
 assert_eq "T3b: clean-tree exits 0 when clean" "$?" "0"
 
-# T4: finalize updates plan.md to pr-opened and task.md to done and commits
-# Add stub verification.md + Shipped tree matching verify-stamp if needed, or check devflow-state
-# Note: shipped -> pr-opened is always legal in devflow-state.sh!
+# T4: finalize updates plan.md to pr-opened, task.md to done, product.md to implemented and commits
+mkdir -p devflow/context
+cat > devflow/context/product.md <<'EOF'
+<!-- devflow-managed:start:feature-status -->
+## Feature status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| 001_demo | in-progress | Demo feature |
+<!-- devflow-managed:end:feature-status -->
+EOF
+git add devflow/context/product.md && git commit -qm "add product context"
+
 bash "$PR_SH" finalize 001_demo >/dev/null
 assert_eq "T4a: finalize exit 0" "$?" "0"
 pstat=$(grep -m1 '^\*\*Status:\*\*' devflow/features/001_demo/plan.md | sed 's/^\*\*Status:\*\*[[:space:]]*//')
 tstat=$(grep -m1 '^\*\*Status:\*\*' devflow/features/001_demo/task.md | sed 's/^\*\*Status:\*\*[[:space:]]*//')
 assert_eq "T4b: plan status pr-opened" "$pstat" "pr-opened"
 assert_eq "T4c: task status done" "$tstat" "done"
+assert_eq "T4d: product.md updated to implemented and committed" "$(git show HEAD:devflow/context/product.md | grep -c '| 001_demo | implemented |' || true)" "1"
 teardown
 
 echo ""

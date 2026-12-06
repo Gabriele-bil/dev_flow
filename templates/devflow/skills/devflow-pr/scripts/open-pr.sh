@@ -75,6 +75,7 @@ case "$SUBCMD" in
       done < <(grep -E '^### [0-9]+\.' "$FDIR/plan.md" 2>/dev/null | grep -oE '`[^`]+`' | tr -d '`' | sort -u || true)
     fi
     [ -f devflow/context/registry.md ] && { git diff --quiet -- devflow/context/registry.md 2>/dev/null || git add -- devflow/context/registry.md; }
+    [ -f devflow/context/product.md ] && { git diff --quiet -- devflow/context/product.md 2>/dev/null || git add -- devflow/context/product.md; }
 
     if git diff --cached --quiet; then
       echo "ERROR: dirty expected files exist but nothing staged" >&2
@@ -141,11 +142,13 @@ case "$SUBCMD" in
 
     bash "$DEVFLOW_STATE" set plan pr-opened "$FEATURE"
     bash "$DEVFLOW_STATE" set task done "$FEATURE"
+    bash "$DEVFLOW_STATE" product-status "$FEATURE" implemented >/dev/null 2>&1 || true
 
     FDIR="devflow/features/$FEATURE"
     [ -f "$FDIR/plan.md" ] && git add -- "$FDIR/plan.md"
     [ -f "$FDIR/task.md" ] && git add -- "$FDIR/task.md"
     [ -f devflow/context/registry.md ] && ! git diff --quiet -- devflow/context/registry.md 2>/dev/null && git add -- devflow/context/registry.md
+    [ -f devflow/context/product.md ] && ! git diff --quiet -- devflow/context/product.md 2>/dev/null && git add -- devflow/context/product.md
     if [ -f devflow/board/board-data.js ]; then
       git add -- devflow/board/board-data.js devflow/board/board-data.json 2>/dev/null || true
     fi

@@ -107,7 +107,7 @@ Verify git branch against `task.md` `**Branch:**` or `.devflow-state.json` (conv
 
 ### Step 4 - Implement files
 
-Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "@devflow/scripts/devflow-state.sh" set plan implementing`.
+Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "@devflow/scripts/devflow-state.sh" set plan implementing`; `bash "@devflow/scripts/devflow-state.sh" product-status [NNN] in-progress`.
 
 Implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
 
@@ -187,10 +187,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `@devflow/references/escalation-ladder.md` (failure handling), `@devflow/references/state-machine.md` (handoff format, context pressure only), `@devflow/references/token-economy.md` (index-first + derive-don't-dump) |
 | Reads (conditional) | `@devflow/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `.devflow-run.json` (existence — run-mode switch, contract `@devflow/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `@devflow/skills/devflow-implement/scripts/check-scope.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `mark-done`, `checkpoint`, `handoff`), `@devflow/scripts/verify-stamp.sh` |
+| Runs | `@devflow/skills/devflow-implement/scripts/check-scope.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`), `@devflow/scripts/verify-stamp.sh` |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file) |
+| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/context/product.md` — `in-progress` status row via `product-status` |
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (state-machine.md → Checkpoint file) |
 | Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
 | Next step | optional beautify (Step 8 offer → `@devflow/skills/devflow-beautify/SKILL.md`), then `devflow.test` |

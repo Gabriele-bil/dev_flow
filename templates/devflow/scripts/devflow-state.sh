@@ -36,6 +36,8 @@
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
 #   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
 #   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
+#   devflow-state.sh product-status [F] <planned|in-progress|implemented|deprecated> [--notes TEXT]
+#                                         update devflow/context/product.md feature-status managed table
 #   devflow-state.sh feedback [F] <note...>
 #                                         record user experience feedback for the feature
 #   devflow-state.sh lint plan|task [F] [--adapter A]
@@ -1545,6 +1547,182 @@ cmd_check_layout() {
   echo "layout: v$ver"
 }
 
+_normalize_product_status() {
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    planned) echo "planned" ;;
+    in-progress|in_progress|implementing) echo "in-progress" ;;
+    implemented|shipped|pr-opened) echo "implemented" ;;
+    deprecated) echo "deprecated" ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_product_status() {
+  local feat="" raw_status="" status="" notes="" notes_set=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --notes) notes="$2"; notes_set=1; shift 2 ;;
+      --feature) feat="$2"; shift 2 ;;
+      -*) die "product-status: unknown option $1" 2 ;;
+      *)
+        if [ -z "$raw_status" ] && _normalize_product_status "$1" >/dev/null 2>&1; then
+          raw_status="$1"
+        elif [ -z "$feat" ]; then
+          feat="$1"
+        elif [ -z "$raw_status" ]; then
+          raw_status="$1"
+        else
+          die "usage: product-status [feature] <planned|in-progress|implemented|deprecated> [--notes TEXT]" 2
+        fi
+        shift
+        ;;
+    esac
+  done
+  [ -n "$raw_status" ] || die "usage: product-status [feature] <planned|in-progress|implemented|deprecated> [--notes TEXT]" 2
+  status=$(_normalize_product_status "$raw_status") || die "product-status: invalid status '$raw_status' (expected: planned|in-progress|implemented|deprecated)" 2
+  need_feature "$feat"
+
+  local pfile="devflow/context/product.md"
+  if [ ! -f "$pfile" ]; then
+    echo "product-status: $pfile not found (skipped)"
+    return 0
+  fi
+
+  _acquire_lock "$FDIR/.state"
+  if ! grep -qF '<!-- devflow-managed:start:feature-status -->' "$pfile" || ! grep -qF '<!-- devflow-managed:end:feature-status -->' "$pfile"; then
+    _release_lock
+    echo "product-status: feature-status managed block missing in $pfile (skipped)"
+    return 0
+  fi
+
+  local f_num="${FEATURE%%_*}" f_slug="${FEATURE#*_}" f_title="" f_app="" today tmp action
+  [ "$f_slug" = "$FEATURE" ] && f_slug=""
+  if [ -f "$FDIR/task.md" ]; then
+    f_title=$(awk '/^#[[:space:]]+/ {
+      t = $0
+      sub(/^#[[:space:]]+/, "", t)
+      sub(/^(Task|Feature):[[:space:]]*/, "", t)
+      sub(/^TASK-[0-9]+:[[:space:]]*/, "", t)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", t)
+      print t
+      exit
+    }' "$FDIR/task.md" 2>/dev/null)
+    f_app=$(_field "$FDIR/task.md" "App" | tr -d ' `')
+  fi
+  if [ -z "$f_app" ] && [ -f "$FDIR/plan.md" ]; then
+    f_app=$(_field "$FDIR/plan.md" "App" | tr -d ' `')
+  fi
+  today=$(date -u +%Y-%m-%d)
+
+  tmp=$(mktemp "$pfile.XXXXXX") || { _release_lock; die "mktemp failed"; }
+  action=$(awk -v feat_id="$FEATURE" -v f_num="$f_num" -v f_slug="$f_slug" -v f_title="$f_title" -v f_app="$f_app" \
+               -v new_status="$status" -v new_notes="$notes" -v notes_set="$notes_set" -v today="$today" -v out_file="$tmp" '
+    function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+    function clean_md(s) {
+      s = trim(s)
+      gsub(/[`*]/, "", s)
+      return trim(s)
+    }
+    function norm(s) {
+      s = tolower(clean_md(s))
+      gsub(/[-_[:space:]]+/, " ", s)
+      return trim(s)
+    }
+    function is_match(cell,    c, nl) {
+      c = clean_md(cell)
+      if (c == "" || c ~ /^\{\{/) return 0
+      if (tolower(c) == tolower(feat_id)) return 1
+      if (f_slug != "" && tolower(c) == tolower(f_slug)) return 1
+      if (f_slug != "" && norm(c) == norm(f_slug)) return 1
+      if (f_title != "" && norm(c) == norm(f_title)) return 1
+      if (f_num != "" && (c ~ ("^" f_num "([_-]|$)") || tolower(c) ~ ("^task-" f_num "([^0-9]|$)"))) return 1
+      return 0
+    }
+    function format_row(arr, ncols,    k, r) {
+      r = "|"
+      for (k = 1; k <= ncols; k++) r = r " " trim(arr[k]) " |"
+      return r
+    }
+    function build_new_row(    arr, k, res) {
+      for (k = 1; k <= ncols; k++) arr[k] = "—"
+      if (c_feat > 0) arr[c_feat] = feat_id
+      if (c_stat > 0) arr[c_stat] = new_status
+      if (c_app > 0) arr[c_app] = (f_app != "" ? f_app : "—")
+      if (c_notes > 0) arr[c_notes] = (notes_set == 1 ? new_notes : (f_title != "" ? f_title : "—"))
+      return format_row(arr, ncols)
+    }
+    BEGIN {
+      in_fm = 0; fm_done = 0; in_block = 0; in_table = 0; sep_seen = 0
+      c_feat = 0; c_stat = 0; c_app = 0; c_notes = 0; ncols = 0
+      matched = 0; buf_count = 0; insert_after = -1
+    }
+    {
+      lines[NR] = $0
+      if (NR == 1 && $0 ~ /^---[[:space:]]*$/) { in_fm = 1 }
+      else if (in_fm && !fm_done) {
+        if ($0 ~ /^---[[:space:]]*$/) { fm_done = 1 }
+        else if ($0 ~ /^updated:[[:space:]]*/) { lines[NR] = "updated: " today }
+      }
+      if ($0 ~ /<!-- devflow-managed:start:feature-status -->/) { in_block = 1; next }
+      if (in_block && $0 ~ /<!-- devflow-managed:end:feature-status -->/) {
+        if (!matched && c_feat > 0 && c_stat > 0 && insert_after > 0) {
+          new_row = build_new_row()
+          insert_line = insert_after
+        }
+        in_block = 0
+        next
+      }
+      if (in_block) {
+        if ($0 ~ /^\|/) {
+          n = split($0, raw, "|")
+          # pipe-delimited: raw[2]..raw[n-1] (or raw[n] if no trailing pipe)
+          last_c = (trim(raw[n]) == "" ? n - 1 : n)
+          col_cnt = last_c - 1
+          if (c_feat == 0 && tolower($0) ~ /feature/ && tolower($0) ~ /status/) {
+            ncols = col_cnt
+            for (k = 1; k <= ncols; k++) {
+              h = tolower(trim(raw[k + 1]))
+              if (h ~ /^feature/) c_feat = k
+              else if (h ~ /^status/) c_stat = k
+              else if (h ~ /^app/) c_app = k
+              else if (h ~ /^notes/) c_notes = k
+            }
+            insert_after = NR
+          } else if (c_feat > 0 && $0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) {
+            sep_seen = 1
+            insert_after = NR
+          } else if (c_feat > 0 && sep_seen && col_cnt == ncols) {
+            insert_after = NR
+            for (k = 1; k <= ncols; k++) cols[k] = trim(raw[k + 1])
+            if (!matched && is_match(cols[c_feat])) {
+              cols[c_stat] = new_status
+              if (notes_set == 1 && c_notes > 0) cols[c_notes] = new_notes
+              if (c_app > 0 && f_app != "" && (cols[c_app] == "" || cols[c_app] == "—")) cols[c_app] = f_app
+              lines[NR] = format_row(cols, ncols)
+              matched = 1
+            }
+          }
+        }
+      }
+    }
+    END {
+      for (i = 1; i <= NR; i++) {
+        print lines[i] > out_file
+        if (insert_line == i && new_row != "") {
+          print new_row > out_file
+        }
+      }
+      if (matched) print "updated"
+      else if (new_row != "") print "added"
+      else print "unchanged"
+    }
+  ' "$pfile") || { rm -f "$tmp"; _release_lock; die "failed to update $pfile"; }
+
+  mv -f "$tmp" "$pfile" || { rm -f "$tmp"; _release_lock; die "could not write $pfile"; }
+  _release_lock
+  echo "product-status: $FEATURE → $status ($action: $pfile)"
+}
+
 case "$1" in
   check-layout) cmd_check_layout ;;
   resolve) resolve_feature "$2" && echo || exit 1 ;;
@@ -1564,6 +1742,7 @@ case "$1" in
   review-log) shift; cmd_review_log "$@" ;;
   backprop) shift; cmd_backprop "$@" ;;
   gate) shift; cmd_gate "$@" ;;
+  product-status) shift; cmd_product_status "$@" ;;
   run) shift; cmd_run "$@" ;;
   handoff) shift; cmd_handoff "$@" ;;
   config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;

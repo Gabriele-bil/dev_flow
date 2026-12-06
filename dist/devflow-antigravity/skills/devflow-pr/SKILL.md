@@ -116,7 +116,7 @@ After successful `gh pr create`:
 
 1. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `devflow/context/registry.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `devflow/context/registry.md` under `## Conventions & Patterns` using the template of `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` → `promote` (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
 
-2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), commit updated status files (plus `devflow/context/registry.md` and `devflow/board/board-data.*` if modified), and push:
+2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), update `devflow/context/product.md` feature status to `implemented` via `devflow-state.sh product-status`, commit updated status files (plus `devflow/context/registry.md`, `devflow/context/product.md`, and `devflow/board/board-data.*` if modified), and push:
 
 ```bash
 bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
@@ -162,5 +162,5 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` |
 | Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
-| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`) |
+| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`) |
 | Next step | - (end of pipeline) |
