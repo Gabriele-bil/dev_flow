@@ -51,6 +51,8 @@ fi
 HOFF="$FDIR/handoff.md"
 if [ -f "$HOFF" ]; then
   WRITTEN=$(grep -m1 '^\*\*Written:\*\*' "$HOFF" 2>/dev/null | sed -nE 's/^\*\*Written:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p' || true)
+  REFRESHED=$(grep -m1 '^\*\*Refreshed:\*\*' "$HOFF" 2>/dev/null | sed -nE 's/^\*\*Refreshed:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p' || true)
+  [ -n "$REFRESHED" ] && [[ "$REFRESHED" > "$WRITTEN" ]] && WRITTEN="$REFRESHED"
   # Never overwrite a newer (or equal-timestamp) handoff
   if [ -n "$WRITTEN" ] && { [[ "$WRITTEN" > "$SAVED_AT" ]] || [ "$WRITTEN" = "$SAVED_AT" ]; }; then
     exit 0
@@ -61,21 +63,13 @@ STATE_SH="$PLUGIN_ROOT/scripts/devflow-state.sh"
 [ -f "$STATE_SH" ] || exit 0
 
 STEP_TARGET="${NEXT_STEP:-devflow.resume}"
-if [ -f "$HOFF" ]; then
-  # Refresh ## State block while preserving existing narrative sections
-  TMP_BODY=$(mktemp "${TMPDIR:-/tmp}/df-stop-hoff.XXXXXX" 2>/dev/null) || exit 0
-  awk '
-    /^<!-- generated: devflow-state\.sh handoff/ { in_gen=1; next }
-    /^<!-- \/generated -->/ { in_gen=0; next }
-    in_gen { next }
-    /^# Handoff/ || /^\*\*Written:\*\*/ || /^\*\*Consumed:\*\*/ { next }
-    /^## State[[:space:]]*$/ { skip=1; next }
-    /^## / { skip=0 }
-    !skip { print }
-  ' "$HOFF" > "$TMP_BODY" 2>/dev/null || true
-  bash "$STATE_SH" handoff write "$FEATURE" --step "$STEP_TARGET" --next "$STEP_TARGET" --reason auto-fallback --body "$TMP_BODY" >/dev/null 2>&1 || true
-  rm -f "$TMP_BODY" 2>/dev/null || true
+if [ -f "$HOFF" ] && grep -qE '^\*\*Consumed:\*\*[[:space:]]*—' "$HOFF" 2>/dev/null; then
+  # Unconsumed narrative: refresh only the generated ## State block — Written,
+  # Consumed and every narrative section stay as the step wrote them.
+  bash "$STATE_SH" handoff refresh "$FEATURE" >/dev/null 2>&1 || true
 else
+  # No handoff, or the last one was already consumed: its narrative is spent,
+  # so write a fresh state-only fallback (write carries Open questions/Dead ends).
   bash "$STATE_SH" handoff write "$FEATURE" --step "$STEP_TARGET" --next "$STEP_TARGET" --reason auto-fallback --body - >/dev/null 2>&1 <<EOF || true
 ## Done this session
 - State snapshot updated at stop boundary (no narrative handoff written)

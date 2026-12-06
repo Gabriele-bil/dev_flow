@@ -797,6 +797,15 @@ assert_equals "parallel-cfg override: scheduling == wave" "$(printf '%s' "$w_ov"
 assert_equals "parallel-cfg override: max_slices == 2" "$(printf '%s' "$w_ov" | jq -r '.max_slices')" "2"
 teardown
 
+# red on/off: RED-phase marker for expected fail-first runs (ADR 0027)
+setup
+assert_contains "red on: announces marker" "$(st red on --test test/reg.test.ts)" "red: on (test/reg.test.ts)"
+assert_equals "red on: marker carries epoch" "$(jq -r '.epoch | type' .devflow-red)" "number"
+assert_contains "red status: on" "$(st red status)" "red: on"
+st red off >/dev/null
+assert_equals "red off: marker removed" "$([ -f .devflow-red ] && echo yes || echo no)" "no"
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

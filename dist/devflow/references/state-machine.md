@@ -244,6 +244,7 @@ Checkpoint decisions: [decisions or —]
 Lifecycle:
 
 - Written via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <from> --next <to> --reason <r> --body <file|->` (auto-carries unresolved `## Open questions` and `## Dead ends` from prior `handoff.md`; validated by `handoff lint`).
+- State-only refresh via `bash "@devflow/scripts/devflow-state.sh" handoff refresh [F]` — regenerates the `## State` block and adds `**Refreshed:** <ts>`, leaving `Written`/`Step`/`Reason`, `Consumed` and every narrative section untouched (Stop fallback on an unconsumed handoff, orchestrator lifebuoy). A consumed handoff is never refreshed: the Stop fallback replaces it with a fresh state-only `auto-fallback` handoff. Coherence checks use the later of `Written` and `Refreshed`.
 - Marked consumed via `bash "@devflow/scripts/devflow-state.sh" handoff consume [F] [--via <resume|step|session-start>]` (`**Consumed:** <ISO-8601 UTC>` — never deleted on read).
 - Deleted by `devflow.pr` Step 2 before staging (along with `.handoffs/` when `archive: on`) — never committed.
 

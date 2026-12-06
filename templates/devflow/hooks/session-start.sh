@@ -133,12 +133,16 @@ if [ "$KNOWN_STEP" = true ]; then
     H_HDR=$(grep -m1 '^\*\*Written:\*\*' "$HOFF_FILE" 2>/dev/null || true)
     H_WRITTEN=$(printf '%s' "$H_HDR" | sed -nE 's/^\*\*Written:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p')
     H_TO=$(printf '%s' "$H_HDR" | sed -nE 's/.*\*\*Step:\*\*[^→]*→[[:space:]]*([^[:space:]·]+).*/\1/p')
+    H_REFRESHED=$(grep -m1 '^\*\*Refreshed:\*\*' "$HOFF_FILE" 2>/dev/null | sed -nE 's/^\*\*Refreshed:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p' || true)
+    [ -n "$H_REFRESHED" ] && [[ "$H_REFRESHED" > "$H_WRITTEN" ]] && H_WRITTEN="$H_REFRESHED"
     S_SAVED=$(jq -r '.saved_at // empty' "$STATE_FILE" 2>/dev/null || true)
     P_PLAN_ST=""
     [ -f "$WORKSPACE_ROOT/devflow/features/${FEATURE}/plan.md" ] && P_PLAN_ST=$(grep -m1 '^\*\*Status:\*\*' "$WORKSPACE_ROOT/devflow/features/${FEATURE}/plan.md" 2>/dev/null | sed 's/^\*\*Status:\*\*[[:space:]]*//' | tr -d '\r ' || true)
 
     INCOHERENT_WHY=""
-    if [ -f "$WORKSPACE_ROOT/.devflow-run.json" ]; then
+    if [ -f "$WORKSPACE_ROOT/.devflow-run.json" ] && [ "$COMPACT_MODE" != true ]; then
+      # After compaction the run marker belongs to the live orchestrator (D9:
+      # devflow.auto continues through compaction); on startup/clear it is stale.
       INCOHERENT_WHY="stale .devflow-run.json marker"
     elif [ "$P_PLAN_ST" = "blocked" ] || [ "$NEXT_STEP" = "devflow.resume" ]; then
       INCOHERENT_WHY="plan Status is blocked"
@@ -159,6 +163,11 @@ User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation
     fi
   fi
 
+  RUN_NOTE=""
+  if [ "$COMPACT_MODE" = true ] && [ -f "$WORKSPACE_ROOT/.devflow-run.json" ]; then
+    RUN_NOTE=" [run in progress (.devflow-run.json) — orchestrator: continue the run from its last boundary, do not start a new step]"
+  fi
+
   PB_NOTE=""
   PB_FILE="$WORKSPACE_ROOT/devflow/playbook.md"
   if [ -f "$PB_FILE" ]; then
@@ -166,7 +175,7 @@ User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation
     [ "${PB_CANDS:-0}" -gt 0 ] && PB_NOTE=" Playbook: $PB_CANDS candidate rule(s) pending review (devflow.learn playbook review)."
   fi
 
-  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE}${HOFF_NOTE}${PB_NOTE} Next step: $NEXT_STEP — run $RUN, or $RUN_RESUME to re-orient after an interruption.
+  MSG="dev-flow active$FEATURE_LABEL.${COMPACT_NOTE}${RUN_NOTE}${HOFF_NOTE}${PB_NOTE} Next step: $NEXT_STEP — run $RUN, or $RUN_RESUME to re-orient after an interruption.
 User orchestrates; only ship/run/auto/hotfix chain other steps. Full orientation: $PLUGIN_ROOT/references/orientation.md.$CONFIG_WARN${AGY_ROOT_HINT}"
   df_context "$MSG"
   exit 0

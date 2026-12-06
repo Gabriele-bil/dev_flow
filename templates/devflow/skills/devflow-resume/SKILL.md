@@ -70,7 +70,7 @@ On confirmation:
 
 1. Mark unconsumed `handoff.md` consumed (keep file for context and `Open questions`/`Dead ends` carry-forward; `devflow.pr` deletes it at pipeline end):
    ```bash
-   [ -f "devflow/features/[NNN]_[feature-name]/handoff.md" ] && bash "@devflow/scripts/devflow-state.sh" handoff consume [F]
+   [ -f "devflow/features/[NNN]_[feature-name]/handoff.md" ] && bash "@devflow/scripts/devflow-state.sh" handoff consume [F] --via resume
    ```
 2. Delete stale `.devflow-run.json` (`bash "@devflow/scripts/devflow-state.sh" run disarm`) unless user chose to re-arm via `devflow.run` or `devflow.auto`.
 3. Do **not** execute the next pipeline skill here. Print the exact command and re-entry notes for the user to run next:

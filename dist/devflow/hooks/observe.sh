@@ -165,6 +165,12 @@ elif [ "$EVENT" = "post" ]; then
             *test*|*jest*|*playwright*) ERR_CAT="test_failure" ;;
             *) [ -n "$EXIT_CODE" ] && ERR_CAT="shell_error" || ERR_CAT="shell_failure" ;;
           esac
+          # RED phase (devflow-state.sh red on): a failing test run is the expected
+          # fail-first observation, not a tool failure (ADR 0027). Marker expires after 20 min.
+          if [ "$ERR_CAT" = "test_failure" ] && [ -f "$WORKSPACE_ROOT/.devflow-red" ]; then
+            RED_EP=$(jq -r '.epoch // 0' "$WORKSPACE_ROOT/.devflow-red" 2>/dev/null || echo 0)
+            [[ "$RED_EP" =~ ^[0-9]+$ ]] && [ $(( $(date -u +%s) - RED_EP )) -lt 1200 ] && ERR_CAT="expected_fail_first"
+          fi
         else
           ERR_CAT="tool_error"
         fi

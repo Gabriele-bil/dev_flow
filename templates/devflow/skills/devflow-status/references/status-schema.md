@@ -37,7 +37,7 @@ Machine-readable pipeline status for CI and scripts. `devflow.status --json` run
 | `progress`, `pending_files` | `[done]`/`[pending]` markers in File List | |
 | `checkpoint_present` | `.checkpoint.json` existence in feature dir | surviving file = interrupted work |
 | `state_drift` | `plan_status` ≠ `.devflow-state.json` `plan_status` | informational — plan.md wins |
-| `quarantined_tests` | `devflow/test-quarantine.md` entry count (`0` when absent) | Doc 19 §4.4 pre-existing baseline flake log |
+| `quarantined_tests` | `devflow/test-quarantine.md` entry count (`0` when absent) | E2E specs still failing after 3 fix attempts + pre-existing baseline flakes (ADR 0033 amended) |
 | `health` | validation below | `healthy` / `no-pipeline` / `inconsistent` |
 
 ## Exit codes

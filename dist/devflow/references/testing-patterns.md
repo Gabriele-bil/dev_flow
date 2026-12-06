@@ -95,7 +95,7 @@ Before blaming current feature changes for an unexpected failure or dismissing a
 1. **Isolation run:** run the failing test file alone. If it passes alone but fails in the suite → shared state or ordering pollution between tests; fix test setup/teardown.
 2. **Paired control (candidate vs baseline):** if an untouched test fails in isolation, run the exact same command on the pre-feature baseline (`devflow-checkpoint/<branch>/implement` or `main`) and on the candidate branch:
    - Control **passes** + candidate **fails** → genuine regression caused by this feature; fix before proceeding.
-   - Control **fails** + candidate **fails** → pre-existing broken test on baseline; document both command outputs as evidence in the test report, log via `devflow.learn`, and record the flaky/broken spec in optional `devflow/test-quarantine.md` (`path | reason | date` — never used for tests of the active feature). Never silently skip without paired evidence.
+   - Control **fails** + candidate **fails** → pre-existing broken test on baseline; document both command outputs as evidence in the test report, log via `devflow.learn`, and record the flaky/broken spec in optional `devflow/test-quarantine.md` (`path | reason | date | feature`). Never silently skip without paired evidence.
 
 ## Canonical Edge Matrix
 

@@ -92,6 +92,12 @@ Used by `devflow.hotfix` Step 1 — compact `task.md` and `plan.md` written toge
 
 ---
 
+## Architecture impact
+
+none <!-- a hotfix never changes architecture; if it would, stop and route devflow.task -->
+
+---
+
 ## Traceability
 
 | Use Case / Subtask | Acceptance criteria | File(s) |
@@ -103,13 +109,13 @@ Used by `devflow.hotfix` Step 1 — compact `task.md` and `plan.md` written toge
 
 ## File List
 
-### 001. [regression test file] `[pending]`
+### 001. `[path/to/regression.test.ext]` - create [pending]
 - **Change:** Failing regression test proving AC-2 before production fix
 - **Contract:** Fails on assertion for reported defect, passes after fix
 - **Test:** Exact test command for this file
 - **Out of scope:** Unrelated test suites
 
-### 002. [production fix file] `[pending]`
+### 002. `[path/to/fixed/file.ext]` - modify [pending]
 - **Change:** Minimal root-cause fix for AC-1
 - **Contract:** Existing callers and public signatures preserved
 - **Test:** Regression test + full adapter suite

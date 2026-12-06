@@ -5,8 +5,11 @@
 # on the same tree is skipped instead of re-run by the next pipeline step.
 #
 # Usage (from the project root):
-#   verify-stamp.sh run <name> [--cwd DIR] [--log FILE] [--force] [--timeout SECS] [--stall SECS] -- <command> [args...]
+#   verify-stamp.sh run <name> [--cwd DIR] [--log FILE] [--force] [--timeout SECS] [--stall SECS] [--input FILE]... -- <command> [args...]
 #       fresh pass on this tree → prints "fresh … skipped", exit 0
+#       --input (repeatable): key freshness on the content of these files
+#       instead of the whole tree — a passing run stays fresh until one of
+#       them changes (used for e2e specs: run once, re-run only when edited)
 #       otherwise runs the command (full output → log), prints one result line
 #       (+ decisive lines on failure), stamps it, exits with the command's code
 #       --timeout: kill the run after SECS (exit 124, stamped "timeout"). Default
@@ -80,6 +83,15 @@ counts() {
   printf '%s passed · %s failed · %s skipped' "${p:-0}" "${f:-0}" "${s:-0}"
 }
 
+# inputs_hash <file>... — one hash over the listed files' contents (missing → "missing")
+inputs_hash() {
+  local f
+  for f in "$@"; do
+    if [ -f "$f" ]; then printf '%s %s\n' "$f" "$(git hash-object -- "$f" 2>/dev/null || cksum < "$f")"
+    else printf '%s missing\n' "$f"; fi
+  done | git hash-object --stdin 2>/dev/null || { for f in "$@"; do cat -- "$f" 2>/dev/null; done | cksum | tr -d ' '; }
+}
+
 stamp_get() { [ -n "$HAS_JQ" ] && [ -s "$STAMP_FILE" ] && jq -r --arg n "$1" ".checks[\$n].$2 // empty" "$STAMP_FILE" 2>/dev/null; }
 
 # run_limited <secs> <stall_secs> <reason_file> <log> <cmd...> — run in a
@@ -146,7 +158,7 @@ ago() {
 }
 
 cmd_run() {
-  local name="$1" cwd="." log="" force="" limit="" stall=""
+  local name="$1" cwd="." log="" force="" limit="" stall="" inputs=()
   shift || usage "run <name> -- <command>"
   printf '%s' "$name" | grep -qE "$NAME_RE" || usage "invalid check name '$name' — use format|lint|analyze|codegen|test|e2e|build, plus :<scope> for a subset and @<app> in a monorepo"
   while [ $# -gt 0 ]; do
@@ -156,6 +168,7 @@ cmd_run() {
       --force) force=1; shift ;;
       --timeout) limit="$2"; shift 2 ;;
       --stall) stall="$2"; shift 2 ;;
+      --input) inputs+=("$2"); shift 2 ;;
       --) shift; break ;;
       *) usage "unknown option '$1' (the command goes after --)" ;;
     esac
@@ -175,9 +188,18 @@ cmd_run() {
 
   # .gitignore first: editing it after stamping would make the stamp stale
   [ -n "$HAS_JQ" ] && { df_gitignore "$STAMP_FILE" "$LOG_DIR/"; df_metrics_dir >/dev/null 2>&1 || true; }
-  local tree
+  local tree ihash="" inputs_json="null"
   tree=$(tree_hash)
-  if [ -z "$force" ] && [ -n "$tree" ] && [ "$(stamp_get "$name" status)" = pass ] \
+  if [ ${#inputs[@]} -gt 0 ]; then
+    ihash=$(cd "$cwd" && inputs_hash "${inputs[@]}")
+    [ -n "$HAS_JQ" ] && inputs_json=$(printf '%s\n' "${inputs[@]}" | jq -R . | jq -cs .)
+    if [ -z "$force" ] && [ -n "$ihash" ] && [ "$(stamp_get "$name" status)" = pass ] \
+       && [ "$(stamp_get "$name" inputs_hash)" = "$ihash" ] && [ "$(stamp_get "$name" cwd)" = "$cwd" ]; then
+      local c; c=$(stamp_get "$name" counts)
+      echo "✓ $name: fresh — passed $(ago "$(stamp_get "$name" at)"), inputs unchanged${c:+ ($c)}, skipped"
+      return 0
+    fi
+  elif [ -z "$force" ] && [ -n "$tree" ] && [ "$(stamp_get "$name" status)" = pass ] \
      && [ "$(stamp_get "$name" tree)" = "$tree" ] && [ "$(stamp_get "$name" cwd)" = "$cwd" ]; then
     local c; c=$(stamp_get "$name" counts)
     echo "✓ $name: fresh — passed $(ago "$(stamp_get "$name" at)") on this tree${c:+ ($c)}, skipped"
@@ -211,9 +233,12 @@ cmd_run() {
     local now_at check_kind stalled_b="false" p_cnt="null" f_cnt="null" s_cnt="null" chk_row
     now_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     tree=$(tree_hash)  # after the run: formatters and codegen change files
-    df_json_update "$STAMP_FILE" '.checks[$n] = {status: $s, exit: $rc, tree: $t, cwd: $cwd, cmd: $cmd, at: $at, secs: $secs, counts: $c, log: $log}' \
+    [ ${#inputs[@]} -gt 0 ] && ihash=$(cd "$cwd" && inputs_hash "${inputs[@]}")  # after the run, like tree
+    df_json_update "$STAMP_FILE" '.checks[$n] = ({status: $s, exit: $rc, tree: $t, cwd: $cwd, cmd: $cmd, at: $at, secs: $secs, counts: $c, log: $log}
+        + (if $inp != null then {inputs: $inp, inputs_hash: $ih} else {} end))' \
       --arg n "$name" --arg s "$status" --argjson rc "$rc" --arg t "$tree" --arg cwd "$cwd" --arg cmd "$*" \
-      --arg at "$now_at" --argjson secs "$secs" --arg c "$c" --arg log "$log"
+      --arg at "$now_at" --argjson secs "$secs" --arg c "$c" --arg log "$log" \
+      --argjson inp "$inputs_json" --arg ih "$ihash"
     check_kind="${name%%[:@]*}"
     [ "$status" = "stalled" ] && stalled_b="true"
     if [ -n "$c" ]; then
@@ -264,12 +289,27 @@ cmd_check() {
     *\*)
       local prefix="${name%\*}" bad
       bad=$(jq -r --arg p "$prefix" --arg t "$tree" '[(.checks // {}) | to_entries[] | select(.key | startswith($p))]
-        | if length == 0 then "none stamped" else map(select(.value.status != "pass" or .value.tree != $t) | .key) | join(", ") end' "$STAMP_FILE")
+        | if length == 0 then "none stamped" else map(select(.value.inputs_hash == null and (.value.status != "pass" or .value.tree != $t)) | .key) | join(", ") end' "$STAMP_FILE")
+      local k
+      while IFS= read -r k; do
+        [ -n "$k" ] || continue
+        cmd_check "$k" >/dev/null || bad="${bad:+$bad, }$k"
+      done < <(jq -r --arg p "$prefix" '(.checks // {}) | to_entries[] | select((.key | startswith($p)) and .value.inputs_hash != null) | .key' "$STAMP_FILE")
       if [ -z "$bad" ]; then echo "✓ $name: fresh pass"; return 0; fi
       echo "✗ $name: ${bad} (not a fresh pass)"; return 1
       ;;
   esac
   if [ -n "$name" ]; then
+    if [ -n "$(stamp_get "$name" inputs_hash)" ]; then
+      local ifiles=() cur
+      while IFS= read -r l; do [ -n "$l" ] && ifiles+=("$l"); done < <(jq -r --arg n "$name" '.checks[$n].inputs[]?' "$STAMP_FILE")
+      cur=$(cd "$(stamp_get "$name" cwd)" 2>/dev/null && inputs_hash "${ifiles[@]}")
+      if [ "$(stamp_get "$name" status)" = pass ] && [ "$(stamp_get "$name" inputs_hash)" = "$cur" ]; then
+        echo "✓ $name: fresh pass (inputs unchanged)"; return 0
+      fi
+      echo "✗ $name: $( [ "$(stamp_get "$name" inputs_hash)" = "$cur" ] && echo failed || echo stale)"
+      return 1
+    fi
     if [ "$(stamp_get "$name" status)" = pass ] && [ "$(stamp_get "$name" tree)" = "$tree" ]; then
       echo "✓ $name: fresh pass"; return 0
     fi

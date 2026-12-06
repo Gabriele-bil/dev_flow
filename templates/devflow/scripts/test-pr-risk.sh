@@ -146,6 +146,21 @@ assert_contains "T7a: barrier_reads penalty recorded in why" "$(printf '%s' "$ou
 assert_eq "T7b: barrier_reads signal adds +10 points" "$(printf '%s' "$out" | jq -r '.why[] | select(.signal=="barrier_reads") | .points')" "10"
 teardown
 
+# T7c/d: no telemetry → verification.md fallback accepts both "barrier_reads=N" and "barrier_reads: N"
+for fmt in 'barrier_reads=3' 'barrier_reads: 3'; do
+  setup
+  git checkout -qb feat/006_vb
+  mkdir -p devflow/features/006_vb src
+  printf '# Task\n**Status:** draft\n**Branch:** feat/006_vb\n' > devflow/features/006_vb/task.md
+  printf '# Plan\n**Status:** shipped\n' > devflow/features/006_vb/plan.md
+  printf '# Verification\n## Test independence\n%s\n## Result\nPASS\n' "$fmt" > devflow/features/006_vb/verification.md
+  printf 'export const b = 1;\n' > src/b.ts
+  git add devflow src && git commit -qm "vb"
+  out=$(bash "$RISK_SH" 006_vb --base main --json --no-metric)
+  assert_eq "T7c: verification.md fallback ($fmt) adds +10" "$(printf '%s' "$out" | jq -r '.why[] | select(.signal=="barrier_reads") | .points')" "10"
+  teardown
+done
+
 # T8: small non-core ui PR (<=50 lines CSS) eligible for automerge; larger ui (>50 lines) vetoed by max_score=15
 setup
 git checkout -qb feat/006_ui

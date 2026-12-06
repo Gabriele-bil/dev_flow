@@ -256,7 +256,7 @@ if [[ -n "$FEATURE" && -f ".devflow-metrics/tests.jsonl" ]]; then
   BARRIER_READS=$(jq -s --arg f "$FEATURE" '[.[] | select(.feature == $f and .event == "test.author") | (.barrier_reads // 0)] | max // 0' ".devflow-metrics/tests.jsonl" 2>/dev/null || echo 0)
 fi
 if [[ "${BARRIER_READS:-0}" -eq 0 && -n "$FDIR" && -f "$FDIR/verification.md" ]]; then
-  _br_line=$(awk '/^## Test independence/{on=1;next} on&&/^## /{exit} on{print}' "$FDIR/verification.md" | grep -oE 'barrier_reads=[0-9]+' | head -1 | cut -d= -f2 || true)
+  _br_line=$(awk '/^## Test independence/{on=1;next} on&&/^## /{exit} on{print}' "$FDIR/verification.md" | grep -oE 'barrier_reads[[:space:]]*[:=][[:space:]]*[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)
   [[ -n "$_br_line" ]] && BARRIER_READS="$_br_line"
 fi
 
@@ -537,7 +537,7 @@ FINAL_JSON=$(jq -n \
     end
   ) as $class |
 
-  ($pol.automerge // {mode:"off",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
+  ($pol.automerge // {mode:"native",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
   (($am.never_automerge_authors // []) | index($author) != null) as $author_veto |
   (
     if ($am.mode // "off") == "off" then {eligible:false, status:"off", reason:"automerge.mode is off"}

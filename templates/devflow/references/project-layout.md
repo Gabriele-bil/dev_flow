@@ -36,7 +36,7 @@ Platform files inside `.github/` (e.g. `.github/SECURITY.md`, issue/PR templates
     ├── config.md                    ← includes **Layout version:** 3
     ├── playbook.md                  ← AI anti-pattern playbook (ADR 0036; queried via playbook.sh)
     ├── docs-audit.md                ← generated doc-drift report (ADR 0035; devflow.docs audit)
-    ├── test-quarantine.md           ← optional pre-existing flaky spec log (path | reason | date)
+    ├── test-quarantine.md           ← E2E specs failing after 3 fixes + pre-existing flakes (path | reason | date | feature)
     ├── context/
     │   ├── README.md
     │   ├── constitution.md          ← non-negotiable engineering rules

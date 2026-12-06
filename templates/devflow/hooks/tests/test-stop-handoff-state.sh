@@ -76,9 +76,48 @@ cat > "$HOFF" <<'EOF'
 - No new deps
 EOF
 (cd "$T" && DEVFLOW_METRICS_DIR=off bash "$HOOK" <<< '{"hook_event_name":"Stop","cwd":"'"$T"'"}' >/dev/null 2>&1)
-assert_contains "T3a: stale handoff refreshed to auto-fallback" "$(cat "$HOFF")" "**Reason:** auto-fallback"
+assert_contains "T3a: refresh keeps the narrative header (Reason/Written)" "$(grep -m1 '^\*\*Written:\*\*' "$HOFF")" "2026-12-06T09:00:00Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary"
 assert_contains "T3b: Carry forward preserved on refresh" "$(cat "$HOFF")" "No new deps"
 assert_contains "T3c: updated ## State status" "$(cat "$HOFF")" "Plan status: implementing"
+assert_contains "T3d: Consumed stays unconsumed" "$(cat "$HOFF")" "**Consumed:** —"
+assert_eq "T3e: Refreshed line added once" "$(grep -c '^\*\*Refreshed:\*\*' "$HOFF")" "1"
+assert_contains "T3f: Done this session untouched" "$(cat "$HOFF")" "Approved plan"
+teardown
+
+# T6: a consumed handoff is never resurrected with its old narrative
+setup
+HOFF="$T/devflow/features/001_demo/handoff.md"
+cat > "$HOFF" <<'EOF'
+# Handoff — 001_demo
+
+**Written:** 2026-12-06T09:00:00Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** 2026-12-06T09:30:00Z
+
+## Done this session
+- Approved plan
+## Next action
+/devflow.implement — Slice 1 only
+## Read first
+- `devflow/features/001_demo/plan.md`
+## Open questions
+- Which cache TTL?
+EOF
+(cd "$T" && DEVFLOW_METRICS_DIR=off bash "$HOOK" <<< '{"hook_event_name":"Stop","cwd":"'"$T"'"}' >/dev/null 2>&1)
+assert_contains "T6a: fresh state-only fallback written" "$(cat "$HOFF")" "**Reason:** auto-fallback"
+if grep -q "Slice 1 only" "$HOFF"; then fail "T6b: old Next action dropped" "stale narrative resurrected"; else pass "T6b: old Next action dropped"; fi
+if grep -q "Approved plan" "$HOFF"; then fail "T6c: old Done this session dropped" "stale narrative resurrected"; else pass "T6c: old Done this session dropped"; fi
+assert_contains "T6d: Open questions carried forward" "$(cat "$HOFF")" "Which cache TTL?"
+teardown
+
+# T7: a second Stop on a refreshed handoff refreshes again without duplicating State
+setup
+HOFF="$T/devflow/features/001_demo/handoff.md"
+printf '# Handoff — 001_demo\n\n**Written:** 2026-12-06T09:00:00Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary\n**Consumed:** —\n\n## Next action\n/devflow.implement\n' > "$HOFF"
+(cd "$T" && DEVFLOW_METRICS_DIR=off bash "$HOOK" <<< '{"hook_event_name":"Stop","cwd":"'"$T"'"}' >/dev/null 2>&1)
+printf '{"feature":"001_demo","next_step":"devflow.implement","plan_status":"implementing","saved_at":"2099-01-01T00:00:00Z"}\n' > "$T/.devflow-state.json"
+(cd "$T" && DEVFLOW_METRICS_DIR=off bash "$HOOK" <<< '{"hook_event_name":"Stop","cwd":"'"$T"'"}' >/dev/null 2>&1)
+assert_eq "T7a: exactly one ## State block" "$(grep -c '^## State' "$HOFF")" "1"
+assert_eq "T7b: exactly one Refreshed line" "$(grep -c '^\*\*Refreshed:\*\*' "$HOFF")" "1"
 teardown
 
 # T4: skips when ## Sessions handoff is off

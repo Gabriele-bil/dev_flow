@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ensure-gitignore.sh — Ensure .devflow-state.json and .devflow-metrics/ are gitignored
+# ensure-gitignore.sh — Ensure devflow runtime files (state, metrics, handoffs, test-author markers) are gitignored
 # Usage: bash ensure-gitignore.sh [gitignore-path]
 set -euo pipefail
 export LC_ALL=C
@@ -7,7 +7,7 @@ export LC_ALL=C
 usage() {
   cat <<'EOF'
 Usage: ensure-gitignore.sh [path/to/.gitignore]
-Idempotently appends .devflow-state.json and .devflow-metrics/ to .gitignore (requires git repo when creating).
+Idempotently appends .devflow-state.json, .devflow-metrics/, handoff.md and test-author markers to .gitignore (requires git repo when creating).
 EOF
 }
 
@@ -38,6 +38,10 @@ add_entry() {
 
 add_entry ".devflow-state.json" "# devflow runtime state"
 add_entry ".devflow-metrics/" "# devflow local telemetry"
+add_entry "devflow/**/handoff.md" "# devflow session handoffs and test-author markers (never committed)"
+add_entry "devflow/**/.handoffs/" "# devflow handoff archive"
+add_entry "devflow/**/.test-owned" "# devflow test-author ownership list"
+add_entry "devflow/**/.test-barrier.*" "# devflow test-author barrier markers"
 
 # D11: verify tracked documentation paths are not accidentally gitignored
 DOC_WARN=0

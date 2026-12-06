@@ -8,6 +8,8 @@
 - **Evidence:** `docs/18-analisi-pr-risk-scoring.md` (D1–D6, §5–6); `docs/00-piano-generale.md` (P4, P5); `templates/devflow/skills/devflow-pr/SKILL.md`; `templates/devflow/hooks/pre-bash-destructive-guard.sh`
 - **Enforced by:** `templates/devflow/scripts/test-pr-risk.sh`; `templates/devflow/hooks/tests/test-pre-bash-destructive-guard.sh` (blocks `gh pr merge` without `--auto`); `templates/devflow/scripts/test-metrics.sh` (`risk.jsonl` calibration KPIs); `templates/devflow/scripts/run-evals.sh`
 
+> **Amended by [0040](0040-risk-labels-and-automerge-on-by-default.md)** on the default of labels and native automerge.
+
 ## Context
 
 `devflow.pr` outputs free-form prose for risk signals ("Irreversible after merge", decision flags, verification gaps), giving human reviewers no structured triage across PRs and no safe path to delegate trivial docs/tests merges to GitHub auto-merge.

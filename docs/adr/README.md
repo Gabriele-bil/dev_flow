@@ -47,5 +47,7 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0036](0036-ai-anti-pattern-playbook.md) | Project AI anti-pattern playbook (`devflow/playbook.md`) | Accepted | 2026-12-05 | learning |
 | [0037](0037-pr-risk-scoring.md) | PR risk scoring, labeling, and native automerge | Accepted | 2026-12-05 | autonomy |
 | [0038](0038-telemetry-p2-hooks-fetch-mcp-board.md) | Telemetria P2: profiling hook opt-in, fetch-cache, MCP per-tool, timeline board e benchmark headless | Accepted | 2026-12-06 | telemetry |
+| [0039](0039-e2e-run-once-quarantine-after-three-fixes.md) | E2E specs run once per content; quarantine after three fixes (amends 0033) | Accepted | 2026-12-06 | quality |
+| [0040](0040-risk-labels-and-automerge-on-by-default.md) | Risk labels and native automerge are on by default (amends 0037) | Accepted | 2026-12-06 | autonomy |
 
-All ADRs `0000`–`0038` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0040` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
