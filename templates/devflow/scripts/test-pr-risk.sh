@@ -44,7 +44,7 @@ echo "── pr-risk.sh ──────────────────�
 out=$(bash "$RISK_SH" --help)
 assert_eq "T1: --help exits 0" "$?" "0"
 
-# T2: docs-only PR → low, shadow default (labels_enabled=false, automerge=off), risk.jsonl written
+# T2: docs-only PR → low, default active 4.8 policy (labels_enabled=true, automerge=eligible on docs), risk.jsonl written
 setup
 git checkout -qb feat/001_docs
 mkdir -p devflow/features/001_docs docs
@@ -55,11 +55,12 @@ git add -A && git commit -qm "docs update"
 out=$(bash "$RISK_SH" 001_docs --pr 42 --base main --json)
 assert_eq "T2a: docs PR class is low" "$(printf '%s' "$out" | jq -r '.class')" "low"
 assert_eq "T2b: docs PR primary_type is docs" "$(printf '%s' "$out" | jq -r '.primary_type')" "docs"
-assert_eq "T2c: shadow mode labels_enabled false" "$(printf '%s' "$out" | jq -r '.labels_enabled')" "false"
-assert_eq "T2d: shadow mode automerge_status off" "$(printf '%s' "$out" | jq -r '.automerge_status')" "off"
-assert_eq "T2e: .devflow-risk.json written" "$([ -f .devflow-risk.json ] && echo yes || echo no)" "yes"
-assert_eq "T2f: .devflow-metrics/risk.jsonl written with schema 2" "$(jq -r '.schema' .devflow-metrics/risk.jsonl | tail -1)" "2"
-assert_eq "T2g: risk.jsonl records pr=42" "$(jq -r '.pr' .devflow-metrics/risk.jsonl | tail -1)" "42"
+assert_eq "T2c: active 4.8 labels_enabled true" "$(printf '%s' "$out" | jq -r '.labels_enabled')" "true"
+assert_eq "T2d: active 4.8 docs automerge_status eligible" "$(printf '%s' "$out" | jq -r '.automerge_status')" "eligible"
+assert_eq "T2e: active 4.8 automerge_mode native" "$(printf '%s' "$out" | jq -r '.automerge_mode')" "native"
+assert_eq "T2f: .devflow-risk.json written" "$([ -f .devflow-risk.json ] && echo yes || echo no)" "yes"
+assert_eq "T2g: .devflow-metrics/risk.jsonl written with schema 2" "$(jq -r '.schema' .devflow-metrics/risk.jsonl | tail -1)" "2"
+assert_eq "T2h: risk.jsonl records pr=42" "$(jq -r '.pr' .devflow-metrics/risk.jsonl | tail -1)" "42"
 teardown
 
 # T3: migration PR → hard veto forces risk:high regardless of size
@@ -105,18 +106,20 @@ cat > devflow/config.md <<'CEOF'
 
 | Key | Value |
 | --- | --- |
-| labels | true |
+| labels | false |
+| automerge | off |
 | core_paths | src/critical/** |
 CEOF
 printf 'const a = 1;\n' > src/critical/billing.ts
 git add -A && git commit -qm "external PR touching critical"
 out=$(bash "$RISK_SH" --base main --json)
-assert_eq "T5a: config.md Risk policy sets labels_enabled=true" "$(printf '%s' "$out" | jq -r '.labels_enabled')" "true"
-assert_eq "T5b: config.md core_paths sets core=true" "$(printf '%s' "$out" | jq -r '.core')" "true"
-assert_contains "T5c: non-DevFlow PR adds non_devflow signal" "$(printf '%s' "$out" | jq -c '.why')" "non_devflow"
+assert_eq "T5a: config.md Risk policy overrides labels_enabled=false" "$(printf '%s' "$out" | jq -r '.labels_enabled')" "false"
+assert_eq "T5b: config.md Risk policy overrides automerge_status=off" "$(printf '%s' "$out" | jq -r '.automerge_status')" "off"
+assert_eq "T5c: config.md core_paths sets core=true" "$(printf '%s' "$out" | jq -r '.core')" "true"
+assert_contains "T5d: non-DevFlow PR adds non_devflow signal" "$(printf '%s' "$out" | jq -c '.why')" "non_devflow"
 teardown
 
-# T6: docs + tests only (even large) stays capped at low when no core_paths hit
+# T6: tests only stays capped at low when no core_paths hit, and vetoed for native docs-only automerge
 setup
 git checkout -qb feat/004_tests
 mkdir -p devflow/features/004_tests tests
@@ -126,6 +129,7 @@ i=1; while [ "$i" -le 250 ]; do printf 'test("case %d", () => {});\n' "$i"; i=$(
 git add -A && git commit -qm "big test suite"
 out=$(bash "$RISK_SH" 004_tests --base main --json)
 assert_eq "T6a: docs+tests only capped at low" "$(printf '%s' "$out" | jq -r '.class')" "low"
+assert_eq "T6b: tests-only vetoed when allowed_types=[docs]" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "false"
 teardown
 
 echo ""

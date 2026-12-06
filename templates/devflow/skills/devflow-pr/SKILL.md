@@ -110,7 +110,7 @@ Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `#
 
 PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template.md`.
 
-## Step 5b - PR risk scoring (shadow mode, ADR 0037)
+## Step 5b - PR risk scoring, labels, and native automerge (ADR 0037)
 
 After `open-pr.sh open`, before Step 6:
 
@@ -118,9 +118,10 @@ After `open-pr.sh open`, before Step 6:
    ```bash
    bash "@devflow/scripts/pr-risk.sh" "[NNN]_[feature-name]" ${PR_NUM:+--pr "$PR_NUM"} --json > .devflow-risk.json
    ```
-2. Dispatch `@devflow/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation.
-3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, and `REVIEW FOCUS` via `gh pr comment` / `gh api` (if `gh` comment fails, warn and continue — never block PR creation).
-4. **Shadow default (`labels_enabled: false`):** do **not** apply `risk:*` labels and do **not** run `gh pr merge --auto` unless policy explicitly enables `labels` (reserved for Phase 4.8 after shadow calibration).
+2. Dispatch `@devflow/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation; raising above `low` disqualifies automerge.
+3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `gh pr comment` / `gh api` (if `gh` fails, warn and continue — never block PR creation).
+4. **Labels (`labels_enabled: true` default):** create missing labels idempotently (`gh label create "risk:low" --color "0E8A16" --force`, `"risk:normal"` `"FBCA04"`, `"risk:high"` `"D93F0B"`, `"automerge-candidate"` `"1D76DB"` — warn and continue on permission errors), remove stale `risk:*` / `automerge-candidate` labels, then `gh pr edit "$PR_NUM" --add-label ...` matching final risk class (`+ automerge-candidate` when eligible).
+5. **Native automerge (`automerge_mode: native` default on `docs`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score`, `types` ⊆ `allowed_types` [`docs`], zero vetoes), and checks are not failing, run `gh pr merge "$PR_NUM" --auto --<method>` (`squash` default). Direct `gh pr merge` without `--auto` is forbidden and blocked by `pre-bash-destructive-guard.sh`.
 
 ## Step 6 - Finalize status, commit, push, and notify user
 
@@ -140,7 +141,7 @@ bash "@devflow/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-na
 
    Title: [PR title]
    Link: [PR URL returned by gh CLI]
-   Risk: [low|normal|high] ([score]/100) · [shadow (comment only) | labels applied]
+   Risk: [low|normal|high] ([score]/100) · [automerge enabled | label applied | shadow]
    [UI preview: /tmp/devflow-ui-preview-[NNN]-[feature-name].png — drag into the PR to attach]   ← only if captured
    [Left unstaged: <paths>]                                                                      ← only if any
 

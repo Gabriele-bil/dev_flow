@@ -33,8 +33,8 @@ Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADA
 
 | Key | Value |
 | --- | --- |
-| labels | false |
-| automerge | off |
+| labels | true |
+| automerge | native |
 
 ## Sessions
 
@@ -111,8 +111,8 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 
 | Key | Value |
 | --- | --- |
-| labels | false |
-| automerge | off |
+| labels | true |
+| automerge | native |
 
 ## Sessions
 

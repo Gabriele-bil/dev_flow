@@ -29,8 +29,8 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
 | `git commit` / `push` to feature branch at step boundaries (`devflow.auto` orchestrator only, after step-runner `RESULT: ok`) | ❌ | ✅ |
 | Open PR (commit-if-dirty, push-if-ahead, terminal status commit/push) via `devflow-pr` | ❌ | ✅ |
-| PR risk score + shadow comment (`devflow-pr` Step 5b) | — (no PR) | ✅ |
-| PR risk labels / native `gh pr merge --auto` | ❌ | ❌ (shadow default; requires explicit policy) |
+| PR risk score, comment, `risk:*` labels, and native `gh pr merge --auto` on eligible `docs` PRs (`devflow-pr` Step 5b) | — (no PR) | ✅ |
+| Direct `gh pr merge` without `--auto` (blocked by `pre-bash-destructive-guard.sh`) | ❌ | ❌ |
 | Edit `devflow/config.md`, CI/tooling configs | ❌ | ❌ |
 | Install deps not in plan; delete files outside plan scope | ❌ | ❌ |
 

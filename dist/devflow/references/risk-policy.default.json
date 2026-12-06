@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "labels_enabled": false,
+  "labels_enabled": true,
   "thresholds": {
     "low": 20,
     "normal": 50
@@ -100,12 +100,11 @@
     "automerge": "automerge-candidate"
   },
   "automerge": {
-    "mode": "off",
+    "mode": "native",
     "method": "squash",
     "max_score": 10,
     "allowed_types": [
-      "docs",
-      "tests"
+      "docs"
     ],
     "never_automerge_paths": [
       ".github/**"

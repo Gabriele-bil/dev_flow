@@ -56,14 +56,7 @@ If any item fails → stop, report which check failed, do not touch application 
 
 ## Re-entry mode (`--fix`)
 
-Targeted rework after the plan was already implemented. Callers: `devflow.ship` fix loop, `devflow.backprop` Step 5, user with explicit findings.
-
-- Input: list of findings (`file:line` + description) or File List paths. Empty list → stop.
-- Entry: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implementing` (documented backward transition).
-- Scope: edit only files named by the findings (+ their direct callers when the fix changes a contract). Never touch other `[done]` markers; never re-implement untouched files; new file needed → add File List entry `[done]` + **Traceability** row + `## Deviations` entry.
-- **Test ownership (ADR 0034):** `--fix` and `slice-implementer` MUST NEVER edit tests registered by `test-author` (`.test-owned` / `.checkpoint.json` `test_author_files`; enforced by `pre-scope-guard.sh` — denied in run mode, warned interactively). If a `test-author` test appears wrong, report for arbitration in `devflow.test` / `devflow.ship`.
-- Skip Step 3 branch creation (verify only) and Step 7 registry unless a shared element changed.
-- Run Steps 5–6 (codegen, format, analyze) on touched files; exit via Step 8 (`**Status:** implemented`). Next step `devflow.test` (beautify offered per Step 8) — re-entry never skips test.
+Targeted rework on explicit findings/paths (from `devflow.ship` Step 4b, `devflow.backprop`, or user). Sets `Status: implementing`, edits only named files (+ callers on contract change), **never** edits `test-author` tests (`.test-owned`, ADR 0034), runs Steps 5–6 (+ delta Step 7c if public contracts changed), and exits via Step 8 (`implemented` → `devflow.test`). Full rules: `references/reentry-and-docs.md`.
 
 ## Workflow
 
@@ -93,9 +86,7 @@ Read `references/context-loading.md` for reuse pre-check (≥70% shared candidat
 
 **Large File Lists (>5 files):** emit a 3–5 bullet inline plan aligned with **File List** order before editing. On Antigravity (`update_steps` available), publish slices/steps live and update each from `in_progress` to `done`.
 
-**Long sessions / session resume:** at each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff. A file written but not yet marked is re-checked, not rewritten, on resume. When resuming an interrupted session: run `devflow.resume` (first-class entry point — reads state, cross-checks markers, confirms position). Fallback without state: re-read `plan.md`, find the first `[pending]` entry, confirm resume position to the user before continuing. Never re-implement a `[done]` file unless explicitly asked.
-
-**Session handoff, slice boundary & pause (ADR 0031):** per `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Boundary & user-pause protocol**: (1) after `mark-done` + `checkpoint`, if `plan.md` File List exceeds `slice_break_files` (default `8`, `## Sessions`) and `[pending]` slices remain (interactive mode), write `handoff.md` (`--reason slice-boundary`) and stop suggesting `/clear` + `/devflow-implement`; (2) on host compaction pressure, write `handoff.md` (`--reason context-pressure`) and stop; (3) on user chat pause, mark completed files `[done]`, checkpoint, write `handoff.md` (`--reason user-pause`), and print restart command.
+**Long sessions, resume & handoff (ADR 0031):** checkpoint every slice (or every 5 files) with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <paths...>`; follow `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` and `references/reentry-and-docs.md` for `slice_break_files`, `context-pressure`, and `user-pause` handoffs. Never re-implement `[done]` entries unless asked.
 
 ### Step 2 - MCP usage
 
@@ -171,11 +162,7 @@ Read by `devflow.beautify`, `devflow.resume`, and `devflow.pr`. Omit if fully al
 
 ### Step 7c - Docs (`doc-keeper`, ADR 0035)
 
-Sync consumer documentation **before** `devflow.test` (and before `set plan implemented`) so verification stamps remain valid:
-
-1. Build the doc packet: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh" [NNN]` (`**Complexity:** quick` → pass `--mode quick`: broken-ref checks + `product-status` only, no new prose; `--fix` re-entry → skip unless fixed files touched public contracts, configs, routes, or CLI flags, in which case pass `--delta "<fixed files>"`).
-2. When `docs-packet.sh` reports matched `sync`/`managed` targets or proposal triggers (`Decision flags` / `## Architecture impact`), dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/doc-keeper.md` (`sonnet`; hosts without subagents → run inline bounded strictly to `.devflow-docs-packet.md` allowed paths). Doc-keeper writes only `sync`/`managed` paths in `devflow/config.md` `## Docs` (never ADRs or `ARCHITECTURE.md` directly) and appends `propose` items to `devflow/features/[NNN]_[feature-name]/docs-proposals.md`.
-3. If `devflow/docs/` or `devflow/context/` changed, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh"`. If any doc outside `devflow/` changed (`README.md`, `docs/`, `CHANGELOG.md`), re-run `verify-stamp.sh run format` (when configured). Record telemetry: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh" log [NNN] --updated <n> --proposed <n>`.
+Before `devflow.test` and `set plan implemented`, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh" [NNN]` (`quick` → `--mode quick`; `--fix` → `--delta` only on public contract/route/config changes). When triggered, dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/doc-keeper.md` (`sync`/`managed` paths in `## Docs`; proposals → `docs-proposals.md`), refresh `docs-index.sh` + `verify-stamp.sh run format` if docs changed, and log via `docs-packet.sh log`. Full protocol: `references/reentry-and-docs.md`.
 
 ### Step 8 - Notify user
 
@@ -198,7 +185,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
+| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/{constitution,registry}.md`, `references/{context-loading,build-discipline,reentry-and-docs}.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/{ADAPTER,steps/implement}.md`, `assets/{registry-update-template,notify-template}.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
 | Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `.devflow-docs-packet.md` (Step 7c); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh` (`query`), `${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh` (`Step 7c` + `log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh` |

@@ -192,7 +192,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" --check
 
 ### Step 7b - Gitignore (runtime artifacts & doc tracking)
 
-Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json`, `.devflow-risk.json`, and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded). Optional PR risk policy (P6): if `devflow/risk-policy.json` is missing, copy `${CLAUDE_PLUGIN_ROOT}/references/risk-policy.default.json` (`labels_enabled: false`, `automerge.mode: off`; propose `core_paths` from `CODEOWNERS` / code index if present).
+Run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/scripts/ensure-gitignore.sh" .` (ensures `.devflow-state.json`, `.devflow-risk.json`, and `.devflow-metrics/` are listed in `.gitignore`, and warns if `devflow/`, `*.md`, or root docs are excluded). Optional PR risk policy (P6): if `devflow/risk-policy.json` is missing, copy `${CLAUDE_PLUGIN_ROOT}/references/risk-policy.default.json` (`labels_enabled: true`, `automerge.mode: native` on `docs`; propose `core_paths` from `CODEOWNERS` / code index if present).
 
 ### Step 7c - Install adapter setup dependencies (required)
 
