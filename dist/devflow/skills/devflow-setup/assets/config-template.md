@@ -15,7 +15,7 @@ Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADA
 
 ## Commands
 
-<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. -->
+<!-- Optional for legacy configs; missing key = skip in stack-aware hooks (ADR 0024). Populated from steps/setup.md → Setup: config commands. Optional extra key: `mutation` (thorough feature-scoped mutation testing). -->
 
 | Key | Value |
 | --- | --- |

@@ -19,6 +19,7 @@ Machine-readable pipeline status for CI and scripts. `devflow.status --json` run
   "pending_files": ["lib/features/profile/profile_page.dart"],
   "checkpoint_present": true,
   "state_drift": false,
+  "quarantined_tests": 0,
   "health": "healthy"
 }
 ```
@@ -36,6 +37,7 @@ Machine-readable pipeline status for CI and scripts. `devflow.status --json` run
 | `progress`, `pending_files` | `[done]`/`[pending]` markers in File List | |
 | `checkpoint_present` | `.checkpoint.json` existence in feature dir | surviving file = interrupted work |
 | `state_drift` | `plan_status` ≠ `.devflow-state.json` `plan_status` | informational — plan.md wins |
+| `quarantined_tests` | `devflow/test-quarantine.md` entry count (`0` when absent) | Doc 19 §4.4 pre-existing baseline flake log |
 | `health` | validation below | `healthy` / `no-pipeline` / `inconsistent` |
 
 ## Exit codes

@@ -243,6 +243,8 @@ assert_equals "T6a: velocity.features_started == 1" "$(jq -r '.velocity.features
 assert_equals "T6b: velocity.checks_pass_rate_pct == 50" "$(jq -r '.velocity.checks_pass_rate_pct' "$DATA")" "50"
 assert_equals "T6c: velocity.autonomous_runs_completed == 1" "$(jq -r '.velocity.autonomous_runs_completed' "$DATA")" "1"
 assert_equals "T6d: TASK-001 status_timeline has 3 events" "$(jq -r '.tasks[] | select(.id=="TASK-001") | .status_timeline | length' "$DATA")" "3"
+if grep -qF "velocity-summary" "$T/devflow/board/index.html"; then pass "T6e: board HTML renders velocity-summary container"; else fail "T6e: board HTML renders velocity-summary container" "not found"; fi
+if grep -qF "Lifecycle Status Timeline" "$T/devflow/board/index.html"; then pass "T6f: board HTML renders Lifecycle Status Timeline"; else fail "T6f: board HTML renders Lifecycle Status Timeline" "not found"; fi
 
 teardown
 
