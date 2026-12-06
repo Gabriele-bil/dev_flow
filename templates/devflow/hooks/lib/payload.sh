@@ -28,8 +28,9 @@ df_read_input() {
   DF_HOST="${DEVFLOW_HOST:-}"
   DF_EVENT="" DF_TOOL_RAW="" DF_TOOL="" DF_FILE="" DF_CMD="" DF_URL=""
   DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE="" DF_SOURCE=""
-  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_MCP_SERVER="" DF_RESPONSE_CHARS=0
+  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_MCP_SERVER="" DF_MCP_TOOL="" DF_RESPONSE_CHARS=0
   DF_ERROR_RAW="" DF_EXIT_CODE=""
+  DF_HOOK_START_MS="" DF_HOOK_NAME="" _DF_PROFILING_DONE=0
   local cwd_in="" event_in="" agy_shape=""
 
   command -v jq >/dev/null 2>&1 || return 1
@@ -61,6 +62,7 @@ df_read_input() {
         @sh "DF_SKILL=\($i.skill // "")",
         @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // $i.TypeName // ($i.Subagents[0]?.TypeName // ""))",
         @sh "DF_MCP_SERVER=\(if $tname == "call_mcp_tool" then ($i.ServerName // $i.serverName // "") else "" end)",
+        @sh "DF_MCP_TOOL=\(if $tname == "call_mcp_tool" then ($i.ToolName // $i.toolName // "") else "" end)",
         @sh "DF_RESPONSE_CHARS=\(.tool_response // .toolCall.output // null | if . == null then 0 elif type == "string" then length else tojson | length end)"
     ' 2>/dev/null)" || true
   else
@@ -91,6 +93,12 @@ df_read_input() {
       mcp_*)  DF_MCP_SERVER=$(printf '%s' "$DF_TOOL_RAW" | awk -F'_' '{print $2}') ;;
     esac
   fi
+  if [ -z "$DF_MCP_TOOL" ] && [ -n "$DF_MCP_SERVER" ]; then
+    case "$DF_TOOL_RAW" in
+      mcp__*__*) DF_MCP_TOOL="${DF_TOOL_RAW#mcp__"${DF_MCP_SERVER}"__}" ;;
+      mcp_*_*)   DF_MCP_TOOL="${DF_TOOL_RAW#mcp_"${DF_MCP_SERVER}"_}" ;;
+    esac
+  fi
 
   # Workspace: payload cwd (Claude Code) or workspacePaths[0] (Antigravity),
   # else the hook's own cwd; then its git toplevel. CLAUDE_PROJECT_DIR is not
@@ -100,6 +108,11 @@ df_read_input() {
   DF_WORKSPACE="$(cd "$base" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null || (cd "$base" 2>/dev/null && pwd))"
   [ -n "$DF_WORKSPACE" ] || DF_WORKSPACE="$PWD"
   cd "$DF_WORKSPACE" 2>/dev/null || true
+  if [ "${DEVFLOW_HOOK_PROFILE:-0}" = "1" ]; then
+    DF_HOOK_START_MS=$(df_now_ms 2>/dev/null || echo "")
+    DF_HOOK_NAME="${DEVFLOW_HOOK_NAME:-$(basename "$0" 2>/dev/null || echo hook)}"
+    trap 'df_profile_hook_exit' EXIT
+  fi
   return 0
 }
 
@@ -245,6 +258,38 @@ df_metric() {
   row=$(df_envelope_json "$2" "${3:-}") || row="$2"
   df_rotate "$DF_METRICS_DIR/$1.jsonl" 2097152
   df_append "$DF_METRICS_DIR/$1.jsonl" "$row"
+}
+
+# df_profile_hook_exit — opt-in (DEVFLOW_HOOK_PROFILE=1) hook timing logger (.devflow-metrics/hooks.jsonl).
+df_profile_hook_exit() {
+  local rc=$?
+  [ "${DEVFLOW_HOOK_PROFILE:-0}" = "1" ] || return $rc
+  [ "${_DF_PROFILING_DONE:-0}" -eq 0 ] || return $rc
+  _DF_PROFILING_DONE=1
+  [[ "${DF_HOOK_START_MS:-}" =~ ^[0-9]+$ ]] || return $rc
+  local end_ms dur ts sync_flag hook_name row
+  end_ms=$(df_now_ms 2>/dev/null || echo "")
+  [[ "$end_ms" =~ ^[0-9]+$ ]] || return $rc
+  dur=$(( end_ms - DF_HOOK_START_MS ))
+  [ "$dur" -lt 0 ] && dur=0
+  ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+  hook_name="${DF_HOOK_NAME:-$(basename "$0" 2>/dev/null || echo hook)}"
+  case "$hook_name" in
+    observe.sh|session-start-learnings.sh|post-edit-instinct-context.sh|post-task-create.sh|post-fetch-cache.sh|stop-debug-check.sh|stop-learn-distill.sh|stop-metrics.sh)
+      sync_flag=false ;;
+    *)
+      sync_flag=true ;;
+  esac
+  if [ -n "${DEVFLOW_HOOK_SYNC:-}" ]; then
+    [ "$DEVFLOW_HOOK_SYNC" = "true" ] && sync_flag=true || sync_flag=false
+  fi
+  row=$(jq -cn \
+    --arg ts "$ts" --arg hook "$hook_name" --arg event "${DF_EVENT:-}" \
+    --argjson duration_ms "$dur" --argjson sync "$sync_flag" \
+    '{ts:$ts, hook:$hook, event:$event, duration_ms:$duration_ms, sync:$sync}
+     | with_entries(select(.value != ""))' 2>/dev/null || true)
+  [ -n "$row" ] && df_metric hooks "$row" 2>/dev/null || true
+  return $rc
 }
 
 DF_PRICING_VERSION="2026-12-04"

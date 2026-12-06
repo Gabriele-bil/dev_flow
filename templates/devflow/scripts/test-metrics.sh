@@ -417,6 +417,43 @@ assert_contains "playbook text: prints AI Playbook" "$PB_TEXT" "AI Playbook"
 assert_contains "playbook text: prints Post-Inject Rate" "$PB_TEXT" "Post-Inject Rate"
 teardown
 
+# T_P2_TELEMETRY: hooks.jsonl, fetch-cache.jsonl, and MCP per-tool latency breakdown
+setup
+mkdir -p .devflow-metrics
+cat > .devflow-metrics/tools.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-06T09:00:00Z","tool":"call_mcp_tool","kind":"other","mcp_server":"context7","mcp_tool":"query-docs","is_error":false,"duration_ms":120}
+{"schema":2,"ts":"2026-12-06T09:01:00Z","tool":"call_mcp_tool","kind":"other","mcp_server":"context7","mcp_tool":"query-docs","is_error":true,"duration_ms":240}
+{"schema":2,"ts":"2026-12-06T09:02:00Z","tool":"mcp__context7__resolve-library-id","kind":"other","mcp_server":"context7","is_error":false,"duration_ms":60}
+JSONL
+cat > .devflow-metrics/fetch-cache.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-06T09:00:00Z","hit":false,"status":"miss","age_sec":0}
+{"schema":2,"ts":"2026-12-06T09:01:00Z","hit":true,"status":"304","age_sec":15}
+{"schema":2,"ts":"2026-12-06T09:02:00Z","hit":true,"status":"304","age_sec":42}
+JSONL
+cat > .devflow-metrics/hooks.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-06T09:00:00Z","hook":"pre-config-protect.sh","event":"PreToolUse","duration_ms":8,"sync":true}
+{"schema":2,"ts":"2026-12-06T09:01:00Z","hook":"pre-config-protect.sh","event":"PreToolUse","duration_ms":12,"sync":true}
+{"schema":2,"ts":"2026-12-06T09:02:00Z","hook":"observe.sh","event":"PostToolUse","duration_ms":25,"sync":false}
+JSONL
+P2_OUT=$(bash "$METRICS_SH" --json)
+assert_equals "p2: mcp_servers[0].avg_ms == 140" "$(echo "$P2_OUT" | jq '.queries.mcp_servers[0].avg_ms')" "140"
+assert_equals "p2: mcp_tools context7/query-docs calls == 2" "$(echo "$P2_OUT" | jq '.queries.mcp_tools[] | select(.server=="context7" and .tool=="query-docs") | .calls')" "2"
+assert_equals "p2: mcp_tools fallback resolve-library-id parsed" "$(echo "$P2_OUT" | jq '.queries.mcp_tools[] | select(.tool=="resolve-library-id") | .avg_ms')" "60"
+assert_equals "p2: fetch_cache requests == 3" "$(echo "$P2_OUT" | jq '.queries.fetch_cache.requests')" "3"
+assert_equals "p2: fetch_cache hits == 2" "$(echo "$P2_OUT" | jq '.queries.fetch_cache.hits')" "2"
+assert_equals "p2: fetch_cache hit_rate_pct == 66.7" "$(echo "$P2_OUT" | jq '.queries.fetch_cache.hit_rate_pct')" "66.7"
+assert_equals "p2: hook_overhead events == 3" "$(echo "$P2_OUT" | jq '.hook_overhead.events')" "3"
+assert_equals "p2: hook_overhead total_ms == 45" "$(echo "$P2_OUT" | jq '.hook_overhead.total_ms')" "45"
+assert_equals "p2: hook_overhead pre-config-protect avg_ms == 10" "$(echo "$P2_OUT" | jq '.hook_overhead.by_hook[] | select(.hook=="pre-config-protect.sh") | .avg_ms')" "10"
+EXP_NDJSON=$(bash "$METRICS_SH" --export ndjson)
+assert_contains "p2 export: includes hooks log" "$EXP_NDJSON" '"log":"hooks"'
+assert_contains "p2 export: includes fetch-cache log" "$EXP_NDJSON" '"log":"fetch-cache"'
+P2_TEXT=$(bash "$METRICS_SH")
+assert_contains "p2 text: prints Fetch Cache" "$P2_TEXT" "Fetch Cache:"
+assert_contains "p2 text: prints Hook Overhead" "$P2_TEXT" "Hook Overhead"
+assert_contains "p2 text: prints context7/query-docs" "$P2_TEXT" "context7/query-docs"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

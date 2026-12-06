@@ -61,7 +61,7 @@ bash "@devflow/scripts/metrics.sh" $ARGUMENTS
 
 ### Step 3 — Interpret key indicators
 
-Interpret dashboard numbers against the benchmark thresholds and action triggers in `references/indicators.md` (Context Reduction %, Cache Read Ratio, Tool Success Rate, Retry Loops, Context/Compactions, Hook Overhead, Tool Error %, Command p90, Completion Rate, Plan vs Touched).
+Interpret dashboard numbers against the benchmark thresholds and action triggers in `references/indicators.md` (Context Reduction %, Cache Read Ratio, Tool Success Rate, Retry Loops, Context/Compactions, Hook Overhead, Tool Error %, Command p90, Completion Rate, Plan vs Touched). Run with `DEVFLOW_HOOK_PROFILE=1` to capture per-hook latencies into `.devflow-metrics/hooks.jsonl`.
 
 ## Anti-Patterns
 
@@ -77,6 +77,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs`, `risk`, `playbook` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
+| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs`, `risk`, `playbook`, `hooks`, `fetch-cache` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
 | Executes | `@devflow/scripts/metrics.sh` |
 | Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md`, `references/indicators.md` |

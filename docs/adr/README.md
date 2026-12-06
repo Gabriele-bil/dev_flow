@@ -46,5 +46,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0035](0035-doc-keeper.md) | `doc-keeper` agent, doc map, and `devflow-docs` (`audit`/`sync`) | Accepted | 2026-12-05 | state |
 | [0036](0036-ai-anti-pattern-playbook.md) | Project AI anti-pattern playbook (`devflow/playbook.md`) | Accepted | 2026-12-05 | learning |
 | [0037](0037-pr-risk-scoring.md) | PR risk scoring, labeling, and native automerge | Accepted | 2026-12-05 | autonomy |
+| [0038](0038-telemetry-p2-hooks-fetch-mcp-board.md) | Telemetria P2: profiling hook opt-in, fetch-cache, MCP per-tool, timeline board e benchmark headless | Accepted | 2026-12-06 | telemetry |
 
-All ADRs `0000`–`0037` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0038` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

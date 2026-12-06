@@ -201,6 +201,21 @@ if [[ -f "$TIMINGS_FILE" && -s "$TIMINGS_FILE" ]]; then
   ALL_TIMINGS_JSON=$(jq -s '.' "$TIMINGS_FILE" 2>/dev/null || echo "[]")
 fi
 
+ALL_FEATURES_JSON="[]"
+if [[ -f "$METRICS_DIR/features.jsonl" && -s "$METRICS_DIR/features.jsonl" ]]; then
+  ALL_FEATURES_JSON=$(jq -s '.' "$METRICS_DIR/features.jsonl" 2>/dev/null || echo "[]")
+fi
+
+ALL_RUNS_JSON="[]"
+if [[ -f "$METRICS_DIR/runs.jsonl" && -s "$METRICS_DIR/runs.jsonl" ]]; then
+  ALL_RUNS_JSON=$(jq -s '.' "$METRICS_DIR/runs.jsonl" 2>/dev/null || echo "[]")
+fi
+
+ALL_CHECKS_JSON="[]"
+if [[ -f "$METRICS_DIR/checks.jsonl" && -s "$METRICS_DIR/checks.jsonl" ]]; then
+  ALL_CHECKS_JSON=$(jq -s '.' "$METRICS_DIR/checks.jsonl" 2>/dev/null || echo "[]")
+fi
+
 # Parse global documents: devflow/plans/project-blueprint.md & devflow/adr/*.md
 BLUEPRINT_MD=""
 BLUEPRINT_PATH=""
@@ -707,7 +722,18 @@ FINAL_PAYLOAD=$(jq -n \
   --argjson adrs "$ADRS_JSON" \
   --argjson raw_tasks "$RAW_TASKS_JSON" \
   --argjson all_metrics "$ALL_METRICS_JSON" \
+  --argjson feat_events "$ALL_FEATURES_JSON" \
+  --argjson run_events "$ALL_RUNS_JSON" \
+  --argjson check_events "$ALL_CHECKS_JSON" \
   '
+  def r1: (. * 10 | round) / 10;
+  def feat_match($f; $t):
+    ($f != null and $f != "") and (
+      $f == $t.slug or
+      $f == ($t.slug | sub("^[0-9]{3}_"; "")) or
+      $f == $t.id or
+      (($t.slug | capture("^(?<n>[0-9]{3})_")? | .n) as $n | $n != null and ($f | startswith($n + "_")))
+    );
   # Map task ID -> completion boolean (done or pr-opened)
   (reduce $raw_tasks[] as $t ({}; .[$t.id] = ($t.column == "pr_opened_done"))) as $done_map |
   (reduce $raw_tasks[] as $t ({}; .[$t.id] = $t)) as $task_map |
@@ -789,16 +815,34 @@ FINAL_PAYLOAD=$(jq -n \
     ([ $dag_levels[] ] | max_by(.level * 1000000 + .weight).path // [])
   else [] end) as $critical_path |
 
-  # Inject dag_level and on_critical_path into each task
+  # Inject dag_level, on_critical_path, and status_timeline into each task
   ($annotated_tasks | map(
     . as $t |
+    ([
+      $feat_events[] |
+      select(feat_match(.feature // .active_feature; $t)) |
+      {
+        ts: (.ts // null),
+        event: (.event // null),
+        from: (.from // null),
+        to: (.to // null)
+      }
+    ] | sort_by(.ts // "")) as $tl |
     . + {
       dag_level: ($dag_levels[$t.id].level // 0),
-      on_critical_path: (($critical_path | index($t.id)) != null)
+      on_critical_path: (($critical_path | index($t.id)) != null),
+      status_timeline: $tl
     }
   )) as $final_tasks |
 
-  # Project-level summary stats
+  # Project-level summary stats & P2 telemetry velocity
+  ($feat_events | map(select(.event == "start") | .feature // empty) | unique | length) as $v_started |
+  ($feat_events | map(select(.event == "complete" or .to == "pr-opened") | .feature // empty) | unique | length) as $v_completed |
+  ($check_events | length) as $v_chk_total |
+  ($check_events | map(select((.result // .status // "") == "pass" or (.result // .status // "") == "PASS" or .passed == true)) | length) as $v_chk_pass |
+  ($run_events | map(select(.event == "armed")) | length) as $v_runs_armed |
+  ($run_events | map(select(.event == "done" or .result == "done")) | length) as $v_runs_done |
+  ($run_events | map(if .duration_sec != null then .duration_sec elif .duration_ms != null then (.duration_ms / 1000) else 0 end) | add // 0 | r1) as $v_runs_sec |
   ($final_tasks | length) as $total_tasks |
   ($final_tasks | map(select(.column == "pr_opened_done")) | length) as $done_tasks |
   ($final_tasks | map(select(.is_blocked == true)) | length) as $blocked_tasks |
@@ -838,6 +882,18 @@ FINAL_PAYLOAD=$(jq -n \
       edges: $edges,
       critical_path: $critical_path,
       max_depth: (if ($final_tasks | length) > 0 then ([ $final_tasks[].dag_level ] | max) else 0 end)
+    },
+    velocity: {
+      features_started: $v_started,
+      features_completed: $v_completed,
+      checks_total: $v_chk_total,
+      checks_passed: $v_chk_pass,
+      checks_pass_rate_pct: (if $v_chk_total > 0 then (($v_chk_pass * 100 / $v_chk_total) | r1) else null end),
+      autonomous_runs_armed: $v_runs_armed,
+      autonomous_runs_completed: $v_runs_done,
+      autonomous_total_duration_sec: $v_runs_sec,
+      total_development_sec: $total_dev_sec,
+      total_lead_time_sec: $total_lead_sec
     },
     tasks: $final_tasks,
     documents: {

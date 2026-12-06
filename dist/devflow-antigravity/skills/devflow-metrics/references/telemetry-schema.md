@@ -132,6 +132,14 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 
 `agent_type`, `agent_id`, `model`, `api_calls`, token fields as in `turns.jsonl`, `peak_context_tokens`, `tool_calls`, `duration_ms`, `estimated_cost_usd`, `command` active in the parent session. Subagent usage lives in its own transcript, so these tokens are not part of `turns.jsonl`.
 
+### hooks.jsonl (opt-in via `DEVFLOW_HOOK_PROFILE=1`)
+
+Emitted on hook exit by `hooks/lib/payload.sh` only when `DEVFLOW_HOOK_PROFILE=1` (zero overhead by default): `ts`, `hook` (script filename), `event` (`PreToolUse`, `PostToolUse`, `Stop`, ...), `duration_ms`, `sync` (`true` for synchronous guards/hooks, `false` for async hooks).
+
+### fetch-cache.jsonl
+
+Sanitized `WebFetch` cache telemetry emitted by `hooks/pre-fetch-cache.sh` (zero URLs or content stored, P5): `ts`, `hit` (`true`/`false`), `status` (`"304"`, `"miss"`, `"no_validator"`, HTTP status), `age_sec` (cache entry age in seconds, `0` on miss). Note: `tools.jsonl` also extracts `mcp_tool` alongside `mcp_server` when calling MCP tools.
+
 ## Host coverage
 
 | Signal | Claude Code | Antigravity CLI |

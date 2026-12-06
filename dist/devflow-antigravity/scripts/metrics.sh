@@ -156,6 +156,8 @@ read_log "$METRICS_DIR/reviews.jsonl" feature > "$ROWS/reviews.json"
 read_log "$METRICS_DIR/runs.jsonl" feature > "$ROWS/runs.json"
 read_log "$METRICS_DIR/risk.jsonl" feature > "$ROWS/risk.json"
 read_log "$METRICS_DIR/playbook.jsonl" feature > "$ROWS/playbook.json"
+read_log "$METRICS_DIR/hooks.jsonl" feature > "$ROWS/hooks.json"
+read_log "$METRICS_DIR/fetch-cache.jsonl" feature > "$ROWS/fetch_cache.json"
 
 # Collect sessions belonging to --feature so session-scoped logs (context,
 # sessions, filter-stats, observe, learnings) filter cleanly when --feature is set.
@@ -200,7 +202,9 @@ if [ -n "$EXPORT_FORMAT" ]; then
     --slurpfile reviews "$ROWS/reviews.json" \
     --slurpfile runs "$ROWS/runs.json" \
     --slurpfile risk "$ROWS/risk.json" \
-    --slurpfile playbook "$ROWS/playbook.json" '
+    --slurpfile playbook "$ROWS/playbook.json" \
+    --slurpfile hooks "$ROWS/hooks.json" \
+    --slurpfile fetch_cache "$ROWS/fetch_cache.json" '
     def tag($name): map(. + {log: $name, schema: (.schema // 1)});
     (
       ($turns[0] | tag("turns"))
@@ -218,6 +222,8 @@ if [ -n "$EXPORT_FORMAT" ]; then
       + ($runs[0] | tag("runs"))
       + ($risk[0] | tag("risk"))
       + ($playbook[0] | tag("playbook"))
+      + ($hooks[0] | tag("hooks"))
+      + ($fetch_cache[0] | tag("fetch-cache"))
     ) | sort_by(.ts // "")')
   ROW_CNT=$(printf '%s' "$EXPORT_ROWS" | jq 'length')
   if [ "$EXPORT_FORMAT" = "ndjson" ]; then
@@ -937,10 +943,16 @@ QUERIES_JSON=$(jq -n \
   --slurpfile turns "$ROWS/turns.json" \
   --slurpfile tools "$ROWS/tools.json" \
   --slurpfile prompts "$ROWS/prompts.json" \
-  --slurpfile subs "$ROWS/subagents.json" '
+  --slurpfile subs "$ROWS/subagents.json" \
+  --slurpfile fetch_cache "$ROWS/fetch_cache.json" '
   def r1: (. * 10 | round) / 10;
   def pct($p): sort | if length == 0 then 0 else .[((length - 1) * $p | floor)] end;
-  ($turns[0]) as $turns | ($tools[0]) as $tools | ($prompts[0]) as $prompts | ($subs[0]) as $subs |
+  def norm_mcp_tool:
+    if (.mcp_tool // "") != "" then .mcp_tool
+    elif ((.tool // "") | startswith("mcp__")) then (.tool | split("__") | .[2:] | join("__"))
+    elif ((.tool // "") | startswith("mcp_")) then ((.tool | capture("^mcp_[^_]+_(?<t>.*)$")? | .t) // .tool)
+    else (.tool // "unknown") end;
+  ($turns[0]) as $turns | ($tools[0]) as $tools | ($prompts[0]) as $prompts | ($subs[0]) as $subs | ($fetch_cache[0]) as $fcache |
   (($turns | map(.api_calls // 0) | add // 0) + ($subs | map(.api_calls // 0) | add // 0)) as $api |
   ([$tools[] | select(.kind == "ask")] | length) as $asks |
   ([$prompts[] | select((.slash_command // "") == "")] | length) as $free_prompts |
@@ -953,9 +965,24 @@ QUERIES_JSON=$(jq -n \
         calls: length,
         errors: (map(select(.is_error == true)) | length),
         error_pct: ((map(select(.is_error == true)) | length) * 100 / length | r1),
+        avg_ms: (if ($d | length) > 0 then ((($d | add) / ($d | length)) | r1) else null end),
         p90_ms: (if ($d | length) > 0 then ($d | pct(0.9)) else null end)
       })
     | sort_by(-.calls)) as $mcp |
+  ($tools | map(select((.mcp_server // "") != "") | . + { _mt: norm_mcp_tool })
+    | group_by([.mcp_server, ._mt])
+    | map(([.[] | .duration_ms // empty]) as $d | {
+        server: .[0].mcp_server,
+        tool: .[0]._mt,
+        calls: length,
+        errors: (map(select(.is_error == true)) | length),
+        error_pct: ((map(select(.is_error == true)) | length) * 100 / length | r1),
+        avg_ms: (if ($d | length) > 0 then ((($d | add) / ($d | length)) | r1) else null end),
+        p90_ms: (if ($d | length) > 0 then ($d | pct(0.9)) else null end)
+      })
+    | sort_by([-.calls, .server, .tool])) as $mcp_tools |
+  ($fcache | length) as $fc_req |
+  ($fcache | map(select(.hit == true)) | length) as $fc_hit |
   {
     api_calls: $api,
     ask_calls: $asks,
@@ -965,7 +992,14 @@ QUERIES_JSON=$(jq -n \
     edit_calls: $edits,
     explore_to_edit_ratio: (if $edits > 0 then (($explore / $edits) | r1) else null end),
     web_searches: $web,
-    mcp_servers: $mcp
+    mcp_servers: $mcp,
+    mcp_tools: $mcp_tools,
+    fetch_cache: {
+      requests: $fc_req,
+      hits: $fc_hit,
+      misses: ($fc_req - $fc_hit),
+      hit_rate_pct: (if $fc_req > 0 then (($fc_hit * 100 / $fc_req) | r1) else 0 end)
+    }
   }')
 
 # ── 8. Feature Lifecycle & Funnel (.devflow-metrics/features.jsonl) ───────────
@@ -1063,6 +1097,31 @@ PLAYBOOK_JSON=$(jq -n --slurpfile pb "$ROWS/playbook.json" '
     by_id: $by_id
   }')
 
+# ── 8d. Opt-In Hook Overhead (.devflow-metrics/hooks.jsonl) ────────────────────
+HOOKS_JSON=$(jq -n --slurpfile hooks "$ROWS/hooks.json" '
+  def r1: (. * 10 | round) / 10;
+  def pct($p): sort | if length == 0 then 0 else .[((length - 1) * $p | floor)] end;
+  ($hooks[0]) as $h |
+  ([$h[] | .duration_ms // empty]) as $d |
+  ($h | group_by(.hook // "unknown") | map(
+    ([.[] | .duration_ms // empty]) as $hd |
+    {
+      hook: (.[0].hook // "unknown"),
+      calls: length,
+      total_ms: ($hd | add // 0),
+      avg_ms: (if ($hd | length) > 0 then ((($hd | add) / ($hd | length)) | r1) else 0 end),
+      p90_ms: (if ($hd | length) > 0 then ($hd | pct(0.9)) else 0 end),
+      sync: (any(.sync == true))
+    }
+  ) | sort_by([-.total_ms, -.calls, .hook])) as $by_hook |
+  {
+    events: ($h | length),
+    total_ms: ($d | add // 0),
+    avg_ms: (if ($d | length) > 0 then ((($d | add) / ($d | length)) | r1) else 0 end),
+    p90_ms: (if ($d | length) > 0 then ($d | pct(0.9)) else 0 end),
+    by_hook: $by_hook
+  }')
+
 # ── 9. Unified Payload ────────────────────────────────────────────────────────
 PAYLOAD=$(
   jq -n \
@@ -1082,6 +1141,7 @@ PAYLOAD=$(
     --argjson features "$FEATURES_JSON" \
     --argjson risk "$RISK_JSON" \
     --argjson playbook "$PLAYBOOK_JSON" \
+    --argjson hook_overhead "$HOOKS_JSON" \
     '{
       ts: $ts,
       filter: (if $feature != "" then $feature else null end),
@@ -1098,7 +1158,8 @@ PAYLOAD=$(
       queries: $queries,
       features: $features,
       risk: $risk,
-      playbook: $playbook
+      playbook: $playbook,
+      hook_overhead: $hook_overhead
     }'
 )
 
@@ -1297,7 +1358,7 @@ Q_API=$(q '.queries.api_calls // 0')
 Q_HUM=$(q '.queries.human_interventions // 0')
 Q_EXP=$(q '.queries.explore_calls // 0')
 Q_WEB=$(q '.queries.web_searches // 0')
-if [ "$Q_API" -gt 0 ] || [ "$Q_HUM" -gt 0 ] || [ "$Q_EXP" -gt 0 ] || [ "$Q_WEB" -gt 0 ]; then
+if [ "$Q_API" -gt 0 ] || [ "$Q_HUM" -gt 0 ] || [ "$Q_EXP" -gt 0 ] || [ "$Q_WEB" -gt 0 ] || [ "$(q '.queries.mcp_servers | length')" -gt 0 ] || [ "$(q '.queries.fetch_cache.requests // 0')" -gt 0 ]; then
   HAS_ANY=1
   echo ""
   echo "🔎 Queries & Interventions"
@@ -1308,9 +1369,28 @@ if [ "$Q_API" -gt 0 ] || [ "$Q_HUM" -gt 0 ] || [ "$Q_EXP" -gt 0 ] || [ "$Q_WEB" 
   Q_RATIO=$(q '.queries.explore_to_edit_ratio // "n/a"')
   printf '  Explore vs Edits:    %s explore/read · %s write/edit (ratio: %s)\n' \
     "$Q_EXP" "$(q '.queries.edit_calls')" "$Q_RATIO"
-  if [ "$(q '.queries.mcp_servers | length')" -gt 0 ]; then
-    q '.queries.mcp_servers[] | "    • MCP " + .name + ": " + (.calls | tostring) + " calls, " + (.error_pct | tostring) + "% err" + (if .p90_ms != null then ", p90 " + (.p90_ms | tostring) + "ms" else "" end)'
+  FC_REQ=$(q '.queries.fetch_cache.requests // 0')
+  if [ "$FC_REQ" -gt 0 ]; then
+    printf '  Fetch Cache:         %s hits / %s requests (%s%% hit rate)\n' \
+      "$(q '.queries.fetch_cache.hits')" "$FC_REQ" "$(q '.queries.fetch_cache.hit_rate_pct')"
   fi
+  if [ "$(q '.queries.mcp_servers | length')" -gt 0 ]; then
+    q '.queries.mcp_servers[] | "    • MCP " + .name + ": " + (.calls | tostring) + " calls, " + (.error_pct | tostring) + "% err" + (if .avg_ms != null then ", avg " + (.avg_ms | tostring) + "ms" else "" end) + (if .p90_ms != null then ", p90 " + (.p90_ms | tostring) + "ms" else "" end)'
+  fi
+  if [ "$(q '.queries.mcp_tools | length')" -gt 0 ]; then
+    q '.queries.mcp_tools[:5][] | "      - " + .server + "/" + .tool + ": " + (.calls | tostring) + " calls, " + (.error_pct | tostring) + "% err" + (if .p90_ms != null then ", p90 " + (.p90_ms | tostring) + "ms" else "" end)'
+  fi
+fi
+
+HK_EVENTS=$(q '.hook_overhead.events // 0')
+if [ "$HK_EVENTS" -gt 0 ]; then
+  HAS_ANY=1
+  echo ""
+  echo "⏱️  Hook Overhead (hooks.jsonl)"
+  echo "────────────────────────────────────────────────────────────────────────"
+  printf '  Hook Invocations:    %s · Total: %sms · Avg: %sms · p90: %sms\n' \
+    "$HK_EVENTS" "$(q '.hook_overhead.total_ms')" "$(q '.hook_overhead.avg_ms')" "$(q '.hook_overhead.p90_ms')"
+  q '.hook_overhead.by_hook[:5][] | "    • " + .hook + ": " + (.calls | tostring) + "x, total " + (.total_ms | tostring) + "ms, avg " + (.avg_ms | tostring) + "ms, p90 " + (.p90_ms | tostring) + "ms"'
 fi
 
 FEEDBACK_COUNT=$(q '.features.feedback_count // 0')
