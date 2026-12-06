@@ -6,7 +6,7 @@
 - **Deciders:** maintainers
 - **Supersedes:** —
 - **Evidence:** `templates/devflow/hooks/stop-format-typecheck.sh` (adapter guessed from `config.md`, any non-Next `.ts` project treated as angular, `pnpm lint` + `tsc` hardcoded); `stop-debug-check.sh` and `pre-config-protect.sh` (flutter and angular only); `devflow-worktree` reading a base dev port no adapter declares; `templates/devflow/config.md` (today: adapter only); analysis F6, F7, F15
-- **Enforced by:** `templates/devflow/hooks/tests/test-stop-format-typecheck.sh`, `templates/devflow/hooks/tests/test-stop-debug-check.sh`, `templates/devflow/hooks/tests/test-pre-config-protect.sh`, `templates/devflow/scripts/test-devflow-state.sh` (`config-cmd`), and `templates/devflow/scripts/validate-adapters.sh` (checks `steps/setup.md` defines all 7 keys)
+- **Enforced by:** `templates/devflow/hooks/tests/test-stop-format-typecheck.sh`, `templates/devflow/hooks/tests/test-stop-debug-check.sh`, `templates/devflow/hooks/tests/test-pre-config-protect.sh`, `templates/devflow/scripts/test-devflow-state.sh` (`config-cmd`), and `templates/devflow/scripts/validate-adapters.sh` (checks `adapters/<stack>/steps/setup.md` defines all 7 keys)
 
 ## Context
 

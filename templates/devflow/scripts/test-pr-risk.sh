@@ -129,7 +129,7 @@ i=1; while [ "$i" -le 250 ]; do printf 'test("case %d", () => {});\n' "$i"; i=$(
 git add -A && git commit -qm "big test suite"
 out=$(bash "$RISK_SH" 004_tests --base main --json)
 assert_eq "T6a: docs+tests only capped at low" "$(printf '%s' "$out" | jq -r '.class')" "low"
-assert_eq "T6b: tests-only vetoed when allowed_types=[docs]" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "false"
+assert_eq "T6b: tests-only eligible under default allowed_types=[docs,tests,ui]" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "true"
 teardown
 
 # T7: test-author barrier_reads > 0 adds +10 risk penalty (Doc 19 Level 2)
@@ -144,6 +144,24 @@ git add devflow src && git commit -qm "add feature with barrier reads"
 out=$(bash "$RISK_SH" 005_barrier --base main --json --no-metric)
 assert_contains "T7a: barrier_reads penalty recorded in why" "$(printf '%s' "$out" | jq -c '.why')" "barrier_reads"
 assert_eq "T7b: barrier_reads signal adds +10 points" "$(printf '%s' "$out" | jq -r '.why[] | select(.signal=="barrier_reads") | .points')" "10"
+teardown
+
+# T8: small non-core ui PR (<=50 lines CSS) eligible for automerge; larger ui (>50 lines) vetoed by max_score=15
+setup
+git checkout -qb feat/006_ui
+mkdir -p devflow/features/006_ui src/components
+printf '# Task\n**Status:** draft\n**Branch:** feat/006_ui\n' > devflow/features/006_ui/task.md
+printf '# Plan\n**Status:** shipped\n' > devflow/features/006_ui/plan.md
+printf '.badge { padding: 4px; }\n' > src/components/Badge.css
+git add devflow src && git commit -qm "small ui stylesheet"
+out=$(bash "$RISK_SH" 006_ui --base main --json --no-metric)
+assert_eq "T8a: small non-core ui PR score == 15" "$(printf '%s' "$out" | jq -r '.score')" "15"
+assert_eq "T8b: small non-core ui PR automerge eligible" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "true"
+i=1; while [ "$i" -le 60 ]; do printf '.c%d { margin: %dpx; }\n' "$i" "$i"; i=$((i+1)); done >> src/components/Badge.css
+git add src && git commit -qm "grow ui diff past 50 LOC"
+out=$(bash "$RISK_SH" 006_ui --base main --json --no-metric)
+assert_eq "T8c: large ui PR (>50 LOC) score == 30" "$(printf '%s' "$out" | jq -r '.score')" "30"
+assert_eq "T8d: large ui PR vetoed by max_score=15" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "false"
 teardown
 
 echo ""

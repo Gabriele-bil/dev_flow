@@ -103,9 +103,11 @@
   "automerge": {
     "mode": "native",
     "method": "squash",
-    "max_score": 10,
+    "max_score": 15,
     "allowed_types": [
-      "docs"
+      "docs",
+      "tests",
+      "ui"
     ],
     "never_automerge_paths": [
       ".github/**"

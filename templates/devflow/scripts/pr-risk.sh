@@ -537,15 +537,15 @@ FINAL_JSON=$(jq -n \
     end
   ) as $class |
 
-  ($pol.automerge // {mode:"off",max_score:10,allowed_types:["docs","tests"],never_automerge_authors:[]}) as $am |
+  ($pol.automerge // {mode:"off",max_score:15,allowed_types:["docs","tests","ui"],never_automerge_authors:[]}) as $am |
   (($am.never_automerge_authors // []) | index($author) != null) as $author_veto |
   (
     if ($am.mode // "off") == "off" then {eligible:false, status:"off", reason:"automerge.mode is off"}
     elif $class != "low" then {eligible:false, status:"vetoed", reason:"class is \($class), requires low"}
-    elif $score > ($am.max_score // 10) then {eligible:false, status:"vetoed", reason:"score \($score) > max_score \($am.max_score // 10)"}
+    elif $score > ($am.max_score // 15) then {eligible:false, status:"vetoed", reason:"score \($score) > max_score \($am.max_score // 15)"}
     elif $a.never_automerge_path then {eligible:false, status:"vetoed", reason:"never_automerge_paths matched"}
     elif $author_veto then {eligible:false, status:"vetoed", reason:"author in never_automerge_authors"}
-    elif (($a.types - ($am.allowed_types // ["docs","tests"])) | length) > 0 then {eligible:false, status:"vetoed", reason:"types outside allowed_types"}
+    elif (($a.types - ($am.allowed_types // ["docs","tests","ui"])) | length) > 0 then {eligible:false, status:"vetoed", reason:"types outside allowed_types"}
     else {eligible:true, status:"eligible", reason:"meets \($am.mode) policy"}
     end
   ) as $am_eval |
