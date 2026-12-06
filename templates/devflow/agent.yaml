@@ -221,6 +221,12 @@ agents:
       according to the ## Docs doc map in devflow/config.md, writing proposals
       to docs-proposals.md
     invoked_by: devflow.implement
+  - id: test-author
+    path: agents/test-author.md
+    description: >-
+      Writes acceptance, unit, integration, and E2E tests exclusively from
+      .devflow-test-brief.md without reading implementation function bodies
+    invoked_by: devflow.test
 skills:
   core:
     - id: devflow-init

@@ -37,6 +37,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
 | `playbook.jsonl` | `playbook.sh query\|add\|seen\|recurrence` | playbook injections, candidate additions, dedup hits, and post-injection recurrences |
 | `docs.jsonl` | `docs-packet.sh log` | doc-keeper runs (`docs_updated`, `docs_proposed`, `duration_ms`) |
+| `tests.jsonl` | `test-brief.sh log` | test-author runs, arbitration verdicts (`code`, `test`, `spec`), and E2E suite stats |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
@@ -101,6 +102,12 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 ### docs.jsonl
 
 - `docs.update`: `feature`, `docs_updated`, `docs_proposed`, `duration_ms`
+
+### tests.jsonl
+
+- `test.author`: `feature`, `phase` (`acceptance`, `detail`), `tests_written`, `e2e_written`, `barrier_reads`, `duration_ms`
+- `test.arbitration`: `feature`, `test`, `verdict` (`code`, `test`, `spec`), `rounds`
+- `test.e2e`: `feature`, `specs`, `runs`, `flaky_detected`, `duration_ms`
 
 ### instincts.jsonl
 

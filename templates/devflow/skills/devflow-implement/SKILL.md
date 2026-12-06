@@ -61,6 +61,7 @@ Targeted rework after the plan was already implemented. Callers: `devflow.ship` 
 - Input: list of findings (`file:line` + description) or File List paths. Empty list → stop.
 - Entry: `bash "@devflow/scripts/devflow-state.sh" set plan implementing` (documented backward transition).
 - Scope: edit only files named by the findings (+ their direct callers when the fix changes a contract). Never touch other `[done]` markers; never re-implement untouched files; new file needed → add File List entry `[done]` + **Traceability** row + `## Deviations` entry.
+- **Test ownership (ADR 0034):** `--fix` and `slice-implementer` MUST NEVER edit tests registered by `test-author` (`.test-owned` / `.checkpoint.json` `test_author_files`; enforced by `pre-scope-guard.sh` — denied in run mode, warned interactively). If a `test-author` test appears wrong, report for arbitration in `devflow.test` / `devflow.ship`.
 - Skip Step 3 branch creation (verify only) and Step 7 registry unless a shared element changed.
 - Run Steps 5–6 (codegen, format, analyze) on touched files; exit via Step 8 (`**Status:** implemented`). Next step `devflow.test` (beautify offered per Step 8) — re-entry never skips test.
 

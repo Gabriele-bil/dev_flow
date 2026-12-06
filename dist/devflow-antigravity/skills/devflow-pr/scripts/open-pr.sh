@@ -56,7 +56,7 @@ case "$SUBCMD" in
     fi
 
     FDIR="devflow/features/$FEATURE"
-    rm -f "$FDIR/.checkpoint.json" "$FDIR/handoff.md" ".devflow-docs-packet.md"
+    rm -f "$FDIR/.checkpoint.json" "$FDIR/handoff.md" "$FDIR/.test-owned" "$FDIR/.test-barrier.paths" "$FDIR/.test-barrier.ts" ".devflow-docs-packet.md" ".devflow-test-brief.md"
     rm -rf "$FDIR/.handoffs"
 
     if [ -z "$(git status --porcelain --untracked-files=all)" ]; then

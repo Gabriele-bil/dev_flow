@@ -83,17 +83,17 @@ Report gap inventory before writing tests so user can see what will and will not
 
 **Run mode** (`.devflow-run.json` present): no inventory in output — nobody reads it. Only surfaces left without a test go to `verification.md` → `## Coverage gaps` (one line each: `symbol` — `file` — reason).
 
-### Step 3 through 6 - Author and run tests
+### Step 3 through 6 - Author and run tests (`test-author`, ADR 0034)
 
-Read `task.md` **Acceptance criteria** section first — derive at least one test case per criterion. Then use `plan.md`, the coverage gap inventory from Step 2b, and the implement/beautify summaries:
-
-1. **Placement** — mirror source layout and integration paths per the adapter test step file.
-2. **Unit tests** — cover models, state, domain rules, and UI assertions per the adapter test step file (load any technology skills it references).
-3. **Integration & E2E tests (Smoke E2E gate, ADR 0033)** — follow `plan.md` `## Test plan`, Slice 1 selector/API contracts, and `[e2e]`/`[api]` AC tags per active adapter `steps/test.md`:
+1. **Build specification-only brief:** run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh" [NNN]` → writes `.devflow-test-brief.md` (`task.md` ACs + `[e2e]`/`[api]`/`[unit]` tags, `## Test plan`, Slice 1 contracts & public signatures, UI selectors, test registry helpers — never implementation bodies or deviations).
+2. **Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/test-author.md`** (`sonnet`, `opus` on `thorough`, `haiku` only for `quick`/`light` unit subsets) reading `.devflow-test-brief.md`. Register every authored/modified test path: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh" register [NNN] <paths...>`. Host without subagents → write tests inline using ONLY `.devflow-test-brief.md` + Slice 1 contracts + test helpers (never open non-contract implementation bodies) and append `Mode: single context — test author not separated` to `verification.md`.
+3. **Placement & Unit coverage** — mirror source layout and integration paths per adapter `steps/test.md`; assert observable outputs against ACs and contract boundaries (load referenced technology skills when needed).
+4. **Integration & E2E tests (Smoke E2E gate, ADR 0033)** — follow `plan.md` `## Test plan`, Slice 1 selector/API contracts, and `[e2e]`/`[api]` AC tags per active adapter `steps/test.md`:
    - `quick`: smoke E2E optional. `standard`: **≥1 smoke E2E spec** covering primary user flow (`UC-1`). `thorough`: **1 smoke E2E spec per active Use Case** (`UC-1..N`).
    - Web (`nextjs`, `angular`): Playwright spec (`e2e/*.spec.ts`) using `data-testid` / accessible roles. Backend (`nestjs`): Supertest (`test/*.e2e-spec.ts`). Mobile (`flutter`): Maestro (`.maestro/`) or `integration_test`.
    - Individual `[e2e]`/`[api]` ACs without a dedicated spec or runnable target degrade to `PARTIAL` (`L4a/L4b: N/A`), never `FAIL`; fix flaky root causes without `retry(N)`.
-4. **Execute** — run the exact commands from the adapter test step file through the stamp: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run test -- <cmd>` for the whole unit suite, `test:<scope>` for a subset (never reused as the full suite), `e2e[:<scope>]` for integration/E2E targets (monorepo: `--cwd`, `@<app>`). The result line carries passed/failed/skipped counts and the log path; a failure prints its decisive lines. The full output stays in the log (`.devflow-verify/<name>.log`) — the evidence of record. Runs are killed after 15 min for `e2e*`, 30 min otherwise (`✗ <name>: TIMEOUT`, exit 124): a desktop or device run waiting on window focus, a permission dialog or a missing device hangs instead of failing — read the log tail and fix that cause before re-running; pass `--timeout N` only for a suite that is genuinely slower.
+5. **Execute** — run the exact commands from the adapter test step file through the stamp: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run test -- <cmd>` for the whole unit suite, `test:<scope>` for a subset (never reused as the full suite), `e2e[:<scope>]` for integration/E2E targets (monorepo: `--cwd`, `@<app>`). The result line carries passed/failed/skipped counts and the log path; a failure prints its decisive lines. The full output stays in the log (`.devflow-verify/<name>.log`) — the evidence of record. Runs are killed after 15 min for `e2e*`, 30 min otherwise (`✗ <name>: TIMEOUT`, exit 124): a desktop or device run waiting on window focus, a permission dialog or a missing device hangs instead of failing — read the log tail and fix that cause before re-running; pass `--timeout N` only for a suite that is genuinely slower.
+6. **Arbitration of failing tests (ADR 0034):** if a `test-author` test fails because of code vs test vs spec disagreement (after `implement` / `--fix`), the implementer may **never** rewrite `test-author` tests (`pre-scope-guard.sh` denies in run mode, warns interactively). Interactive main session or run-mode orchestrator (escalating ambiguous cases to `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md`) arbitrates against `task.md` AC wording (max 2 rounds per test → Escalation Ladder Level 5; ambiguous AC → `devflow.backprop`), routes the fix to `implement --fix` OR `test-author`, and logs `bash "${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh" log [NNN] --phase arbitration --test "<path>" --verdict <code|test|spec> --rounds <N>`.
 
 **Output discipline:** retry loops and analysis runs follow `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` → **Derive, don't dump** — quote decisive failure lines from the log, report delta on re-runs. Step 7 reports the stamp lines, never pasted output.
 
@@ -109,7 +109,7 @@ Failure handling:
 
 ### Step 6b - Goal-backward verification
 
-Verify backwards from `task.md` ACs via `plan.md` **Traceability** per `references/goal-backward-verification.md` and `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md` (L1–L4 per depth profile, `format` stamp fresh, `TREE=$(verify-stamp.sh tree)`, write `verification.md` with `**Tree:** $TREE`; `--changed <files>` carries over untouched rows). Also confirm `ac-coverage.sh` exits 0 (or document gaps). Any **FAIL** verdict → do NOT set `tested`.
+Verify backwards from `task.md` ACs via `plan.md` **Traceability** per `references/goal-backward-verification.md` and `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md` (L1–L4 per depth profile, `format` stamp fresh, `TREE=$(verify-stamp.sh tree)`, write `verification.md` with `**Tree:** $TREE`; `--changed <files>` carries over untouched rows). Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh" audit [NNN]` and record `## Test independence` (`barrier_reads: <N>`) + `test-brief.sh log` (`phase: detail` / `e2e`) in `verification.md`. Also confirm `ac-coverage.sh` exits 0 (or document gaps). Any **FAIL** verdict → do NOT set `tested`.
 
 ### Step 7 - Notify user
 
@@ -138,8 +138,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/features/[NNN]_[feature-name]/task.md` |
 | Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/test.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/verification-levels.md`, `references/goal-backward-verification.md` (Step 6b), `assets/report-template.md` (Step 7), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`, `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`, `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
-| Reads (conditional) | `.devflow-run.json` (existence — run-mode switch); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-test/scripts/ac-coverage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/test-brief.sh` (`build`, `register`, `audit`, `log`), `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
+| Dispatches (conditional) | `${CLAUDE_PLUGIN_ROOT}/agents/test-author.md` (Step 3–6), `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md` (arbitration escalation) |
+| Reads (conditional) | `.devflow-test-brief.md`, `.devflow-run.json` (existence — run-mode switch); `references/anti-patterns.md` (when unsure / retry) |
 | Reads (optional) | `${CLAUDE_PLUGIN_ROOT}/references/testing-patterns.md` — stack-agnostic patterns reference |
 | Reads (optional) | `.devflow-test-summary.json` — structured pass/fail/skipped counts from the most recent recognized test-runner command (written by `post-bash-output-filter.sh`; cross-check only, not evidence of record) |
 | Writes | Test output paths per the adapter test step file |
