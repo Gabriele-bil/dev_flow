@@ -72,6 +72,8 @@ Always read:
 
 Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `@devflow/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
 
+**Session handoff entry (ADR 0031):** if `devflow/features/[NNN]_[feature-name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before other reads, honor `## Carry forward`, and run `bash "@devflow/scripts/devflow-state.sh" handoff consume [NNN] --via step`. On chat pause mid-step, follow `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**.
+
 **Exploration (planning research):** structural questions about existing code (who calls X, where is Y, blast radius) → index-first per `@devflow/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index does not cover.
 
 ### Step 2 - MCP usage
@@ -170,7 +172,7 @@ Read-only cross-check of `task.md` + `plan.md` + `devflow/context/constitution.m
 
 ### Step 6 - Notify user
 
-Respond using `assets/notify-template.md` (`/devflow.implement`, recommending `/clear` or new chat for `standard`/`thorough`).
+Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "@devflow/scripts/devflow-state.sh" handoff write [NNN] --step devflow.plan --next devflow.implement --reason planned-boundary --body -`). Respond using `assets/notify-template.md` (`/devflow.implement`, suggesting `/clear` per `suggest_clear` — default `heavy` recommends `/clear` here).
 
 ## Anti-Patterns
 
@@ -192,8 +194,8 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Reads | `@devflow/references/complexity-scoring.md` (Step 4d — score + profile) |
 | Reads | `@devflow/references/token-economy.md` (Step 1 — index-first exploration) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `references/planning-rules.md`, `references/constitution-gate.md` (Step 0b); `@devflow/references/lead-review.md` (Step 4f); `assets/data-model-template.md` (Step 4c); `references/consistency-check.md` (Step 5b); `assets/notify-template.md` (Step 6) |
-| Runs | `@devflow/skills/devflow-plan/scripts/check-plan.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`) |
-| Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge) |
+| Runs | `@devflow/skills/devflow-plan/scripts/check-plan.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `lint`, `gate`, `sync`, `handoff`) |
+| Writes | `devflow/features/[NNN]_[feature-name]/plan.md`, `.devflow-state.json` (merge), `handoff.md` (boundary) |
 | Writes (conditional) | `plan.md` `## Decision flags` (run mode — resolved Open questions) |
 | Reads (conditional) | `ARCHITECTURE.md`, `<app>/ARCHITECTURE.md`; `devflow/adr/` (if present — active ADRs referenced in `task.md`); `.devflow-run.json` (existence — run-mode switch, `@devflow/references/run-mode.md`) |
 | Reads (conditional) | `DESIGN.md`, `<app>/DESIGN.md`, `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`), `@devflow/references/design-skill.md` (Step 4e — design source + UI tagging) |

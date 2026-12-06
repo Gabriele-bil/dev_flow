@@ -168,6 +168,10 @@
       {
         "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-metrics.sh\"'",
         "timeout": 5
+      },
+      {
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-handoff-state.sh\"",
+        "timeout": 5
       }
     ],
     "PreInvocation": [

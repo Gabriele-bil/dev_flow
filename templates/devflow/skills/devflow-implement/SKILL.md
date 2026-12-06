@@ -73,6 +73,7 @@ Resolve adapter, adapter root, and app working directory per `@devflow/reference
 
 Always read before starting:
 
+- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —` — read first, load `## Read first` before general reads, honor `## Carry forward`, then `bash "@devflow/scripts/devflow-state.sh" handoff consume [NNN] --via step`)
 - `devflow/features/[NNN]_[feature-name]/plan.md`
 - `devflow/context/constitution.md`
 - `devflow/context/registry.md`
@@ -91,7 +92,7 @@ Read `references/context-loading.md` for reuse pre-check (≥70% shared candidat
 
 **Long sessions / session resume:** at each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "@devflow/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff. A file written but not yet marked is re-checked, not rewritten, on resume. When resuming an interrupted session: run `devflow.resume` (first-class entry point — reads state, cross-checks markers, confirms position). Fallback without state: re-read `plan.md`, find the first `[pending]` entry, confirm resume position to the user before continuing. Never re-implement a `[done]` file unless explicitly asked.
 
-**Context-pressure handoff:** host compaction warning, or >20 files into a large plan → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step devflow.implement --next devflow.implement --reason context-pressure --body -` (extended schema: `@devflow/references/state-machine.md` → **Handoff file**), then tell user: restart session + `devflow.resume`. Cheap insurance — a handoff written one file early beats context death mid-file.
+**Session handoff, slice boundary & pause (ADR 0031):** per `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**: (1) after `mark-done` + `checkpoint`, if `plan.md` File List exceeds `slice_break_files` (default `8`, `## Sessions`) and `[pending]` slices remain (interactive mode), write `handoff.md` (`--reason slice-boundary`) and stop suggesting `/clear` + `/devflow.implement`; (2) on host compaction pressure, write `handoff.md` (`--reason context-pressure`) and stop; (3) on user chat pause, mark completed files `[done]`, checkpoint, write `handoff.md` (`--reason user-pause`), and print restart command.
 
 ### Step 2 - MCP usage
 
@@ -165,7 +166,7 @@ Read by `devflow.beautify`, `devflow.resume`, and `devflow.pr`. Omit if fully al
 
 ### Step 8 - Notify user
 
-`bash "@devflow/scripts/devflow-state.sh" set plan implemented`.
+`bash "@devflow/scripts/devflow-state.sh" set plan implemented`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "@devflow/scripts/devflow-state.sh" handoff write [NNN] --step devflow.implement --next devflow.test --reason planned-boundary --body -`) and include `/clear` hint per `suggest_clear` (default `heavy` suggests `/clear` before test).
 
 Respond using template in `assets/notify-template.md`, then offer the optional beautify step (not a slash command): `Run beautify (readability, conventions, design tokens, a11y basics) before test? (Recommended for standard/thorough)` — `quick` profile: default no. Yes → execute `@devflow/skills/devflow-beautify/SKILL.md` exactly (`implemented` → `beautified`). No → next `devflow.test` (`implemented → tested` is legal). `--fix` re-entry: offer only when the fix touched UI or conventions.
 

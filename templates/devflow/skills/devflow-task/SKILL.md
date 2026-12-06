@@ -57,7 +57,7 @@ Read in order:
 | **`devflow/adr/`** (if present) | Architecture Decision Records — read `devflow/adr/README.md` first (index-first), then open relevant `Accepted` ADRs (ignore `Superseded`/`Deprecated`); record matches in `**ADRs:**` (or `none`) |
 | **`DESIGN.md`** (if present) | Design system — UI ideas inherit tokens |
 
-Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only.
+Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only. On chat pause mid-step, follow `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**.
 
 ### Step 3 - Classify input & Anti-hallucination check
 
@@ -148,7 +148,7 @@ If `devflow/context/product.md` absent, skip and note in notify.
 
 ### Step 11 - Notify user
 
-Respond using template in `assets/notify-template.md` (includes feature path and active branch).
+Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "@devflow/scripts/devflow-state.sh" handoff write [NNN] --step devflow.task --next devflow.plan --reason planned-boundary --body -`; `/clear` not needed under default `heavy` since `plan` benefits from discovery context). Respond using template in `assets/notify-template.md` (includes feature path and active branch).
 
 ## Anti-Patterns
 
@@ -175,6 +175,6 @@ Rows restating Step 8 checklist items live only in the catalog. Full catalog —
 | Reads (conditional) | `devflow/adr/` (if present — `devflow/adr/README.md` + active ADRs); `.devflow-run.json` (run-mode switch); `@devflow/references/lead-review.md` (Step 5b); `references/verification-checklist.md` (Step 8); `references/refinement-hints.md`, `@devflow/references/invest-criteria.md`, `@devflow/references/story-splitting.md`, `references/bdd-acceptance-criteria.md` (Step 5, on need); `references/interactive-interview.md` (Step 4, question fits no inline rule); `references/examples.md` (Step 8 checklist fails); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `@devflow/skills/devflow-task/scripts/resolve-feature-id.sh`, `@devflow/skills/devflow-task/scripts/check-task.md.sh`, `@devflow/scripts/devflow-state.sh` |
 | Dispatches (conditional) | `task-reviewer`, `finding-validator` (Step 5b — ≥ 3 use cases or file/ticket input, interactive only) |
-| Writes | `devflow/features/[NNN]_[feature-name]/task.md`, `.devflow-state.json` (merge: feature, feature_path, branch, task_status, next_step) |
+| Writes | `devflow/features/[NNN]_[feature-name]/task.md`, `.devflow-state.json` (merge: feature, feature_path, branch, task_status, next_step), `handoff.md` (boundary) |
 | Side effects | Creates (from `origin/<default>`) and switches git branch `[feat/fix/chore/doc/ecc...]/[number-of-task-is-present]_[name]` |
 | Next step | `devflow.plan` → `plan.md` |

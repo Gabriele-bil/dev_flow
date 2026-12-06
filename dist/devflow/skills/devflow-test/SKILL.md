@@ -56,6 +56,7 @@ Resolve adapter, adapter root, and app working directory per `${CLAUDE_PLUGIN_RO
 
 Read before writing tests:
 
+- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —`, read first, load `## Read first`, honor `## Carry forward`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`; on chat pause follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`)
 - `devflow/context/constitution.md` — test naming, file placement and layering rules the new tests must follow
 - `devflow/context/registry.md` — existing test helpers, fixtures and mocks to reuse instead of re-creating
 
@@ -112,7 +113,7 @@ Verify backwards from `task.md` ACs via `plan.md` **Traceability** per `referenc
 
 ### Step 7 - Notify user
 
-If tests pass AND `verification.md` **Result** is not FAIL: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan tested` (refuses a missing/FAIL `verification.md` or stale/missing `**Tree:**`).
+If tests pass AND `verification.md` **Result** is not FAIL: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan tested` (refuses a missing/FAIL `verification.md` or stale/missing `**Tree:**`). Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [NNN] --step devflow.test --next devflow.ship --reason planned-boundary --body -`) and suggest `/clear` per `suggest_clear` (default `heavy` suggests `/clear` before ship).
 
 Evidence = the stamp result lines (counts + log path), copied as printed — never "all tests passed" from memory. Emit using `assets/report-template.md`.
 

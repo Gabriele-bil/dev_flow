@@ -30,7 +30,9 @@
 #   devflow-state.sh run feature <NNN_name> | bump | status | disarm [--result R] [--steps S]
 #   devflow-state.sh handoff write [F] --step S --next N --reason R [--body file|-]
 #   devflow-state.sh handoff show [F] [--section next|read|carry]
-#   devflow-state.sh handoff consume [F] | lint [F]
+#   devflow-state.sh handoff consume [F] [--via resume|step|session-start] | lint [F]
+#   devflow-state.sh session-cfg <key> [default]
+#                                         read key from devflow/config.md ## Sessions (P6 optional)
 #   devflow-state.sh config-cmd <key> [app]
 #                                         read key from devflow/config.md ## Commands (exit 1 if missing)
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
@@ -1139,6 +1141,27 @@ cmd_branch() {
   fi
 }
 
+_session_cfg() {
+  local key="$1" def="${2:-}" cfg="devflow/config.md" val=""
+  if [ -f "$cfg" ] && grep -q '^## Sessions' "$cfg" 2>/dev/null; then
+    val=$(awk -v k="$key" '
+      /^## Sessions/ { on=1; next }
+      on && /^## / { exit }
+      on && /^\|/ {
+        if ($0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) next
+        n = split($0, c, "|")
+        c1 = c[2]; c2 = c[3]
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c1)
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c2)
+        sub(/[[:space:]]*<!--.*$/, "", c2)
+        gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", c2)
+        if (c1 == k && c2 != "" && c2 != "—") { print c2; exit }
+      }
+    ' "$cfg")
+  fi
+  printf '%s' "${val:-$def}"
+}
+
 cmd_handoff() {
   local sub="$1"; shift || die "usage: handoff write|show|consume|lint [feature] ..."
   local feat=""
@@ -1162,6 +1185,11 @@ cmd_handoff() {
       need_feature "$feat"
       _acquire_lock "$FDIR/.state"
       local hoff="$FDIR/handoff.md" plan="$FDIR/plan.md" task="$FDIR/task.md"
+      if [ -f "$hoff" ] && [ "$(_session_cfg archive off)" = "on" ]; then
+        mkdir -p "$FDIR/.handoffs"
+        cp -f "$hoff" "$FDIR/.handoffs/handoff-$(date -u +%Y%m%dT%H%M%SZ).md" 2>/dev/null || true
+        df_gitignore ".handoffs/"
+      fi
       local body_txt=""
       if [ "$body_src" = "-" ]; then
         body_txt=$(cat)
@@ -1320,7 +1348,15 @@ cmd_handoff() {
       } > "$tmp_out"
       mv -f "$tmp_out" "$hoff" || { rm -f "$tmp_out"; rm -rf "$tmp_dir"; die "could not write $hoff"; }
       rm -rf "$tmp_dir"
-      local nlines; nlines=$(wc -l < "$hoff" | tr -d ' ')
+      local nlines bytes writer="model"
+      nlines=$(wc -l < "$hoff" | tr -d ' ')
+      bytes=$(wc -c < "$hoff" | tr -d ' ')
+      [ "$reason" = "auto-fallback" ] && writer="script-fallback"
+      if [ -n "$HAS_JQ" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric handoffs "$(jq -cn --arg ts "$(now)" --arg f "$FEATURE" --arg sf "$step" --arg st "$next" \
+          --arg r "$reason" --arg w "$writer" --argjson l "$nlines" --argjson b "$bytes" \
+          '{ts:$ts, event:"handoff.write", feature:$f, step_from:$sf, step_to:$st, reason:$r, lines:$l, bytes:$b, writer:$w}')" artifact
+      fi
       echo "handoff written: $hoff ($nlines lines · reason: $reason)"
       _release_lock
       ;;
@@ -1353,12 +1389,25 @@ cmd_handoff() {
       ' "$hoff"
       ;;
     consume)
-      feat="$1"
+      local via="step"
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --via) via="$2"; shift 2 ;;
+          *) feat="$1"; shift ;;
+        esac
+      done
       need_feature "$feat"
       _acquire_lock "$FDIR/.state"
-      local hoff="$FDIR/handoff.md" ts_now tmp
+      local hoff="$FDIR/handoff.md" ts_now tmp written_ts age_s=0
       [ -f "$hoff" ] || die "$hoff not found" 1
       ts_now=$(now)
+      written_ts=$(grep -m1 '^\*\*Written:\*\*' "$hoff" 2>/dev/null | sed -nE 's/^\*\*Written:\*\*[[:space:]]*([^[:space:]·]+).*/\1/p' || true)
+      if [ -n "$HAS_JQ" ] && [ -n "$written_ts" ]; then
+        local w_ep n_ep
+        w_ep=$(jq -rn --arg t "$written_ts" '$t | fromdateiso8601? // empty' 2>/dev/null || true)
+        n_ep=$(date -u +%s)
+        [ -n "$w_ep" ] && [ "$n_ep" -ge "$w_ep" ] && age_s=$((n_ep - w_ep))
+      fi
       tmp=$(mktemp "$hoff.XXXXXX") || die "mktemp failed"
       if grep -q '^\*\*Consumed:\*\*' "$hoff"; then
         awk -v t="$ts_now" '!done && /^\*\*Consumed:\*\*/ { print "**Consumed:** " t; done=1; next } { print }' "$hoff" > "$tmp"
@@ -1368,6 +1417,10 @@ cmd_handoff() {
         { printf '**Consumed:** %s\n' "$ts_now"; cat "$hoff"; } > "$tmp"
       fi
       mv -f "$tmp" "$hoff" || { rm -f "$tmp"; die "could not write $hoff"; }
+      if [ -n "$HAS_JQ" ] && command -v df_metric >/dev/null 2>&1 && df_metrics_dir >/dev/null 2>&1; then
+        df_metric handoffs "$(jq -cn --arg ts "$ts_now" --arg f "$FEATURE" --arg v "$via" --argjson age "$age_s" \
+          '{ts:$ts, event:"handoff.consume", feature:$f, age_s:$age, via:$v}')" artifact
+      fi
       echo "handoff consumed: $hoff ($ts_now)"
       _release_lock
       ;;
@@ -1745,6 +1798,7 @@ case "$1" in
   product-status) shift; cmd_product_status "$@" ;;
   run) shift; cmd_run "$@" ;;
   handoff) shift; cmd_handoff "$@" ;;
+  session-cfg) shift; [ -n "${1:-}" ] || die "usage: session-cfg <key> [default]"; _session_cfg "$1" "${2:-}"; echo ;;
   config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;
   ""|-h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0" ;;
   *) die "unknown command '$1' (see --help)" ;;

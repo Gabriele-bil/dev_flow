@@ -57,6 +57,7 @@ case "$SUBCMD" in
 
     FDIR="devflow/features/$FEATURE"
     rm -f "$FDIR/.checkpoint.json" "$FDIR/handoff.md"
+    rm -rf "$FDIR/.handoffs"
 
     if [ -z "$(git status --porcelain --untracked-files=all)" ]; then
       echo "Working tree clean — skipping commit."

@@ -50,6 +50,8 @@ Stop and report the failed check if any item is unmet.
 
 Build the packet once, then dispatch the roster **simultaneously**:
 
+(If `devflow/features/[NNN]_[feature-name]/handoff.md` exists with `**Consumed:** —`, read `## Carry forward`/`## Open questions` and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`; on chat pause follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`.)
+
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh" [NNN] --profile <profile> --roster "<agent names>"
 ```
@@ -85,7 +87,7 @@ Before transitioning to `shipped`, record the feature's knowledge decision (`run
 
 **Architecture update (P3/D12 — BEFORE `set plan shipped`):** Check `plan.md` `## Architecture impact`. When non-`none` OR review confirms top-level modules, service boundaries, or external dependencies changed, update root `ARCHITECTURE.md` (and affected `<app>/ARCHITECTURE.md` in monorepo), refresh `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate Mermaid blocks with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh" ARCHITECTURE.md [<app>/ARCHITECTURE.md]`. (`ARCHITECTURE.md` is excluded from verification stamps by D19, so updating it here keeps test/analyze stamps valid.)
 
-Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`).
+Gate passed (Status `tested`, fresh `verification.md`, zero FAIL): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan shipped` (records `**Shipped tree:** <hash>` next to `**Status:** shipped` in `plan.md`). Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`handoff write [NNN] --step devflow.ship --next devflow.pr --reason planned-boundary --body -`; `/clear` optional under `heavy`).
 
 - `.devflow-run.json` with `until: "ship"` / `orchestrator: "devflow.run"` → present report, stop; PR stays human.
 - `.devflow-run.json` with `until: "pr"` / `orchestrator: "devflow.auto"` → execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/SKILL.md`.
@@ -106,7 +108,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`), `verification.md` in `devflow/features/[NNN]_[feature-name]/`; `DESIGN.md` / `PRODUCT.md` (`owner:` check for UI advisory); `references/gate-and-fix-loop.md`, `assets/ship-gate-report.md`, `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md`, `${CLAUDE_PLUGIN_ROOT}/references/security-threat-model.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/` (`check-<adapter>.sh`) |
 | Reads (conditional) | `.devflow-run.json` (`until`/`orchestrator`, grader budget); `references/anti-patterns.md` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh --retro` (Step 5 Lessons); `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` (Step 5 Architecture update); `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`review-log`, `set plan shipped`, `run bump`) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh` → `.devflow-review-packet.md` (every fan-out, incl. Step 4b); `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh --retro` (Step 5 Lessons); `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` (Step 5 Architecture update); `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`review-log`, `set plan shipped`, `run bump`, `handoff`) |
 | Dispatches | `code-reviewer` (+ `security-auditor` on `standard`/`thorough`), parallel; `finding-validator` on Critical/Required (Step 3b); Step 4b chains `devflow.implement --fix` → `devflow.test` (run mode: one step-runner) |
-| Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Registry promotions` + `## Decision flags` (documented exceptions); `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` (Step 5 before shipped when Architecture impact != `none`); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Step 5 `run`) — never `devflow/context/registry.md` (deferred to `devflow.pr` Step 6) |
+| Writes | `plan.md` `**Status:** shipped` + `**Shipped tree:**` + `.devflow-state.json` via `devflow-state.sh`; `plan.md` `**Lessons:**` + `## Registry promotions` + `## Decision flags` (documented exceptions); `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` (Step 5 before shipped when Architecture impact != `none`); `handoff.md` (boundary); `.devflow-run.json` grader count (run mode); `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Step 5 `run`) — never `devflow/context/registry.md` (deferred to `devflow.pr` Step 6) |
 | Routes to | `devflow-pr` on gate pass |

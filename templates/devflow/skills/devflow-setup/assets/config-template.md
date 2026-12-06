@@ -35,6 +35,15 @@ Pipeline skills read this file first, then load `@devflow/adapters/<adapter>/ADA
 | --- | --- |
 | labels | false |
 | automerge | off |
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | heavy |
+| slice_break_files | 8 |
+| archive | off |
 ```
 
 ## Monorepo
@@ -88,4 +97,13 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | --- | --- |
 | labels | false |
 | automerge | off |
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | heavy |
+| slice_break_files | 8 |
+| archive | off |
 ```

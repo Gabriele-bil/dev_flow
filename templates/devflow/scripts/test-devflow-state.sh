@@ -683,6 +683,51 @@ out=$(st product-status 023 implemented)
 assert_contains "product-status: missing markers skips cleanly" "$out" "managed block missing"
 teardown
 
+# ── session-cfg, handoff archive & handoffs.jsonl telemetry (21 f2-3) ────────
+setup
+feature 024_sess draft implementing
+mkdir -p devflow
+cat > devflow/config.md <<'CEOF'
+# DevFlow Config
+**Layout version:** 3
+**Adapter:** nextjs
+
+## Sessions
+
+| Key | Value |
+| --- | --- |
+| handoff | step |
+| suggest_clear | always |
+| slice_break_files | 6 |
+| archive | on |
+CEOF
+assert_equals "session-cfg: reads suggest_clear" "$(st session-cfg suggest_clear heavy)" "always"
+assert_equals "session-cfg: reads slice_break_files" "$(st session-cfg slice_break_files 8)" "6"
+assert_equals "session-cfg: missing key returns default" "$(st session-cfg unknown_key fallback)" "fallback"
+
+st handoff write 024 --step devflow.plan --next devflow.implement --reason planned-boundary --body - >/dev/null <<'HEOF'
+## Done this session
+- First handoff
+## Next action
+/devflow.implement
+## Read first
+- plan.md
+HEOF
+st handoff write 024 --step devflow.implement --next devflow.test --reason planned-boundary --body - >/dev/null <<'HEOF'
+## Done this session
+- Second handoff
+## Next action
+/devflow.test
+## Read first
+- plan.md
+HEOF
+ARCH_CNT=$(ls devflow/features/024_sess/.handoffs/handoff-*.md 2>/dev/null | wc -l | tr -d ' ')
+assert_equals "handoff archive: previous handoff archived when archive=on" "$ARCH_CNT" "1"
+st handoff consume 024 --via step >/dev/null
+assert_contains "handoffs.jsonl: records handoff.write" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.write"'
+assert_contains "handoffs.jsonl: records handoff.consume" "$(cat .devflow-metrics/handoffs.jsonl)" '"event":"handoff.consume"'
+teardown
+
 echo ""
 echo "devflow-state: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

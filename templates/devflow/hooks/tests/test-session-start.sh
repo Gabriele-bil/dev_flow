@@ -193,6 +193,52 @@ grep -q "Obsolete DevFlow layout" "$OUT" \
   || assert "legacy v2 files trigger obsolete warning" fail
 rm -rf "$D"
 
+# T9: DF_SOURCE=clear with coherent unconsumed handoff.md routes directly to next step
+echo "--- T9: direct step routing on coherent handoff.md ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow/features/004_cart"
+write_config "$D/devflow/config.md" "configured"
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"ready","saved_at":"2026-12-06T10:00:00Z"}' > "$D/.devflow-state.json"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.implement — Slice 1 `src/cart.ts`
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff ready · source=clear" "$OUT" \
+  && assert "DF_SOURCE=clear and handoff ready surfaced" pass \
+  || assert "DF_SOURCE=clear and handoff ready surfaced" fail
+grep -q "reads & consumes handoff.md directly" "$OUT" \
+  && assert "direct step entry indicated without mandatory resume" pass \
+  || assert "direct step entry indicated without mandatory resume" fail
+grep -q "Next action: /devflow.implement — Slice 1" "$OUT" \
+  && assert "Next action line injected from handoff.md" pass \
+  || assert "Next action line injected from handoff.md" fail
+
+# T10: incoherent handoff (target != next_step) routes to /devflow:resume
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.task → devflow.plan · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.plan
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff.md incoherent" "$OUT" \
+  && assert "incoherent handoff target routes to resume" pass \
+  || assert "incoherent handoff target routes to resume" fail
+
+# T11: blocked plan routes to /devflow:resume
+printf '# Plan\n**Status:** blocked\n' > "$D/devflow/features/004_cart/plan.md"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "plan Status is blocked" "$OUT" \
+  && assert "blocked plan flagged as incoherent → resume" pass \
+  || assert "blocked plan flagged as incoherent → resume" fail
+rm -rf "$D"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 
 echo ""
