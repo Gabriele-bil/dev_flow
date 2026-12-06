@@ -3,17 +3,20 @@
 # Pure bash + awk (jq optional for telemetry).
 #
 # Usage (from project root):
-#   playbook.sh query [--paths <p>...] [--step plan|implement|test|ship] [--domain <d>] [--max N] [--format brief|full] [--feature F]
+#   playbook.sh query [--paths <p>...] [--plan <plan.md> --slice <N>] [--step plan|implement|test|ship] [--domain <d>] [--max N] [--format brief|full] [--feature F]
 #   playbook.sh match --title "<t>" --scope "<glob>"
 #   playbook.sh add --title "<t>" --scope "<glob>" --anti-pattern "<ap>" --fix "<fix>" [--steps S] [--domain D] [--status candidate|active] [--seen SRC] [--why W] [--detect CMD] [--source S] [--feature F]
 #   playbook.sh seen <AP-NNN> --source "<src>" [--feature F]
 #   playbook.sh status <AP-NNN> <candidate|active|enforced|retired> [--reason R]
+#   playbook.sh enforce <AP-NNN> [--detect "<cmd>"] [--ratchet <N>]
+#   playbook.sh check [--promote-enforced]
+#   playbook.sh prune --stale [--threshold N]
 #   playbook.sh recurrence <AP-NNN> [--feature F]
 #   playbook.sh lint
 #   playbook.sh stats
 #   playbook.sh renumber
 #
-# Exit codes: 0 ok · 1 no match / not found · 2 usage or lint error
+# Exit codes: 0 ok · 1 no match / not found / check failure · 2 usage or lint error
 
 set -uo pipefail
 export LC_ALL=C
@@ -89,7 +92,7 @@ shift
 
 case "$SUBCMD" in
   query)
-    PATHS=() STEP="" DOMAIN="" MAX=5 FORMAT="brief" FEAT=""
+    PATHS=() STEP="" DOMAIN="" MAX="" FORMAT="brief" FEAT="" PLAN_PATH="" SLICE_NUM=""
     while [[ $# -gt 0 ]]; do
       case "$1" in
         --paths)
@@ -98,6 +101,8 @@ case "$SUBCMD" in
             PATHS+=("$1"); shift
           done
           ;;
+        --plan) PLAN_PATH="$2"; shift 2 ;;
+        --slice) SLICE_NUM="$2"; shift 2 ;;
         --step) STEP="$2"; shift 2 ;;
         --domain) DOMAIN="$2"; shift 2 ;;
         --max) MAX="$2"; shift 2 ;;
@@ -107,6 +112,42 @@ case "$SUBCMD" in
         *) die "query: unknown option $1" 2 ;;
       esac
     done
+    if [ -n "$SLICE_NUM" ]; then
+      [ -n "$MAX" ] || MAX=3
+      [ -n "$STEP" ] || STEP="implement"
+      if [ -z "$PLAN_PATH" ] && [ -n "$FEAT" ] && [ -f "devflow/features/$FEAT/plan.md" ]; then
+        PLAN_PATH="devflow/features/$FEAT/plan.md"
+      fi
+      if [ -z "$PLAN_PATH" ] && [ -x "$SCRIPT_DIR/devflow-state.sh" ]; then
+        _res_feat=$(bash "$SCRIPT_DIR/devflow-state.sh" resolve 2>/dev/null || true)
+        [ -n "$_res_feat" ] && [ -f "devflow/features/$_res_feat/plan.md" ] && PLAN_PATH="devflow/features/$_res_feat/plan.md"
+      fi
+      if [ -n "$PLAN_PATH" ] && [ -f "$PLAN_PATH" ]; then
+        while IFS= read -r _sp; do
+          [ -n "$_sp" ] && PATHS+=("$_sp")
+        done < <(awk -v target="$SLICE_NUM" '
+          /^## File List/ { in_fl=1; next }
+          in_fl && /^## / { exit }
+          !in_fl { next }
+          /^\*\*Slice[[:space:]]+/ {
+            if (match($0, /^\*\*Slice[[:space:]]+[0-9]+/)) {
+              sid = substr($0, RSTART + 8, RLENGTH - 8) + 0
+              in_slice = (sid == (target + 0))
+            } else {
+              in_slice = 0
+            }
+            next
+          }
+          in_slice && /^###[[:space:]]+.*`[^`]+`/ {
+            line = $0
+            sub(/^###[^`]*`/, "", line)
+            sub(/`.*/, "", line)
+            if (line != "") print line
+          }
+        ' "$PLAN_PATH")
+      fi
+    fi
+    [ -n "$MAX" ] || MAX=5
     [ -f "$PLAYBOOK_FILE" ] || exit 0
     PATHS_STR=""
     if [ ${#PATHS[@]} -gt 0 ]; then
@@ -470,6 +511,17 @@ case "$SUBCMD" in
         '{ts:$ts, event:"playbook.seen", id:$id, seen:$s, source:$src, feature:(if $feat=="" then null else $feat end)} | with_entries(select(.value != null))')" "$FEAT"
     fi
     echo "playbook: $TARGET_ID Seen → $NEW_CNT ($SEEN_SRC)"
+    if [ "${NEW_CNT:-0}" -ge 3 ]; then
+      _cur_st=$(awk -v id="$TARGET_ID" '
+        BEGIN{in_c=0;cur=""}
+        /<!--/{in_c=1} in_c{if(/-->/)in_c=0;next}
+        /^### AP-[0-9]{3} — /{cur=substr($0,5,6)}
+        cur==id && /^- \*\*Status:\*\*/{sub(/^- \*\*Status:\*\*[[:space:]]*/,""); print; exit}
+      ' "$PLAYBOOK_FILE" 2>/dev/null || true)
+      case "$_cur_st" in
+        active*) echo "playbook: $TARGET_ID Seen >= 3 — consider promoting to enforced (/devflow.learn playbook enforce $TARGET_ID)" ;;
+      esac
+    fi
     ;;
 
   status)
@@ -510,6 +562,297 @@ case "$SUBCMD" in
     _update_frontmatter_date "$PLAYBOOK_FILE" || true
     _release_lock
     echo "playbook: $TARGET_ID → $NEW_ST"
+    ;;
+
+  enforce)
+    TARGET_ID="${1:-}"
+    shift || die "usage: enforce <AP-NNN> [--detect \"<cmd>\"] [--ratchet <N>]" 2
+    DETECT_CMD="" RATCHET_VAL=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --detect) DETECT_CMD="$2"; shift 2 ;;
+        --ratchet)
+          [[ "${2:-}" =~ ^[0-9]+$ ]] || die "enforce: --ratchet requires integer" 2
+          RATCHET_VAL="$2"; shift 2 ;;
+        *) die "enforce: unknown option $1" 2 ;;
+      esac
+    done
+    [ -n "$TARGET_ID" ] || die "enforce requires <AP-NNN>" 2
+    [ -f "$PLAYBOOK_FILE" ] || die "$PLAYBOOK_FILE not found" 1
+
+    _acquire_lock "$PLAYBOOK_FILE"
+    TMP=$(mktemp "$PLAYBOOK_FILE.XXXXXX") || { _release_lock; die "mktemp failed" 2; }
+    ENF_RES=$(awk -v id="$TARGET_ID" -v dcmd="$DETECT_CMD" -v rval="$RATCHET_VAL" -v out="$TMP" '
+      BEGIN { in_comment=0; cur=""; found=0; has_det=0; det_written=0; cur_det="" }
+      function format_det(cmd, r) {
+        if (r != "") return "- **Detect:** `" cmd "` · ratchet " r
+        return "- **Detect:** `" cmd "`"
+      }
+      function finish_prev() {
+        if (cur == id && found && !det_written && dcmd != "") {
+          print format_det(dcmd, rval) > out
+          det_written = 1
+          has_det = 1
+        }
+      }
+      {
+        if ($0 ~ /<!--/) { in_comment = 1; print $0 > out; if ($0 ~ /-->/) in_comment = 0; next }
+        if (in_comment) { print $0 > out; if ($0 ~ /-->/) in_comment = 0; next }
+        if ($0 ~ /^### AP-[0-9]{3} — /) {
+          finish_prev()
+          cur = substr($0, 5, 6)
+          print $0 > out
+          next
+        }
+        if (cur == id && $0 ~ /^## /) {
+          finish_prev()
+          cur = ""
+          print $0 > out
+          next
+        }
+        if (cur == id) {
+          if ($0 ~ /^- \*\*Status:\*\*/) {
+            found = 1
+            print "- **Status:** enforced" > out
+            next
+          }
+          if ($0 ~ /^- \*\*Detect:\*\*/) {
+            has_det = 1
+            if (dcmd != "") {
+              print format_det(dcmd, rval) > out
+              det_written = 1
+              next
+            } else if (rval != "") {
+              line = $0
+              sub(/[[:space:]]*·[[:space:]]*ratchet.*/, "", line)
+              print line " · ratchet " rval > out
+              det_written = 1
+              next
+            }
+            det_written = 1
+          }
+        }
+        print $0 > out
+      }
+      END {
+        finish_prev()
+        if (!found) print "NOT_FOUND"
+        else if (!has_det && dcmd == "") print "NO_DETECT"
+        else print "OK"
+      }
+    ' "$PLAYBOOK_FILE")
+    if [ "$ENF_RES" = "NOT_FOUND" ]; then
+      rm -f "$TMP"; _release_lock; die "enforce: $TARGET_ID not found" 1
+    elif [ "$ENF_RES" = "NO_DETECT" ]; then
+      rm -f "$TMP"; _release_lock; die "enforce: $TARGET_ID has no Detect rule (pass --detect \"<cmd>\")" 2
+    fi
+    mv -f "$TMP" "$PLAYBOOK_FILE" || { rm -f "$TMP"; _release_lock; die "write failed" 2; }
+    _update_frontmatter_date "$PLAYBOOK_FILE" || true
+    _release_lock
+    echo "playbook: $TARGET_ID → enforced"
+    ;;
+
+  check)
+    PROMOTE=false
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --promote-enforced) PROMOTE=true; shift ;;
+        *) die "check: unknown option $1" 2 ;;
+      esac
+    done
+    [ -f "$PLAYBOOK_FILE" ] || { echo "playbook check: no $PLAYBOOK_FILE"; exit 0; }
+    CHECK_ROWS=$(awk '
+      function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+      function flush() {
+        if (eid == "") return
+        st_low = tolower(estatus)
+        if ((st_low ~ /^active/ || st_low ~ /^enforced/) && edetect != "") {
+          printf "%s\t%s\t%s\n", eid, st_low, edetect
+        }
+      }
+      BEGIN { in_entries=0; in_comment=0; eid="" }
+      /<!--/ { in_comment=1 }
+      in_comment { if (/-->/) in_comment=0; next }
+      /^## Entries[[:space:]]*$/ { in_entries=1; next }
+      !in_entries { next }
+      /^## / { flush(); eid=""; in_entries=0; next }
+      /^### AP-[0-9]{3} — / { flush(); eid=substr($0,5,6); estatus=""; edetect=""; next }
+      eid != "" {
+        if ($0 ~ /^- \*\*Status:\*\*/) { v=$0; sub(/^- \*\*Status:\*\*[[:space:]]*/,"",v); estatus=trim(v) }
+        else if ($0 ~ /^- \*\*Detect:\*\*/) { v=$0; sub(/^- \*\*Detect:\*\*[[:space:]]*/,"",v); gsub(/\t/, " ", v); edetect=trim(v) }
+      }
+      END { flush() }
+    ' "$PLAYBOOK_FILE")
+    if [ -z "$CHECK_ROWS" ]; then
+      echo "playbook check: 0 active/enforced Detect rules"
+      exit 0
+    fi
+    FAILED=0
+    PROMOTE_IDS=()
+    while IFS=$'\t' read -r cid cst cdet; do
+      [ -n "$cid" ] || continue
+      ratchet=""
+      if printf '%s' "$cdet" | grep -qE 'ratchet[[:space:]:]+[0-9]+'; then
+        ratchet=$(printf '%s' "$cdet" | sed -E 's/.*ratchet[[:space:]:]+([0-9]+).*/\1/')
+      fi
+      cmd=$(printf '%s' "$cdet" | sed -E 's/[[:space:]]*·[[:space:]]*ratchet.*$//')
+      if printf '%s' "$cmd" | grep -qE '^`.*`$'; then
+        cmd=$(printf '%s' "$cmd" | sed -E 's/^`//; s/`$//')
+      fi
+      [ -n "$cmd" ] || continue
+      if [ -n "$ratchet" ]; then
+        raw=$(eval "$cmd" 2>/dev/null || true)
+        n=$(printf '%s' "$raw" | tr -dc '0-9')
+        n=${n:-0}
+        if [ "$n" -gt "$ratchet" ]; then
+          echo "FAIL $cid ($n > $ratchet)"
+          FAILED=1
+        elif [ "$n" -lt "$ratchet" ]; then
+          echo "PASS $cid ($n < $ratchet — tighten ratchet to $n)"
+          [[ "$cst" == active* ]] && PROMOTE_IDS+=("$cid")
+        else
+          echo "PASS $cid ($n == $ratchet)"
+          [[ "$cst" == active* ]] && PROMOTE_IDS+=("$cid")
+        fi
+      else
+        if eval "$cmd" >/dev/null 2>&1; then
+          echo "PASS $cid"
+          [[ "$cst" == active* ]] && PROMOTE_IDS+=("$cid")
+        else
+          echo "FAIL $cid"
+          FAILED=1
+        fi
+      fi
+    done <<< "$CHECK_ROWS"
+    if [ "$PROMOTE" = true ] && [ ${#PROMOTE_IDS[@]} -gt 0 ]; then
+      for pid in "${PROMOTE_IDS[@]}"; do
+        bash "$0" status "$pid" enforced >/dev/null
+        echo "playbook: promoted $pid → enforced"
+      done
+    fi
+    exit "$FAILED"
+    ;;
+
+  prune)
+    STALE_MODE=false THRESHOLD=20
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --stale) STALE_MODE=true; shift ;;
+        --threshold)
+          [[ "${2:-}" =~ ^[0-9]+$ ]] || die "prune: --threshold requires integer" 2
+          THRESHOLD="$2"; shift 2 ;;
+        *) die "prune: unknown option $1" 2 ;;
+      esac
+    done
+    [ "$STALE_MODE" = true ] || die "usage: prune --stale [--threshold N]" 2
+    [ -f "$PLAYBOOK_FILE" ] || { echo "No playbook ($PLAYBOOK_FILE)."; exit 0; }
+    METRICS_DIR="${DEVFLOW_METRICS_DIR:-$DF_WORKSPACE/.devflow-metrics}"
+    PB_JSONL="$METRICS_DIR/playbook.jsonl"
+
+    ENTRIES=$(awk '
+      function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+      function flush() {
+        if (eid == "") return
+        st_low = tolower(estatus)
+        if (st_low ~ /^active/ || st_low ~ /^enforced/) {
+          printf "%s\t%s\t%s\n", eid, eglobs, etitle
+        }
+      }
+      BEGIN { in_entries=0; in_comment=0; eid="" }
+      /<!--/ { in_comment=1 }
+      in_comment { if (/-->/) in_comment=0; next }
+      /^## Entries[[:space:]]*$/ { in_entries=1; next }
+      !in_entries { next }
+      /^## / { flush(); eid=""; in_entries=0; next }
+      /^### AP-[0-9]{3} — / {
+        flush()
+        eid=substr($0,5,6)
+        etitle=$0; sub(/^### AP-[0-9]{3}[[:space:]]*(—|-)[[:space:]]*/,"",etitle)
+        estatus=""; eglobs=""
+        next
+      }
+      eid != "" {
+        if ($0 ~ /^- \*\*Status:\*\*/) { v=$0; sub(/^- \*\*Status:\*\*[[:space:]]*/,"",v); estatus=trim(v) }
+        else if ($0 ~ /^- \*\*Scope:\*\*/) {
+          v=$0; sub(/^- \*\*Scope:\*\*[[:space:]]*/,"",v); split(v, pts, "·")
+          eglobs=trim(pts[1]); gsub(/`/, "", eglobs)
+        }
+      }
+      END { flush() }
+    ' "$PLAYBOOK_FILE")
+    [ -n "$ENTRIES" ] || { echo "No active/enforced playbook entries."; exit 0; }
+
+    WS_FILES=""
+    if git rev-parse --git-dir >/dev/null 2>&1; then
+      WS_FILES=$(git ls-files --cached --others --exclude-standard 2>/dev/null || true)
+    fi
+    if [ -z "$WS_FILES" ]; then
+      WS_FILES=$(find . -maxdepth 4 -type f ! -path './.git/*' ! -path './node_modules/*' ! -path './.devflow-*' 2>/dev/null | sed 's#^\./##' || true)
+    fi
+
+    STALE_CNT=0
+    while IFS=$'\t' read -r pid pglobs ptitle; do
+      [ -n "$pid" ] || continue
+      q_cnt=0
+      if [ -f "$PB_JSONL" ] && [ -n "$HAS_JQ" ]; then
+        q_cnt=$(jq -s --arg id "$pid" '[.[] | select(.event == "playbook.query") | .ids[]? | select(. == $id)] | length' "$PB_JSONL" 2>/dev/null || echo 0)
+      fi
+      cite_cnt=0
+      if [ -d devflow/features ]; then
+        cite_cnt=$( (grep -rcF "[playbook:$pid]" devflow/features/*/*.md 2>/dev/null || true) | awk -F: '{s+=$NF} END{print s+0}' )
+      fi
+      scope_matches=1
+      if [ -n "$WS_FILES" ] && [ -n "$pglobs" ]; then
+        scope_matches=$(FILES_NL="$WS_FILES" GLOBS="$pglobs" awk '
+          function trim(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+          function glob_to_re(g,    i, ch, re, has_slash) {
+            gsub(/`/, "", g); g = trim(g)
+            has_slash = (index(g, "/") > 0)
+            re = ""; i = 1
+            while (i <= length(g)) {
+              if (substr(g, i, 3) == "**/") { re = re "(^|.*/)"; i += 3; continue }
+              if (substr(g, i, 3) == "/**") { re = re "(/.*|$)"; i += 3; continue }
+              if (substr(g, i, 2) == "**") { re = re ".*"; i += 2; continue }
+              ch = substr(g, i, 1)
+              if (ch == "*") re = re "[^/]*"
+              else if (ch == "?") re = re "[^/]"
+              else if (index(".+()[]{}^$|", ch) > 0) re = re "\\" ch
+              else re = re ch
+              i++
+            }
+            if (!has_slash && substr(re, 1, 7) != "(^|.*/)") return "(^|.*/)" re "$"
+            return "^" re "$"
+          }
+          BEGIN {
+            nf = split(ENVIRON["FILES_NL"], fl, "\n")
+            ng = split(ENVIRON["GLOBS"], gl, ",")
+            for (k = 1; k <= ng; k++) gre[k] = glob_to_re(gl[k])
+            cnt = 0
+            for (i = 1; i <= nf; i++) {
+              f = trim(fl[i]); if (f == "") continue
+              for (k = 1; k <= ng; k++) {
+                if (f ~ gre[k]) { cnt++; break }
+              }
+            }
+            print cnt
+          }
+        ')
+      fi
+      reason=""
+      if [ "${q_cnt:-0}" -ge "$THRESHOLD" ] && [ "${cite_cnt:-0}" -eq 0 ]; then
+        reason="queried>=${THRESHOLD}_uncited"
+      elif [ "${scope_matches:-1}" -eq 0 ]; then
+        reason="no_scope_files_on_disk"
+      fi
+      if [ -n "$reason" ]; then
+        printf 'STALE\t%s\tqueried=%s\tcitations=%s\tscope_matches=%s\treason=%s\t%s\n' \
+          "$pid" "$q_cnt" "$cite_cnt" "$scope_matches" "$reason" "$ptitle"
+        STALE_CNT=$((STALE_CNT + 1))
+      fi
+    done <<< "$ENTRIES"
+    if [ "$STALE_CNT" -eq 0 ]; then
+      echo "No stale playbook entries."
+    fi
     ;;
 
   recurrence)

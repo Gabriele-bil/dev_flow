@@ -23,6 +23,7 @@ Aggregate and visualize the local telemetry folder `.devflow-metrics/` (gitignor
 - **Feature lifecycle & funnel**: features started vs completed, completion rate, planned vs touched files, code delta (LOC added/deleted, test LOC).
 - **Workflow feedback**: user experience notes recorded at feature completion.
 - **PR risk calibration**: risk score breakdown (`low`/`normal`/`high`), agent escalations, and false-low rate (reverts, 14-day hotfixes, `backprop` escapes) from `risk.jsonl`.
+- **AI Playbook effectiveness**: query counts, additions, `Seen` dedups, and post-injection recurrence rate (`playbook.recurrence` vs `playbook.query`) from `playbook.jsonl`.
 - **Usage**: sessions by source/host/plugin version/model/adapter, prompts, share of slash commands, devflow commands typed.
 - **Quality & stability**: tool execution success (`tool_success_rate`, excluding no-match search / expected fail-first), retry loop counts, re-reads of the same file, checks run outside `verify-stamp.sh`, and tool calls per pipeline step, from `observe.sh`.
 - **Velocity & queries**: feature lead time, time per status, agent vs human wait time (`features.jsonl`), API calls, human interventions (`ask` + free prompts), explore/edit ratio, and per-MCP latency/error rate.
@@ -78,6 +79,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs`, `risk` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
+| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs`, `risk`, `playbook` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
 | Executes | `${CLAUDE_PLUGIN_ROOT}/scripts/metrics.sh` |
 | Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md`, `references/indicators.md` |

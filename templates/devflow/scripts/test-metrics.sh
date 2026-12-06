@@ -393,6 +393,30 @@ RISK_TEXT=$(bash "$METRICS_SH")
 assert_contains "risk text: prints PR Risk Calibration" "$RISK_TEXT" "PR Risk Calibration"
 teardown
 
+# T_PLAYBOOK: playbook.jsonl post-injection recurrence rate
+setup
+mkdir -p .devflow-metrics
+cat > .devflow-metrics/playbook.jsonl <<'JSONL'
+{"schema":2,"ts":"2026-12-01T10:00:00Z","event":"playbook.query","step":"implement","ids":["AP-001","AP-002"],"paths_count":2,"feature":"001_a"}
+{"schema":2,"ts":"2026-12-01T11:00:00Z","event":"playbook.query","step":"implement","ids":["AP-001"],"paths_count":1,"feature":"002_b"}
+{"schema":2,"ts":"2026-12-01T12:00:00Z","event":"playbook.add","id":"AP-003","source":"ship","status":"candidate","feature":"002_b"}
+{"schema":2,"ts":"2026-12-01T13:00:00Z","event":"playbook.seen","id":"AP-001","seen":2,"source":"ship","feature":"002_b"}
+{"schema":2,"ts":"2026-12-01T14:00:00Z","event":"playbook.recurrence","id":"AP-001","feature":"002_b"}
+JSONL
+PB_OUT=$(bash "$METRICS_SH" --json)
+assert_equals "playbook: queries == 2" "$(echo "$PB_OUT" | jq '.playbook.queries')" "2"
+assert_equals "playbook: additions == 1" "$(echo "$PB_OUT" | jq '.playbook.additions')" "1"
+assert_equals "playbook: seen_hits == 1" "$(echo "$PB_OUT" | jq '.playbook.seen_hits')" "1"
+assert_equals "playbook: recurrences == 1" "$(echo "$PB_OUT" | jq '.playbook.recurrences')" "1"
+assert_equals "playbook: injected_feature_pairs == 3" "$(echo "$PB_OUT" | jq '.playbook.injected_feature_pairs')" "3"
+assert_equals "playbook: post_injection_recurrences == 1" "$(echo "$PB_OUT" | jq '.playbook.post_injection_recurrences')" "1"
+assert_equals "playbook: overall recurrence_rate_pct == 33.3" "$(echo "$PB_OUT" | jq '.playbook.recurrence_rate_pct')" "33.3"
+assert_equals "playbook: AP-001 recurrence_rate_pct == 50" "$(echo "$PB_OUT" | jq '.playbook.by_id[] | select(.id=="AP-001") | .recurrence_rate_pct')" "50"
+PB_TEXT=$(bash "$METRICS_SH")
+assert_contains "playbook text: prints AI Playbook" "$PB_TEXT" "AI Playbook"
+assert_contains "playbook text: prints Post-Inject Rate" "$PB_TEXT" "Post-Inject Rate"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

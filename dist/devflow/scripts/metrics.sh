@@ -155,6 +155,7 @@ read_log "$METRICS_DIR/verifications.jsonl" feature > "$ROWS/verifications.json"
 read_log "$METRICS_DIR/reviews.jsonl" feature > "$ROWS/reviews.json"
 read_log "$METRICS_DIR/runs.jsonl" feature > "$ROWS/runs.json"
 read_log "$METRICS_DIR/risk.jsonl" feature > "$ROWS/risk.json"
+read_log "$METRICS_DIR/playbook.jsonl" feature > "$ROWS/playbook.json"
 
 # Collect sessions belonging to --feature so session-scoped logs (context,
 # sessions, filter-stats, observe, learnings) filter cleanly when --feature is set.
@@ -198,7 +199,8 @@ if [ -n "$EXPORT_FORMAT" ]; then
     --slurpfile verifications "$ROWS/verifications.json" \
     --slurpfile reviews "$ROWS/reviews.json" \
     --slurpfile runs "$ROWS/runs.json" \
-    --slurpfile risk "$ROWS/risk.json" '
+    --slurpfile risk "$ROWS/risk.json" \
+    --slurpfile playbook "$ROWS/playbook.json" '
     def tag($name): map(. + {log: $name, schema: (.schema // 1)});
     (
       ($turns[0] | tag("turns"))
@@ -215,6 +217,7 @@ if [ -n "$EXPORT_FORMAT" ]; then
       + ($reviews[0] | tag("reviews"))
       + ($runs[0] | tag("runs"))
       + ($risk[0] | tag("risk"))
+      + ($playbook[0] | tag("playbook"))
     ) | sort_by(.ts // "")')
   ROW_CNT=$(printf '%s' "$EXPORT_ROWS" | jq 'length')
   if [ "$EXPORT_FORMAT" = "ndjson" ]; then
@@ -1016,6 +1019,50 @@ RISK_JSON=$(jq -n --slurpfile risk "$ROWS/risk.json" --slurpfile feats "$ROWS/fe
     false_low_rate_pct: (if ($lows | length) > 0 then (($false_lows * 1000 / ($lows | length) | round) / 10) else 0 end)
   }')
 
+# ── 8c. AI Playbook Effectiveness (.devflow-metrics/playbook.jsonl) ──────────
+PLAYBOOK_JSON=$(jq -n --slurpfile pb "$ROWS/playbook.json" '
+  def r1: (. * 10 | round) / 10;
+  ($pb[0]) as $pb |
+  ([$pb[] | select(.event == "playbook.query")]) as $queries |
+  ([$pb[] | select(.event == "playbook.add")]) as $adds |
+  ([$pb[] | select(.event == "playbook.seen")]) as $seens |
+  ([$pb[] | select(.event == "playbook.recurrence")]) as $recs |
+  ([
+    $queries[] as $q |
+    ($q.ids // [])[] as $id |
+    { id: $id, fkey: ($q.feature // $q.session // $q.ts // "unknown") }
+  ]) as $inj_pairs |
+  ($inj_pairs | unique | length) as $total_pairs |
+  ([
+    $recs[] as $r |
+    select(
+      ($inj_pairs | any(.id == $r.id and ((($r.feature // "") == "") or (.fkey == $r.feature) or (.fkey == "unknown"))))
+    )
+  ] | length) as $post_recs |
+  (([$inj_pairs[].id] + [$recs[].id] + [$adds[].id] + [$seens[].id]) | map(select(. != null and . != "")) | unique) as $all_ids |
+  ($all_ids | map(. as $id |
+    ([$queries[] | select((.ids // []) | index($id) != null)]) as $iq |
+    ([$inj_pairs[] | select(.id == $id) | .fkey] | unique | length) as $if_cnt |
+    ([$recs[] | select(.id == $id)] | length) as $rc_cnt |
+    {
+      id: $id,
+      queries: ($iq | length),
+      injected_features: $if_cnt,
+      recurrences: $rc_cnt,
+      recurrence_rate_pct: (if $if_cnt > 0 then (($rc_cnt * 100 / $if_cnt) | r1) else 0 end)
+    }
+  ) | sort_by([-.recurrence_rate_pct, -.recurrences, -.queries, .id])) as $by_id |
+  {
+    queries: ($queries | length),
+    additions: ($adds | length),
+    seen_hits: ($seens | length),
+    recurrences: ($recs | length),
+    injected_feature_pairs: $total_pairs,
+    post_injection_recurrences: $post_recs,
+    recurrence_rate_pct: (if $total_pairs > 0 then (($post_recs * 100 / $total_pairs) | r1) else 0 end),
+    by_id: $by_id
+  }')
+
 # ── 9. Unified Payload ────────────────────────────────────────────────────────
 PAYLOAD=$(
   jq -n \
@@ -1034,6 +1081,7 @@ PAYLOAD=$(
     --argjson queries "$QUERIES_JSON" \
     --argjson features "$FEATURES_JSON" \
     --argjson risk "$RISK_JSON" \
+    --argjson playbook "$PLAYBOOK_JSON" \
     '{
       ts: $ts,
       filter: (if $feature != "" then $feature else null end),
@@ -1049,7 +1097,8 @@ PAYLOAD=$(
       velocity: $velocity,
       queries: $queries,
       features: $features,
-      risk: $risk
+      risk: $risk,
+      playbook: $playbook
     }'
 )
 
@@ -1283,6 +1332,21 @@ if [ "$RISK_TOTAL" -gt 0 ]; then
     "$RISK_TOTAL" "$(q '.risk.low')" "$(q '.risk.normal')" "$(q '.risk.high')" "$(q '.risk.avg_score')"
   printf '  Agent Escalations:   %s · False Lows: %s (%s%%)\n' \
     "$(q '.risk.agent_escalations')" "$(q '.risk.false_lows')" "$(q '.risk.false_low_rate_pct')"
+fi
+
+PB_TOTAL=$(q '(.playbook.queries // 0) + (.playbook.additions // 0) + (.playbook.seen_hits // 0) + (.playbook.recurrences // 0)')
+if [ "$PB_TOTAL" -gt 0 ]; then
+  HAS_ANY=1
+  echo ""
+  echo "📖 AI Playbook (playbook.jsonl)"
+  echo "────────────────────────────────────────────────────────────────────────"
+  printf '  Events:              %s queries · %s additions · %s seen · %s recurrences\n' \
+    "$(q '.playbook.queries')" "$(q '.playbook.additions')" "$(q '.playbook.seen_hits')" "$(q '.playbook.recurrences')"
+  printf '  Post-Inject Rate:    %s%% (%s/%s injected rule-feature pairs)\n' \
+    "$(q '.playbook.recurrence_rate_pct')" "$(q '.playbook.post_injection_recurrences')" "$(q '.playbook.injected_feature_pairs')"
+  if [ "$(q '.playbook.by_id | length')" -gt 0 ]; then
+    q '.playbook.by_id[:5][] | "    • " + .id + ": " + (.queries | tostring) + " queries (" + (.injected_features | tostring) + " features), " + (.recurrences | tostring) + " recurrences (" + (.recurrence_rate_pct | tostring) + "%)"'
+  fi
 fi
 
 if [ "$HAS_ANY" -eq 0 ]; then

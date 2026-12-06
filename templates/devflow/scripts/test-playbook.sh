@@ -176,5 +176,72 @@ assert_eq "lint exits 2 on bad entry" "2" "$rc"
 assert_contains "lint flags scope" "Scope must include a concrete path/glob" "$lint_bad"
 assert_contains "lint flags fix" "Fix must name a concrete path or" "$lint_bad"
 
+# 10. Per-slice query extraction (--plan <plan.md> --slice N)
+mkdir -p devflow/features/012_sliced src/api src/ui
+touch src/api/orders.ts src/ui/button.tsx
+cat > devflow/features/012_sliced/plan.md <<'EOF'
+# Plan - Sliced
+**Status:** implementing
+
+## File List
+
+**Slice 1 — Contracts** (deps: none)
+### 001. `src/api/types.ts` - create [done]
+
+**Slice 2 — API** (deps: 1)
+### 002. `src/api/orders.ts` - create [pending]
+
+**Slice 3 — UI** (deps: 1)
+### 003. `src/ui/button.tsx` - create [pending]
+EOF
+q_slice2=$(bash "$PLAYBOOK_SH" query --plan devflow/features/012_sliced/plan.md --slice 2 --feature 012_sliced)
+assert_contains "slice 2 query matches AP-001 (src/api/*.ts)" "AP-001" "$q_slice2"
+assert_not_contains "slice 2 query excludes AP-003 (src/mod1)" "AP-003" "$q_slice2"
+
+# 11. Detect checks (active + enforced) and enforce promotion
+# Remove bad AP-007 first
+sed -i.bak '/^### AP-007/,$d' devflow/playbook.md && rm -f devflow/playbook.md.bak
+bash "$PLAYBOOK_SH" enforce AP-001 --detect "echo 0" --ratchet 0 >/dev/null
+assert_contains "enforce sets Status: enforced" "- **Status:** enforced" "$(cat devflow/playbook.md)"
+assert_contains "enforce writes Detect ratchet" "- **Detect:** \`echo 0\` · ratchet 0" "$(cat devflow/playbook.md)"
+
+out_chk_ok=$(bash "$PLAYBOOK_SH" check)
+assert_contains "check passes AP-001 ratchet 0" "PASS AP-001 (0 == 0)" "$out_chk_ok"
+
+# Active entry with Detect passes with --promote-enforced
+bash "$PLAYBOOK_SH" add \
+  --title "No console log in API" \
+  --scope "src/api/*.ts" \
+  --status "active" \
+  --anti-pattern "Using console.log" \
+  --fix "Use \`logger\` in src/api/logger.ts" \
+  --detect "\`echo 0\` · ratchet 0" >/dev/null
+out_prom=$(bash "$PLAYBOOK_SH" check --promote-enforced)
+assert_contains "check --promote-enforced promotes active entry" "promoted AP-007 → enforced" "$out_prom"
+
+# Failing ratchet exits 1
+bash "$PLAYBOOK_SH" enforce AP-007 --detect "echo 2" --ratchet 0 >/dev/null
+set +e
+out_chk_fail=$(bash "$PLAYBOOK_SH" check 2>&1)
+rc_chk=$?
+set -e
+assert_eq "check fails when count > ratchet" "1" "$rc_chk"
+assert_contains "check failure names AP-007" "FAIL AP-007 (2 > 0)" "$out_chk_fail"
+
+# 12. prune --stale flags queried >= threshold with zero citations AND missing scope files
+mkdir -p .devflow-metrics
+: > .devflow-metrics/playbook.jsonl
+for i in $(seq 1 20); do
+  printf '{"ts":"2026-12-01T10:00:00Z","event":"playbook.query","ids":["AP-001","AP-003"]}\n' >> .devflow-metrics/playbook.jsonl
+done
+# Cite AP-003 in plan.md so AP-003 is NOT stale for uncited reason (and create src/mod1/a.ts so scope exists)
+mkdir -p src/mod1
+touch src/mod1/a.ts
+printf '\nApplied [playbook:AP-003]\n' >> devflow/features/012_sliced/plan.md
+
+out_stale=$(bash "$PLAYBOOK_SH" prune --stale --threshold 20)
+assert_contains "prune --stale flags AP-001 (20 queries, 0 citations)" "STALE	AP-001" "$out_stale"
+assert_not_contains "prune --stale skips AP-003 (cited in plan.md + scope exists)" "STALE	AP-003" "$out_stale"
+
 echo "test-playbook: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

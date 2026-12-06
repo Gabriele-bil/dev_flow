@@ -17,7 +17,7 @@ Wave-based DAG scheduler for interactive `devflow.implement` when `**Complexity:
    - Dispatch `@devflow/agents/slice-implementer.md` per slice simultaneously:
      - Claude Code: `Agent`, `subagent_type: "devflow:slice-implementer"`, `model` from `[route: light|mid|strong]` (`haiku`/`sonnet`/`opus`, default `sonnet`).
      - Antigravity: `invoke_subagent`, subagent `slice-implementer`, `Workspace: 'inherit'`, `Model` from `[route:]` (`light`→`flash_lite`, `mid`→`inherit`, `strong`→`pro`). If `invoke_subagent` blocks sequentially, dispatch slices one by one (retaining tier routing and clean context).
-   - Prompt includes: `Slice: N`, `Files owned` (exact File List paths), `Contracts` (Slice 1 files), verbatim 4-part briefs, `Carry forward` constraints, up to 3 relevant `playbook.sh query --paths <slice files> --step implement --max 3 --feature [NNN]` lines (when `devflow/playbook.md` exists), adapter + app dir + `steps/implement.md` path, and hard prohibition on `plan.md`/state/global stamps.
+   - Prompt includes: `Slice: N`, `Files owned` (exact File List paths), `Contracts` (Slice 1 files), verbatim 4-part briefs, `Carry forward` constraints, `Playbook:` subset (when `devflow/playbook.md` exists, extracted deterministically via `bash "@devflow/scripts/playbook.sh" query --plan devflow/features/[NNN]_[name]/plan.md --slice <N> --step implement --max 3 --feature [NNN]`), adapter + app dir + `steps/implement.md` path, and hard prohibition on `plan.md`/state/global stamps.
 4. **Collect & reconcile (orchestrator only):**
    - Append returned `DEVIATIONS:` and `FLAGS:` to `plan.md` in ascending slice order.
    - Queue returned `REGISTRY:` candidates for Step 7.
