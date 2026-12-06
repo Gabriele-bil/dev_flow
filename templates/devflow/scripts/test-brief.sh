@@ -225,25 +225,25 @@ PROTECTED_PATHS=""
 IN_SLICE1=1
 HAS_SLICE_HDR=$(grep -c '^####[[:space:]]*Slice ' "$PLAN" 2>/dev/null || true)
 while IFS= read -r line; do
-  if printf '%s' "$line" | grep -qE '^####[[:space:]]*Slice '; then
-    if printf '%s' "$line" | grep -qE '^####[[:space:]]*Slice[[:space:]]+1([^0-9]|$)'; then
+  if grep -qE '^####[[:space:]]*Slice ' <<< "$line"; then
+    if grep -qE '^####[[:space:]]*Slice[[:space:]]+1([^0-9]|$)' <<< "$line"; then
       IN_SLICE1=1
     else
       IN_SLICE1=0
     fi
     continue
   fi
-  if printf '%s' "$line" | grep -qE '^###[[:space:]]+[0-9]+\.'; then
+  if grep -qE '^###[[:space:]]+[0-9]+\.' <<< "$line"; then
     fpath=$(printf '%s' "$line" | grep -oE '`[^`]+`' | head -1 | tr -d '`')
     [ -n "$fpath" ] || continue
     case "$fpath" in
-      *test*|*spec*|*_test.*|e2e/*|integration_test/*|.maestro/*) continue ;;
+      *test*|*spec*|e2e/*|.maestro/*) continue ;;
     esac
     if [ "${HAS_SLICE_HDR:-0}" -gt 0 ] && [ "$IN_SLICE1" -eq 1 ]; then
       SLICE1_PATHS="${SLICE1_PATHS}${SLICE1_PATHS:+$'\n'}${fpath}"
     else
       # When unsliced or in slices >= 2, files with Contract/Type/Schema/Interface names can be contract or impl:
-      if [ "${HAS_SLICE_HDR:-0}" -eq 0 ] && printf '%s' "$line" | grep -qiE 'contract|type|schema|interface|model|dto'; then
+      if [ "${HAS_SLICE_HDR:-0}" -eq 0 ] && grep -qiE 'contract|type|schema|interface|model|dto' <<< "$line"; then
         SLICE1_PATHS="${SLICE1_PATHS}${SLICE1_PATHS:+$'\n'}${fpath}"
       else
         PROTECTED_PATHS="${PROTECTED_PATHS}${PROTECTED_PATHS:+$'\n'}${fpath}"

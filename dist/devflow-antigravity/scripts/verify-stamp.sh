@@ -220,13 +220,13 @@ cmd_run() {
   secs=$((SECONDS - start))
   case "$name" in test*|e2e*) c=$(counts "$log") ;; *) c="" ;; esac
   if [ $rc -eq 0 ]; then
-    status=pass
+    status="pass"
   elif [ $rc -eq 124 ] && [ "$reason" = "stalled" ]; then
-    status=stalled
+    status="stalled"
   elif [ $rc -eq 124 ] && [ "$limit" -gt 0 ] && [ "$secs" -ge "$limit" ]; then
-    status=timeout
+    status="timeout"
   else
-    status=fail
+    status="fail"
   fi
 
   if [ -n "$HAS_JQ" ]; then

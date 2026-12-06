@@ -22,7 +22,7 @@ assert_equals() {
 
 assert_contains() {
   local label="$1" haystack="$2" needle="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then pass "$label"; else fail "$label" "'$needle' not in: $haystack"; fi
+  if grep -qF -- "$needle" <<< "$haystack"; then pass "$label"; else fail "$label" "'$needle' not in: $haystack"; fi
 }
 
 st() { bash "$STATE_SH" "$@" 2>&1; }
@@ -129,7 +129,7 @@ feature 016_draft draft
 out=$(st set task clarified 016); rc=$?
 assert_equals "set: task draft -> clarified refused (read-only)" "$rc" "2"
 assert_contains "set: task clarified refusal explained" "$out" "not a legal transition"
-assert_contains "set: task draft -> done allowed" "$(st set task done 016)" "task.md: draft → done"
+assert_contains "set: task draft -> done allowed" "$(st set task 'done' 016)" "task.md: draft → done"
 out=$(st set task "done" 004)
 assert_contains "set: task status" "$out" "task.md: clarified → done"
 assert_equals "set: task_status cached" "$(jq -r .task_status .devflow-state.json)" "done"

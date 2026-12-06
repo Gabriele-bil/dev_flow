@@ -43,10 +43,10 @@ done
 
 echo "--- T2: 6th call within window blocked ---"
 out=$(run_hook)
-echo "$out" | grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' \
+grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' <<< "$out" \
   && assert "6th call blocked" pass \
   || assert "6th call blocked (output: '$out')" fail
-echo "$out" | grep -qF "devflow.implement parallel slice waves" \
+grep -qF "devflow.implement parallel slice waves" <<< "$out" \
   && assert "block reason covers both ship and implement wave orchestrator" pass \
   || assert "block reason covers both ship and implement wave orchestrator" fail
 

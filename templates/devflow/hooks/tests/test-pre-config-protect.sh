@@ -33,7 +33,7 @@ expect_block() {
   local label="$1" file_path="$2"
   local out
   out=$(run_hook "$file_path")
-  echo "$out" | grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' \
+  grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' <<< "$out" \
     && assert "$label blocked" pass \
     || assert "$label blocked (output: '$out')" fail
 }

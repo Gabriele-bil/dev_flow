@@ -18,7 +18,7 @@ assert_eq() {
   if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi
 }
 assert_contains() {
-  if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi
+  if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi
 }
 
 setup() {
@@ -33,7 +33,7 @@ setup() {
 
 teardown() {
   local tmp="$T"
-  cd "$ORIG_DIR"
+  cd "$ORIG_DIR" || return
   rm -rf "$tmp"
   T=""
 }

@@ -21,7 +21,7 @@ assert_eq() {
 
 assert_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     PASS=$((PASS + 1))
   else
     echo "FAIL: $label — expected to contain '$needle' in: $haystack" >&2
@@ -31,7 +31,7 @@ assert_contains() {
 
 assert_not_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     echo "FAIL: $label — did NOT expect to contain '$needle'" >&2
     FAIL=$((FAIL + 1))
   else

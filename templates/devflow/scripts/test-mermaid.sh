@@ -16,7 +16,7 @@ assert_eq() {
   if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi
 }
 assert_contains() {
-  if printf '%s\n' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "missing '$3' in: $2"; fi
+  if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "missing '$3' in: $2"; fi
 }
 
 cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; TMP=""; }
@@ -115,7 +115,7 @@ EOF
 set +e
 out=$(bash "$VM_SH" --no-mmdc --max-nodes 3 "$TMP/big.md" 2>&1)
 rc_warn=$?
-out_strict=$(bash "$VM_SH" --no-mmdc --max-nodes 3 --strict "$TMP/big.md" 2>&1)
+bash "$VM_SH" --no-mmdc --max-nodes 3 --strict "$TMP/big.md" >/dev/null 2>&1
 rc_strict=$?
 set -e
 assert_eq "T7a: >max-nodes without --strict still exits 0 (warning)" "$rc_warn" "0"

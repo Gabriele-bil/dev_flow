@@ -23,7 +23,7 @@ assert_eq() {
 
 assert_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     PASS=$((PASS + 1))
   else
     echo "FAIL: $label — expected to contain '$needle'" >&2
@@ -34,7 +34,7 @@ assert_contains() {
 
 assert_not_contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if grep -qF -- "$needle" <<< "$haystack"; then
     echo "FAIL: $label — did NOT expect to contain '$needle'" >&2
     FAIL=$((FAIL + 1))
   else
@@ -231,7 +231,7 @@ assert_contains "check failure names AP-007" "FAIL AP-007 (2 > 0)" "$out_chk_fai
 # 12. prune --stale flags queried >= threshold with zero citations AND missing scope files
 mkdir -p .devflow-metrics
 : > .devflow-metrics/playbook.jsonl
-for i in $(seq 1 20); do
+for _ in $(seq 1 20); do
   printf '{"ts":"2026-12-01T10:00:00Z","event":"playbook.query","ids":["AP-001","AP-003"]}\n' >> .devflow-metrics/playbook.jsonl
 done
 # Cite AP-003 in plan.md so AP-003 is NOT stale for uncited reason (and create src/mod1/a.ts so scope exists)

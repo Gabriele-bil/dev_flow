@@ -41,7 +41,7 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "check-doc-impact:
 
 if [[ -n "$BASE" ]]; then
   git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "check-doc-impact: unknown ref '$BASE'" >&2; exit 64; }
-  if git log --format=%B "$BASE"...HEAD | grep -q 'Docs-Impact: none'; then
+  if git log --format=%B "$BASE"...HEAD | grep -c 'Docs-Impact: none' >/dev/null; then
     echo "✓ check-doc-impact: skipped (Docs-Impact: none in range)"; exit 0
   fi
   CHANGED="$(git diff --name-only "$BASE"...HEAD)"

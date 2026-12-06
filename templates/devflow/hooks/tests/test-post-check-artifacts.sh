@@ -23,7 +23,7 @@ EOF
 PAYLOAD=$(jq -cn --arg cwd "$T" --arg fp "$T/devflow/features/001_demo/task.md" \
   '{hook_event_name:"PostToolUse", tool_name:"Write", cwd:$cwd, tool_input:{file_path:$fp}}')
 out=$(printf '%s' "$PAYLOAD" | DEVFLOW_METRICS_DIR="$T/.devflow-metrics" bash "$HOOK_SH")
-if printf '%s' "$out" | grep -qF "check-task flagged"; then
+if grep -qF "check-task flagged" <<< "$out"; then
   pass "T1a: emits check-task context on broken task.md"
 else
   fail "T1a: output" "$out"

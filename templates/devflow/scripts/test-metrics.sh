@@ -21,7 +21,7 @@ assert_equals() {
 
 assert_contains() {
   local label="$1" haystack="$2" needle="$3"
-  if echo "$haystack" | grep -q "$needle" 2>/dev/null; then
+  if grep -q "$needle" <<< "$haystack" 2>/dev/null; then
     pass "$label"
   else
     fail "$label" "'$needle' not in output"
@@ -452,6 +452,16 @@ P2_TEXT=$(bash "$METRICS_SH")
 assert_contains "p2 text: prints Fetch Cache" "$P2_TEXT" "Fetch Cache:"
 assert_contains "p2 text: prints Hook Overhead" "$P2_TEXT" "Hook Overhead"
 assert_contains "p2 text: prints context7/query-docs" "$P2_TEXT" "context7/query-docs"
+teardown
+
+# envelope: run_id read from $DF_WORKSPACE/.devflow-run.json (regression: the
+# default path used to be built from an unset $ws and resolved to /.devflow-run.json)
+setup
+mkdir -p ws elsewhere
+printf '{"run_id":"run-ws-42"}' > ws/.devflow-run.json
+ENV_OUT=$(cd elsewhere && unset DEVFLOW_RUN_FILE && DF_WORKSPACE="$T/ws" bash -c \
+  '. "$1/../hooks/lib/payload.sh"; df_envelope_json "{\"event\":\"probe\"}"' _ "$SCRIPT_DIR")
+assert_equals "envelope: run_id from DF_WORKSPACE run file" "$(jq -r '.run_id' <<< "$ENV_OUT")" "run-ws-42"
 teardown
 
 echo ""

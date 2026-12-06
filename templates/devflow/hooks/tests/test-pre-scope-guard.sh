@@ -51,7 +51,7 @@ printf '%s' "$out" | jq -e '.hookSpecificOutput.hookEventName == "PreToolUse" an
   && assert "soft warning as additionalContext" pass || assert "soft warning as additionalContext (got '$out')" fail
 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision' >/dev/null 2>&1 \
   && assert "never blocks" fail || assert "never blocks" pass
-printf '%s' "$out" | grep -q "## Deviations" \
+grep -q "## Deviations" <<< "$out" \
   && assert "points to the ## Deviations section" pass || assert "points to the ## Deviations section" fail
 
 echo "--- T3: tests and devflow artefacts are exempt ---"

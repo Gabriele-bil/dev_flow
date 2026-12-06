@@ -15,8 +15,8 @@ T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 assert_eq() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi; }
-assert_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
-assert_not_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then fail "$1" "'$3' unexpectedly in: $2"; else pass "$1"; fi; }
+assert_contains() { if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
+assert_not_contains() { if grep -qF -- "$3" <<< "$2"; then fail "$1" "'$3' unexpectedly in: $2"; else pass "$1"; fi; }
 
 # setup — minimal fake repo where every component is documented
 setup() {

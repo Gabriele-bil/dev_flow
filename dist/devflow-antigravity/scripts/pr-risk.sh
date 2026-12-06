@@ -195,10 +195,10 @@ NEW_DEP=0
 MAJOR_BUMP=0
 if grep -qE '(^|/)(package\.json|pubspec\.yaml)$' "$NAME_STATUS_FILE" 2>/dev/null; then
   PKG_DIFF=$(git diff "$MB"..HEAD -- '**/package.json' 'package.json' '**/pubspec.yaml' 'pubspec.yaml' 2>/dev/null || true)
-  if printf '%s\n' "$PKG_DIFF" | grep -qE '^\+[[:space:]]*"[^"]+":' 2>/dev/null; then
+  if grep -qE '^\+[[:space:]]*"[^"]+":' <<< "$PKG_DIFF" 2>/dev/null; then
     NEW_DEP=1
   fi
-  if printf '%s\n' "$PKG_DIFF" | grep -E '^\-' | grep -qE '[0-9]+\.[0-9]+' && printf '%s\n' "$PKG_DIFF" | grep -E '^\+' | grep -qE '[0-9]+\.[0-9]+'; then
+  if printf '%s\n' "$PKG_DIFF" | grep -E '^\-' | grep -cE '[0-9]+\.[0-9]+' >/dev/null && printf '%s\n' "$PKG_DIFF" | grep -E '^\+' | grep -cE '[0-9]+\.[0-9]+' >/dev/null; then
     MAJOR_BUMP=$(awk '
       /^-/ { if (match($0, /"[A-Za-z0-9_@\/-]+":[[:space:]]*"[\^~>= ]*([0-9]+)\./)) {
                s = substr($0, RSTART, RLENGTH); split(s, a, "\""); pkg=a[2]
@@ -217,7 +217,7 @@ fi
 # Public API signal heuristic from diff of non-test/non-doc code files
 PUBLIC_API=0
 CODE_DIFF=$(git diff "$MB"..HEAD -- . ':(exclude)devflow' ':(exclude)*.md' ':(exclude)*test*' ':(exclude)*spec*' 2>/dev/null || true)
-if printf '%s\n' "$CODE_DIFF" | grep -qE '^[+-][[:space:]]*(export[[:space:]]+(function|class|const|type|interface|enum|async)|@(Controller|Get|Post|Put|Delete|Patch)|router\.|app\.(get|post|put|delete))' 2>/dev/null; then
+if grep -qE '^[+-][[:space:]]*(export[[:space:]]+(function|class|const|type|interface|enum|async)|@(Controller|Get|Post|Put|Delete|Patch)|router\.|app\.(get|post|put|delete))' <<< "$CODE_DIFF" 2>/dev/null; then
   PUBLIC_API=1
 fi
 if [[ -n "$FDIR" && -f "$FDIR/plan.md" ]]; then
@@ -275,7 +275,7 @@ if [[ -n "$TOUCHED_LIST" ]]; then
     cc=$(git log --since="14 days ago" --oneline -- "$tf" 2>/dev/null | wc -l | tr -d ' ')
     if [[ "${cc:-0}" -ge 3 ]]; then CHURN=1; break; fi
   done <<< "$TOUCHED_LIST"
-  if git log -n 50 --grep="Revert" --name-only --pretty=format: 2>/dev/null | grep -qxF -f <(printf '%s\n' "$TOUCHED_LIST") 2>/dev/null; then
+  if git log -n 50 --grep="Revert" --name-only --pretty=format: 2>/dev/null | grep -cxF -f <(printf '%s\n' "$TOUCHED_LIST") >/dev/null 2>&1; then
     HIST_BACKPROP=1
   fi
 fi

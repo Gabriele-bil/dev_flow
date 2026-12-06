@@ -69,22 +69,22 @@ echo "$out" | jq -e '.hookSpecificOutput.updatedToolOutput' >/dev/null 2>&1 \
   && assert "emits updatedToolOutput" pass \
   || assert "emits updatedToolOutput" fail
 FILTERED=$(echo "$out" | jq -r '.hookSpecificOutput.updatedToolOutput' 2>/dev/null)
-echo "$FILTERED" | grep -q "verbose progress line 0001" \
+grep -q "verbose progress line 0001" <<< "$FILTERED" \
   && assert "keeps head lines" pass || assert "keeps head lines" fail
-echo "$FILTERED" | grep -q "Error: something exploded at line 50" \
+grep -q "Error: something exploded at line 50" <<< "$FILTERED" \
   && assert "keeps error line" pass || assert "keeps error line" fail
-echo "$FILTERED" | grep -q "Warning: deprecated API at line 120" \
+grep -q "Warning: deprecated API at line 120" <<< "$FILTERED" \
   && assert "keeps warning line" pass || assert "keeps warning line" fail
-echo "$FILTERED" | grep -q "FAIL: test_widget_renders" \
+grep -q "FAIL: test_widget_renders" <<< "$FILTERED" \
   && assert "keeps FAIL line" pass || assert "keeps FAIL line" fail
-echo "$FILTERED" | grep -q "verbose progress line 0300" \
+grep -q "verbose progress line 0300" <<< "$FILTERED" \
   && assert "keeps tail lines" pass || assert "keeps tail lines" fail
-echo "$FILTERED" | grep -q "\[devflow-filter\] kept" \
+grep -q "\[devflow-filter\] kept" <<< "$FILTERED" \
   && assert "marker line present" pass || assert "marker line present" fail
 [ "${#FILTERED}" -lt 10000 ] \
   && assert "output under 10k cap (${#FILTERED} chars)" pass \
   || assert "output under 10k cap (${#FILTERED} chars)" fail
-echo "$FILTERED" | grep -q "verbose progress line 0150" \
+grep -q "verbose progress line 0150" <<< "$FILTERED" \
   && assert "drops mid-file noise" fail || assert "drops mid-file noise" pass
 
 # T5: other adapter command classes recognized
@@ -130,7 +130,7 @@ out=$(jq -cn --arg out "$(big_output 300)" \
 FILTERED=$(echo "$out" | jq -r '.hookSpecificOutput.updatedToolOutput' 2>/dev/null)
 [ -n "$FILTERED" ] && [ "$FILTERED" != "null" ] \
   && assert "object response handled" pass || assert "object response handled" fail
-echo "$FILTERED" | grep -q "Error: from stderr" \
+grep -q "Error: from stderr" <<< "$FILTERED" \
   && assert "stderr merged and kept" pass || assert "stderr merged and kept" fail
 
 # T7: giant single-line output capped by chars

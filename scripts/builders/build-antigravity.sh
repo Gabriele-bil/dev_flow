@@ -233,7 +233,7 @@ for f in "$AGY_DIR"/agents/*.md; do
     code-reviewer|security-auditor) MAIN_AGENT="true" ;;
   esac
   EXTRA_POL=""
-  if [ -n "$CC_TOOLS" ] && ! printf '%s' "$CC_TOOLS" | grep -qE '\bBash\b'; then
+  if [ -n "$CC_TOOLS" ] && ! grep -qE '\bBash\b' <<< "$CC_TOOLS"; then
     EXTRA_POL="off"
   fi
   TOOLS_LINE="tools: $AGY_TOOLS"
@@ -244,7 +244,7 @@ done
 # Un agente senza Write/Edit su Claude Code non deve averli su Antigravity
 for f in "$DIST_DIR"/agents/*.md; do
   [ -f "$f" ] || continue
-  if awk 'NR > 1 && /^---$/ { exit } /^disallowedTools:/ && /Write/' "$f" | grep -q .; then
+  if awk 'NR > 1 && /^---$/ { exit } /^disallowedTools:/ && /Write/' "$f" | grep -c . >/dev/null; then
     grep -qE '^tools: .*(write_file|edit_file)' "$AGY_DIR/agents/$(basename "$f")" \
       && fail "$(basename "$f"): tool di scrittura nel build Antigravity"
     grep -q '^tools: \[' "$AGY_DIR/agents/$(basename "$f")" || fail "$(basename "$f"): tools mancante nel build Antigravity (l'agente avrebbe i tool di scrittura di default)"

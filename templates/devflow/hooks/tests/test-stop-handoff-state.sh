@@ -12,7 +12,7 @@ T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 assert_eq() { [ "$2" = "$3" ] && pass "$1" || fail "$1" "got='$2' want='$3'"; }
-assert_contains() { printf '%s' "$2" | grep -qF -- "$3" && pass "$1" || fail "$1" "'$3' not in: $2"; }
+assert_contains() { grep -qF -- "$3" <<< "$2" && pass "$1" || fail "$1" "'$3' not in: $2"; }
 
 setup() {
   T=$(mktemp -d)

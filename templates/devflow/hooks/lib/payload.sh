@@ -319,7 +319,8 @@ df_resolve_feature_attr() {
 df_envelope_json() {
   local raw="$1" hint="${2:-}"
   command -v jq >/dev/null 2>&1 || { printf '%s' "$raw"; return 0; }
-  local ws="${DF_WORKSPACE:-.}" run_file="${DEVFLOW_RUN_FILE:-$ws/.devflow-run.json}"
+  local ws="${DF_WORKSPACE:-.}"
+  local run_file="${DEVFLOW_RUN_FILE:-$ws/.devflow-run.json}"
   local run_id="" host="${DF_HOST:-}" pv="" feat="" fsrc=""
   if [ -z "$host" ]; then
     if [ -n "${CLAUDECODE:-}" ]; then host="claude"

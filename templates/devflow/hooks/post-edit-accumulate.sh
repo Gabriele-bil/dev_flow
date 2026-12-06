@@ -45,7 +45,7 @@ if [ -f "$DOCS_INDEX_SH" ] && [ -d "$WORKSPACE_ROOT/devflow" ]; then
   case "$REL_PATH" in
     devflow/board/*|devflow/config.md|*/README.md|README.md) ;;
     devflow/features/*) IDX_TARGET="devflow/features" ;;
-    devflow/*.md|devflow/*/*.md|devflow/*/*/*.md|devflow/*/*/*/*.md)
+    devflow/*.md)  # case * also matches "/", so this covers nested docs
       IDX_TARGET=$(dirname "$REL_PATH")
       ;;
     ARCHITECTURE.md|*/ARCHITECTURE.md)

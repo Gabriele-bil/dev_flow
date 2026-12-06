@@ -77,21 +77,21 @@ EOF
 
   echo "--- T2: matching domain surfaces additionalContext ---"
   out=$(run_hook "src/app.ts")
-  echo "$out" | grep -qF "always type function returns explicitly" \
+  grep -qF "always type function returns explicitly" <<< "$out" \
     && assert "typescript file surfaces ts domain instinct" pass \
     || assert "typescript file surfaces ts domain instinct (output: '$out')" fail
-  echo "$out" | grep -qE '"hookEventName"[[:space:]]*:[[:space:]]*"PostToolUse"' \
+  grep -qE '"hookEventName"[[:space:]]*:[[:space:]]*"PostToolUse"' <<< "$out" \
     && assert "output uses PostToolUse hookSpecificOutput schema" pass \
     || assert "output uses PostToolUse hookSpecificOutput schema (output: '$out')" fail
 
   echo "--- T3: below-confidence instinct excluded ---"
-  echo "$out" | grep -qF "below threshold, must not surface" \
+  grep -qF "below threshold, must not surface" <<< "$out" \
     && assert "low-confidence instinct excluded" fail \
     || assert "low-confidence instinct excluded" pass
 
   echo "--- T4: non-matching domain stays silent ---"
   out=$(run_hook "lib/main.py")
-  echo "$out" | grep -qF "always enable null safety" \
+  grep -qF "always enable null safety" <<< "$out" \
     && assert "python file does not surface flutter instinct" fail \
     || assert "python file does not surface flutter instinct" pass
 
@@ -99,14 +99,14 @@ EOF
   out=$(run_hook "src/other.ts")
   [ -z "$out" ] && assert "same instinct, same session: silent" pass || assert "same instinct, same session: silent (output: '$out')" fail
   out=$(run_hook "lib/main.dart")
-  echo "$out" | grep -qF "always enable null safety" \
+  grep -qF "always enable null safety" <<< "$out" \
     && assert "new instinct in same session still sent" pass \
     || assert "new instinct in same session still sent (output: '$out')" fail
   out=$(run_hook "src/app.ts" s2)
-  echo "$out" | grep -qF "always type function returns explicitly" \
+  grep -qF "always type function returns explicitly" <<< "$out" \
     && assert "new session sends it again" pass \
     || assert "new session sends it again (output: '$out')" fail
-  echo "$out" | grep -qF "[instinct:ts-strict]" \
+  grep -qF "[instinct:ts-strict]" <<< "$out" \
     && assert "post-edit output includes [instinct:<id>] tag" pass \
     || assert "post-edit output includes [instinct:<id>] tag (output: '$out')" fail
   [ -f "$TMPDIR/.devflow-metrics/instincts.jsonl" ] && grep -qF '"ts-strict"' "$TMPDIR/.devflow-metrics/instincts.jsonl" \
@@ -122,7 +122,7 @@ EOF
     action: "File edited multiple times — review full flow before patching"
 EOF
   out=$(run_hook "devflow/features/007_y/plan.md" s3)
-  echo "$out" | grep -qF "003_x/plan.md" \
+  grep -qF "003_x/plan.md" <<< "$out" \
     && assert "pipeline-artefact churn stub filtered (output: '$out')" fail \
     || assert "pipeline-artefact churn stub filtered" pass
 fi
@@ -152,7 +152,7 @@ owner: devflow
 EOF
 out_pb=$(printf '{"tool_input":{"file_path":"src/auth/login.ts"},"session_id":"pb1","cwd":"%s"}' "$PB_TMP" \
   | DEVFLOW_PLAYBOOK_FILE="$PB_TMP/devflow/playbook.md" DEVFLOW_INSTINCTS_FILE="$PB_TMP/missing.yaml" DEVFLOW_OBSERVE_STATE_FILE="$PB_TMP/.obs.json" DEVFLOW_METRICS_DIR="$PB_TMP/.metrics" bash "$HOOK" 2>/dev/null || true)
-echo "$out_pb" | grep -qF "[playbook:AP-001]" \
+grep -qF "[playbook:AP-001]" <<< "$out_pb" \
   && assert "playbook entry surfaces without instincts file" pass \
   || assert "playbook entry surfaces without instincts file (output: '$out_pb')" fail
 out_pb2=$(printf '{"tool_input":{"file_path":"src/auth/logout.ts"},"session_id":"pb1","cwd":"%s"}' "$PB_TMP" \
@@ -191,19 +191,19 @@ instincts:
 EOF
   out_sh=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"src/x.ts"},"session_id":"sh1","cwd":"%s"}' "$SH_TMP" \
     | DEVFLOW_PLAYBOOK_FILE="$SH_TMP/missing.md" bash "$HOOK" 2>/dev/null || true)
-  echo "$out_sh" | grep -qF "team rule: prefer named exports" \
+  grep -qF "team rule: prefer named exports" <<< "$out_sh" \
     && assert "team-only instinct surfaced from shared store" pass \
     || assert "team-only instinct surfaced from shared store (output: '$out_sh')" fail
-  echo "$out_sh" | grep -qF "team version of the shared rule" \
+  grep -qF "team version of the shared rule" <<< "$out_sh" \
     && assert "same id: team entry wins" pass \
     || assert "same id: team entry wins (output: '$out_sh')" fail
-  echo "$out_sh" | grep -qF "local version of the shared rule" \
+  grep -qF "local version of the shared rule" <<< "$out_sh" \
     && assert "same id: local entry dropped" fail \
     || assert "same id: local entry dropped" pass
   rm -f "$SH_TMP/.devflow-instincts.yaml"
   out_sh2=$(printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"src/y.ts"},"session_id":"sh2","cwd":"%s"}' "$SH_TMP" \
     | DEVFLOW_PLAYBOOK_FILE="$SH_TMP/missing.md" bash "$HOOK" 2>/dev/null || true)
-  echo "$out_sh2" | grep -qF "team version of the shared rule" \
+  grep -qF "team version of the shared rule" <<< "$out_sh2" \
     && assert "shared store alone (no local file) is read" pass \
     || assert "shared store alone (no local file) is read (output: '$out_sh2')" fail
   rm -rf "$SH_TMP"

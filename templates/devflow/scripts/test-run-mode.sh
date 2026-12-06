@@ -34,7 +34,7 @@ assert_contains() {
       PASS=$((PASS + 1))
       return
     fi
-  elif printf '%s' "$file_or_text" | grep -qF -- "$needle"; then
+  elif grep -qF -- "$needle" <<< "$file_or_text"; then
     PASS=$((PASS + 1))
     return
   fi
