@@ -999,8 +999,15 @@ cmd_waves() {
   need_feature "$feat"
   local plan="$FDIR/plan.md"
   [ -f "$plan" ] || die "$plan not found"
-  local out rc=0
-  out=$(awk -v fname="$plan" -v feat="$FEATURE" -v jmode="$json_mode" '
+  local sched_mode max_slices out rc=0
+  sched_mode=$(_parallel_cfg scheduling availability)
+  case "$sched_mode" in
+    availability|wave) ;;
+    *) sched_mode="availability" ;;
+  esac
+  max_slices=$(_parallel_cfg max_slices 3)
+  [[ "$max_slices" =~ ^[0-9]+$ ]] && [ "$max_slices" -gt 0 ] || max_slices=3
+  out=$(awk -v fname="$plan" -v feat="$FEATURE" -v jmode="$json_mode" -v sched="$sched_mode" -v mxs="$max_slices" '
     BEGIN { sec=""; total_slices=0; cur_slice=0 }
     /^## / { sec = substr($0, 4); gsub(/[[:space:]]*$/, "", sec); if (sec != "File List") cur_slice = 0; next }
     sec == "File List" {
@@ -1038,12 +1045,14 @@ cmd_waves() {
           sf_seen[csid, p] = 1
           sf_cnt[csid]++
           sf_list[csid, sf_cnt[csid]] = p
+          if ($0 ~ /\[done\]/) sf_done[csid]++
+          else sf_pend[csid]++
         }
       }
     }
     END {
       if (total_slices == 0) {
-        if (jmode == "1") printf "{\"feature\":\"%s\",\"waves\":[],\"slices\":[]}\n", feat
+        if (jmode == "1") printf "{\"feature\":\"%s\",\"scheduling\":\"%s\",\"max_slices\":%d,\"waves\":[],\"ready_slices\":[],\"slices\":[]}\n", feat, sched, mxs
         else print "Parallel waves: sequential (no slices)"
         exit 0
       }
@@ -1083,7 +1092,11 @@ cmd_waves() {
         }
       }
       if (jmode == "1") {
-        printf "{\"feature\":\"%s\",\"waves\":[", feat
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          sdone[sid] = ((sf_cnt[sid] + 0) > 0 && (sf_pend[sid] + 0) == 0) ? 1 : 0
+        }
+        printf "{\"feature\":\"%s\",\"scheduling\":\"%s\",\"max_slices\":%d,\"waves\":[", feat, sched, mxs
         for (w = 1; w <= max_wave; w++) {
           if (w > 1) printf ","
           printf "["
@@ -1097,11 +1110,26 @@ cmd_waves() {
           }
           printf "]"
         }
+        printf "],\"ready_slices\":["
+        rfirst = 1
+        for (i = 1; i <= total_slices; i++) {
+          sid = slice_order[i]
+          if (sdone[sid]) { sready[sid] = 0; continue }
+          ok_r = 1
+          for (j = 1; j <= sdep_cnt[sid]; j++) {
+            if (!sdone[sdeps[sid, j]]) { ok_r = 0; break }
+          }
+          sready[sid] = ok_r
+          if (ok_r) {
+            if (!rfirst) printf ","
+            printf "%d", sid; rfirst = 0
+          }
+        }
         printf "],\"slices\":["
         for (i = 1; i <= total_slices; i++) {
           sid = slice_order[i]
           if (i > 1) printf ","
-          printf "{\"id\":%d,\"wave\":%d,\"deps\":[", sid, swave[sid]
+          printf "{\"id\":%d,\"wave\":%d,\"done\":%s,\"ready\":%s,\"deps\":[", sid, swave[sid], (sdone[sid] ? "true" : "false"), (sready[sid] ? "true" : "false")
           for (j = 1; j <= sdep_cnt[sid]; j++) {
             if (j > 1) printf ","
             printf "%d", sdeps[sid, j]
@@ -1189,11 +1217,11 @@ cmd_branch() {
   fi
 }
 
-_session_cfg() {
-  local key="$1" def="${2:-}" cfg="devflow/config.md" val=""
-  if [ -f "$cfg" ] && grep -q '^## Sessions' "$cfg" 2>/dev/null; then
-    val=$(awk -v k="$key" '
-      /^## Sessions/ { on=1; next }
+_section_cfg() {
+  local sec="$1" key="$2" def="${3:-}" cfg="${DEVFLOW_CONFIG_FILE:-devflow/config.md}" val=""
+  if [ -f "$cfg" ] && grep -qE "^## ${sec}([[:space:]]|$)" "$cfg" 2>/dev/null; then
+    val=$(awk -v sec="$sec" -v k="$key" '
+      $0 ~ ("^## " sec "([[:space:]]|$)") { on=1; next }
       on && /^## / { exit }
       on && /^\|/ {
         if ($0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) next
@@ -1209,6 +1237,9 @@ _session_cfg() {
   fi
   printf '%s' "${val:-$def}"
 }
+
+_session_cfg() { _section_cfg "Sessions" "$1" "${2:-}"; }
+_parallel_cfg() { _section_cfg "Parallelism" "$1" "${2:-}"; }
 
 cmd_handoff() {
   local sub="$1"; shift || die "usage: handoff write|show|consume|lint [feature] ..."
@@ -1848,6 +1879,7 @@ case "$1" in
   run) shift; cmd_run "$@" ;;
   handoff) shift; cmd_handoff "$@" ;;
   session-cfg) shift; [ -n "${1:-}" ] || die "usage: session-cfg <key> [default]"; _session_cfg "$1" "${2:-}"; echo ;;
+  parallel-cfg) shift; [ -n "${1:-}" ] || die "usage: parallel-cfg <key> [default]"; _parallel_cfg "$1" "${2:-}"; echo ;;
   config-cmd) shift; [ -n "${1:-}" ] || die "usage: config-cmd <key> [app]"; df_config_cmd "$1" "${2:-}" && echo || exit 1 ;;
   ""|-h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0" ;;
   *) die "unknown command '$1' (see --help)" ;;

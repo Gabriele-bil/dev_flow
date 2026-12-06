@@ -110,8 +110,13 @@ if command -v jq >/dev/null 2>&1; then
   bash "$STATE_SH" run feature 001_cart >/dev/null
   assert_eq ".devflow-run.json exists when armed" "yes" "$([ -f .devflow-run.json ] && echo yes || echo no)"
 
-  waves_cnt=$(bash "$STATE_SH" waves 001_cart --json | jq '.waves | length')
+  w_init=$(bash "$STATE_SH" waves 001_cart --json)
+  waves_cnt=$(printf '%s' "$w_init" | jq '.waves | length')
   assert_eq "waves detects 2 parallel waves" "2" "$waves_cnt"
+  assert_eq "waves scheduling defaults to availability" "availability" "$(printf '%s' "$w_init" | jq -r '.scheduling')"
+  assert_eq "initial ready_slices is [1]" "[1]" "$(printf '%s' "$w_init" | jq -c '.ready_slices')"
+  bash "$STATE_SH" mark-done src/contracts/cart.ts --feature 001_cart >/dev/null
+  assert_eq "after Slice 1 done ready_slices becomes [2,3]" "[2,3]" "$(bash "$STATE_SH" waves 001_cart --json | jq -c '.ready_slices')"
 
   printf 'Slice 1 contracts ready.\n' | bash "$STATE_SH" handoff write 001_cart \
     --step devflow.plan --next devflow.implement --reason planned-boundary --body - >/dev/null
