@@ -36,6 +36,7 @@ Privacy: no prompt text, file content or tool output is stored — only sizes, n
 | `handoffs.jsonl` | `devflow-state.sh handoff write\|consume` | session handoff write/consume lifecycle (`event`, `reason`, `lines`, `writer`, `age_s`, `via`) |
 | `slices.jsonl` | `devflow-state.sh slice-log` | parallel wave & `slice-implementer` dispatch (`implement.wave`, `implement.slice`, `implement.wave_fix`) |
 | `playbook.jsonl` | `playbook.sh query\|add\|seen\|recurrence` | playbook injections, candidate additions, dedup hits, and post-injection recurrences |
+| `docs.jsonl` | `docs-packet.sh log` | doc-keeper runs (`docs_updated`, `docs_proposed`, `duration_ms`) |
 | `instincts.jsonl` | `session-start-learnings.sh`, `post-edit-instinct-context.sh` | instinct IDs injected into context |
 | `.pending/` | `observe.sh pre` | in-flight tool call start (ms), removed by `post`; stale marks swept at session start |
 
@@ -96,6 +97,10 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 - `playbook.add`: `id`, `source` (`ship`, `backprop`, `ladder`, `manual`), `status` (`candidate`, `active`), `feature`
 - `playbook.seen`: `id`, `seen`, `source`, `feature`
 - `playbook.recurrence`: `id`, `feature`
+
+### docs.jsonl
+
+- `docs.update`: `feature`, `docs_updated`, `docs_proposed`, `duration_ms`
 
 ### instincts.jsonl
 

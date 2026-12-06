@@ -53,7 +53,7 @@ All generated sections use `<!-- devflow-managed:start:<section-id> -->...<!-- d
    - If `next.config.js`, `next.config.mjs`, or `next.config.ts` exists, or `next` is in `package.json`, adapter is `nextjs`.
    - If `nest-cli.json` exists, or `@nestjs/core` is in `package.json`, adapter is `nestjs`.
 2. If the stack cannot be detected automatically, ask the user: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait for their choice.
-3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `@devflow/adapters/<adapter>/steps/setup.md` → **Setup: config commands** (and optional P6 `## Risk policy` / `## Sessions` defaults).
+3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `@devflow/adapters/<adapter>/steps/setup.md` → **Setup: config commands** (and optional P6 `## Risk policy` / `## Sessions` / `## Docs` defaults — setting `CHANGELOG.md` to `off` when release-please/`.changeset`/`.releaserc*` is detected).
 
 **Monorepo:**
 

@@ -56,7 +56,7 @@ case "$SUBCMD" in
     fi
 
     FDIR="devflow/features/$FEATURE"
-    rm -f "$FDIR/.checkpoint.json" "$FDIR/handoff.md"
+    rm -f "$FDIR/.checkpoint.json" "$FDIR/handoff.md" ".devflow-docs-packet.md"
     rm -rf "$FDIR/.handoffs"
 
     if [ -z "$(git status --porcelain --untracked-files=all)" ]; then
@@ -78,6 +78,12 @@ case "$SUBCMD" in
     [ -f devflow/context/registry.md ] && { git diff --quiet -- devflow/context/registry.md 2>/dev/null || git add -- devflow/context/registry.md; }
     [ -f devflow/context/product.md ] && { git diff --quiet -- devflow/context/product.md 2>/dev/null || git add -- devflow/context/product.md; }
     [ -n "$(git status --porcelain -- devflow/playbook.md 2>/dev/null)" ] && git add -- devflow/playbook.md
+    [ -n "$(git status --porcelain -- devflow/docs 2>/dev/null)" ] && git add -- devflow/docs
+    if [ -f devflow/config.md ] && grep -q '^## Docs[[:space:]]*$' devflow/config.md 2>/dev/null; then
+      while IFS= read -r _doc; do
+        [ -n "$_doc" ] && [ -e "$_doc" ] && [ -n "$(git status --porcelain -- "$_doc" 2>/dev/null)" ] && git add -- "$_doc"
+      done < <(awk '/^## Docs[[:space:]]*$/{on=1;next} on&&/^## /{exit} on&&/^\|/{if($0~/^\|[[:space:]]*Doc[[:space:]]*\|/||$0~/^\|[[:space:]]*---/)next; split($0,c,"|"); d=c[2]; m=c[5]; gsub(/^[[:space:]]+|[[:space:]]+$/,"",d); gsub(/`/,"",d); gsub(/^[[:space:]]+|[[:space:]]+$/,"",m); if(d!=""&&(m=="sync"||m=="managed")) print d}' devflow/config.md)
+    fi
 
     if git diff --cached --quiet; then
       echo "ERROR: dirty expected files exist but nothing staged" >&2

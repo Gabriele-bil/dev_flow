@@ -168,6 +168,14 @@ Confined deviations are appended to `plan.md` `## Deviations` in Step 4 the mome
 
 Read by `devflow.beautify`, `devflow.resume`, and `devflow.pr`. Omit if fully aligned.
 
+### Step 7c - Docs (`doc-keeper`, ADR 0035)
+
+Sync consumer documentation **before** `devflow.test` (and before `set plan implemented`) so verification stamps remain valid:
+
+1. Build the doc packet: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh" [NNN]` (`**Complexity:** quick` → pass `--mode quick`: broken-ref checks + `product-status` only, no new prose; `--fix` re-entry → skip unless fixed files touched public contracts, configs, routes, or CLI flags, in which case pass `--delta "<fixed files>"`).
+2. When `docs-packet.sh` reports matched `sync`/`managed` targets or proposal triggers (`Decision flags` / `## Architecture impact`), dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/doc-keeper.md` (`sonnet`; hosts without subagents → run inline bounded strictly to `.devflow-docs-packet.md` allowed paths). Doc-keeper writes only `sync`/`managed` paths in `devflow/config.md` `## Docs` (never ADRs or `ARCHITECTURE.md` directly) and appends `propose` items to `devflow/features/[NNN]_[feature-name]/docs-proposals.md`.
+3. If `devflow/docs/` or `devflow/context/` changed, run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh"`. If any doc outside `devflow/` changed (`README.md`, `docs/`, `CHANGELOG.md`), re-run `verify-stamp.sh run format` (when configured). Record telemetry: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh" log [NNN] --updated <n> --proposed <n>`.
+
 ### Step 8 - Notify user
 
 `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan implemented`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [NNN] --step devflow.implement --next devflow.test --reason planned-boundary --body -`) and include `/clear` hint per `suggest_clear` (default `heavy` suggests `/clear` before test).
@@ -191,12 +199,12 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `references/context-loading.md`, `references/build-discipline.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/implement.md`, `assets/registry-update-template.md`, `assets/notify-template.md` |
 | Reads | `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (handoff format, context pressure only), `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh` (`query`) |
-| Dispatches (conditional) | `${DEVFLOW_PLUGIN_ROOT}/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode) |
+| Reads (conditional) | `${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `.devflow-docs-packet.md` (Step 7c); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-implement/scripts/check-scope.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh` (`query`), `${DEVFLOW_PLUGIN_ROOT}/scripts/docs-packet.sh` (`Step 7c` + `log`), `${DEVFLOW_PLUGIN_ROOT}/scripts/docs-index.sh` |
+| Dispatches (conditional) | `${DEVFLOW_PLUGIN_ROOT}/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode); `${DEVFLOW_PLUGIN_ROOT}/agents/doc-keeper.md` (Step 7c) |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/context/product.md` — `in-progress` status row via `product-status` |
+| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/features/[NNN]_[feature-name]/docs-proposals.md` (Step 7c proposals); `sync`/`managed` docs declared in `devflow/config.md` `## Docs`; `devflow/context/product.md` — `in-progress` status row via `product-status` |
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (state-machine.md → Checkpoint file) |
 | Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
 | Next step | optional beautify (Step 8 offer → `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-beautify/SKILL.md`), then `devflow.test` |

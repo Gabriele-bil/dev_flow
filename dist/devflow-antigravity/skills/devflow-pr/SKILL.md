@@ -101,7 +101,7 @@ bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" open \
 rm -f "$BODY_FILE"
 ```
 
-Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`), `task.md` (`## Assumptions & Risks`, `## Notes`), and added/incremented `devflow/playbook.md` entries (summarize `candidate` rules under `## Decisions worth knowing` so reviewers inspect them before merge). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow-discover`).
+Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`), `task.md` (`## Assumptions & Risks`, `## Notes`), `docs-proposals.md` (into `## Documentation` alongside `doc-keeper` updates), and added/incremented `devflow/playbook.md` entries (summarize `candidate` rules under `## Decisions worth knowing` so reviewers inspect them before merge). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow-discover`).
 
 **PR prose fidelity:** Write concrete mechanisms, touched layers, and verified command outputs. Never use AI-slop boosters (`seamless`, `robust`, `comprehensive`, `transformative`, `in conclusion`) or claim checks passed unless they were executed in Step 3.
 - **Plan↔diff two-way match:** compare `plan.md` **File List** against `git diff --name-only "$BASE_BRANCH"...HEAD` both ways — explain planned files absent from diff and diff files absent from **File List** in **Decisions worth knowing** or **Autonomous Decisions & Discrepancies**.
@@ -172,9 +172,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `references/commit-types.md`, `references/ui-screenshots.md`, `assets/pr-title.txt`, `assets/pr-body-template.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `devflow/playbook.md` (Step 5 candidate summary); `devflow/risk-policy.json`, `${DEVFLOW_PLUGIN_ROOT}/references/risk-policy.default.json`, `.devflow-risk.json` (Step 5b) |
+| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `devflow/playbook.md` (Step 5 candidate summary); `docs-proposals.md` (Step 5 `## Documentation`); `devflow/risk-policy.json`, `${DEVFLOW_PLUGIN_ROOT}/references/risk-policy.default.json`, `.devflow-risk.json` (Step 5b) |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/pr-risk.sh` |
 | Dispatches (conditional) | `${DEVFLOW_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (Step 5b) |
-| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
+| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, `.devflow-docs-packet.md`, PR body temp file |
 | Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`), `.devflow-risk.json`, `.devflow-metrics/risk.jsonl` |
 | Next step | - (end of pipeline) |

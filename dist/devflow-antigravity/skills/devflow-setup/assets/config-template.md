@@ -50,6 +50,16 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 | Key | Value |
 | --- | --- |
 | max_slices | 3 |
+
+## Docs
+
+| Doc | Covers (glob) | Kind | Mode |
+| --- | --- | --- | --- |
+| README.md | `package.json, .env.example, src/cli/**` | readme | sync |
+| devflow/context/product.md | `devflow/features/**` | product-status | managed |
+| ARCHITECTURE.md | `src/core/**` | architecture | propose |
+| devflow/adr/ | `—` | adr | propose |
+| CHANGELOG.md | `—` | changelog | sync |
 ```
 
 ## Monorepo
@@ -118,4 +128,14 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | Key | Value |
 | --- | --- |
 | max_slices | 3 |
+
+## Docs
+
+| Doc | Covers (glob) | Kind | Mode |
+| --- | --- | --- | --- |
+| README.md | `package.json, .env.example, apps/*/src/cli/**` | readme | sync |
+| devflow/context/product.md | `devflow/features/**` | product-status | managed |
+| ARCHITECTURE.md | `packages/**, apps/*/src/core/**` | architecture | propose |
+| devflow/adr/ | `—` | adr | propose |
+| CHANGELOG.md | `—` | changelog | sync |
 ```

@@ -214,6 +214,13 @@ agents:
       tree with disjoint file ownership, returning a structured SLICE result
       without touching plan.md or global stamps
     invoked_by: devflow.implement
+  - id: doc-keeper
+    path: agents/doc-keeper.md
+    description: >-
+      Maintains consumer project documentation in sync with feature changes
+      according to the ## Docs doc map in devflow/config.md, writing proposals
+      to docs-proposals.md
+    invoked_by: devflow.implement
 skills:
   core:
     - id: devflow-init

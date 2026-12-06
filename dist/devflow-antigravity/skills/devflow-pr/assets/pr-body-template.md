@@ -20,6 +20,9 @@ and how it fits into the product.]
 ## Testing
 [What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" report` → its Verification line.]
 
+## Documentation
+[`UPDATED` paths (`path:line`) synced by `doc-keeper`, plus any `PROPOSED` entries from `docs-proposals.md` — or "no doc changes".]
+
 ## Checklist
 [Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file.]
 - [x] No TODO or placeholder comments in changed files — [evidence]
