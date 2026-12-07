@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.2.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v3.1.0...devflow-v3.2.0) (2026-12-06)
+## [3.2.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.3.0...devflow-v3.2.0) (2026-12-07)
 
 
 ### Features
@@ -12,7 +12,12 @@
 * **availability-scheduling (`5.6`, ADR 0032):** Evolved DAG orchestration in `devflow-state.sh waves --json` (`.ready_slices`, per-slice `done`/`ready`, `parallel-cfg`), `config-template.md`, `devflow-implement/references/orchestration.md`, and `run-mode.md` from wave barriers to availability-queue scheduling (`scheduling: availability` default, `wave` fallback via `## Parallelism`).
 * **telemetry-p2 (`5.7`, ADR 0038):** Amended ADR 0027 with ADR 0038; added opt-in `DEVFLOW_HOOK_PROFILE=1` hook timing stream (`.devflow-metrics/hooks.jsonl`) in `hooks/lib/payload.sh`, sanitized `fetch-cache.jsonl` hit/miss logging in `pre-fetch-cache.sh`, `DF_MCP_TOOL` extraction + per-tool & `avg_ms` MCP breakdown + `fetch_cache` + `hook_overhead` in `metrics.sh`, `velocity` + per-task `status_timeline` in `board.sh` and `board-template.html`, and reproducible `scripts/benchmark-headless.sh` (`--dry-run`, `--compare`).
 
-## [3.1.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v3.0.0...devflow-v3.1.0) (2026-12-06)
+### Bug Fixes & Hardening
+
+* **audit-and-docs (`1c25f5c`, `6afe62b`, `fe70e72`):** Resolved plan-00 audit findings (handoff lifecycle, auto-run boundaries, E2E policy, and telemetry accuracy), refreshed docs to current behavior with `validate-doc-coverage.sh`, `check-doc-impact.sh`, and `docs-inventory.sh`, added ADRs `0041`–`0042`, and cleared `shellcheck 0.12` warnings across all scripts and hooks.
+* **antigravity & telemetry (`df6ae85`, `e29c272`, `903a4a3`):** Aligned Antigravity CLI plugin manifests, `statusLine` helper, 24 KB skill body guardrails, context injection, per-turn token/cost telemetry, verify timeouts/`--stall` watchdog, and deferred `devflow/context/registry.md` promotions past the verified tree hash.
+
+## 3.1.0 (2026-12-06)
 
 
 ### Features
@@ -27,7 +32,7 @@
 * **test-author separation (`4.6c`, ADR 0034):** `agents/test-author.md`, `scripts/test-brief.sh` (spec-only brief, `.test-owned` registration, `.devflow-observe.jsonl` barrier read audit, `tests.jsonl`), arbitration loop across `devflow.test` / `devflow.ship`, regression test dispatch in `devflow.hotfix`, and `pre-scope-guard.sh` protection (denied in run mode, warned interactively).
 * **coordinated run mode (`4.7`):** Unified dispatch across `references/run-mode.md`, `references/model-selection.md`, `agents/step-runner.md`, `devflow.run`, and `devflow.auto` — orchestrator-level `implement` waves + `doc-keeper` + `test-author`, `Handoff:` prompt channel, orchestrator recovery lifebuoy, and `scripts/test-run-mode.sh`.
 
-## [3.0.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.2.0...devflow-v3.0.0) (2026-12-05)
+## 3.0.0 (2026-12-05)
 
 
 ### ⚠ BREAKING CHANGES
