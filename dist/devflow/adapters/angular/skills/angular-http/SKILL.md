@@ -1,6 +1,6 @@
 ---
 name: angular-http
-description: Angular v22+ HTTP with resource(), httpResource(), HttpClient. Use for API calls, signal-based data loading, interceptors. Triggers on data fetching, API integration, loading/error handling, or Observable→signal migration.
+description: "Loads data in Angular v22+ with resource(), httpResource() and HttpClient, including interceptors and loading/error states. Use when fetching data, integrating an API, or migrating Observables to signals."
 ---
 
 # Angular HTTP & Data Fetching
@@ -26,12 +26,13 @@ Decide where HTTP lives and which API to use (`httpResource`, `resource`, `HttpC
 - **Upload progress**: `withXhr()` + `reportUploadProgress: true` (fetch backend throws). Not in SSR apps.
 - **Errors**: `catchError` inside inner `switchMap` stream; map errors to typed domain errors in the service.
 
-Detail + examples (placement, API table, interceptor, upload, testing): [references/http-patterns.md](references/http-patterns.md). Check current docs with Context7 before writing `httpResource`/`resource` options.
+Detail + examples (placement, API table, interceptor, upload, testing): [references/http-patterns.md](references/http-patterns.md). Skeletons: `assets/http-resource.ts`, `assets/interceptor.ts`. Lint: `bash "@devflow/adapters/angular/skills/angular-http/scripts/check-http.sh" <paths>`. Check current docs with Context7 before writing `httpResource`/`resource` options.
 
 ## I/O Reference
 
 |            |                                                                   |
 | ---------- | ----------------------------------------------------------------- |
-| Reads      | Active HTTP/service/interceptor files, `@devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active HTTP/service/interceptor files, `@devflow/adapters/angular/ADAPTER.md`, `references/http-patterns.md`, `assets/http-resource.ts`, `assets/interceptor.ts` |
+| Runs       | `@devflow/adapters/angular/skills/angular-http/scripts/check-http.sh` |
 | Writes     | New or refactored Angular HTTP services and interceptors          |
 | Invoked by | `devflow.implement`, `devflow.beautify`                           |

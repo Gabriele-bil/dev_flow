@@ -38,11 +38,6 @@ if ! bash "$SCRIPT_DIR/test-metrics.sh"; then
 fi
 
 echo ""
-if ! bash "$SCRIPT_DIR/test-board.sh"; then
-  FAILED=1
-fi
-
-echo ""
 if ! bash "$SCRIPT_DIR/test-devflow-state.sh"; then
   FAILED=1
 fi
@@ -53,9 +48,67 @@ if ! bash "$SCRIPT_DIR/test-verify-stamp.sh"; then
 fi
 
 echo ""
-if ! bash "$SCRIPT_DIR/test-review-packet.sh"; then
+if ! bash "$SCRIPT_DIR/test-shared-scripts.sh"; then
   FAILED=1
 fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-docs-index.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-consumer-paths.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-mermaid.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-pr-risk.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-playbook.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-docs-packet.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-docs-drift.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-test-brief.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-run-mode.sh"; then
+  FAILED=1
+fi
+
+echo ""
+if ! bash "$SCRIPT_DIR/test-doc-tooling.sh"; then
+  FAILED=1
+fi
+
+for t in "$(dirname "$SCRIPT_DIR")"/skills/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/skills/*/scripts/test-*.sh; do
+  [ -f "$t" ] || continue
+  echo ""
+  if ! bash "$t"; then
+    FAILED=1
+  fi
+done
 
 echo ""
 if [ "$FAILED" -eq 0 ]; then

@@ -14,7 +14,7 @@ Three commands from idea to reviewed plan (`/devflow:<step>` on Claude Code, `/d
 
 ```text
 you>  /devflow-setup
-      ✅ AGENTS.md + REGISTRY.md + constitution.md + docs/product.md generated (adapter: flutter)
+      ✅ devflow/config.md + AGENTS.md + devflow/context/ (registry, constitution, product) + devflow/README.md generated (adapter: flutter)
 
 you>  /devflow-task users can archive old projects
       ✅ Task created: devflow/features/007_archive-projects/task.md
@@ -32,7 +32,7 @@ Then `devflow.implement` (offers the optional beautify step at exit) → `devflo
 Full setup:
 
 1. **Active stack** — edit [`config.md`](config.md); set **Adapter** to `flutter`, `angular`, `nextjs`, or `nestjs`.
-2. **Run setup once** — execute `devflow.setup` to generate root `AGENTS.md` and `REGISTRY.md` for the consumer project.
+2. **Run setup once** — execute `devflow.setup` to generate `devflow/config.md`, root `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and the `devflow/` index tree for the consumer project.
 3. **Run the pipeline** — each step is a skill: `/devflow:<step>` on Claude Code (e.g. `/devflow-task`), `/devflow-<step>` on Antigravity CLI.
 4. **Enable code-review-graph** — one graph per repo, one MCP entry per client (Claude Code and/or Antigravity):
    - `pipx install code-review-graph`
@@ -46,7 +46,7 @@ Full setup:
    - `code-review-graph` (registered by step 4)
    - `dart` (`dart mcp-server`) for Flutter adapters/projects
 
-Architecture and design rationale: [`docs/architecture.md`](../../docs/architecture.md) · honest comparison with Forge, spec-kit, and vanilla agents: [`docs/comparison.md`](../../docs/comparison.md).
+Architecture and design rationale: [`docs/architecture.md`](../../docs/architecture.md).
 
 ## Adapters
 
@@ -57,20 +57,21 @@ Four adapters ship out of the box (plus shared common utilities):
 | `flutter` | `flutter analyze`, `flutter test` | Flutter 3.47+ · Riverpod 3 · Supabase |
 | `angular` | `pnpm run lint`, `pnpm run test`, `pnpm run build` | Angular v22+ · NgRx Signal Store · Vitest |
 | `nextjs` | `pnpm lint`, `pnpm test`, `pnpm build` | Next.js 16+ · Zustand 5 · Tailwind v4 · shadcn/ui |
-| `nestjs` | `pnpm lint`, `pnpm test`, `pnpm build` | NestJS 11+/12+ · Express v5 · TypeORM · class-validator / Standard Schema · Swagger |
+| `nestjs` | `npm run lint`, `npm test`, `npm run build` | NestJS 12 · Express v5 · TypeORM 1 or Prisma 7 · class-validator / Standard Schema · Swagger |
 
-Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP hints), `steps/` (per-step contract files — `setup.md`, `plan.md`, `implement.md`, `beautify.md`, `test.md`, `pr.md` — each pipeline skill loads only its own), `skills/` (technology skills), and `templates/` (setup templates for `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`).
+Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP hints), `steps/` (per-step contract files — `setup.md`, `plan.md`, `implement.md`, `beautify.md`, `test.md`, `pr.md` — each pipeline skill loads only its own), `skills/` (technology skills), and `templates/` (setup templates for `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`).
 
-**Add a stack:** copy `adapters/flutter/` to `adapters/<name>/`, replace `ADAPTER.md`, `steps/`, and `skills/`, then point `config.md` at `<name>`.
+**Add a stack:** run `bash scripts/create-adapter.sh <name>` from the repo root — it scaffolds `ADAPTER.md`, `steps/` (including `## Setup: config commands`), `templates/`, `deprecated-apis.txt` and a starter `<name>-architecture` skill that pass `validate-adapters.sh`. Then fill in the real stack content and point `config.md` at `<name>`. Contract: [`adapters/ADAPTER.schema.md`](adapters/ADAPTER.schema.md).
 
 ## Setup command
 
 `devflow.setup` is a standalone pre-pipeline command.
 
-- Target output (consumer root): `AGENTS.md`, `REGISTRY.md`, `constitution.md`, `docs/product.md`
+- Target output (consumer layout v3): `devflow/config.md` (incl. `## Commands` from the adapter's `## Setup: config commands`), `AGENTS.md`, `ARCHITECTURE.md`, `devflow/README.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/design/ui-guidelines.md` (UI adapters), `devflow/playbook.md`
+- Modes: fresh, refresh, or atomic migration from layout v2 (`git mv`)
 - Default behavior: update only `devflow-managed` blocks and preserve user content outside those blocks
 - Force rewrite: pass `--force` to overwrite full file contents
-- Template resolution: adapter `templates/` first, then `skills/devflow-setup/templates/` fallback
+- Template resolution: adapter `templates/` first, then `skills/devflow-setup/assets/` fallback
 - Generated `AGENTS.md` lists `code-review-graph` in the MCP baseline; graph-aware exploration/review routing lives in `references/token-economy.md`.
 
 ## Claude Code
@@ -81,9 +82,12 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 ## Antigravity CLI (agy)
 
-- Build: `dist/devflow-antigravity/` in the DevFlow repo (manifest under .antigravity-plugin/, hooks in the root hooks.json)
-- Local install: `agy plugin install /path/to/dev_flow/dist/devflow-antigravity`
-- Validate: `agy plugin validate /path/to/dev_flow/dist/devflow-antigravity`
+- Build: `dist/devflow-antigravity/` in the DevFlow repo (manifest under `.antigravity-plugin/`, hooks in the root `hooks.json`)
+- Local install: `agy plugin install /path/to/dev_flow/dist/devflow-antigravity` (or inside TUI: `/plugin install <local-path>`)
+- GitHub install: `agy plugin install https://github.com/Gabriele-bil/dev_flow/tree/main/dist/devflow-antigravity`
+- Validate & inspect: `agy plugin validate --strict /path/to/dev_flow/dist/devflow-antigravity` · `agy plugin list --json` · `agy agents`
+- Standalone review agents: `agy --agent code-reviewer` · `agy --agent security-auditor`
+- Optional TUI status bar: set `statusLine.command` in `~/.gemini/antigravity-cli/settings.json` to `~/.gemini/config/plugins/devflow/scripts/agy-statusline.sh` (`"stack_with_default": true`)
 
 ## Commands
 
@@ -92,14 +96,14 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.init` | Bootstrap a greenfield project end-to-end: multi-phase interview → evergreen tech scaffolding (Nx, Angular, Next.js, Flutter, NestJS) → DevFlow context + `ADR-001` → `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
 | `devflow.discover` | Explore architectural choices for app creation or complex features → comparative trade-offs + formal ADR |
 | `devflow.brainstorm` | Fuzzy idea → framed problem → distinct directions from `brainstormer` → chosen direction brief in `devflow/ideas/` for `devflow.task` |
-| `devflow.setup` | Generate `AGENTS.md`, `REGISTRY.md`, `constitution.md`, and `docs/product.md` from adapter templates |
+| `devflow.setup` | Generate `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and `devflow/` indexes |
 | `devflow.task` | Raw idea → structured task with HMW framing and verifiable subtasks; `task-reviewer` second read on larger or file-sourced tasks |
 | `devflow.plan` | `task.md` → file-ordered implementation plan with traceability; `plan-reviewer` lead review from `standard` up; optional consistency check (traceability, AC testability, terminology, constitution/ADR alignment) |
 | `devflow.blueprint` | Large idea → multi-PR blueprint with dependency graph + adversarial review |
-| `devflow.implement` | Execute `plan.md` step by step, vertical slice by slice; at exit offers the optional beautify step (readability, conventions, design tokens, layout, a11y basics — not a slash command; default off in `quick` profile) |
-| `devflow.test` | Write and run unit + integration tests; bounded retry; goal-backward per-AC verification (`verification.md`) |
+| `devflow.implement` | Execute `plan.md` vertical slice by slice — disjoint slices in parallel via `slice-implementer` (`--sequential` to opt out), `doc-keeper` syncs declared docs; at exit offers the optional beautify step (`devflow-beautify`) (readability, conventions, design tokens, layout, a11y basics — not a slash command; default off in `quick` profile) |
+| `devflow.test` | `test-author` writes tests from a spec-only brief; unit + integration + smoke E2E (each spec once, quarantine after 3 failed fixes); optional mutation on `thorough`; goal-backward per-AC verification (`verification.md`) |
 | `devflow.ship` | Pre-merge gate: `code-reviewer` (+ `security-auditor` from `standard` up) in parallel → `finding-validator` on blocking findings → Ship Gate Report → route to PR |
-| `devflow.pr` | Commit, push branch, open PR to main |
+| `devflow.pr` | Commit, push branch, open PR to main; risk score + `pr-risk-assessor`, `risk:*` labels, native `gh pr merge --auto` for low-risk types |
 | `devflow.status` | Show current pipeline state (active feature, next step, progress) |
 | `devflow.doctor` | Diagnose environment readiness, MCP servers reachability, CLI toolchains, and pipeline state integrity |
 | `devflow.hotfix` | Fast-track bugfix: compact task+plan → failing regression test → fix → full suite + verification → PR (no beautify, no ship review) |
@@ -107,8 +111,9 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.auto` | Full autonomy from raw idea to opened PR: task → plan (+ consistency check, one step-runner) → implement → [beautify, `--beautify` only] → test → ship → pr; halts only on Critical discrepancies |
 | `devflow.run` | Opt-in autonomy: chain implement → beautify → test unattended; decision flags; stop before ship |
 | `devflow.backprop` | Backpropagate escaped bug into spec — classify gap, tighten AC, add regression test |
+| `devflow.docs` | Audit consumer docs for drift (`audit` → `devflow/docs-audit.md`) or sync approved fixes on `doc/NNN_docs-sync` → test → ship → pr (`sync`) |
 | `devflow.worktree` | Create / list / remove isolated git worktrees for parallel features, with dev-server port offset and overlap detection |
-| `devflow.learn` | Manage instincts — log / search / list / prune / boost / promote to team store |
+| `devflow.learn` | Manage instincts — log / search / list / prune / boost / promote to team store — and the AI anti-pattern playbook (`playbook add/list/review/enforce/retire`) |
 | `devflow.metrics` | Local telemetry dashboard (`.devflow-metrics/`, gitignored) — tokens, cost, command durations, context window and compactions, hook-injected context, tool/skill/subagent usage, error categories, feature funnel & code delta, pass@1 |
 | `devflow.board` | Static, read-only, auto-updating HTML project board (`devflow/board/index.html`) — Kanban pipeline, dependency DAG critical path, Markdown viewer, and command timings |
 
@@ -120,8 +125,8 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | --- | --- | --- |
 | SessionStart | `session-start.sh` | Injects discovery skill + suggests context file based on active pipeline step |
 | SessionStart | `session-start-learnings.sh` | Injects past learnings from `.devflow-learnings.jsonl` into session context |
-| PreToolUse | `pre-config-protect.sh` | Blocks edits to linter/analyzer config files |
-| PreToolUse | `pre-scope-guard.sh` | Soft-warns when writing/editing a file not listed in active `plan.md` |
+| PreToolUse | `pre-config-protect.sh` | Blocks edits to linter/analyzer config files (common list + `## Commands` → `protected-configs`) |
+| PreToolUse | `pre-scope-guard.sh` | Soft-warns when writing/editing a file not listed in active `plan.md`; denies edits to `.test-owned` tests in run mode and `test-author` reads of protected implementation files |
 | PreToolUse | `pre-bash-destructive-guard.sh` | Blocks catastrophic `rm -rf`, hard-reset/clean/discard, force-push to main/master, `commit --no-verify`/`--no-gpg-sign` |
 | PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh` |
 | PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when fresh |
@@ -129,19 +134,23 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |
 | PostToolUse / PostToolUseFailure | `observe.sh post` | Logs tool results to `.devflow-observe.jsonl`; one telemetry row per call (duration, output size, skill/MCP/subagent, exit code, error category) to `.devflow-metrics/tools.jsonl` |
 | PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail |
-| PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check |
+| PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check and refreshes `devflow/**/README.md` indexes |
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
+| PostToolUse | `post-check-artifacts.sh` | Runs `check-task` / `check-plan` / `check-scope` validators after artifact or in-scope edits → `.devflow-metrics/checks.jsonl` |
 | PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guards and logs mid-session model switches (Claude Code) |
 | PreCompact | `pre-compact.sh` | Snapshots `plan.md` progress to `.devflow-state.json` |
-| Stop | `stop-format-typecheck.sh` | Runs adapter format+analyze after each response |
+| Stop | `stop-format-typecheck.sh` | Runs `format` / `lint` / `analyze` from `devflow/config.md` `## Commands` on modified files after each response |
 | Stop | `stop-notify.sh` | Sends macOS desktop notification on response complete |
-| Stop | `stop-debug-check.sh` | Warns about `print()` / `console.log` in modified files |
+| Stop | `stop-debug-check.sh` | Warns about debug prints (`## Commands` → `debug-pattern`) in modified files |
 | Stop | `stop-learn-distill.sh` | Detects file churn (≥4 edits) in `.devflow-observe.jsonl`; appends to `.devflow-learnings.jsonl` |
 | Stop | `observe.sh stop` | Logs response-boundary events to `.devflow-observe.jsonl` |
 | Stop | `stop-metrics.sh` | Per-turn tokens, cost, context window, tool mix, duration → `.devflow-metrics/turns.jsonl`, `timings.jsonl` |
+| Stop | `stop-handoff-state.sh` | Refreshes `handoff.md` `## State` after a state change, never overwriting a newer narrative handoff (ADR 0031) |
 | SessionStart · UserPromptSubmit · PreCompact · SubagentStop · SessionEnd | `metrics-collect.sh` | Lifecycle telemetry (sessions, prompt size + slash command, compactions, subagent cost) → `.devflow-metrics/` |
+
+Antigravity only: `pre-invocation.sh` (PreInvocation, registered by the builder) flushes context queued by other hooks.
 
 All telemetry is local, under the gitignored `.devflow-metrics/` folder (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
 
@@ -162,18 +171,24 @@ Stack-agnostic checklists and guides in `references/`:
 
 | File | Purpose |
 | ------ | --------- |
-| `accessibility-checklist.md` | WCAG 2.1 AA — keyboard, screen readers, touch targets |
 | `adapter-resolution.md` | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | `complexity-scoring.md` | Feature complexity score (0–20) → quick/standard/thorough depth profiles scaling beautify/test/ship rigor |
+| `dependency-dag.md` | Task dependency DAG rules (`Blockers`/`Unlocks`) shared by `devflow.blueprint` and `devflow.init` |
+| `design-skill.md` | `impeccable` integration, `DESIGN.md`/`PRODUCT.md` fallback ownership, monorepo per-app routing |
+| `discovery-axes.md` | Six architectural discovery axes used by `devflow.discover` and `devflow.init` |
 | `escalation-ladder.md` | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
+| `invest-criteria.md` | INVEST quality criteria and vertical slicing rules for `devflow.task` and `devflow.init` |
+| `lead-review.md` | Lead/PM review gate protocol shared by `devflow.task` and `devflow.plan` |
 | `mcp-catalog.md` | Authoritative MCP server catalog across adapters and client configs |
 | `model-selection.md` | Haiku / Sonnet / Opus guide per pipeline step |
-| `orientation.md` | Session-start routing tree mapping project state to the active entry point |
+| `orientation.md` | Session-start routing tree and layout version check mapping project state to the active entry point |
+| `project-layout.md` | Consumer layout v3 contract: file tree, YAML frontmatter schema (`owner`), and recursive index rules |
+| `risk-policy.default.json` | Default PR risk policy, overridable by `devflow/risk-policy.json` |
 | `run-mode.md` | Run-mode contract shared by `devflow.run` and `devflow.auto` |
 | `security-checklist.md` | OWASP Top 10, auth, input validation, secrets baseline |
 | `security-threat-model.md` | AI agent threat model — prompt injection, state corruption, supply chain |
 | `state-machine.md` | Canonical pipeline statuses + legal transitions — SSOT for status/resume/recovery/hooks |
-| `status-schema.md` | `devflow.status --json` output schema + stable exit codes for CI/scripts |
+| `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
 | `verification-levels.md` | Goal-backward per-AC verification: existence → substantive → wired → runtime |
@@ -195,4 +210,4 @@ Cross-adapter skills in `adapters/common/`:
 
 ## Features output
 
-`features/[NNN]_[name]/` holds `task.md` and `plan.md`. In a **consumer app repo**, this folder can be symlinked or copied; paths in skills assume `devflow/features/` relative to the plugin root unless you fork the skills.
+In the consumer project, each feature lives in `devflow/features/[NNN]_[name]/`: `task.md`, `plan.md`, optional `data-model.md`, `verification.md`, `handoff.md` (between sessions) and working files (`.checkpoint.json`, `.devflow-test-brief.md`, `.test-owned`, `docs-proposals.md`). Layout contract: [`references/project-layout.md`](references/project-layout.md).

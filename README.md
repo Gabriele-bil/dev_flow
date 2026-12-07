@@ -29,12 +29,12 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 
 | Step | Skill | Input → Output |
 | -------- | -------- | ---------------- |
-| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS) + `AGENTS.md` + `REGISTRY.md` + `constitution.md` + `ADR-001` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
-| `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → root `AGENTS.md` + `REGISTRY.md` |
+| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
+| `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md` |
 | `devflow.brainstorm` | [`templates/devflow/skills/devflow-brainstorm/SKILL.md`](templates/devflow/skills/devflow-brainstorm/SKILL.md) | Fuzzy idea → framed problem + distinct directions → `devflow/ideas/[slug].md` brief |
 | `devflow.task` | [`templates/devflow/skills/devflow-task/SKILL.md`](templates/devflow/skills/devflow-task/SKILL.md) | Idea → `devflow/features/[NNN]_[name]/task.md` |
 | `devflow.plan` | [`templates/devflow/skills/devflow-plan/SKILL.md`](templates/devflow/skills/devflow-plan/SKILL.md) | `task.md` → `plan.md` |
-| `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `docs/adr/` |
+| `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `devflow/adr/` |
 | `devflow.blueprint` | [`templates/devflow/skills/devflow-blueprint/SKILL.md`](templates/devflow/skills/devflow-blueprint/SKILL.md) | Large idea → multi-PR blueprint with dependency graph + adversarial review |
 | `devflow.auto` | [`templates/devflow/skills/devflow-auto/SKILL.md`](templates/devflow/skills/devflow-auto/SKILL.md) | Raw idea → full pipeline (`task → ... → pr`) in total autonomy to opened PR |
 | `devflow.implement` | [`templates/devflow/skills/devflow-implement/SKILL.md`](templates/devflow/skills/devflow-implement/SKILL.md) | `plan.md` → code on `feat \| fix \| …/[NNN]_[name]` |
@@ -48,8 +48,9 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 | `devflow.resume` | [`templates/devflow/skills/devflow-resume/SKILL.md`](templates/devflow/skills/devflow-resume/SKILL.md) | Interrupted or `blocked` feature → state resynced / unblocked (user-confirmed) → correct step re-entered |
 | `devflow.run` | [`templates/devflow/skills/devflow-run/SKILL.md`](templates/devflow/skills/devflow-run/SKILL.md) | Approved plan → implement → [beautify] → test unattended, stops before ship |
 | `devflow.backprop` | [`templates/devflow/skills/devflow-backprop/SKILL.md`](templates/devflow/skills/devflow-backprop/SKILL.md) | Escaped bug → spec gap classified, AC tightened, regression test |
+| `devflow.docs` | [`templates/devflow/skills/devflow-docs/SKILL.md`](templates/devflow/skills/devflow-docs/SKILL.md) | Consumer repo → `devflow/docs-audit.md` (`audit`) or synced docs on `doc/NNN_docs-sync` → `devflow.pr` (`sync`) |
 | `devflow.worktree` | [`templates/devflow/skills/devflow-worktree/SKILL.md`](templates/devflow/skills/devflow-worktree/SKILL.md) | Feature → isolated git worktree with port offset for parallel work |
-| `devflow.learn` | [`templates/devflow/skills/devflow-learn/SKILL.md`](templates/devflow/skills/devflow-learn/SKILL.md) | — → manage instincts (local vs shared team gotchas, promote to REGISTRY.md) |
+| `devflow.learn` | [`templates/devflow/skills/devflow-learn/SKILL.md`](templates/devflow/skills/devflow-learn/SKILL.md) | — → manage instincts (local vs shared team gotchas, promote to `devflow/context/registry.md`) |
 | `devflow.metrics` | [`templates/devflow/skills/devflow-metrics/SKILL.md`](templates/devflow/skills/devflow-metrics/SKILL.md) | — → telemetry dashboard (tokens/cost, step duration, pass@1, error categories, feature funnel) |
 | `devflow.board` | [`templates/devflow/skills/devflow-board/SKILL.md`](templates/devflow/skills/devflow-board/SKILL.md) | — → static, read-only, auto-updating HTML project board (`devflow/board/index.html`) with Kanban, Dependency DAG, Markdown viewer, and command timings |
 
@@ -68,12 +69,17 @@ Skills are the only entry point (2.0.0): there are no command wrappers. Each ste
 
 | File | Role | Read by |
 | ------ | ------ | --------- |
-| `AGENTS.md` | Global agent operating rules (token-lean, setup-managed sections) | setup + all steps (as host memory/context) |
-| `REGISTRY.md` | Shared patterns and conventions summary | setup + plan → pr |
-| `constitution.md` | Architecture, stack, layout | setup + plan → pr |
-| `docs/product.md` | Product / feature status | setup + task |
+| `AGENTS.md` | Global agent operating rules (token-lean, setup-managed sections; `CLAUDE.md`/`GEMINI.md` optional `@AGENTS.md` stubs) | setup + all steps (as host memory/context) |
+| `ARCHITECTURE.md` | Technical architecture overview, Mermaid diagram (~20 nodes), and `Verified at` SHA (root + `<app>/ARCHITECTURE.md` in monorepo) | plan, reviewer, blueprint, discover, ship |
+| `DESIGN.md` & `PRODUCT.md` | Visual design system (`DESIGN.md`) and design brief (`PRODUCT.md`) — written by `impeccable` or DevFlow fallback (`owner: devflow`) per UI app | task, plan, implement (`[ui]`), beautify |
+| `devflow/README.md` | Index-first documentation map (`~Tokens` + summaries across `devflow/**/README.md`) | all steps (index-first exploration) |
+| `devflow/context/registry.md` | Shared patterns and conventions summary | setup + plan → pr |
+| `devflow/context/constitution.md` | Architecture, stack, layout (`Layout version: 3` in `devflow/config.md`) | setup + plan → pr |
+| `devflow/context/product.md` | Domain/feature roadmap & actor specs (distinct from root `PRODUCT.md` design brief; updated deterministically by `devflow-state.sh product-status`) | setup + task + implement + pr |
+| `devflow/playbook.md` | Project AI anti-pattern playbook (`AP-NNN`), queried deterministically by `playbook.sh query` and maintained via `devflow.learn playbook` | plan, implement, ship, backprop |
+| `devflow/design/ui-guidelines.md` | Stack UI implementation guidelines (theme token path, shared libs, states, a11y, i18n; `devflow/design/apps/<app>.md` in monorepo) | plan (`[ui]`), implement, beautify |
 
-`devflow.setup` manages root `AGENTS.md`, `REGISTRY.md`, `constitution.md`, and `docs/product.md` using adapter templates. By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files.
+`devflow.setup` manages `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/design/ui-guidelines.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes (plus `DESIGN.md`/`PRODUCT.md` fallbacks when `impeccable` cannot run). By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files. Upgrading from 2.x? Run `/devflow.setup` (interactive) for atomic `git mv` migration — v3 drops legacy root path fallbacks (ADR 0029).
 
 ---
 
@@ -84,14 +90,19 @@ dev_flow/
 ├── templates/
 │   └── devflow/                     # Plugin source — edit here
 │       ├── manifest.json            # Plugin metadata (name, version, author)
+│       ├── agent.yaml               # Machine-readable catalog of steps, agents, skills, adapters, hooks
 │       ├── config.md                # Active adapter id
 │       ├── AGENTS.md                # Global agent rules
 │       ├── CONTRIBUTING.md
 │       ├── ETHOS.md
+│       ├── assets/                  # Shared templates (ADR, task, playbook, run report)
+│       ├── evals/                   # Tier-2 trigger-routing eval cases (run-evals.sh)
 │       ├── hooks/
 │       │   ├── hooks.json           # Lifecycle hook config
-│       │   └── *.sh                 # Hook scripts
-│       ├── skills/                  # Core pipeline skills (devflow-*)
+│       │   ├── *.sh                 # Hook scripts
+│       │   ├── lib/                 # Shared hook helpers (payload, emit, async-run)
+│       │   └── tests/               # Hook behavioral suites (run-hook-tests.sh)
+│       ├── skills/                  # Core pipeline skills (devflow-*); each may ship references/, assets/, scripts/
 │       │   ├── devflow-auto/
 │       │   ├── devflow-backprop/
 │       │   ├── devflow-beautify/        # optional step, no slash command
@@ -99,6 +110,7 @@ dev_flow/
 │       │   ├── devflow-board/
 │       │   ├── devflow-brainstorm/
 │       │   ├── devflow-discover/
+│       │   ├── devflow-docs/
 │       │   ├── devflow-doctor/
 │       │   ├── devflow-hotfix/
 │       │   ├── devflow-implement/
@@ -125,40 +137,65 @@ dev_flow/
 │       ├── agents/
 │       │   ├── brainstormer.md
 │       │   ├── code-reviewer.md
+│       │   ├── doc-keeper.md
 │       │   ├── finding-validator.md
 │       │   ├── plan-reviewer.md
-│       │   ├── task-reviewer.md
+│       │   ├── pr-risk-assessor.md
 │       │   ├── security-auditor.md
-│       │   └── step-runner.md
+│       │   ├── slice-implementer.md
+│       │   ├── step-runner.md
+│       │   ├── task-reviewer.md
+│       │   └── test-author.md
 │       ├── references/
-│       │   ├── accessibility-checklist.md
 │       │   ├── adapter-resolution.md
 │       │   ├── complexity-scoring.md
+│       │   ├── dependency-dag.md
+│       │   ├── design-skill.md
+│       │   ├── discovery-axes.md
 │       │   ├── escalation-ladder.md
+│       │   ├── invest-criteria.md
+│       │   ├── lead-review.md
 │       │   ├── mcp-catalog.md
 │       │   ├── model-selection.md
 │       │   ├── orientation.md
+│       │   ├── project-layout.md
+│       │   ├── risk-policy.default.json
 │       │   ├── run-mode.md
 │       │   ├── security-checklist.md
 │       │   ├── security-threat-model.md
 │       │   ├── state-machine.md
-│       │   ├── status-schema.md
+│       │   ├── story-splitting.md
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
 │       │   └── verification-levels.md
-│       └── scripts/
-│           ├── board.sh
+│       └── scripts/                 # Shared runtime + quality scripts (test-*.sh suites omitted below)
+│           ├── agy-statusline.sh        # Antigravity TUI status line (Antigravity build only)
 │           ├── check-adapter-versions.sh
+│           ├── check-dag.sh
+│           ├── check-doc-impact.sh      # Docs whose covers: frontmatter matches changed paths
 │           ├── devflow-state.sh
-│           ├── doctor.sh
+│           ├── docs-drift.sh
+│           ├── docs-index.sh
+│           ├── docs-inventory.sh        # Regenerates counts / hooks table blocks in docs
+│           ├── docs-packet.sh
+│           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
-│           ├── review-packet.sh
+│           ├── next-adr-number.sh
+│           ├── playbook.sh
+│           ├── pr-risk.sh
 │           ├── run-evals.sh
 │           ├── run-hook-tests.sh
+│           ├── test-brief.sh
 │           ├── validate-adapters.sh
+│           ├── validate-adrs.sh
+│           ├── validate-consumer-paths.sh
+│           ├── validate-doc-coverage.sh # Source → doc coverage, no snapshots
 │           ├── validate-doc-links.sh
+│           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh
+│       # Skill-local scripts: skills/devflow-board/scripts/board.sh,
+│       # skills/devflow-doctor/scripts/doctor.sh, skills/devflow-ship/scripts/review-packet.sh, …
 ├── dist/
 │   ├── devflow/                     # Claude Code build — do not edit directly
 │   │   ├── .claude-plugin/          # Claude Code plugin manifest (generated)
@@ -169,6 +206,9 @@ dev_flow/
 │       ├── rules/                   # devflow-orientation.md (static routing rule)
 │       └── ...                      # skills/agents with Claude-only frontmatter removed
 ├── scripts/
+│   ├── benchmark-headless.sh        # Offline --dry-run / live benchmark harness vs metrics.sh --compare
+│   ├── benchmarks/                  # Benchmark task definitions (tasks.json)
+│   ├── test-benchmark-headless.sh   # Self-test for the benchmark harness
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
 │   ├── create-adapter.sh            # Scaffold a new technology adapter
 │   ├── install-plugin.sh            # Unified local installer (Claude Code + Antigravity CLI)
@@ -221,13 +261,13 @@ DevFlow ships one build per host, generated from the same source: [`dist/devflow
 | User-only skills (`disable-model-invocation`: pr, hotfix, ship, auto, …) | ✅ run only on `/` | ✅ run only on `/` (honored by agy 1.4.9) |
 | Hidden steps (`user-invocable: false`: beautify, offered by implement) | ✅ not in the `/` menu | ⚠️ field stripped — still listed as `/devflow-beautify` |
 | Read-only skills (`disallowed-tools`: status, metrics, resume) | ✅ Write/Edit denied | ⚠️ field stripped — read-only by the skill's rules only |
-| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`tools` translated to agy's allowlist, verified on agy 1.4.10), host default model |
-| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ⚠️ every step-runner and reviewer on the session model — `devflow.auto` costs more; pick a mid-tier session model for unattended runs |
-| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, file-write tools) |
+| Review subagents (`agents/`) | ✅ read-only tools, `model: sonnet` | ✅ read-only tools (`read_file`, `run_command`), subagent model tiers (`flash_lite` / `inherit` / `pro`), `mainAgent: false` for internal agents |
+| Per-step model in `devflow.run` / `devflow.auto` | ✅ `sonnet` step-runners, `opus` only on `thorough` | ✅ subagent `Model` mapped to `flash_lite` / `inherit` / `pro`; main skills run on session model |
+| Destructive-command / config-protect / scope guards | ✅ | ✅ (`run_command`, `write_file`, `edit_file`) |
 | Observe log, instincts, churn learning | ✅ | ✅ |
-| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (results in the agy log only) |
-| Token/cost metrics | ✅ tokens + cost | ✅ tokens (no price table for Gemini) |
-| Session-start orientation + instincts | ✅ injected as context | ⚠️ static `dist/devflow-antigravity/rules/devflow-orientation.md`; dynamic state not injected |
+| Format + typecheck on Stop, debug-print check | ✅ (shown as `systemMessage`) | ✅ (queued to `user_markdown` on next `PreInvocation` + agy log) |
+| Token/cost metrics | ✅ tokens + cost | ✅ tokens + relative Gemini cost estimate + thinking/slash commands |
+| Session-start orientation + instincts | ✅ injected as context | ✅ `SessionStart` `injectSteps` + `PreInvocation` flush + `dist/devflow-antigravity/rules/devflow-orientation.md` |
 | Pre-compaction state snapshot | ✅ | ❌ no PreCompact event |
 | Model-switch guard + audit | ✅ | ❌ no model-switch events |
 | Retry-loop detection on failed tools | ✅ (`PostToolUseFailure`) | ✅ (`error` field) |
@@ -261,17 +301,20 @@ Skills are namespaced — use them as `/devflow:task`, `/devflow:plan`, etc.
 claude --plugin-dir ./dist/devflow
 ```
 
-### Install locally (Antigravity CLI / agy)
+### Install on Antigravity CLI (`agy`)
 
 ```bash
-# Validate the plugin files first
-agy plugin validate ./dist/devflow-antigravity
+# Validate the built plugin first (zero errors/warnings)
+agy plugin validate --strict ./dist/devflow-antigravity
 
-# Install the plugin locally
+# Install locally from a cloned repo
 agy plugin install ./dist/devflow-antigravity
+
+# Or install directly from GitHub (subfolder URL)
+agy plugin install https://github.com/Gabriele-bil/dev_flow/tree/main/dist/devflow-antigravity
 ```
 
-Check the hooks with `/hooks` inside `agy`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
+Inside `agy`, verify loaded components with `/hooks`, `/skills`, `/agents`, or `/plugin list` (CLI: `agy plugin list --json` and `agy agents`). You can also launch standalone review sessions directly with `agy --agent code-reviewer` or `agy --agent security-auditor`, or script structured headless checks via `agy -p ... --output-format json --json-schema ...`. Hook payload fixtures and capture notes: [`templates/devflow/hooks/tests/fixtures/antigravity/README.md`](templates/devflow/hooks/tests/fixtures/antigravity/README.md).
 
 More detail: [`templates/devflow/README.md`](templates/devflow/README.md).
 
@@ -285,7 +328,7 @@ Use `code-review-graph` for blast-radius aware reviews with one setup:
 
 ### Recommended companion skill: impeccable (UI design)
 
-Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow hands UI design to it — `devflow.setup` installs it automatically at project scope when the adapter has a UI (`npx impeccable install`, or the `claude plugin` CLI when Node is missing) and offers `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`); `devflow.plan` tags UI files `[ui]`; `devflow.implement` invokes impeccable for those batches. Install failed or skipped → `[ui]` files follow `DESIGN.md` tokens only; `devflow.doctor` flags it.
+Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow coordinates UI design with it — `devflow.setup` installs it automatically at project scope when Node or Claude plugin CLI is available (`npx impeccable install` / `claude plugin`), runs `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`) interactively (root and per UI app in monorepo), and writes compatible DevFlow fallbacks (`owner: devflow`) plus `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) whenever `impeccable` is unavailable, declined, greenfield, or in run mode (ADR 0030). `devflow.plan` tags `[ui]` files and loads `ui-guidelines.md`; `devflow.implement` passes them to `impeccable` (or reads `DESIGN.md` directly); `devflow.beautify` verifies compliance; `devflow.doctor` / `devflow.ship` flag missing files or suggest `/impeccable document`.
 
 Manual install:
 
@@ -309,7 +352,7 @@ Any host (Antigravity included): `npx impeccable install` from the project root.
 
 ## Agents
 
-Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agents/): the code reviewers are dispatched by `devflow.ship`, the brainstormer by `devflow.brainstorm`, the task reviewer by `devflow.task`, the plan reviewer by `devflow.plan` / `devflow.blueprint`, the step runner by `devflow.run` / `devflow.auto`:
+Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agents/): the code reviewers and finding validator are dispatched by `devflow.ship`, the brainstormer by `devflow.brainstorm`, the task reviewer by `devflow.task`, the plan reviewer by `devflow.plan` / `devflow.blueprint`, the slice implementer and doc keeper by `devflow.implement`, the test author by `devflow.test` / `devflow.hotfix`, the PR risk assessor by `devflow.pr`, the step runner by `devflow.run` / `devflow.auto`:
 
 | Agent | File | Role |
 | ------- | ------ | ------ |
@@ -318,8 +361,12 @@ Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agent
 | Brainstormer | [`agents/brainstormer.md`](templates/devflow/agents/brainstormer.md) | Generates distinct product directions for a framed problem — value mechanism, riskiest assumption, smallest test, size — in a clean context |
 | Task Reviewer | [`agents/task-reviewer.md`](templates/devflow/agents/task-reviewer.md) | Product-manager second read of a draft `task.md` (≥ 3 use cases or file/ticket input): source fidelity, product overlap, INVEST, BDD criteria, async states, scope boundaries |
 | Plan Reviewer | [`agents/plan-reviewer.md`](templates/devflow/agents/plan-reviewer.md) | Engineering-lead critique of a draft `plan.md` (`standard`/`thorough`) or blueprint before it is written: codebase fit, reuse, contracts-first slicing, dependencies, risks, over-engineering |
-| Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity |
+| Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity, and `devflow/playbook.md` compliance |
 | Security Auditor | [`agents/security-auditor.md`](templates/devflow/agents/security-auditor.md) | Exploitable vulnerabilities, threat modeling, secure coding |
+| PR Risk Assessor | [`agents/pr-risk-assessor.md`](templates/devflow/agents/pr-risk-assessor.md) | Read-only PR risk assessment for `devflow.pr` Step 5b (blast radius, `WHY` / `REVIEW FOCUS`, one-way risk escalation; paired with `risk:*` labels and native `gh pr merge --auto` for `docs`) |
+| Slice Implementer | [`agents/slice-implementer.md`](templates/devflow/agents/slice-implementer.md) | Implements one disjoint `plan.md` vertical slice inside wave orchestration (`devflow.implement` / run mode), returning structured `SLICE:` results |
+| Doc Keeper | [`agents/doc-keeper.md`](templates/devflow/agents/doc-keeper.md) | Updates `sync`/`managed` docs declared in `## Docs` (and writes out-of-map proposals to `docs-proposals.md`) at `devflow.implement` Step 7c |
+| Test Author | [`agents/test-author.md`](templates/devflow/agents/test-author.md) | Writes acceptance, unit, integration, and E2E tests exclusively from `.devflow-test-brief.md` without reading implementation function bodies (ADR 0034) |
 
 `devflow.ship` runs `code-reviewer` (plus `security-auditor` on `standard`/`thorough` profiles) in parallel, synthesizes reports into a Ship Gate Report, and routes to `devflow.pr` only if no blockers are found.
 
@@ -331,18 +378,26 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 
 | File | Purpose |
 | ------ | --------- |
-| [`accessibility-checklist.md`](templates/devflow/references/accessibility-checklist.md) | WCAG 2.1 AA checklist — keyboard, screen readers, touch targets |
+| [`accessibility-checklist.md`](templates/devflow/skills/devflow-beautify/references/accessibility-checklist.md) | WCAG 2.1 AA checklist (`devflow-beautify`) — keyboard, screen readers, touch targets |
 | [`adapter-resolution.md`](templates/devflow/references/adapter-resolution.md) | Single-app and monorepo adapter/app resolution and working-directory scoping |
 | [`complexity-scoring.md`](templates/devflow/references/complexity-scoring.md) | Feature complexity score (0–20) → `quick` / `standard` / `thorough` depth profiles |
+| [`dependency-dag.md`](templates/devflow/references/dependency-dag.md) | Task dependency DAG rules (`Blockers`/`Unlocks`) shared by `devflow.blueprint` and `devflow.init` |
+| [`design-skill.md`](templates/devflow/references/design-skill.md) | `impeccable` integration, `DESIGN.md`/`PRODUCT.md` fallback ownership (`owner: devflow`), and monorepo per-app routing |
+| [`discovery-axes.md`](templates/devflow/references/discovery-axes.md) | Six architectural discovery axes used by `devflow.discover` and `devflow.init` |
 | [`escalation-ladder.md`](templates/devflow/references/escalation-ladder.md) | Bounded failure handling: retry → debug mode → re-approach → decompose → block |
+| [`invest-criteria.md`](templates/devflow/references/invest-criteria.md) | INVEST quality criteria and vertical slicing rules for `devflow.task` and `devflow.init` |
+| [`lead-review.md`](templates/devflow/references/lead-review.md) | Lead/PM review gate protocol shared by `devflow.task` (Step 5b) and `devflow.plan` (Step 4f) |
 | [`mcp-catalog.md`](templates/devflow/references/mcp-catalog.md) | MCP server catalog across adapters — universal baseline, stack-specific, client configs |
 | [`model-selection.md`](templates/devflow/references/model-selection.md) | Haiku / Sonnet / Opus guide per pipeline step |
-| [`orientation.md`](templates/devflow/references/orientation.md) | Session-start routing tree mapping project state to the active pipeline entry point |
+| [`orientation.md`](templates/devflow/references/orientation.md) | Session-start routing tree mapping project state and layout version to the active pipeline entry point |
+| [`project-layout.md`](templates/devflow/references/project-layout.md) | Consumer layout v3 contract, root allowlist, YAML frontmatter schema, and recursive index rules |
+| [`risk-policy.default.json`](templates/devflow/references/risk-policy.default.json) | Default PR risk policy (weights, thresholds, core/security paths, labels, automerge) overridable by `devflow/risk-policy.json` |
 | [`run-mode.md`](templates/devflow/references/run-mode.md) | Run-mode contract shared by `devflow.run` and `devflow.auto` |
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |
 | [`state-machine.md`](templates/devflow/references/state-machine.md) | Canonical pipeline statuses, legal transitions, and active feature resolution |
-| [`status-schema.md`](templates/devflow/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes for CI/scripts |
+| [`story-splitting.md`](templates/devflow/references/story-splitting.md) | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
+| [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |
 | [`verification-levels.md`](templates/devflow/references/verification-levels.md) | Goal-backward per-AC verification: existence → substantive → wired → runtime |

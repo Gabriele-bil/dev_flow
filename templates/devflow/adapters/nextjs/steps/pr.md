@@ -22,5 +22,5 @@ pnpm build
 - [ ] Server/Client boundary documented for new components
 - [ ] `use client` scope minimal (no unnecessary promotion)
 - [ ] Web Interface Guidelines checked on modified UI files (no violations at Critical/Required severity)
-- [ ] `REGISTRY.md` updated if new patterns introduced
+- [ ] `devflow/context/registry.md` updated if new patterns introduced
 - [ ] Ephemeral UI screenshot attached for visual changes (bypassed if non-UI or headless)

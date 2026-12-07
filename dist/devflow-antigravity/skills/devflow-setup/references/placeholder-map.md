@@ -2,7 +2,7 @@
 
 Used by `devflow.setup` Step 4 (adapter defaults for constitution fields) and Step 5 (required placeholder fields).
 
-**Monorepo mode:** `product-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule`/`naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see SKILL.md Step 6).
+**Monorepo mode:** `project-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule` + `naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see SKILL.md Step 6).
 
 ## Constitution field adapter defaults
 
@@ -29,6 +29,17 @@ Use when the questionnaire answer is empty or `[TODO: fill]`.
   - HTTP: HttpClient with typed responses
   - Routing: Angular Router with lazy loading
 
+**NestJS:**
+
+- `layer-order`: `modules → controllers → services → entities/repositories`
+- `import-conventions`: `One feature module per folder with an index.ts barrel; cross-module imports only through that barrel. Controllers never import repositories directly.`
+- `key-decisions`:
+  - Architecture: modular DI (one Nest module per feature)
+  - Validation: class-validator + class-transformer DTOs
+  - API docs: Swagger / OpenAPI
+  - Persistence: [TODO: fill] (TypeORM or Prisma)
+  - Auth: [TODO: fill]
+
 **Next.js:**
 
 - `layer-order`: `app → components → lib → actions`
@@ -50,7 +61,7 @@ You must collect and resolve these fields before render:
 | `format-cmd` | AGENTS, REGISTRY | Formatting command |
 | `analyze-cmd` | AGENTS, REGISTRY | Static analysis command |
 | `test-cmd` | REGISTRY | Test command |
-| `naming-rule` | REGISTRY | Naming conventions summary |
+| `naming-rule` | REGISTRY | One-line summary derived from `naming-conventions` (same source answer, shorter form) |
 | `pattern-1-name` | REGISTRY | Pattern title |
 | `pattern-1-when` | REGISTRY | When to apply pattern 1 |
 | `pattern-1-path` | REGISTRY | Path for pattern 1 |
@@ -71,6 +82,27 @@ You must collect and resolve these fields before render:
 | `import-conventions` | CONSTITUTION | Import style and barrel file rules |
 | `key-decisions` | CONSTITUTION | Architectural decisions list (state, DI, routing, DB) |
 | `mcp-baseline` | AGENTS | Dynamic list of required/configured MCP servers for stack & project dependencies |
+| `verified-sha` | ARCHITECTURE | Short commit SHA (`git rev-parse --short HEAD`) |
+| `overview` | ARCHITECTURE | 2-3 sentence system/app architecture summary |
+| `core-module` | ARCHITECTURE | Primary domain/app core block in Mermaid diagram |
+| `data-layer` | ARCHITECTURE | State/persistence layer block in Mermaid diagram |
+| `external-services` | ARCHITECTURE | External APIs/DB/auth providers (or `None`) |
+| `entry-points` | ARCHITECTURE | Primary entry files/routes |
+| `persistence-and-external` | ARCHITECTURE | State management + DB/external boundary summary |
+| `design-tagline` | DESIGN | One-line design system tagline (`owner: devflow` fallback) |
+| `design-platform` | DESIGN-PRODUCT | `web`, `ios`, `android`, or `adaptive` (`PRODUCT.md` fallback) |
+| `brand-tone` | DESIGN, DESIGN-PRODUCT | Visual/brand voice north star (D14) |
+| `component-library` | DESIGN, UI-GUIDELINES | Active component lib per UI app (shadcn/ui, Angular Material, Material 3, etc.) |
+| `color-primary` | DESIGN | Primary accent hex (`#...`) deduced from CSS/ThemeData or brief |
+| `color-bg` | DESIGN | Canvas background hex (`#...`) |
+| `color-surface` | DESIGN | Elevated surface hex (`#...`) |
+| `color-text` | DESIGN | Primary ink/text hex (`#...`) |
+| `font-display` | DESIGN | Display font family stack |
+| `font-body` | DESIGN | Body font family stack |
+| `design-overview` | DESIGN | 2-sentence visual direction summary |
+| `visual-density` | DESIGN | Density (`comfortable`, `compact`, `editorial`) |
+| `layout-grid-notes` | DESIGN | Grid, container width, and spacing rhythm summary |
+| `elevation-strategy` | DESIGN | Flat/tonal vs shadow elevation notes |
 
 ## Dynamic MCP baseline resolution (`mcp-baseline`)
 

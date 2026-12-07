@@ -1,16 +1,81 @@
 #!/bin/bash
 # devflow skill validator
 # Checks all SKILL.md files for required structure.
-# Usage: bash scripts/validate-skills.sh [--strict]
+# Usage: bash templates/devflow/scripts/validate-skills.sh [--strict] [--base <git-ref>]
 # Exit 0: all ok (or only warnings)
-# Exit 1: one or more SKILL.md missing required sections/frontmatter
+# Exit 1: one or more SKILL.md (or changed agent under --base) failed validation
 
 STRICT=false
-if [[ "$1" == "--strict" ]]; then
-  STRICT=true
+BASE_REF=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --strict) STRICT=true; shift ;;
+    --base)
+      if [[ -z "${2:-}" ]]; then
+        echo "ERROR: --base requires a git ref" >&2
+        exit 1
+      fi
+      BASE_REF="$2"; shift 2 ;;
+    *)
+      echo "ERROR: Unknown option: $1" >&2
+      exit 1 ;;
+  esac
+done
+
+if [[ -n "$BASE_REF" ]] && ! git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null 2>&1; then
+  echo "ERROR: --base ref '$BASE_REF' is not a valid git commit" >&2
+  exit 1
 fi
 
-PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+REPO_ROOT="$(git -C "$PLUGIN_ROOT" rev-parse --show-toplevel 2>/dev/null || echo "")"
+
+check_base_regression() {
+  local file="$1" rel="$2" is_agent="$3"
+  [[ -n "$BASE_REF" && -n "$REPO_ROOT" ]] || return 0
+  local repo_path="${file#"$REPO_ROOT"/}"
+  git -C "$REPO_ROOT" cat-file -e "$BASE_REF:$repo_path" 2>/dev/null || return 0
+  local old_content new_content old_body new_body
+  old_content=$(git -C "$REPO_ROOT" show "$BASE_REF:$repo_path" 2>/dev/null) || return 0
+  new_content=$(cat "$file")
+  [[ "$old_content" == "$new_content" ]] && return 0
+
+  old_body=$(printf '%s\n' "$old_content" | awk '/^---/{c++; if(c==2){body=1; next}} body{print}')
+  new_body=$(printf '%s\n' "$new_content" | awk '/^---/{c++; if(c==2){body=1; next}} body{print}')
+  local old_len=${#old_body} new_len=${#new_body}
+  if [[ $old_len -ge 200 && $new_len -lt $((old_len / 3)) ]]; then
+    FILE_ERRORS+=("regression vs $BASE_REF: body shrunk below 1/3 ($new_len < $((old_len / 3)) chars)")
+  fi
+
+  if printf '%s' "$old_content" | grep -qF '$ARGUMENTS' && ! printf '%s' "$new_content" | grep -qF '$ARGUMENTS'; then
+    FILE_ERRORS+=("regression vs $BASE_REF: lost \$ARGUMENTS placeholder")
+  fi
+
+  local ref ref_path
+  while IFS= read -r ref; do
+    ref=$(printf '%s' "$ref" | sed 's/[.,:;)]*$//')
+    [[ -z "$ref" ]] && continue
+    ref_path="${ref#@devflow/}"
+    [[ "$ref_path" == *"..."* ]] && continue
+    if [[ -e "$PLUGIN_ROOT/$ref_path" ]] && ! printf '%s' "$new_content" | grep -qF "$ref"; then
+      FILE_ERRORS+=("regression vs $BASE_REF: lost still-valid reference $ref")
+    fi
+  done < <(printf '%s\n' "$old_content" | grep -Eo '@devflow/[A-Za-z0-9/_.-]+' | sort -u)
+
+  local sec req_secs=()
+  if [[ "$is_agent" == "1" ]]; then
+    req_secs=("## Tool constraints" "## Core Principles" "## I/O Reference")
+  elif echo "$rel" | grep -q "^adapters/"; then
+    req_secs=("## Purpose" "## When NOT to Use" "## I/O Reference")
+  else
+    req_secs=("## Purpose" "## Core Principles" "## When NOT to Use" "## I/O Reference" "## Anti-Patterns")
+  fi
+  for sec in "${req_secs[@]}"; do
+    if printf '%s\n' "$old_content" | grep -qF "$sec" && ! printf '%s\n' "$new_content" | grep -qF "$sec"; then
+      FILE_ERRORS+=("regression vs $BASE_REF: dropped required section \"$sec\"")
+    fi
+  done
+}
 
 SKILL_FILES=()
 while IFS= read -r f; do
@@ -85,13 +150,25 @@ for FILE in "${SKILL_FILES[@]}"; do
       DESC_VALUE=$(echo "$DESC_LINE" | sed 's/^description:[[:space:]]*//')
       if [[ -z "$DESC_VALUE" ]]; then
         FILE_ERRORS+=("frontmatter field 'description' is empty")
-      elif [[ "$STRICT" == true ]]; then
-        DESC_LEN=${#DESC_VALUE}
-        if [[ $DESC_LEN -lt 40 ]]; then
-          FILE_WARNINGS+=("style: description is $DESC_LEN chars (<40) — likely too generic to trigger reliably")
+      else
+        DESC_PLAIN=$(printf '%s' "$DESC_VALUE" | sed -E "s/^[\"']//; s/[\"']$//")
+        if echo "$DESC_PLAIN" | grep -qE '^(Use|I|You|We)[[:space:]]'; then
+          FILE_ERRORS+=("style: description must be in third person (starts with Use/I/You/We)")
+        elif echo "$DESC_PLAIN" | grep -qE '^(Manage|Display|Rewrite|Enforce|Audit|Create|Generate|Run|Write|Implement|Build|Define|Load|Configure|Structure|Compare|Design|Shape|Handle|Tune|Secure|Organize|Optimize|Test|Style|Polish|Fast-track|Diagnose|Execute|Deliver|Transform|Resume|Show|Track|Guide|Turn|Bootstrap|Backpropagate)[[:space:]]'; then
+          FILE_ERRORS+=("style: description must be in third person (imperative opening verb)")
         fi
-        if ! echo "$DESC_VALUE" | grep -qiE 'use when|when the user|when [a-z]+ing|when a |when this|triggers? (on|when|for)'; then
-          FILE_WARNINGS+=("style: description missing explicit trigger condition (expected phrasing like 'Use when ...')")
+        if [[ "$STRICT" == true ]]; then
+          DESC_LEN=${#DESC_VALUE}
+          if [[ $DESC_LEN -lt 40 ]]; then
+            FILE_WARNINGS+=("style: description is $DESC_LEN chars (<40) — likely too generic to trigger reliably")
+          fi
+          if ! echo "$DESC_VALUE" | grep -qiE 'use when|when the user|when [a-z]+ing|when a |when this|triggers? (on|when|for)'; then
+            FILE_WARNINGS+=("style: description missing explicit trigger condition (expected phrasing like 'Use when ...')")
+          fi
+          FIRST_WORD=$(printf '%s' "$DESC_PLAIN" | awk '{print $1}' | sed -E 's/[,:;]+$//')
+          if [[ -n "$FIRST_WORD" ]] && ! printf '%s' "$FIRST_WORD" | grep -qE 's$'; then
+            FILE_WARNINGS+=("style: description opening word '$FIRST_WORD' does not end in -s (possible non-third-person or noun phrase)")
+          fi
         fi
       fi
     fi
@@ -177,6 +254,14 @@ for FILE in "${SKILL_FILES[@]}"; do
       FILE_WARNINGS+=("style: SKILL.md is $LINES lines (>250) — extract detail to references/<file>.md")
     fi
 
+    # Byte-size check: Antigravity preloaded body cap is 24,000 bytes
+    BODY_BYTES=$(awk '/^---/{c++; if(c==2){p=1; next}} p{print}' "$FILE" | wc -c | tr -d ' ')
+    if [[ "$BODY_BYTES" -ge 24000 ]]; then
+      FILE_ERRORS+=("SKILL.md body is $BODY_BYTES bytes (>=24,000 byte Antigravity cap) — extract detail to references/")
+    elif [[ "$BODY_BYTES" -ge 22500 ]]; then
+      FILE_WARNINGS+=("style: SKILL.md body is $BODY_BYTES bytes (near 24,000 byte Antigravity cap)")
+    fi
+
     # Dead-reference check: every @devflow/<path> must resolve to a real file/dir
     while IFS= read -r REF; do
       [[ -z "$REF" ]] && continue
@@ -222,7 +307,117 @@ for FILE in "${SKILL_FILES[@]}"; do
     if grep -qiE '\b(I hope this helps|let me know if you|feel free to|happy to help|Review the PR link above!)\b' "$FILE"; then
       FILE_WARNINGS+=("clarity: chatbot send-off / residue detected — stop where the thought stops")
     fi
+
+    # ── Skill directory structure checks (--strict) ──────────────────────────────
+    SKILL_DIR="$(dirname "$FILE")"
+    SELF_SKILL="$(basename "$SKILL_DIR")"
+
+    # 1. No empty directories inside skill dir
+    while IFS= read -r EMPTY_DIR; do
+      [[ -z "$EMPTY_DIR" ]] && continue
+      FILE_ERRORS+=("empty directory inside skill: ${EMPTY_DIR#"$SKILL_DIR/"}")
+    done < <(find "$SKILL_DIR" -mindepth 1 -type d -empty 2>/dev/null)
+
+    # 2. No files in skill root other than SKILL.md
+    while IFS= read -r ROOT_FILE; do
+      [[ -z "$ROOT_FILE" ]] && continue
+      FILE_ERRORS+=("unexpected file in skill root (move to references/ or assets/): $(basename "$ROOT_FILE")")
+    done < <(find "$SKILL_DIR" -maxdepth 1 -type f ! -name "SKILL.md" 2>/dev/null)
+
+    # 3. No *-template.* or *.template.* inside references/
+    if [[ -d "$SKILL_DIR/references" ]]; then
+      while IFS= read -r TPL_FILE; do
+        [[ -z "$TPL_FILE" ]] && continue
+        FILE_ERRORS+=("template file in references/ (move to assets/): ${TPL_FILE#"$SKILL_DIR/"}")
+      done < <(find "$SKILL_DIR/references" -type f \( -name "*-template.*" -o -name "*.template.*" \) 2>/dev/null)
+    fi
+
+    # 4. No orphan files in references/, scripts/, assets/, and script contract checks
+    for SUBDIR in references scripts assets; do
+      if [[ -d "$SKILL_DIR/$SUBDIR" ]]; then
+        while IFS= read -r ASSET_FILE; do
+          [[ -z "$ASSET_FILE" ]] && continue
+          ASSET_BASE="$(basename "$ASSET_FILE")"
+          [[ "$SUBDIR" == "scripts" && "$ASSET_BASE" == test-*.sh ]] && continue
+          if ! grep -qF "$ASSET_BASE" "$FILE"; then
+            FILE_ERRORS+=("orphan file in ${SUBDIR}/ (not referenced in SKILL.md): ${SUBDIR}/${ASSET_BASE}")
+          fi
+          if [[ "$SUBDIR" == "scripts" && "$ASSET_BASE" == *.sh ]]; then
+            [[ -x "$ASSET_FILE" ]] || FILE_ERRORS+=("script not executable (chmod +x): scripts/${ASSET_BASE}")
+            if [[ "$ASSET_BASE" != "board.sh" && "$ASSET_BASE" != "doctor.sh" && "$ASSET_BASE" != "review-packet.sh" ]]; then
+              grep -qE '^set -(euo|eu) pipefail' "$ASSET_FILE" || FILE_ERRORS+=("script missing 'set -euo pipefail': scripts/${ASSET_BASE}")
+            fi
+            if ! bash "$ASSET_FILE" --help >/dev/null 2>&1; then
+              FILE_ERRORS+=("script fails '--help': scripts/${ASSET_BASE}")
+            fi
+          fi
+        done < <(find "$SKILL_DIR/$SUBDIR" -type f 2>/dev/null | sort)
+      fi
+    done
+
+    # 5. No inter-skill file reads (@devflow/skills/<other>/<non-SKILL.md>)
+    for SCAN_MD in "$FILE" "$SKILL_DIR"/references/*.md; do
+      [[ -f "$SCAN_MD" ]] || continue
+      while IFS= read -r INTER_REF; do
+        [[ -z "$INTER_REF" ]] && continue
+        INTER_TAIL="${INTER_REF#@devflow/skills/}"
+        TARGET_SKILL="${INTER_TAIL%%/*}"
+        TARGET_SUB="${INTER_TAIL#*/}"
+        if [[ "$TARGET_SKILL" != "$SELF_SKILL" && "$TARGET_SUB" != "SKILL.md" && "$TARGET_SUB" != *"..."* ]]; then
+          FILE_ERRORS+=("inter-skill file read in $(basename "$SCAN_MD"): $INTER_REF (move shared file to plugin level)")
+        fi
+      done < <(grep -Eo '@devflow/skills/[A-Za-z0-9_-]+/[A-Za-z0-9_./*-]+' "$SCAN_MD" 2>/dev/null | sort -u)
+    done
   fi
+
+  # ── Third-person body check (no I/we/you/your outside code blocks and quotes) ─
+  BAD_PRONOUN_HITS=$(awk '
+    BEGIN { fm=0; code=0 }
+    /^---[[:space:]]*$/ { fm++; next }
+    fm < 2 { next }
+    /^[[:space:]]*```/ { code = !code; next }
+    code { next }
+    /^[[:space:]]*>/ { next }
+    {
+      line = $0
+      gsub(/`[^`]*`/, "", line)
+      gsub(/"[^"]*"/, "", line)
+      gsub(/I\/O/, "", line)
+      gsub(/How-Might-We/, "", line)
+      gsub(/I'\''d recommend/, "", line)
+      if (line ~ /(^|[^A-Za-z0-9_])(I|we|We|you|You|your|Your)([^A-Za-z0-9_]|$)/) {
+        print NR ":" $0
+      }
+    }
+  ' "$FILE" | head -3)
+  if [[ -n "$BAD_PRONOUN_HITS" ]]; then
+    FIRST_PRONOUN_HIT=$(printf '%s\n' "$BAD_PRONOUN_HITS" | head -1)
+    FILE_ERRORS+=("style: first/second person pronoun (I/we/you/your) in body ($FIRST_PRONOUN_HIT)")
+  fi
+
+  # ── Cross-file contract checks (ADR 0021 / 0022 / 0023) ──────────────────────
+  if [[ "$REL" == "skills/devflow-auto/SKILL.md" ]]; then
+    grep -q 'task-reviewer' "$FILE" || FILE_ERRORS+=("ADR 0022: devflow-auto must dispatch task-reviewer")
+    grep -q 'plan-reviewer' "$FILE" || FILE_ERRORS+=("ADR 0022: devflow-auto must dispatch plan-reviewer")
+    grep -q 'step boundaries' "$PLUGIN_ROOT/references/run-mode.md" || FILE_ERRORS+=("ADR 0021: references/run-mode.md must allow devflow.auto step-boundary commit/push")
+    grep -q 'step-boundary' "$FILE" || FILE_ERRORS+=("ADR 0021: devflow-auto must document step-boundary commit/push")
+    grep -q 'Working tree clean' "$PLUGIN_ROOT/skills/devflow-pr/SKILL.md" || FILE_ERRORS+=("ADR 0021: devflow-pr must handle clean tree (commit-if-dirty)")
+    if grep -qE 'devflow\.auto.*task → plan' "$PLUGIN_ROOT/references/run-mode.md"; then
+      FILE_ERRORS+=("ADR 0022: references/run-mode.md devflow.auto must split task and plan into separate step-runners")
+    fi
+  fi
+  if [[ "$REL" == "skills/devflow-resume/SKILL.md" ]]; then
+    grep -qE '^disallowed-tools:.*Write.*Edit' "$FILE" || FILE_ERRORS+=("ADR 0023: devflow-resume must keep disallowed-tools: Write, Edit")
+    grep -q 'never executes inline\|never executes another skill inline\|Do \*\*not\*\* execute the next pipeline skill' "$FILE" || FILE_ERRORS+=("ADR 0023: devflow-resume must hand off command instead of executing skills inline")
+    grep -q 'handoff consume' "$FILE" || FILE_ERRORS+=("ADR 0023/0031: devflow-resume must use devflow-state.sh handoff consume instead of deleting handoff.md")
+    if grep -qE 'rm -f .*handoff\.md' "$FILE"; then
+      FILE_ERRORS+=("ADR 0031: devflow-resume must not delete handoff.md with rm -f")
+    fi
+    grep -q 'handoff write' "$PLUGIN_ROOT/references/escalation-ladder.md" || FILE_ERRORS+=("ADR 0023: references/escalation-ladder.md Level 5 must persist stuck-report via handoff write")
+  fi
+
+  # ── Base-ref regression check (--base <git-ref>) ─────────────────────────────
+  check_base_regression "$FILE" "$REL" "0"
 
   # ── Output for this file ─────────────────────────────────────────────────────
   if [[ ${#FILE_ERRORS[@]} -gt 0 ]]; then
@@ -245,6 +440,32 @@ for FILE in "${SKILL_FILES[@]}"; do
     OK=$((OK + 1))
   fi
 done
+
+# Also check changed agent files under --base <git-ref>
+if [[ -n "$BASE_REF" && -d "$PLUGIN_ROOT/agents" ]]; then
+  while IFS= read -r AFILE; do
+    AREL="${AFILE#"$PLUGIN_ROOT/"}"
+    FILE_ERRORS=()
+    check_base_regression "$AFILE" "$AREL" "1"
+    if [[ ${#FILE_ERRORS[@]} -gt 0 ]]; then
+      echo "✗ $AREL"
+      for ERR in "${FILE_ERRORS[@]}"; do
+        echo "    ERROR: $ERR"
+      done
+      ERRORS=$((ERRORS + 1))
+    fi
+  done < <(find "$PLUGIN_ROOT/agents" -name "*.md" | sort)
+fi
+
+# Also check plugin-level references/ for *-template.* under --strict
+if [[ "$STRICT" == true && -d "$PLUGIN_ROOT/references" ]]; then
+  while IFS= read -r TPL_FILE; do
+    [[ -z "$TPL_FILE" ]] && continue
+    echo "✗ ${TPL_FILE#"$PLUGIN_ROOT/"}"
+    echo "    ERROR: template file in plugin references/ (move to assets/)"
+    ERRORS=$((ERRORS + 1))
+  done < <(find "$PLUGIN_ROOT/references" -type f \( -name "*-template.*" -o -name "*.template.*" \) 2>/dev/null)
+fi
 
 echo ""
 echo "Results: $OK ok, $ERRORS error(s), $WARNINGS warning(s)"

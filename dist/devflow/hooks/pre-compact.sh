@@ -17,7 +17,7 @@ WORKSPACE_ROOT="$DF_WORKSPACE"
 STATE_FILE="${DEVFLOW_STATE_FILE:-$WORKSPACE_ROOT/.devflow-state.json}"
 
 # Active plan: feature recorded in state first (feature_path, then feature),
-# most recently modified plan.md only as a last resort.
+# then shared resolver (devflow-state.sh resolve → lowest open NNN).
 PLAN_FILE=""
 if [ -f "$STATE_FILE" ]; then
   FP=$(jq -r '.feature_path // empty' "$STATE_FILE" 2>/dev/null) || FP=""
@@ -28,9 +28,12 @@ if [ -f "$STATE_FILE" ]; then
     PLAN_FILE="$WORKSPACE_ROOT/devflow/features/$FN/plan.md"
   fi
 fi
+if [ -z "$PLAN_FILE" ] && [ -x "$HOOK_DIR/../scripts/devflow-state.sh" ] && [ -d "$WORKSPACE_ROOT/devflow/features" ]; then
+  RF=$(DEVFLOW_STATE_FILE="$STATE_FILE" bash "$HOOK_DIR/../scripts/devflow-state.sh" resolve 2>/dev/null || true)
+  [ -n "$RF" ] && [ -f "$WORKSPACE_ROOT/devflow/features/$RF/plan.md" ] && PLAN_FILE="$WORKSPACE_ROOT/devflow/features/$RF/plan.md"
+fi
 if [ -z "$PLAN_FILE" ] && [ -d "$WORKSPACE_ROOT/devflow/features" ]; then
-  PLAN_FILE=$(find "$WORKSPACE_ROOT/devflow/features" -name "plan.md" -type f -exec ls -t {} + 2>/dev/null \
-    | head -1)
+  PLAN_FILE=$(find "$WORKSPACE_ROOT/devflow/features" -maxdepth 2 -name "plan.md" -type f 2>/dev/null | sort | head -1)
 fi
 
 [ -z "$PLAN_FILE" ] && exit 0
@@ -80,8 +83,11 @@ if [ -d "$WORKSPACE_ROOT/devflow/features" ]; then
 fi
 
 # Map plan status to the next devflow pipeline step.
-# Source of truth: references/state-machine.md — keep this case in sync.
-# Unknown status: keep whatever next_step the skills last wrote.
+# Source of truth: references/state-machine.md (## plan.md statuses, next_step
+# column); tests/test-pre-compact.sh (T3b) checks this case against that table.
+# pr-opened (pipeline complete) maps to devflow.task — the next feature — as in
+# state-machine.md, orientation.md and devflow-state.sh next_step_for. Unknown status: keep whatever next_step the
+# skills last wrote.
 case "$PLAN_STATUS" in
   "ready")        NEXT_STEP="devflow.implement" ;;
   "implementing") NEXT_STEP="devflow.implement" ;;

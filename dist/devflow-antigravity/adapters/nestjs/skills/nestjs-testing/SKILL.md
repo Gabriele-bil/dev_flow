@@ -1,6 +1,6 @@
 ---
 name: nestjs-testing
-description: TestingModule unit tests, Supertest e2e tests, mocking repositories and external services, on Vitest (ESM) or Jest 30 (CommonJS). Load when creating or refactoring *.spec.ts, *.e2e-spec.ts, or test fixtures/mocks.
+description: "Writes NestJS TestingModule unit tests and Supertest e2e tests, mocking repositories and external services, on Vitest (ESM) or Jest 30 (CommonJS). Use when creating or refactoring *.spec.ts, *.e2e-spec.ts or test fixtures and mocks."
 ---
 
 # Skill: NestJS Testing
@@ -31,5 +31,5 @@ Project rules for unit and e2e tests of NestJS code. Layout, commands and covera
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-test` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `steps/test.md`, `references/testing-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `steps/test.md`, `references/testing-patterns.md`, `assets/service.spec.ts`, `assets/app.e2e-spec.ts` |
 | Related | `nestjs-architecture` (DI shape under test), `nestjs-database` (repository mocks per ORM), `nestjs-security` (guard tests) |

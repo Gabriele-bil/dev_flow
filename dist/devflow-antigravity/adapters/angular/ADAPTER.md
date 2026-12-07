@@ -2,9 +2,11 @@
 
 **Verified against:** @angular/core@22.2, @angular/cli@22.2, @angular/aria@22.2, @angular/ssr@22.2, @ngrx/signals@22.0, tailwindcss@4.3, vitest@5.0, @playwright/test@1.64 (2026-10-30)
 
+**UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
+
 Single source of truth for Angular behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **standalone + signals-first + zoneless**, NgRx Signal Store for state (no `@ngrx/store`), native CSS animations (`@angular/animations` deprecated), Vitest, pnpm. Keep output token-lean and imperative.
+Baseline: **standalone + signals-first + zoneless**, NgRx Signal Store for state (no `@ngrx/store`), native CSS animations (`@angular/animations` deprecated), Vitest, pnpm (`dev_port: 4200`). Keep output token-lean and imperative.
 
 ## Technology skills (what each skill covers)
 
@@ -12,25 +14,25 @@ Index only. Triggers (file path / content → skill) live in `steps/implement.md
 
 | Skill | Covers |
 | --- | --- |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-architecture/SKILL.md` | Folder layout, `core`/`pages`/`shared` boundaries, page → state → service flow, root wiring |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-component/SKILL.md` | Standalone components, signal inputs/outputs/`model()`, `linkedSignal`, host metadata, control flow |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-forms/SKILL.md` | Signal Forms: model, schema rules (`{ when }`), async validation, custom controls, submit |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-http/SKILL.md` | Where HTTP lives, `httpResource`/`resource`/`HttpClient` choice, interceptors, upload progress |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-state/SKILL.md` | NgRx Signal Store: global vs page stores, `rxMethod` + `tapResponse`, entities |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-routing/SKILL.md` | Routes, functional guards/resolvers, navigation, server routes / render modes, view transitions |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-aria/SKILL.md` | Accessible composite widgets via `@angular/aria` (Combobox, Listbox, Menu, Tabs, Tree, Grid, …) |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-animations/SKILL.md` | `animate.enter`/`animate.leave`, CSS transitions, JS animation libs, legacy animation migration |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-theme/SKILL.md` | Tailwind v4 theme, `src/styles/` layers, tokens, dark mode, component stylesheets, encapsulation |
-| `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/skills/angular-testing/SKILL.md` | Zoneless Vitest + TestBed specs, timers, router/HTTP/store tests, harnesses, Playwright conventions |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-architecture/SKILL.md` | Folder layout, `core`/`pages`/`shared` boundaries, page → state → service flow, root wiring |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-component/SKILL.md` | Standalone components, signal inputs/outputs/`model()`, `linkedSignal`, host metadata, control flow |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-forms/SKILL.md` | Signal Forms: model, schema rules (`{ when }`), async validation, custom controls, submit |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-http/SKILL.md` | Where HTTP lives, `httpResource`/`resource`/`HttpClient` choice, interceptors, upload progress |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-state/SKILL.md` | NgRx Signal Store: global vs page stores, `rxMethod` + `tapResponse`, entities |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-routing/SKILL.md` | Routes, functional guards/resolvers, navigation, server routes / render modes, view transitions |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-aria/SKILL.md` | Accessible composite widgets via `@angular/aria` (Combobox, Listbox, Menu, Tabs, Tree, Grid, …) |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-animations/SKILL.md` | `animate.enter`/`animate.leave`, CSS transitions, JS animation libs, legacy animation migration |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-theme/SKILL.md` | Tailwind v4 theme, `src/styles/` layers, tokens, dark mode, component stylesheets, encapsulation |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-testing/SKILL.md` | Zoneless Vitest + TestBed specs, timers, router/HTTP/store tests, harnesses, Playwright conventions |
 
-Common skills loaded by matrix rows: `common-state-patterns`, `common-web-interface-guidelines`, `common-clean-code` (`$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/<name>/SKILL.md`).
+Common skills loaded by matrix rows: `common-state-patterns`, `common-web-interface-guidelines`, `common-clean-code` (`${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`).
 
 ## MCP (when available)
 
 - Required baseline for this adapter:
   - `context7`
   - `sequential-thinking` (MCP server: <https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking>)
-  - `code-review-graph` (code graph MCP — setup in `$HOME/.gemini/antigravity-cli/plugins/devflow/references/mcp-catalog.md`; index-first exploration, blast radius)
+  - `code-review-graph` (code graph MCP — setup in `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`; index-first exploration, blast radius)
 - Native to Angular CLI:
   - Angular CLI MCP server — `npx @angular/cli mcp [-E tool]`
 - Testing & verification:

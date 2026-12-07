@@ -153,6 +153,9 @@ YAML
 OUTPUT=$(bash "$HOOKS_DIR/session-start-learnings.sh" </dev/null)
 assert_str_contains "trigger text in output" "$OUTPUT" "state management"
 assert_str_contains "action text in output" "$OUTPUT" "Riverpod"
+assert_str_contains "instinct tag in output" "$OUTPUT" "[instinct:prefer-riverpod]"
+assert_file_exists "usage metric written to .devflow-metrics/instincts.jsonl" ".devflow-metrics/instincts.jsonl"
+assert_contains "usage metric includes injected id" ".devflow-metrics/instincts.jsonl" "prefer-riverpod"
 teardown
 
 # T6: migration — old JSONL converted to YAML, old file renamed
@@ -315,6 +318,8 @@ assert_contains "churn ≥4: id contains churn prefix" ".devflow-instincts.yaml"
 assert_contains "churn ≥4: trigger mentions file" ".devflow-instincts.yaml" "auth_provider"
 assert_yaml_field "churn ≥4: initial confidence is 0.5" ".devflow-instincts.yaml" \
   '.instincts[0].confidence' "0.5"
+assert_yaml_field "churn ≥4: scope is local" ".devflow-instincts.yaml" \
+  '.instincts[0].scope' "local"
 teardown
 
 # T13: churn on .dart file → domain is flutter
@@ -360,6 +365,15 @@ if LC_ALL=C awk -v c="$CONF" 'BEGIN {exit (c+0 > 0.5) ? 0 : 1}'; then
 else
   fail "locale it_IT: confidence bumped" "got $CONF, want > 0.5"
 fi
+teardown
+
+# T14b: churn on devflow/features artefacts (status, [done] marks) → no instinct
+setup
+for i in 1 2 3 4; do
+  jq -cn '{event:"pre",tool:"Edit",file:"/p/devflow/features/001_x/plan.md",ts:"2026-05-03T10:00:01Z"}' >> .devflow-observe.jsonl
+done
+echo '{}' | bash "$HOOKS_DIR/stop-learn-distill.sh" > /dev/null
+assert_file_not_exists "pipeline artefact churn: no instinct" ".devflow-instincts.yaml"
 teardown
 
 # T15: Stop hook with churn emits no stdout (never echoes stdin)

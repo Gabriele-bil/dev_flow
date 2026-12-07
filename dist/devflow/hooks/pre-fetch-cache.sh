@@ -9,6 +9,8 @@
 # Cache hit: denies the live fetch (lib/emit.sh df_deny) with the cached body
 # as the reason, so the model reads it in place of a live fetch. Cache miss, stale, or any
 # missing dependency: silent exit 0 — fetch proceeds normally.
+# Deliberately synchronous (exception to the async-I/O hook rule): it must be
+# able to deny the fetch, so the conditional HEAD is capped with --max-time 5.
 #
 # Dependencies: jq, curl, shasum (or sha256sum).
 
@@ -32,18 +34,35 @@ hash_key() {
   fi
 }
 
+emit_fetch_cache() {
+  local hit="$1" status="$2" age_sec="$3" ts row
+  ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+  row=$(jq -cn --arg ts "$ts" --argjson hit "$hit" --arg status "$status" --argjson age_sec "$age_sec" \
+    '{ts:$ts, hit:$hit, status:$status, age_sec:$age_sec}' 2>/dev/null || true)
+  [ -n "$row" ] && df_metric fetch-cache "$row" 2>/dev/null || true
+}
+
 WORKSPACE_ROOT="$DF_WORKSPACE"
 CACHE_DIR="${DEVFLOW_FETCH_CACHE_DIR:-$WORKSPACE_ROOT/.devflow-fetch-cache}"
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
-[ -f "$CACHE_FILE" ] || exit 0
+if [ ! -f "$CACHE_FILE" ]; then
+  emit_fetch_cache false "miss" 0
+  exit 0
+fi
 
 FETCHED_AT=$(jq -r '.fetched_at // 0' "$CACHE_FILE" 2>/dev/null || echo 0)
+NOW_EPOCH=$(date +%s 2>/dev/null || echo 0)
+AGE_SEC=0
+if [[ "$FETCHED_AT" =~ ^[0-9]+$ ]] && [ "$FETCHED_AT" -gt 0 ] && [[ "$NOW_EPOCH" =~ ^[0-9]+$ ]] && [ "$NOW_EPOCH" -ge "$FETCHED_AT" ]; then
+  AGE_SEC=$(( NOW_EPOCH - FETCHED_AT ))
+fi
 ORIGINAL_PROMPT=$(jq -r '.prompt // empty' "$CACHE_FILE" 2>/dev/null || true)
 ETAG=$(jq -r '.etag // empty' "$CACHE_FILE" 2>/dev/null || true)
 LAST_MOD=$(jq -r '.last_modified // empty' "$CACHE_FILE" 2>/dev/null || true)
 
 # No validator means freshness cannot be verified — never serve from cache.
 if [ -z "$ETAG" ] && [ -z "$LAST_MOD" ]; then
+  emit_fetch_cache false "no_validator" "$AGE_SEC"
   exit 0
 fi
 
@@ -52,10 +71,16 @@ HEADERS=()
 [ -n "$LAST_MOD" ] && HEADERS+=(-H "If-Modified-Since: $LAST_MOD")
 
 STATUS=$(curl -sI -o /dev/null -w "%{http_code}" --max-time 5 -L "${HEADERS[@]}" "$URL" 2>/dev/null || echo "000")
-[ "$STATUS" = "304" ] || exit 0
+if [ "$STATUS" != "304" ]; then
+  emit_fetch_cache false "${STATUS:-000}" "$AGE_SEC"
+  exit 0
+fi
 
 CONTENT=$(jq -r '.content // empty' "$CACHE_FILE" 2>/dev/null || true)
-[ -z "$CONTENT" ] && exit 0
+if [ -z "$CONTENT" ]; then
+  emit_fetch_cache false "empty" "$AGE_SEC"
+  exit 0
+fi
 
 VERIFIED_AT_ISO=$(date -u -r "$FETCHED_AT" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null \
               || date -u -d "@$FETCHED_AT" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null \
@@ -72,5 +97,6 @@ REASON="$REASON
 $CONTENT
 ----- END CACHED CONTENT -----"
 
+emit_fetch_cache true "304" "$AGE_SEC"
 df_deny "$REASON" 2>/dev/null || exit 0
 exit 0

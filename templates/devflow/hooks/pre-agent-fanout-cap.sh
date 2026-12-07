@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # pre-agent-fanout-cap.sh
 # PreToolUse hook for Claude Code: deterministic backstop on subagent fan-out.
-# devflow-ship dispatches at most 2 reviewers (code-reviewer, security-auditor),
-# and devflow-implement/devflow-run dispatch subagents too, but those counts
+# devflow-ship fans out reviewers (count depends on the review profile) and
+# devflow-implement/devflow-run dispatch parallel slice waves, but those counts
 # live only in skill prose — a model can miscount or ignore them.
 # This hook enforces a hard ceiling regardless of skill compliance.
 #
@@ -30,11 +30,7 @@ STATE_FILE="${DEVFLOW_FANOUT_STATE_FILE:-$WORKSPACE_ROOT/.devflow-fanout-state.j
 WINDOW_MS="${DEVFLOW_FANOUT_WINDOW_MS:-10000}"
 MAX_FANOUT="${DEVFLOW_MAX_FANOUT:-5}"
 
-now_ms() {
-  python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo "$(($(date +%s) * 1000))"
-}
-
-NOW=$(now_ms)
+NOW=$(df_now_ms)
 df_json_update "$STATE_FILE" '
   (if ($now - ((.last_ts // 0) | tonumber? // 0)) > $window then .count = 0 else . end)
   | .count = (((.count // 0) | tonumber? // 0) + 1)
@@ -47,7 +43,7 @@ df_gitignore ".devflow-fanout-state.json"
 if (( COUNT > MAX_FANOUT )); then
   REASON="Blocked: agent fan-out cap ($MAX_FANOUT) exceeded within ${WINDOW_MS}ms.
 
-devflow.ship's thorough profile tops out at $MAX_FANOUT reviewer agents. Wait for the current batch's results before dispatching more, or reduce scope to the profile's actual agent count."
+Subagent orchestrators (e.g. devflow.ship reviewer fan-out, devflow.implement parallel slice waves) cannot exceed $MAX_FANOUT concurrent Agent calls per ${WINDOW_MS}ms. Wait for the current wave/batch results before dispatching more, or reduce slice/batch parallelism."
   df_deny "$REASON"
   exit 0
 fi

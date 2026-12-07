@@ -1,6 +1,6 @@
 ---
 name: angular-forms
-description: Angular v22 Signal Forms — two-way binding, schema validation, field state, dynamic forms. Production-ready default. Triggers on form creation, validation, multi-step, or conditional fields. Skip for template-driven forms or Formly/ngx-formly.
+description: "Builds Angular v22 Signal Forms with two-way binding, schema validation, field state and dynamic forms. Use when creating a form, adding validation, or building multi-step or conditional fields; not for template-driven forms or Formly."
 ---
 
 # Angular Signal Forms
@@ -27,12 +27,12 @@ Build type-safe forms with Signal Forms (`@angular/forms/signals`): one model si
 - **Submit** with `submit(form, async () => …)` — marks touched, runs only when valid.
 - **Custom controls** implement `FormValueControl<T>` and bind via `[formField]`.
 
-Pitfalls table, `{ when }` example, custom control and test notes: [references/form-patterns.md](references/form-patterns.md). Check current docs with Context7 before writing Signal Forms rules — API still moves between minors.
+Pitfalls table, `{ when }` example, custom control and test notes: [references/form-patterns.md](references/form-patterns.md). Skeleton: `assets/signal-form.ts`. Check current docs with Context7 before writing Signal Forms rules — API still moves between minors.
 
 ## I/O Reference
 
 |            |                                                           |
 | ---------- | --------------------------------------------------------- |
-| Reads      | Active form/validator files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active form/validator files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/form-patterns.md`, `assets/signal-form.ts` |
 | Writes     | New or refactored Angular signal-based form files         |
 | Invoked by | `devflow.implement`, `devflow.beautify`                   |

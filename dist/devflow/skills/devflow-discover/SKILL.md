@@ -1,11 +1,11 @@
 ---
 name: discover
-description: "Guides architectural discovery for greenfield applications or complex features, compares technical options, and records decisions in ADRs. Use when exploring architecture choices, evaluating trade-offs, or before devflow.setup or devflow.task."
-argument-hint: "[--app <name>] [--feature <slug>] [topic-or-scope]"
+description: "Guides architectural discovery for greenfield applications or complex features, compares technical options, and records or supersedes ADRs (`--supersede ADR-NNN`). Use when exploring architecture choices, evaluating trade-offs, contradicting an accepted ADR, or before devflow.setup or devflow.task."
+argument-hint: "[--app <name>] [--feature <slug>] [--supersede ADR-NNN] [topic-or-scope]"
 effort: high
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.discover
 
@@ -13,7 +13,7 @@ effort: high
 
 ## Purpose
 
-Interactive architectural discovery for greenfield applications or complex features. Analyzes problems across six architectural axes, asks targeted context questions, compares technical options, and records decisions in `docs/adr/ADR-NNN-[title].md`.
+Interactive architectural discovery for greenfield applications or complex features. Analyzes problems across six architectural axes, asks targeted context questions, compares technical options, and records decisions in `devflow/adr/ADR-NNN-[title].md`.
 
 ## Core Principles
 
@@ -21,7 +21,7 @@ Interactive architectural discovery for greenfield applications or complex featu
 
 ## When NOT to Use
 
-- Architecture already decided and documented in `constitution.md` or existing ADR — go to `devflow.task` or `devflow.plan`
+- Architecture already decided and documented in `devflow/context/constitution.md` or existing ADR — go to `devflow.task` or `devflow.plan`
 - Feature is small or standard extension following established codebase patterns without architectural unknowns — go to `devflow.task`
 - Fixing a bug or regression in existing code — use `devflow.backprop` or `devflow.hotfix`
 - Task is written and needs clarification on user requirements, not architecture — use `devflow.task` (Step 4 clarification)
@@ -30,24 +30,26 @@ Interactive architectural discovery for greenfield applications or complex featu
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` absent (greenfield) OR has `**Layout version:** 3` (missing/`< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
 - [ ] Free text argument, user prompt, or attached file provides topic or scope to explore
 - [ ] Monorepo: if `devflow/config.md` declares `## Apps`, target app resolved (`--app <name>` or asked)
-- [ ] Project directory accessible to inspect existing code (for feature mode) or write `docs/adr/`
+- [ ] Project directory accessible to inspect existing code (for feature mode) or write `devflow/adr/`
 
 ## Workflow
 
 ### Step 1 — Detect discovery mode
 
-1. Check project root:
-   - No `constitution.md` / `docs/product.md`, or user prompt indicates new project ("create app", "new project", "choose stack") → **Greenfield App Mode**.
-   - `constitution.md` or `docs/product.md` exists, or `--feature <slug>` passed → **Feature Architecture Mode**.
+1. Check project root and flags:
+   - `--supersede ADR-NNN`: locate `devflow/adr/ADR-NNN-*.md` (stop if missing), read its Context and Decision Outcome to capture what changed, and preserve `NNN` to mark superseded in Step 6.
+   - No `devflow/context/constitution.md` / `devflow/context/product.md`, or user prompt indicates new project ("create app", "new project", "choose stack") → **Greenfield App Mode**.
+   - `devflow/context/constitution.md` or `devflow/context/product.md` exists, or `--feature <slug>` / `--supersede` passed → **Feature Architecture Mode**.
 2. Monorepo check: read `@devflow/config.md`. If `## Apps` table present:
    - Validate `--app <name>` against table or prompt user with `AskUserQuestion`.
    - Scope architecture analysis to resolved app.
 
 ### Step 2 — Multi-axis problem analysis
 
-Analyze the problem across six core architectural axes defined in `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`:
+Analyze the problem across six core architectural axes defined in `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`:
 
 1. **Scope & Boundaries:** Core problem, primary actors, key user flows, edge cases, out-of-scope boundaries.
 2. **Scale & Performance:** Concurrency, throughput, read/write ratio, latency budgets, real-time vs batch.
@@ -56,7 +58,7 @@ Analyze the problem across six core architectural axes defined in `${CLAUDE_PLUG
 5. **Security & Resilience:** Auth/authz, tenant isolation, failure modes, retries, fallback strategy.
 6. **Operations & DX:** Team familiarity, operational burden, local development ergonomics, observability.
 
-Read existing project context (`docs/product.md`, `constitution.md`, `REGISTRY.md`, adapter rules) and inspect code modules to identify established patterns and high-ambiguity axes.
+Read existing project context (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, adapter rules) and inspect code modules to identify established patterns and high-ambiguity axes.
 
 ### Step 3 — Interactive context-gathering Q&A loop
 
@@ -71,16 +73,7 @@ Formulate prioritized, high-impact questions targeting the most critical or ambi
 
 ### Step 4 — Formulate 2–3 architectural options
 
-Generate 2–3 distinct, viable architectural options grounded in the confirmed decision drivers (never include strawman options):
-
-1. **Architecture approach:** Component structure, communication pattern, state ownership, data flow — state concrete mechanisms, never empty buzzwords (`scalable`, `modern`, `seamless`).
-2. **Key technologies / libraries:** Specific tools, protocols, storage mechanisms.
-3. **Trade-off matrix:**
-   - Complexity (low / medium / high)
-   - Performance & scalability impact
-   - Maintenance & cognitive load
-   - Blast radius & migration risk
-4. **Pros, Cons, and Real Ceiling:** Concrete bullet points. Every option — including the recommended one — must state its strongest real limitation, operational cost, or failure mode (`Bad, because` / `Risks`).
+Generate 2–3 distinct, viable options grounded in confirmed decision drivers (no strawman options) using `references/option-comparison.md` (concrete mechanisms, technologies, 4-axis trade-off matrix, Pros/Cons/Real Ceiling).
 
 ### Step 5 — Interactive architecture selection
 
@@ -92,22 +85,27 @@ Generate 2–3 distinct, viable architectural options grounded in the confirmed 
 
 ### Step 6 — Write Architecture Decision Record (ADR)
 
-1. Determine ADR number:
-   - Check `docs/adr/ADR-*.md`. Find highest 3-digit prefix (`NNN`).
-   - If none exist, start with `001`. Next is `max + 1` zero-padded.
-2. Create directory `docs/adr/` if missing.
-3. Write `docs/adr/ADR-[NNN]-[title-slug].md` using template from `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md`.
-   - Record Multi-Axis Context Analysis, Decision Drivers, Considered Options (all 2–3), Decision Outcome, Consequences, Blueprint diagram, and Next Steps.
-4. Update or create `docs/adr/README.md` index table with columns: `ADR | Title | Status | Date | Scope`.
+1. Determine ADR number (`MMM`): run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh" devflow/adr` (`001` if empty, else `max + 1` zero-padded).
+2. Create directory `devflow/adr/` if missing.
+3. Choose template by scope:
+   - **Feature Architecture** → `assets/adr-template-lite.md`
+   - **Greenfield System Architecture / Major Refactor** → `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md`
+4. Write `devflow/adr/ADR-[MMM]-[title-slug].md` with YAML frontmatter (`summary`, `read_when`, `updated`, `owner: devflow`), backlink `> Index: [adr/README.md](README.md)`, and **`**Status:** Proposed`** initially (`**Supersedes:** ADR-NNN` when `--supersede ADR-NNN`, else `—`).
+5. Lifecycle transition:
+   - **Interactive:** ask user with `AskUserQuestion` to confirm adopting `ADR-MMM` now. On explicit confirmation, set `**Status:** Accepted`; if deferred, keep `**Status:** Proposed`.
+   - **Run mode (`.devflow-run.json` present):** keep `**Status:** Proposed` and record a `## Decision flags` entry (`Proposed ADR-MMM awaiting human review`).
+6. On `--supersede ADR-NNN`: update `devflow/adr/ADR-NNN-*.md` `**Status:**` to `Superseded by ADR-MMM` (with clickable/relative reference if needed).
+7. Refresh `devflow/adr/README.md` index via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/adr`.
+8. **Architecture sync (conditional):** when `Status` is `Accepted` and `Scope` is Greenfield System Architecture, Major Refactor, or introduces/changes module boundaries or external integrations, update root `ARCHITECTURE.md` (and affected `<app>/ARCHITECTURE.md`), refresh `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh" ARCHITECTURE.md [<app>/ARCHITECTURE.md]`.
 
 ### Step 7 — Pipeline handoff
 
 - **Greenfield App Mode:**
   - If chosen stack matches an adapter (Angular, Flutter, Next.js, NestJS), instruct user:
-    "Baseline architecture recorded in `docs/adr/ADR-[NNN]-[title-slug].md`. Run `/devflow:setup` to initialize project context and adapters."
+    "Baseline architecture recorded in `devflow/adr/ADR-[NNN]-[title-slug].md`. Run `/devflow:setup` to initialize project context and adapters."
 - **Feature Architecture Mode:**
   - Instruct user:
-    "Feature architecture recorded in `docs/adr/ADR-[NNN]-[title-slug].md`. Run `/devflow:task [feature idea]` (referencing this ADR) to start implementation pipeline."
+    "Feature architecture recorded in `devflow/adr/ADR-[NNN]-[title-slug].md`. Run `/devflow:task [feature idea]` (referencing this ADR) to start implementation pipeline."
 
 ## Anti-Patterns
 
@@ -121,8 +119,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `devflow/config.md`, existing code modules |
-| Reads (references) | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-discover/references/adr-template.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `docs/adr/ADR-[NNN]-[title-slug].md`, `docs/adr/README.md` |
+| Reads | `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `ARCHITECTURE.md`, `devflow/config.md`, existing code modules |
+| Reads (references) | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `references/option-comparison.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
+| Reads (conditional) | `assets/adr-template-lite.md` (`Scope: Feature Architecture`); `devflow/adr/ADR-NNN-*.md` (`--supersede`); `.devflow-run.json`; `references/anti-patterns.md` (when unsure / retry) |
+| Writes | `devflow/adr/ADR-[MMM]-[title-slug].md` (`Proposed`, or `Accepted` after confirmation), `devflow/adr/ADR-[NNN]-*.md` (`--supersede` → `Superseded by ADR-MMM`), `devflow/adr/README.md`, `ARCHITECTURE.md` / `<app>/ARCHITECTURE.md` (Accepted Greenfield/Major Refactor ADRs) |
 | Leads to | `devflow.setup` (greenfield app) or `devflow.task` (feature) |

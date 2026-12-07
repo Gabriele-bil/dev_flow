@@ -41,7 +41,7 @@ Level-4 goal-backward verification targets (`devflow.test` Step 6b):
 pnpm exec playwright test --grep "[feature-name]"
 ```
 
-When running in an agentic environment with browser tools (e.g. `browser_subagent`):
+When running in an agentic environment with browser tools (e.g. Playwright MCP or Chrome DevTools MCP):
 
 1. Start or verify dev server is running (`pnpm dev`).
 2. Navigate to the feature route in headless/interactive browser.

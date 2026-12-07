@@ -2,7 +2,7 @@
 # devflow doc-link integrity validator
 # Checks that file paths, markdown links, and devflow.<verb> mentions
 # referenced in README/CONTRIBUTING/docs actually resolve to something real.
-# Usage: bash scripts/validate-doc-links.sh
+# Usage: bash templates/devflow/scripts/validate-doc-links.sh
 # Exit 0: all references resolve
 # Exit 1: one or more dead references found
 
@@ -10,10 +10,9 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$PLUGIN_ROOT/../.." && pwd)"
 DIST_ROOT="$REPO_ROOT/dist/devflow"
 
-# Docs excluded from scanning: comparative/gap-analysis write-ups that cite
-# *other* projects' internal file paths as sources — those paths never
-# resolve inside this repo by design, not by drift.
-DOC_EXCLUDE=("docs/tokless-gap-analysis.md")
+# Docs excluded from scanning: comparative/gap-analysis write-ups that reference
+# other projects' internal paths.
+DOC_EXCLUDE=("docs/tokless-gap-analysis.md" "docs/loopforge-gap-analysis.md")
 
 DOC_FILES=()
 for f in "$REPO_ROOT/README.md" "$REPO_ROOT/CONTRIBUTING.md" \

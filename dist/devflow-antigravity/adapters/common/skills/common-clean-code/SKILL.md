@@ -1,6 +1,6 @@
 ---
 name: common-clean-code
-description: Enforce Clean Code, SOLID, and design principles across all technologies. Use when writing code, refactoring, designing architecture, or reviewing code quality.
+description: "Enforces Clean Code, SOLID and design principles across all technologies. Use when writing code, refactoring, designing architecture or reviewing code quality."
 ---
 
 # Skill: Clean Code
@@ -42,6 +42,8 @@ Project-wide code-quality rules every adapter shares: naming language, file size
 
 ## Red Flags
 
+Extended per-stack examples: `references/red-flags.md`. Automated size check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/scripts/check-size.sh" <paths>`.
+
 | Flag | Fix |
 | --- | --- |
 | File >500 lines | Split by responsibility |
@@ -56,7 +58,8 @@ Project-wide code-quality rules every adapter shares: naming language, file size
 
 | | |
 | --- | --- |
-| Reads | Source files being written, refactored or reviewed |
+| Reads | Source files being written, refactored or reviewed, `references/red-flags.md` |
+| Runs | `scripts/check-size.sh` (`--max-lines`, `--max-fn-lines`, `--max-params`) |
 | Writes | Nothing — rules applied to code produced by the invoking step |
 | Invoked by | `devflow.plan` (always); `devflow.implement` via adapter `steps/implement.md` matrix rows |
 | Related skills | `common-state-patterns` (state scope decisions) |

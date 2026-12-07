@@ -15,7 +15,7 @@ T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 assert_equals() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "got='$2' want='$3'"; fi; }
-assert_contains() { if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
+assert_contains() { if grep -qF -- "$3" <<< "$2"; then pass "$1"; else fail "$1" "'$3' not in: $2"; fi; }
 
 vs() { bash "$VS" "$@" 2>&1; }
 
@@ -38,6 +38,13 @@ assert_contains "run: pass line" "$out" "✓ lint: pass"
 assert_contains "run: second run on same tree skipped" "$(vs run lint -- true)" "✓ lint: fresh"
 echo "**Status:** implemented" > devflow/features/001_x/plan.md
 assert_contains "run: devflow/ edits keep the stamp fresh" "$(vs run lint -- true)" "fresh"
+echo "# Index" > devflow/README.md
+assert_contains "run: devflow/**/README.md edits keep the stamp fresh (D19)" "$(vs run lint -- true)" "fresh"
+echo "# Architecture" > ARCHITECTURE.md
+mkdir -p apps/web && echo "# Web Arch" > apps/web/ARCHITECTURE.md
+assert_contains "run: ARCHITECTURE.md edits keep the stamp fresh (D19)" "$(vs run lint -- true)" "fresh"
+echo "# Consumer README" > README.md
+assert_contains "run: non-architecture README.md edit still invalidates stamp (D19)" "$(vs run lint -- true)" "✓ lint: pass"
 echo "b" > app.txt
 assert_contains "run: code edit makes it stale → re-run" "$(vs run lint -- true)" "✓ lint: pass"
 echo "new" > untracked.txt
@@ -94,10 +101,68 @@ vs run lint >/dev/null; assert_equals "name: missing command rejected (64)" "$?"
 vs run analyze@web --cwd nope -- true >/dev/null; assert_equals "cwd: missing dir rejected (64)" "$?" "64"
 teardown
 
+setup
+out=$(vs run e2e --timeout 1 -- sh -c 'sleep 20'); rc=$?
+assert_equals "timeout: exit 124" "$rc" "124"
+assert_contains "timeout: TIMEOUT line" "$out" "✗ e2e: TIMEOUT after 1s"
+assert_equals "timeout: stamped as timeout" "$(jq -r '.checks.e2e.status' .devflow-verify.json)" "timeout"
+vs run lint --timeout abc -- true >/dev/null; assert_equals "timeout: non-numeric rejected (64)" "$?" "64"
+out=$(DEVFLOW_VERIFY_TIMEOUT=0 vs run test -- true); assert_contains "timeout: 0 disables the limit" "$out" "✓ test: pass"
+teardown
+
+setup
+out=$(vs run e2e --stall 1 -- sh -c 'echo "booting"; sleep 20'); rc=$?
+assert_equals "stall: exit 124" "$rc" "124"
+assert_contains "stall: STALLED line" "$out" "✗ e2e: STALLED"
+assert_equals "stall: stamped as stalled" "$(jq -r '.checks.e2e.status' .devflow-verify.json)" "stalled"
+out=$(vs run e2e --stall 2 -- sh -c 'echo 1; sleep 1; echo 2; sleep 1; echo 3')
+assert_contains "stall: active output keeps running and passes" "$out" "✓ e2e: pass"
+vs run lint --stall abc -- true >/dev/null; assert_equals "stall: non-numeric rejected (64)" "$?" "64"
+teardown
+
+setup
+vs run test:slice1 -- true >/dev/null; vs run test -- true >/dev/null
+echo b > app.txt
+vs run test:slice2 -- true >/dev/null
+rel=$(vs show --relevant)
+assert_contains "show --relevant: unscoped stale kept" "$rel" "test: pass · stale"
+assert_contains "show --relevant: fresh scoped kept" "$rel" "test:slice2: pass · fresh"
+case "$rel" in *"test:slice1"*) fail "show --relevant: stale scoped hidden" "$rel" ;; *) pass "show --relevant: stale scoped hidden" ;; esac
+assert_contains "prune: count" "$(vs prune)" "pruned 1 stale scoped stamp(s)"
+assert_equals "prune: stamps left" "$(jq -r '.checks | keys | join(",")' .devflow-verify.json)" "test,test:slice2"
+assert_equals "prune: log removed" "$([ -f .devflow-verify/test_slice1.log ] && echo kept || echo gone)" "gone"
+assert_contains "prune: idempotent" "$(vs prune)" "nothing to prune"
+teardown
+
 T=$(mktemp -d); cd "$T" || exit 1
 assert_contains "no git: still runs" "$(vs run lint -- true)" "✓ lint: pass"
 assert_contains "no git: never fresh" "$(vs run lint -- true)" "✓ lint: pass"
 cd / && rm -rf "$T"
+
+# Envelope v2 checks.jsonl emission
+setup
+vs run test -- sh -c 'echo "Tests:       1 failed, 9 passed, 10 total"' >/dev/null
+chk_line=$(tail -1 .devflow-metrics/checks.jsonl 2>/dev/null || true)
+assert_equals "checks.jsonl emitted with schema 2" "$(printf '%s' "$chk_line" | jq -r '.schema')" "2"
+assert_equals "checks.jsonl check=test" "$(printf '%s' "$chk_line" | jq -r '.check')" "test"
+assert_equals "checks.jsonl passed=9" "$(printf '%s' "$chk_line" | jq -r '.passed')" "9"
+assert_equals "checks.jsonl failed=1" "$(printf '%s' "$chk_line" | jq -r '.failed')" "1"
+teardown
+
+# --input: e2e specs keyed on their own content, not the whole tree
+setup
+mkdir -p e2e && echo "spec v1" > e2e/a.spec.ts
+assert_contains "input: first run executes" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
+echo "b" > app.txt
+assert_contains "input: source change keeps input-keyed stamp fresh" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "inputs unchanged"
+vs check e2e:a >/dev/null; assert_equals "input: check fresh while spec unchanged" "$?" "0"
+vs check 'e2e*' >/dev/null; assert_equals "input: prefix check honours inputs" "$?" "0"
+echo "spec v2" > e2e/a.spec.ts
+vs check e2e:a >/dev/null; assert_equals "input: check stale after spec edit" "$?" "1"
+assert_contains "input: spec edit re-runs" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
+vs run e2e:a --input e2e/a.spec.ts --force -- false >/dev/null
+assert_contains "input: failed run never fresh" "$(vs run e2e:a --input e2e/a.spec.ts -- true)" "✓ e2e:a: pass"
+teardown
 
 echo ""
 echo "verify-stamp: $PASS passed, $FAIL failed"

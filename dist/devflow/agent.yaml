@@ -1,5 +1,5 @@
 name: devflow
-version: 2.3.0
+version: 3.2.0
 description: >-
   Spec-driven development pipeline: task → plan → implement → [beautify] → test
   → ship → pr
@@ -19,14 +19,14 @@ pipeline:
       description: >-
         Interactive architectural discovery for greenfield app creation or
         complex features: explores technical alternatives, evaluates trade-offs,
-        and generates formal ADR in docs/adr/
+        and generates formal ADR in devflow/adr/
     - id: setup
       command: /devflow:setup
       skill: devflow-setup
       description: >-
-        Generate or update AGENTS.md, REGISTRY.md, constitution.md, and
-        docs/product.md in the consumer project root from adapter templates with
-        a mandatory full questionnaire
+        Generate or update AGENTS.md and devflow/context/{registry,constitution,product}.md
+        in the consumer project from adapter templates with a mandatory full questionnaire
+        (or migrate legacy v2 layout to v3)
     - id: brainstorm
       command: /devflow:brainstorm
       skill: devflow-brainstorm
@@ -99,7 +99,7 @@ pipeline:
       skill: devflow-learn
       description: >-
         Manage local and team instincts — log, search, list, check (Rigor
-        check_cmd/ratchet), prune, boost, promote to team store and REGISTRY.md
+        check_cmd/ratchet), prune, boost, promote to team store and devflow/context/registry.md
     - command: /devflow:resume
       skill: devflow-resume
       description: >-
@@ -150,6 +150,12 @@ pipeline:
         Generate and auto-sync a deterministic, static, read-only HTML project
         board in devflow/board/index.html showing tasks, Kanban pipeline,
         dependency DAG, Markdown docs, and command timings
+    - command: /devflow:docs
+      skill: devflow-docs
+      description: >-
+        Audit consumer documentation for dead links, command/env drift, stale
+        coverage, and product-status mismatches, and sync approved updates via
+        doc/NNN_docs-sync PRs
 agents:
   - id: step-runner
     path: agents/step-runner.md
@@ -170,8 +176,8 @@ agents:
     description: >-
       Re-checks blocking review findings from devflow.ship, devflow.plan, or
       devflow.task against the cited file, line, or source document; discards
-      unsupported findings and classifies confirmed plan/task findings as proven
-      or suspected
+      unsupported findings and classifies confirmed plan/task findings as
+      proven or suspected
     invoked_by: devflow.ship, devflow.plan, devflow.task
   - id: brainstormer
     path: agents/brainstormer.md
@@ -200,6 +206,33 @@ agents:
       and secure coding. Use for security-focused review or via devflow.ship
       fan-out
     invoked_by: devflow.ship
+  - id: pr-risk-assessor
+    path: agents/pr-risk-assessor.md
+    description: >-
+      Read-only PR risk assessor for devflow.pr Step 5b. Reviews deterministic
+      pr-risk.sh output alongside the diff packet, explains WHY and REVIEW
+      FOCUS, and may raise (never lower) risk class
+    invoked_by: devflow.pr
+  - id: slice-implementer
+    path: agents/slice-implementer.md
+    description: >-
+      Implements one vertical slice of plan.md in isolation on a shared working
+      tree with disjoint file ownership, returning a structured SLICE result
+      without touching plan.md or global stamps
+    invoked_by: devflow.implement
+  - id: doc-keeper
+    path: agents/doc-keeper.md
+    description: >-
+      Maintains consumer project documentation in sync with feature changes
+      according to the ## Docs doc map in devflow/config.md, writing proposals
+      to docs-proposals.md, or audits flagged docs in read-only mode
+    invoked_by: devflow.implement, devflow.docs
+  - id: test-author
+    path: agents/test-author.md
+    description: >-
+      Writes acceptance, unit, integration, and E2E tests exclusively from
+      .devflow-test-brief.md without reading implementation function bodies
+    invoked_by: devflow.test
 skills:
   core:
     - id: devflow-init
@@ -226,9 +259,9 @@ skills:
     - id: devflow-setup
       path: skills/devflow-setup/SKILL.md
       description: >-
-        Generates or updates AGENTS.md, REGISTRY.md, constitution.md, and
-        docs/product.md in the consumer project root from adapter templates
-        using token-lean managed sections and a mandatory questionnaire
+        Generates or updates AGENTS.md and devflow/context/{registry,constitution,product}.md
+        from adapter templates using token-lean managed sections, full questionnaire,
+        and atomic v2-to-v3 layout migration
     - id: devflow-task
       path: skills/devflow-task/SKILL.md
       description: >-
@@ -270,7 +303,7 @@ skills:
         Manage local (.devflow-instincts.yaml) and team
         (.devflow-instincts.shared.yaml) instincts. Sub-commands: log, search,
         list, check (run Rigor check_cmd with optional ratchet_max), prune,
-        boost, promote (team store + REGISTRY.md)
+        boost, promote (team store + devflow/context/registry.md)
     - id: devflow-resume
       path: skills/devflow-resume/SKILL.md
       description: >-
@@ -347,6 +380,14 @@ skills:
         dependency DAG critical path, formatted Markdown specs, and per-command
         execution timings. Use when user runs devflow.board, opens the visual
         project kanban board, or inspects task lead times
+    - id: devflow-docs
+      path: skills/devflow-docs/SKILL.md
+      description: >-
+        Audits consumer documentation for dead links, command or environment
+        variable drift, stale coverage, and product-status mismatches, and syncs
+        approved updates via doc/NNN_docs-sync PRs. Use when the user runs
+        devflow.docs, asks to audit docs for drift, or wants to sync outdated
+        documentation
   adapters:
     flutter:
       path: adapters/flutter/ADAPTER.md
@@ -651,7 +692,7 @@ references:
       Pattern, test pyramid. Use alongside devflow-test and adapter technology
       test skills
   - id: accessibility-checklist
-    path: references/accessibility-checklist.md
+    path: skills/devflow-beautify/references/accessibility-checklist.md
     description: >-
       Stack-agnostic accessibility checklist. WCAG 2.1 AA baseline covering
       keyboard/focus, screen readers, and touch targets. Stack-specific patterns
@@ -703,7 +744,7 @@ references:
       read by beautify/test/ship to scale review axes, test scope, verification
       depth, and agent fan-out
   - id: status-schema
-    path: references/status-schema.md
+    path: skills/devflow-status/references/status-schema.md
     description: >-
       Machine-readable status schema for devflow.status --json — output fields,
       emitter snippet, stable exit codes (0 healthy, 1 no-pipeline, 2
@@ -739,6 +780,37 @@ references:
       Authoritative reference for Model Context Protocol (MCP) servers across
       DevFlow adapters — core principles, universal baseline, stack-specific
       core, conditional infrastructure, and client configs
+  - id: invest-criteria
+    path: references/invest-criteria.md
+    description: >-
+      INVEST criteria and vertical task decomposition checks shared by
+      devflow-task and devflow-init
+  - id: story-splitting
+    path: references/story-splitting.md
+    description: >-
+      Vertical story splitting patterns and Read/Write isolation rules shared by
+      devflow-task and devflow-init
+  - id: discovery-axes
+    path: references/discovery-axes.md
+    description: >-
+      Six architectural discovery axes shared by devflow-discover and
+      devflow-init
+  - id: dependency-dag
+    path: references/dependency-dag.md
+    description: >-
+      Dependency DAG blockers, unlocks, and parallel-safe lane rules shared by
+      devflow-blueprint and devflow-init
+  - id: lead-review
+    path: references/lead-review.md
+    description: >-
+      PM/Lead review gate and finding-validator challenge protocol shared by
+      devflow-task and devflow-plan
+  - id: project-layout
+    path: references/project-layout.md
+    description: >-
+      Consumer project layout 3.0 contract — root allowlist, devflow/ tree,
+      frontmatter and recursive README.md index rules, single-app vs monorepo
+      paths, and v2-to-v3 legacy path mapping
 hooks:
   - event: SessionStart
     script: hooks/session-start.sh
@@ -756,14 +828,16 @@ hooks:
     matcher: Write|Edit|MultiEdit
     script: hooks/pre-scope-guard.sh
     description: >-
-      Soft-warn when writing or editing a file not listed in the active plan.md
-      File List or Traceability table
+      Soft-warn when writing or editing a file not listed in active plan.md File
+      List, and protect test-author owned tests (.test-owned) during
+      implement / implement --fix (deny in run mode, soft warn in interactive)
   - event: PreToolUse
     matcher: Bash
     script: hooks/pre-bash-destructive-guard.sh
     description: >-
       Block catastrophic rm -rf, hard-reset/clean/discard, force-push to
-      main/master, and commit --no-verify/--no-gpg-sign
+      main/master, commit --no-verify/--no-gpg-sign, and direct gh pr merge
+      without --auto
   - event: PreToolUse
     matcher: Bash
     script: hooks/pre-bash-stamp-guard.sh
@@ -825,7 +899,7 @@ hooks:
   - event: PostToolUse
     matcher: Write|Edit|MultiEdit
     script: hooks/post-edit-instinct-context.sh
-    description: Inject matching domain instincts once per session when editing files
+    description: Inject matching domain instincts (local + team store, team wins per id) and playbook rules once per session when editing files
   - event: PostToolUse
     matcher: Write
     script: hooks/post-task-create.sh
@@ -845,7 +919,10 @@ hooks:
     async: true
     description: Log mid-session model switches
   - event: Stop
-    script: hooks/stop-format-typecheck.sh
+    script: hooks/stop-handoff-state.sh
+    description: >-
+      Refresh deterministic ## State section in handoff.md when no fresher
+      narrative handoff was written during the turn
     description: >-
       Run adapter format+analyze on files modified this response (dart
       format/analyze or pnpm lint/tsc)

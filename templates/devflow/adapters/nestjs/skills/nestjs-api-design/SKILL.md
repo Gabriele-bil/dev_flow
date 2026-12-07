@@ -1,6 +1,6 @@
 ---
 name: nestjs-api-design
-description: Response serialization, interceptors, pipes, API versioning, Express v5 routes, OpenAPI docs. Load when creating or refactoring *.controller.ts, *.dto.ts, *.schema.ts, *.interceptor.ts, *.pipe.ts, or @nestjs/swagger decorators.
+description: "Shapes NestJS APIs: response serialization, interceptors, pipes, versioning, Express v5 routes and OpenAPI docs. Use when creating or refactoring *.controller.ts, *.dto.ts, *.schema.ts, *.interceptor.ts, *.pipe.ts or @nestjs/swagger decorators."
 ---
 
 # Skill: NestJS API Design
@@ -34,5 +34,6 @@ Project rules for the HTTP contract: what goes on the wire, how it is transforme
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/api-design-patterns.md` |
+| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/api-design-patterns.md`, `assets/controller.ts`, `assets/dto.ts` |
+| Runs | `@devflow/adapters/nestjs/skills/nestjs-api-design/scripts/check-api.sh` |
 | Related | `nestjs-security` (input validation), `nestjs-error-handling` (error shape), `nestjs-database` (what the ORM returns) |

@@ -43,9 +43,12 @@ done
 
 echo "--- T2: 6th call within window blocked ---"
 out=$(run_hook)
-echo "$out" | grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' \
+grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' <<< "$out" \
   && assert "6th call blocked" pass \
   || assert "6th call blocked (output: '$out')" fail
+grep -qF "devflow.implement parallel slice waves" <<< "$out" \
+  && assert "block reason covers both ship and implement wave orchestrator" pass \
+  || assert "block reason covers both ship and implement wave orchestrator" fail
 
 echo "--- T3: gap beyond window resets counter ---"
 rm -f "$TMPDIR/.devflow-fanout-state.json"

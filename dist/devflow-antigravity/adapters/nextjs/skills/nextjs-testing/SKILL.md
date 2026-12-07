@@ -1,6 +1,6 @@
 ---
 name: nextjs-testing
-description: Jest + React Testing Library for Next.js — Client Components, sync Server Components, Server Actions, Route Handlers, Zustand stores; Playwright for async Server Components and flows. Load when touching *.test.tsx, *.test.ts, __tests__/**, or e2e/**.
+description: "Tests Next.js apps with Jest and React Testing Library (Client Components, sync Server Components, Server Actions, Route Handlers, Zustand stores) and Playwright (async Server Components and flows). Use when touching *.test.tsx, *.test.ts, __tests__/** or e2e/**."
 ---
 
 # Next.js Testing
@@ -49,6 +49,6 @@ Dev deps from `steps/setup.md`: `jest`, `jest-environment-jsdom`, `@testing-libr
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-test` via `steps/implement.md` → skill load decision matrix (`**/*.test.ts(x)`, `**/__tests__/**`, `e2e/**`) |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nextjs/steps/test.md`, `references/testing-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/steps/test.md`, `references/testing-patterns.md`, `assets/component.test.tsx`, `assets/action.test.ts` |
 | Writes | Jest + RTL specs, Playwright specs |
 | Related | `nextjs-components`, `nextjs-server`, `nextjs-forms`, `nextjs-state` |

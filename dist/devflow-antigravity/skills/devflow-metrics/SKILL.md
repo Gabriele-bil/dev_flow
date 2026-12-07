@@ -1,7 +1,7 @@
 ---
 name: devflow-metrics
-description: Display the local telemetry dashboard — token savings, estimated cost per feature, command durations (which pipeline step takes longest), context-window use and compactions, context injected by devflow hooks, tool/skill/subagent usage, pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing, plugin usage, or running devflow.metrics.
-argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>]"
+description: "Displays the local telemetry dashboard: token savings, estimated cost per feature, command durations, context-window use and compactions, context injected by DevFlow hooks, tool, skill and subagent usage, and pass@1. Use when inspecting pipeline metrics, token or context consumption, step timing or plugin usage, or when running devflow.metrics."
+argument-hint: "[--json] [--feature <name>] [--since <YYYY-MM-DD>] [--retro <feature>] [--compare <v1> <v2>] [--export ndjson|csv [--out <path>]]"
 ---
 
 
@@ -20,8 +20,11 @@ Aggregate and visualize the local telemetry folder `.devflow-metrics/` (gitignor
 - **Tools**: calls, error %, error categories, exit codes, avg duration, output tokens fed back per tool; skills loaded, MCP servers, subagent runs.
 - **Feature lifecycle & funnel**: features started vs completed, completion rate, planned vs touched files, code delta (LOC added/deleted, test LOC).
 - **Workflow feedback**: user experience notes recorded at feature completion.
+- **PR risk calibration**: risk score breakdown (`low`/`normal`/`high`), agent escalations, and false-low rate (reverts, 14-day hotfixes, `backprop` escapes) from `risk.jsonl`.
+- **AI Playbook effectiveness**: query counts, additions, `Seen` dedups, and post-injection recurrence rate (`playbook.recurrence` vs `playbook.query`) from `playbook.jsonl`.
 - **Usage**: sessions by source/host/plugin version/model/adapter, prompts, share of slash commands, devflow commands typed.
-- **Quality & stability**: first-pass tool invocation success (`pass@1`), retry loop counts, re-reads of the same file, checks run outside `verify-stamp.sh`, and tool calls per pipeline step, from `observe.sh`.
+- **Quality & stability**: tool execution success (`tool_success_rate`, excluding no-match search / expected fail-first), retry loop counts, re-reads of the same file, checks run outside `verify-stamp.sh`, and tool calls per pipeline step, from `observe.sh`.
+- **Velocity & queries**: feature lead time, time per status, agent vs human wait time (`features.jsonl`), API calls, human interventions (`ask` + free prompts), explore/edit ratio, and per-MCP latency/error rate.
 
 File-by-file schema: `references/telemetry-schema.md`.
 
@@ -35,14 +38,6 @@ File-by-file schema: `references/telemetry-schema.md`.
 - Active pipeline step or branch progress — use `devflow.status` instead
 - Managing learned rules or instincts — use `devflow.learn` instead
 
-## Guards
-
-Before executing the dashboard, verify required tools:
-
-```bash
-command -v jq >/dev/null 2>&1 || { echo "ERROR: jq not installed. Run: brew install jq"; exit 1; }
-```
-
 ## Workflow
 
 ### Step 1 — Parse arguments
@@ -52,29 +47,21 @@ Identify flags from user invocation:
 - `--json`: emit raw structured JSON payload (for CI, script consumers, or comparing plugin versions)
 - `--feature <name>`: isolate metrics and turn breakdowns to a single feature
 - `--since <YYYY-MM-DD>`: only rows from that date on (before/after a skill change)
+- `--retro <feature>`: deterministic per-feature run-health score (0–100 across 6 weighted dimensions), top 5 detector hits, and **Candidate instincts** (feeds `devflow.pr` / `devflow.ship` Lessons step; combine with `--json` for machine output)
+- `--compare <v1> <v2>`: compare plugin versions across tokens, cost, context, explore/semantic tool mix, lead time, and outcomes
+- `--export ndjson|csv [--out <path>]`: write normalized local export (v1 + v2 rows) to stdout or a local file
 
 ### Step 2 — Execute metrics script
 
 Run the standalone telemetry aggregator:
 
 ```bash
-bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh" $ARGUMENTS
+bash "${DEVFLOW_PLUGIN_ROOT}/scripts/metrics.sh" $ARGUMENTS
 ```
 
 ### Step 3 — Interpret key indicators
 
-When presenting or inspecting dashboard numbers:
-
-1. **Context Reduction %**: values >50% indicate bash output filter is effectively suppressing terminal noise.
-2. **Cache Read Ratio**: high percentages (>40%) indicate prompt cache reuse across consecutive turns.
-3. **Pass@1 Rate**: percentages >90% indicate clean tool execution with minimal command failures.
-4. **Retry Loops**: any non-zero count highlights friction points in test or build commands.
-5. **Context per turn / compactions**: a command whose avg context approaches the window, or frequent auto-compactions, is loading too much — candidate for on-demand references or subagent fan-out.
-6. **Injected by hooks**: tokens devflow adds to every session before any work; growth here is a fixed cost on every turn.
-7. **Tool output tokens / error %**: tools that flood context or fail often point at missing filters or unclear skill instructions.
-8. **Command p90 duration**: long tails on one command show where the pipeline stalls.
-9. **Feature Completion Rate %**: values <70% indicate pipeline drop-off or friction before ship/PR.
-10. **Plan vs Touched Ratio**: large discrepancy between planned and touched files highlights scope creep or blind spots in planning.
+Interpret dashboard numbers against the benchmark thresholds and action triggers in `references/indicators.md` (Context Reduction %, Cache Read Ratio, Tool Success Rate, Retry Loops, Context/Compactions, Hook Overhead, Tool Error %, Command p90, Completion Rate, Plan vs Touched). Run with `DEVFLOW_HOOK_PROFILE=1` to capture per-hook latencies into `.devflow-metrics/hooks.jsonl`.
 
 ## Anti-Patterns
 
@@ -90,6 +77,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-metrics/` (`turns`, `timings`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `model-switch` `.jsonl`), `.devflow-observe.jsonl`, `.devflow-learnings.jsonl`, `.devflow-test-summary.json` |
-| Executes | `$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/metrics.sh` |
-| Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md` |
+| Reads | `.devflow-metrics/` (`turns`, `tools`, `context`, `sessions`, `prompts`, `subagents`, `filter-stats`, `features`, `feedback`, `checks`, `verifications`, `reviews`, `runs`, `risk`, `playbook`, `hooks`, `fetch-cache` `.jsonl`), `.devflow-observe.jsonl` (`.1`), `.devflow-learnings.jsonl` (`.1`), `.devflow-test-summary.json` |
+| Executes | `${DEVFLOW_PLUGIN_ROOT}/scripts/metrics.sh` |
+| Related | `devflow.status`, `devflow.doctor`, `stop-metrics.sh`, `metrics-collect.sh`, `observe.sh`, `post-bash-output-filter.sh`, `references/telemetry-schema.md`, `references/indicators.md` |

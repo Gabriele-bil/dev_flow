@@ -8,9 +8,23 @@
 #   message for user  → top-level systemMessage (any event; the only visible
 #                        channel for Stop / PreCompact)
 #   stderr with exit 0 reaches nobody — never use it to talk to Claude.
-# Antigravity CLI: pre-tool hooks return a decision string; other output
-#   channels are undocumented, so context/notices go to stderr (CLI log) and
-#   static guidance ships as rules/ instead.
+# Antigravity CLI:
+#   PreToolUse deny   → {decision: "deny", reason: "..."}
+#   SessionStart / PreInvocation / PostInvocation context → {injectSteps: [{systemMessage: {systemMessage: "..."}}]}
+#   User-only markdown notice → {injectSteps: [{systemMessage: {systemMessage: "", metadata: {user_markdown: "..."}}}]}
+#   PreToolUse / PostToolUse / Stop have no injectSteps channel, so context
+#   and notices are queued into .devflow-observe-state.json and flushed by
+#   hooks/pre-invocation.sh on the next PreInvocation (with stderr fallback).
+
+_df_agy_queue() {
+  local key="$1" msg="$2"
+  [ -n "${DF_WORKSPACE:-}" ] && [ -d "$DF_WORKSPACE" ] && command -v df_json_update >/dev/null 2>&1 || return 1
+  local obs="${DEVFLOW_OBSERVE_STATE_FILE:-$DF_WORKSPACE/.devflow-observe-state.json}"
+  df_json_update "$obs" \
+    '.[$k] = (((.[$k] // []) + [$m]) | unique | .[-5:])' \
+    --arg k "$key" --arg m "$msg"
+  return 0
+}
 
 # df_deny <reason> — block the pending tool call. Caller exits 0 afterwards.
 df_deny() {
@@ -21,13 +35,27 @@ df_deny() {
   fi
 }
 
+# df_block <reason> — generic {"decision":"block"} control JSON for Claude Code
+# events that accept it (e.g. PreModelSwitch). No Antigravity equivalent: the
+# caller is expected to be Claude-only. Caller exits 0 afterwards.
+df_block() {
+  jq -cn --arg r "$1" '{decision: "block", reason: $r}'
+}
+
 # df_context <text> — add context for the model. Falls back to systemMessage on
 # events where Claude Code does not accept additionalContext.
 # Every injection is measured in .devflow-metrics/context.jsonl (hook, size).
 df_context() {
   df_context_metric "$1"
   if [ "$DF_HOST" = "antigravity" ]; then
-    printf '%s\n' "$1" >&2
+    case "$DF_EVENT" in
+      SessionStart|PreInvocation|PostInvocation)
+        jq -cn --arg c "$1" '{injectSteps: [{systemMessage: {systemMessage: $c}}]}'
+        ;;
+      *)
+        _df_agy_queue "pending_agy_context" "$1" || printf '%s\n' "$1" >&2
+        ;;
+    esac
     return 0
   fi
   case "$DF_EVENT" in
@@ -43,7 +71,15 @@ df_context() {
 # df_notify <text> — short notice shown to the user (not added to context).
 df_notify() {
   if [ "$DF_HOST" = "antigravity" ]; then
-    printf '%s\n' "$1" >&2
+    case "$DF_EVENT" in
+      SessionStart|PreInvocation|PostInvocation)
+        jq -cn --arg m "$1" '{injectSteps: [{systemMessage: {systemMessage: "", metadata: {user_markdown: $m}}}]}'
+        ;;
+      *)
+        _df_agy_queue "pending_agy_notices" "$1" || true
+        printf '%s\n' "$1" >&2
+        ;;
+    esac
     return 0
   fi
   jq -cn --arg m "$1" '{systemMessage: $m}'

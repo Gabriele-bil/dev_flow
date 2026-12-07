@@ -1,6 +1,6 @@
 ---
 name: nextjs-metadata
-description: Metadata API, SEO, OG images, file-based metadata (robots, sitemap, icons), viewport. Load when touching generateMetadata, metadata exports, opengraph-image, robots.ts, or sitemap.ts.
+description: "Configures Next.js metadata and SEO: the Metadata API, OG images, file-based metadata (robots, sitemap, icons) and viewport. Use when touching generateMetadata, metadata exports, opengraph-image, robots.ts or sitemap.ts."
 ---
 
 # Skill: Next.js Metadata
@@ -40,6 +40,7 @@ Project rules for SEO metadata, OG images and file-based metadata in App Router.
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`generateMetadata`, `metadata` export, `opengraph-image.*`, `twitter-image.*`, `robots.ts`, `sitemap.ts`, `icon.*`) |
-| Reads | `references/metadata-patterns.md` |
+| Reads | `references/metadata-patterns.md`, `assets/robots.ts`, `assets/sitemap.ts`, `assets/opengraph-image.tsx` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-metadata/scripts/check-metadata.sh` |
 | Writes | Metadata exports, OG image routes, `robots.ts`, `sitemap.ts` |
 | Related | `nextjs-server`, `nextjs-architecture` |

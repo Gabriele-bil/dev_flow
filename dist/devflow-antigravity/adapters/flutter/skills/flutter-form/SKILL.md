@@ -1,6 +1,6 @@
 ---
 name: flutter-form
-description: Use when implementing or refactoring Flutter forms with `flutter_form_builder` and `form_builder_validators`, including validation, submit flow, edit forms, and multi-step wizards.
+description: "Implements Flutter forms with flutter_form_builder and form_builder_validators, including validation, submit flow, edit forms and multi-step wizards. Use when creating or refactoring a form."
 ---
 
 # Skill: Flutter Forms
@@ -27,28 +27,7 @@ Forms on `flutter_form_builder` + `form_builder_validators`: field naming, valid
 - Labels and error text from slang (`InputDecoration(labelText: t.pets.name)`), specific and actionable.
 - Submit: widget calls one notifier method; mapping + repository call live there. Disable submit while running.
 - Field errors via validators; server/page errors in banner/snackbar/error section — never fake field validation.
-- Edit mode: `initialValue` for first render; async-loaded data → `patchValue` once available. Source of truth stays in the provider.
-- Wizard: one `FormBuilder` key per step → validate/save step → merge into notifier-held aggregate → last step submits. No cross-step payload in widget state.
-
-```dart
-FormBuilderTextField(
-  name: 'weight',
-  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-  decoration: InputDecoration(labelText: t.pets.weight),
-  valueTransformer: (v) => double.tryParse(v ?? ''),
-  validator: FormBuilderValidators.compose([
-    FormBuilderValidators.required(),
-    FormBuilderValidators.numeric(),
-    FormBuilderValidators.min(0.1),
-  ]),
-);
-
-void onSubmit() {
-  final form = formKey.currentState;
-  if (form == null || !form.saveAndValidate()) return;
-  ref.read(petFormProvider.notifier).submit(form.value);
-}
-```
+- Edit prefill & wizard orchestration: [references/form-patterns.md](references/form-patterns.md). Skeleton: `assets/form_field.dart`.
 
 Validator names and field widgets change between `form_builder_validators` majors — check Context7 (`/flutter-form-builder-ecosystem/flutter_form_builder`) before using one not shown here.
 
@@ -66,6 +45,6 @@ Validator names and field widgets change between `form_builder_validators` major
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*/forms/*.dart`, `*_form.dart`, files using `FormBuilder` |
-| Reads | `constitution.md` (architecture conventions), `REGISTRY.md` (form patterns) |
+| Reads | `devflow/context/constitution.md` (architecture conventions), `devflow/context/registry.md` (form patterns), `references/form-patterns.md`, `assets/form_field.dart` |
 | Invoked by | `devflow.implement` (form screens), `devflow.plan` (wizard or multi-field form planned) |
 | Related skills | `flutter-riverpod` (submit via notifier), `flutter-models` (payload mapping) |

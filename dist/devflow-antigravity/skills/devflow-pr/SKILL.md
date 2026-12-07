@@ -18,14 +18,19 @@ Commit all changes, push feature branch, open PR to the repo's default branch. F
 
 - **Ethos** — spec-first · traceability · vertical slices · token-lean (caveman-compress); pipeline-wide, defined in the plugin's `ETHOS.md`
 
+## Input contract
+
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow-setup`)
+- [ ] `plan.md` **Status** == `shipped` and `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` exits 0
+
 ## Step 0 - Resolve adapter and base branch
 
-Resolve adapter, adapter root, and app working directory per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) plus `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/steps/pr.md`. Use the PR step file for pre-push verification commands, expected success output, and checklist items that must appear in the PR body (monorepo: run verification commands from the resolved app's working directory).
+Resolve adapter, adapter root, and app working directory per `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) plus `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/steps/pr.md`. Use the PR step file for pre-push verification commands, expected success output, and checklist items that must appear in the PR body (monorepo: run verification commands from the resolved app's working directory).
 
 Resolve the base branch instead of assuming `main` — repos also use `master`, `develop`, or `next` as their default:
 
 ```bash
-BASE_BRANCH="$(bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" base)"   # origin/HEAD, else main|master|develop|next, else main
+BASE_BRANCH="$(bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" base)"   # origin/HEAD, else main|master|develop|next, else main
 ```
 
 Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
@@ -38,6 +43,7 @@ Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
 - The adapter’s analyze/typecheck command reports warnings or errors — resolve them first
 - The branch has not been rebased on an up-to-date base branch — rebase before pushing to avoid merge conflicts in the PR
 - The PR checklist items are not verifiable — do not open a PR with unresolved checklist items
+- Code changed after the ship gate (`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` exits 2) — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)
 
 ## Input
 
@@ -49,178 +55,108 @@ Use `$BASE_BRANCH` in Step 5 and Step 6 below — never a hardcoded `main`.
 
 ## Step 1 - Determine commit type
 
-Commit type = branch type prefix set by `devflow.task` (`task.md` `**Branch:**`), so branch, commit and PR title agree. Only mapping: branch `doc/…` → commit type `docs`.
-
-| Branch prefix | Commit type | Meaning |
-| --- | --- | --- |
-| `feat` | `feat` | New feature or capability |
-| `fix` | `fix` | Bug fix |
-| `chore` | `chore` | Tooling, dependencies, configuration |
-| `doc` | `docs` | Documentation only |
-| `perf` | `perf` | Performance improvement |
-
----
+Commit type = `task.md` `**Branch:**` prefix (`doc/` → `docs`); title/commit rules in `references/commit-types.md`.
 
 ## Step 1b - Ephemeral UI screenshot capture (UI features only)
 
-Identify if the feature includes visual/UI changes:
-
-1. **Detect UI changes:** Inspect `plan.md` for `[ui]` markers or check git diff for frontend/UI paths (`.tsx`, `.jsx`, `.vue`, `.html`, `lib/ui/`, `src/app/`, Flutter widgets).
-2. **Headless / non-UI bypass:** If feature touches only backend/data contracts, or environment lacks display/emulator/browser runner (`$DISPLAY` unset and no headless browser/emulator available), skip capture cleanly without failing.
-3. **Capture to `/tmp/`:** If UI changes exist and graphical runtime is available, capture visual preview to `/tmp/devflow-ui-preview-[NNN]-[feature-name].png` (via Playwright screenshot, browser agent, or emulator `adb exec-out screencap -p` / `xcrun simctl io booted screenshot`).
-4. **Zero-clutter guarantee:** Never save screenshots in repo working directory. Ensure temporary files are isolated to `/tmp/` or gitignored paths.
-5. **Manual attach:** `gh` cannot upload images. Captured file path → reported in Step 6 so the user drags it into the PR; never referenced from the PR body.
-
----
+If `plan.md` or diff includes UI changes and a graphical runner is available, capture preview to `/tmp/devflow-ui-preview-[NNN]-[feature-name].png` per `references/ui-screenshots.md`; otherwise skip cleanly.
 
 ## Step 2 - Commit
 
-Delete session files first — session context is never committed (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` → **Checkpoint file**, **Handoff file**). Never delete files this pipeline did not create.
+Verify code unchanged since ship gate (hard stop, interactive and run mode alike): `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` (exit 2 → stop: "code changed after the ship gate — re-run `devflow.test` + `devflow.ship` (`--since <shipped tree>` keeps it a delta review)").
+
+Delete session files and stage expected paths (`plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, `devflow/context/registry.md`, lockfile/codegen if planned) via `scripts/open-pr.sh commit` (never `git add .` / `git add -A`). Working tree clean (e.g. `devflow.auto` step boundaries) skips commit cleanly; dirty expected files with nothing staged fails; unexpected paths (`.env*`, screenshots, build output) stay unstaged and are listed in the report:
 
 ```bash
-rm -f devflow/features/[NNN]_[feature-name]/.checkpoint.json devflow/features/[NNN]_[feature-name]/handoff.md
-git status --porcelain --untracked-files=all
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" commit \
+  --feature "[NNN]_[feature-name]" \
+  --message "[type]: [short description of the feature]"
 ```
 
-Stage explicitly — never `git add .` / `git add -A`. Expected paths: `plan.md` File List, `devflow/features/[NNN]_[feature-name]/`, plus files the pipeline legitimately touched (`REGISTRY.md`, lockfile after a planned dependency change, codegen output of planned files). Stage expected paths only, review, then commit once:
-
-```bash
-git add -- <expected-path> [<expected-path> ...]
-git diff --cached --stat
-git commit -m "[type]: [short description of the feature]"
-```
-
-- Unexpected paths (screenshots, `.env*`, build output, editor/OS files, anything outside the list above) → leave unstaged; list them in the Step 6 report.
-- Nothing staged → stop, report.
-
-Rules:
-
-- Message is lowercase, imperative mood, max 72 characters
-- No period at the end
-- Examples:
-  - `feat: add pet profile creation wizard`
-  - `fix: resolve auth redirect loop on cold start`
-  - `chore: add envied and build runner configuration`
-
----
+Rules: lowercase, imperative mood, max 72 chars, no trailing period (e.g. `feat: add pet profile creation wizard`, `fix: resolve auth redirect loop on cold start`, `chore: add envied and build runner configuration`).
 
 ## Step 3 - Pre-push verification
 
-Run **every command** in the adapter PR step file through the stamp — `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/verify-stamp.sh" run lint -- …`, `run analyze -- …`, `run test -- <whole unit suite>`, `run build -- …` (monorepo: `--cwd <app dir>`, `@<app>` suffix). Checks already passed on this exact tree print `fresh … skipped`, so after `devflow.test`/`devflow.ship` usually only `build` runs. Independent checks run in parallel in one shell call — `bash vs run lint -- … & bash vs run analyze -- … & bash vs run build -- … & wait` (vs = the stamp script) — each prints its own result line. Any ✗ → stop, fix, re-run before Step 4. Keep the result lines: they are the evidence for the PR body checklist (Step 5).
+Run **every command** in the adapter PR step file through the stamp — `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh" run lint -- …`, `run analyze -- …`, `run test -- <whole unit suite>`, `run build -- …` (monorepo: `--cwd <app dir>`, `@<app>` suffix). Checks already passed on this exact tree print `fresh … skipped`, so after `devflow.test`/`devflow.ship` usually only `build` runs. Independent checks run in parallel in one shell call — `bash vs run lint -- … & bash vs run analyze -- … & bash vs run build -- … & wait` (vs = the stamp script) — each prints its own result line. Any ✗ → stop, fix, re-run before Step 4. Keep the result lines: they are the evidence for the PR body checklist (Step 5).
 
 ## Step 4 - Push branch
 
+Confirm `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-shipped` still exits 0 (any Step 3 fix or late edit triggers the same hard stop), then push only if the branch has no remote or `HEAD` is ahead of `origin/[type]/[NNN]_[feature-name]`:
+
 ```bash
-git push origin [type]/[NNN]_[feature-name]
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" push --branch "[type]/[NNN]_[feature-name]"
 ```
 
 Where `[type]/[number-of-task-is-present]_[feature-name]` is the branch set in `devflow.task` (recorded in `task.md` `**Branch:**` and active git branch).
 
----
-
 ## Step 5 - Open pull request
 
-Use `gh` CLI to open the PR toward `$BASE_BRANCH` (resolved in Step 0). Write the description (format below) to a temp file and pass it with `--body-file` — no shell-quoting of multi-line markdown:
+Use `scripts/open-pr.sh open` (uses `gh pr create --body-file` idempotently — returns existing PR URL if already open):
 
 ```bash
 BODY_FILE="$(mktemp "${TMPDIR:-/tmp}/devflow-pr-body.XXXXXX")"
 # write PR description to "$BODY_FILE"
-gh pr create --base "$BASE_BRANCH" --title "[type]: [Feature Name]" --body-file "$BODY_FILE"
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" open \
+  --base "$BASE_BRANCH" --title "[type]: [Feature Name]" --body-file "$BODY_FILE"
 rm -f "$BODY_FILE"
 ```
 
-Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`) and `task.md` (`## Assumptions & Risks`, `## Notes`). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body so reviewers see every assumption, default, and non-critical exception.
+Extract decision flags and discrepancies from `plan.md` (`## Decision flags`, `## Deviations`, `## Open questions`), `task.md` (`## Assumptions & Risks`, `## Notes`), `docs-proposals.md` (into `## Documentation` alongside `doc-keeper` updates), and added/incremented `devflow/playbook.md` entries (summarize `candidate` rules under `## Decisions worth knowing` so reviewers inspect them before merge). Under `devflow.auto` or whenever autonomous decisions/flags exist, populate `## Autonomous Decisions & Discrepancies` in the PR body (including `### Suggested ADRs` for any `[adr-candidate]` flag with `/devflow-discover`).
 
 **PR prose fidelity:** Write concrete mechanisms, touched layers, and verified command outputs. Never use AI-slop boosters (`seamless`, `robust`, `comprehensive`, `transformative`, `in conclusion`) or claim checks passed unless they were executed in Step 3.
 - **Plan↔diff two-way match:** compare `plan.md` **File List** against `git diff --name-only "$BASE_BRANCH"...HEAD` both ways — explain planned files absent from diff and diff files absent from **File List** in **Decisions worth knowing** or **Autonomous Decisions & Discrepancies**.
 - **Repo PR template precedence:** if `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`, or `pull_request_template.md` exists, map sections below into its matching headings, keep fixed footers, and tick checkboxes only with Step 3 stamp or Ship Gate evidence.
 - **Source every claim:** never infer rationale from silence — ask once (interactive) or flag `"nothing records why — worth confirming"`; cite only files the reviewer can open on the branch.
 
-### PR title format
+PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template.md`.
 
-```text
-[type]: [Feature Name]
-```
+## Step 5b - PR risk scoring, labels, and native automerge (ADR 0037)
 
-Examples:
+After `open-pr.sh open`, before Step 6:
 
-- `feat: Pet Profile Creation Wizard`
-- `fix: Auth Redirect Loop on Cold Start`
-
-### PR description format
-
-```markdown
-## Summary
-[2-4 sentences describing what the feature does, why it was built,
-and how it fits into the product.]
-
-## Decisions worth knowing
-[≤5 bullets: what was chosen or departed from plan.md, why (or "nothing records why — worth confirming"), and `path:line` in diff. Sourced from plan.md ## Deviations, ## Decision flags, and Architecture decisions.]
-
-## Review guide
-- **Where judgment matters:** [files/ranges requiring careful human review and why]
-- **Irreversible after merge:** [migrations, public API/contract changes, persisted data changes — or "none"]
-- **Mechanical changes:** [remaining files grouped as mechanical wiring/renames/codegen]
-
-## Autonomous Decisions & Discrepancies
-<!-- Included when running under devflow.auto or when decision flags / discrepancies exist in plan.md / task.md -->
-[List any discrepancies between idea/spec and implementation, defensible defaults picked, decision flags from plan.md ## Decision flags, assumptions from task.md ## Notes, and non-critical exceptions documented during review.]
-
-## Testing
-[What the tests cover (unit, integration/e2e flows and targets), then the Step 3 stamp lines as printed — counts come from them, never from memory. Verification: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" report` → its Verification line.]
-
-## Checklist
-[Bullets from the adapter PR step file + repo-wide items below. Every bullet ticked `- [x]` with its evidence: a Step 3 stamp line (lint, analyze, format, test, e2e, build), the Ship Gate report (architecture, conventions, docs, coverage gaps), or a file. Bullet not verifiable or not satisfied → do not open the PR (see When NOT to Use).]
-- [x] No TODO or placeholder comments in changed files — [evidence]
-- [x] `REGISTRY.md` updated for new patterns, or no new patterns — [evidence]
-
-Closes TASK-[NNN]
-```
-
----
+1. Resolve PR number (`PR_NUM=$(gh pr view --json number -q .number 2>/dev/null || true)`) and compute deterministic score (writes `.devflow-risk.json` and appends one Telemetry v2 row to `.devflow-metrics/risk.jsonl`):
+   ```bash
+   bash "${DEVFLOW_PLUGIN_ROOT}/scripts/pr-risk.sh" "[NNN]_[feature-name]" ${PR_NUM:+--pr "$PR_NUM"} --json > .devflow-risk.json
+   ```
+2. Dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation; raising above `low` disqualifies automerge.
+3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `gh pr comment` / `gh api` (if `gh` fails, warn and continue — never block PR creation).
+4. **Labels (`labels_enabled: true` default):** create missing labels idempotently (`gh label create "risk:low" --color "0E8A16" --force`, `"risk:normal"` `"FBCA04"`, `"risk:high"` `"D93F0B"`, `"automerge-candidate"` `"1D76DB"` — warn and continue on permission errors), remove stale `risk:*` / `automerge-candidate` labels, then `gh pr edit "$PR_NUM" --add-label ...` matching final risk class (`+ automerge-candidate` when eligible).
+5. **Native automerge (`automerge_mode: native` default on `docs`/`tests`/small `ui`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score` [`15` default], `types` ⊆ `allowed_types` [`["docs", "tests", "ui"]` default, keeping `ui` limited to `<= 50` non-core lines with `plan.md` and zero vetoes; overridable in `devflow/risk-policy.json`], zero vetoes), and checks are not failing, run `gh pr merge "$PR_NUM" --auto --<method>` (`squash` default). Direct `gh pr merge` without `--auto` is forbidden and blocked by `pre-bash-destructive-guard.sh`.
 
 ## Step 6 - Finalize status, commit, push, and notify user
 
 After successful `gh pr create`:
 
-1. Update terminal statuses:
-   ```bash
-   bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set plan pr-opened && bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" set task done
-   ```
+1. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `devflow/context/registry.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `devflow/context/registry.md` under `## Conventions & Patterns` using the template of `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` → `promote` (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
 
-2. Commit and push the status update so that the PR includes the final status and no modified files remain in the working tree:
-   ```bash
-   git add -- devflow/features/[NNN]_[feature-name]/plan.md devflow/features/[NNN]_[feature-name]/task.md
-   [ -f "devflow/board/board-data.js" ] && git add -- devflow/board/board-data.js devflow/board/board-data.json 2>/dev/null || true
-   git diff --cached --quiet || {
-     git commit -m "chore: update task and plan status to pr-opened"
-     git push origin [type]/[NNN]_[feature-name]
-   }
-   ```
+2. Update terminal statuses (`plan` `pr-opened`, `task` `done`), update `devflow/context/product.md` feature status to `implemented` via `devflow-state.sh product-status`, commit updated status files (plus `devflow/context/registry.md`, `devflow/context/product.md`, and `devflow/board/board-data.*` if modified), and push:
 
-3. Announce completion:
+```bash
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
+```
+
+4. Announce completion:
    ```text
    ✅ Pull request opened: [type]/[NNN]_[feature-name] -> $BASE_BRANCH
 
    Title: [PR title]
    Link: [PR URL returned by gh CLI]
+   Risk: [low|normal|high] ([score]/100) · [automerge enabled | label applied | shadow]
    [UI preview: /tmp/devflow-ui-preview-[NNN]-[feature-name].png — drag into the PR to attach]   ← only if captured
    [Left unstaged: <paths>]                                                                      ← only if any
 
    DevFlow pipeline complete for TASK-[NNN].
    ```
 
-4. Optional workflow feedback prompt (interactive mode only — skip under `.devflow-run.json`):
+5. Optional workflow feedback prompt (interactive mode only — skip under `.devflow-run.json`):
    Ask the user:
    ```text
    Did this feature workflow go smoothly? (yes / no / notes)
    ```
    If the user replies with feedback, record it:
    ```bash
-   bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" feedback [NNN]_[feature-name] "<feedback text>"
+   bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" feedback [NNN]_[feature-name] "<feedback text>"
    ```
-
----
 
 ## Anti-Patterns
 
@@ -236,9 +172,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
-| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `git add -- <expected paths>` · `git commit` · `git push` · `gh pr create --body-file` · status commit & push (`git add` / `git commit` / `git push`) |
-| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, PR body temp file |
-| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done` |
+| Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `devflow/features/[NNN]_[feature-name]/plan.md`, `references/commit-types.md`, `references/ui-screenshots.md`, `assets/pr-title.txt`, `assets/pr-body-template.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/pr.md` |
+| Reads (conditional) | `references/anti-patterns.md` (when unsure / retry); `devflow/playbook.md` (Step 5 candidate summary); `docs-proposals.md` (Step 5 `## Documentation`); `devflow/risk-policy.json`, `${DEVFLOW_PLUGIN_ROOT}/references/risk-policy.default.json`, `.devflow-risk.json` (Step 5b) |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh` (`commit`, `push`, `open`, `finalize`), `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${DEVFLOW_PLUGIN_ROOT}/scripts/pr-risk.sh` |
+| Dispatches (conditional) | `${DEVFLOW_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (Step 5b) |
+| Deletes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json`, `devflow/features/[NNN]_[feature-name]/handoff.md`, `.devflow-docs-packet.md`, PR body temp file |
+| Writes | `plan.md` `**Status:** pr-opened`, `task.md` `**Status:** done`, `devflow/context/registry.md` (Step 6 — deferred entries from `plan.md` `## Registry promotions`), `devflow/context/product.md` (Step 6 — `implemented` via `product-status`), `.devflow-risk.json`, `.devflow-metrics/risk.jsonl` |
 | Next step | - (end of pipeline) |

@@ -2,29 +2,43 @@
   "devflow": {
     "SessionStart": [
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/session-start.sh\""
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/session-start.sh\"",
+        "timeout": 15
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/session-start-learnings.sh\""
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/session-start-learnings.sh\"",
+        "timeout": 15
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/metrics-collect.sh\" session-start"
+        "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=SessionStart bash \"hooks/metrics-collect.sh\" session-start'",
+        "timeout": 5
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "replace_file_content|multi_replace_file_content|edit_file|write_to_file|write_file",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-config-protect.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-config-protect.sh\"",
+            "timeout": 15
           }
         ]
       },
       {
-        "matcher": "replace_file_content|multi_replace_file_content|edit_file|write_to_file|write_file",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-scope-guard.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-scope-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-scope-guard.sh\"",
+            "timeout": 5
           }
         ]
       },
@@ -32,7 +46,8 @@
         "matcher": "run_command",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-bash-destructive-guard.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-bash-destructive-guard.sh\"",
+            "timeout": 15
           }
         ]
       },
@@ -40,15 +55,8 @@
         "matcher": "run_command",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-bash-stamp-guard.sh\""
-          }
-        ]
-      },
-      {
-        "matcher": "read_url_content",
-        "hooks": [
-          {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-fetch-cache.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-bash-stamp-guard.sh\"",
+            "timeout": 5
           }
         ]
       },
@@ -56,7 +64,8 @@
         "matcher": "invoke_subagent",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-agent-fanout-cap.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/pre-agent-fanout-cap.sh\"",
+            "timeout": 5
           }
         ]
       },
@@ -64,7 +73,8 @@
         "matcher": ".*",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/observe.sh\" pre"
+            "command": "bash \"hooks/lib/async-run.sh\" 5 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreToolUse bash \"hooks/observe.sh\" pre'",
+            "timeout": 5
           }
         ]
       }
@@ -74,69 +84,86 @@
         "matcher": ".*",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/observe.sh\" post"
+            "command": "bash \"hooks/lib/async-run.sh\" 5 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/observe.sh\" post'",
+            "timeout": 5
           }
         ]
       },
       {
-        "matcher": "run_command",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-bash-output-filter.sh\""
+            "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-accumulate.sh\"'",
+            "timeout": 5
           }
         ]
       },
       {
-        "matcher": "replace_file_content|multi_replace_file_content|edit_file|write_to_file|write_file",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-accumulate.sh\""
+            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-instinct-context.sh\"",
+            "timeout": 5
           }
         ]
       },
       {
-        "matcher": "replace_file_content|multi_replace_file_content|edit_file|write_to_file|write_file",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-edit-instinct-context.sh\""
+            "command": "bash \"hooks/lib/async-run.sh\" 5 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-task-create.sh\"'",
+            "timeout": 5
           }
         ]
       },
       {
-        "matcher": "write_to_file|write_file",
+        "matcher": "edit_file|write_file",
         "hooks": [
           {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-task-create.sh\""
-          }
-        ]
-      },
-      {
-        "matcher": "read_url_content",
-        "hooks": [
-          {
-            "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-fetch-cache.sh\""
+            "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PostToolUse bash \"hooks/post-check-artifacts.sh\"'",
+            "timeout": 5
           }
         ]
       }
     ],
     "Stop": [
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-format-typecheck.sh\""
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-format-typecheck.sh\"",
+        "timeout": 90
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-notify.sh\""
+        "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-notify.sh\"'",
+        "timeout": 5
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-debug-check.sh\""
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-debug-check.sh\"",
+        "timeout": 15
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-learn-distill.sh\""
+        "command": "bash \"hooks/lib/async-run.sh\" 15 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-learn-distill.sh\"'",
+        "timeout": 5
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/observe.sh\" stop"
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/observe.sh\" stop",
+        "timeout": 5
       },
       {
-        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-metrics.sh\""
+        "command": "bash \"hooks/lib/async-run.sh\" 10 'DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-metrics.sh\"'",
+        "timeout": 5
+      },
+      {
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop bash \"hooks/stop-handoff-state.sh\"",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreInvocation bash \"hooks/pre-invocation.sh\"",
+        "timeout": 5
+      },
+      {
+        "command": "DEVFLOW_HOST=antigravity DEVFLOW_EVENT=PreInvocation bash \"hooks/metrics-collect.sh\" prompt",
+        "timeout": 10
       }
     ]
   }

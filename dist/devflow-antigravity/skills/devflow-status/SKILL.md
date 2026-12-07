@@ -29,18 +29,18 @@ Emit compact status dashboard. Answers "where am I in the pipeline?" — no step
 
 ### Step 0 — Mode
 
-`$ARGUMENTS` contains `--json` → skip Steps 1–3, run the emitter snippet from `$HOME/.gemini/antigravity-cli/plugins/devflow/references/status-schema.md` verbatim with `DEVFLOW_STATE="$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh"` exported, output only the resulting JSON object (no prose, no dashboard), report its exit code (0 = healthy, 1 = no pipeline, 2 = inconsistent state). Otherwise continue below.
+`$ARGUMENTS` contains `--json` → skip Steps 1–3, run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-status/scripts/status-json.sh"` (schema in `references/status-schema.md`), output only the resulting JSON object (no prose, no dashboard), report its exit code (0 = healthy, 1 = no pipeline, 2 = inconsistent state). Otherwise continue below.
 
 ### Step 1 — Read pipeline state
 
 Order (plan.md authoritative, state file = derived cache):
 
-1. `devflow/config.md` — absent → Case C. Active adapter (single-app) or `## Apps` table (monorepo)
-2. Active feature — resolve with `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
+1. `devflow/config.md` — absent → Case C. Verify `**Layout version:** 3` via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" check-layout` (missing or `< 3` → report `Obsolete DevFlow layout → run /devflow-setup to upgrade` and stop; no legacy path fallback per D6). Active adapter (single-app) or `## Apps` table (monorepo)
+2. Active feature — resolve with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve` (exit 1 → ask)
 3. Resolved feature's `plan.md` — `**Status:**`, `**App:**`, File List `[done]`/`[pending]` progress; no `plan.md` → `task.md` `**Status:**` (next step `devflow.plan`, or `devflow.task` when `[NEEDS CLARIFICATION]` markers open)
 4. `.devflow-state.json` — drift check only: its `plan_status` ≠ `plan.md` Status → add `Drift:` line (plan.md wins; `devflow.resume` resyncs)
 
-Status semantics and next-step mapping: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` (authoritative). Adapter/app resolution: `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`.
+Status semantics and next-step mapping: `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (authoritative). Adapter/app resolution: `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`.
 
 ### Step 2 — List active features
 
@@ -52,51 +52,11 @@ Scan `devflow/features/`. For each directory found:
 
 ### Step 3 — Emit dashboard
 
-**Case A — active feature resolved:**
+Emit the matching template from `assets/`:
 
-```text
-DevFlow Status
-
-Adapter:     <adapter>
-App:         <app>   <!-- monorepo only, omit line in single-app -->
-Feature:     <feature>
-Plan:        devflow/features/<feature>/plan.md
-Status:      <plan_status>  →  next: <next_step>
-Drift:       state file says <state_plan_status> — plan.md wins   <!-- only on drift -->
-Progress:    <done>/<total> files done (<pending> remaining)
-Metrics:     token savings, est. cost, pass@1 → devflow.metrics   <!-- only when .devflow-metrics/ exists -->
-Learnings:   <n> auto-detected (retry loops etc.) · <m> contested instincts — see devflow.learn list
-
-Pending files:
-  - <file1>
-  - <file2>
-  ...
-
-All features:
-  <id_name>   [<status>]   [<app>]   <!-- [<app>] tag omitted in single-app -->
-  ...
-
-Commands:
-  <next_step>  — continue current feature
-  devflow.plan  — start planning <next_unstarted_feature>
-```
-
-**Case B — no active feature resolved, `devflow/config.md` present:**
-
-```text
-DevFlow Status
-
-Adapter: <adapter>   <!-- monorepo: "Apps: <N> configured (web→nextjs, mobile→flutter, …)" instead -->
-No open feature (all terminal, blocked, or none yet).
-
-Start a feature: devflow.task   <!-- blocked features listed → devflow.resume -->
-```
-
-**Case C — no `devflow/config.md`:**
-
-```text
-DevFlow not configured. Run: /devflow-setup
-```
+- **Case A — active feature resolved:** format with `assets/dashboard.txt` (omit `Metrics:` unless `.devflow-metrics/` exists; compute `Learnings:` with `status-json.sh --learnings` only when `.devflow-learnings.jsonl` or `.devflow-instincts.yaml` exists).
+- **Case B — no active feature resolved, `devflow/config.md` present:** format with `assets/dashboard-compact.txt`.
+- **Case C — no `devflow/config.md`:** emit `assets/not-configured.txt` (`DevFlow not configured. Run: /devflow-setup`).
 
 ## Metrics pointer (optional)
 
@@ -104,14 +64,13 @@ Savings/cost/pass@1 are owned by `devflow.metrics` — status never recomputes t
 
 ## Learnings line (optional)
 
-`Learnings:` line only when `.devflow-learnings.jsonl` or `.devflow-instincts.yaml` exists. Compute:
+`Learnings:` line only when `.devflow-learnings.jsonl` or `.devflow-instincts.yaml` exists. Compute with:
 
 ```bash
-n=$(jq -s 'length' .devflow-learnings.jsonl 2>/dev/null || echo 0)
-m=$(yq '[.instincts[]? | select(.contested == true)] | length' .devflow-instincts.yaml 2>/dev/null || echo 0)
+bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-status/scripts/status-json.sh" --learnings
 ```
 
-Both files absent → omit line, zero behavior change. Turns raw JSONL/YAML into a one-line headless summary instead of requiring manual `jq`/`yq` reads — full detail stays in `devflow.learn list`.
+Both files absent → omit line, zero behavior change. Full detail stays in `devflow.learn list`.
 
 ## Anti-Patterns
 
@@ -126,8 +85,9 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `.devflow-state.json`, `devflow/config.md`, `devflow/features/*/plan.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/status-schema.md` (`--json` mode) |
+| Reads | `.devflow-state.json`, `devflow/config.md`, `devflow/features/*/plan.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md`, `references/status-schema.md` (`--json` mode), `assets/dashboard.txt`, `assets/dashboard-compact.txt`, `assets/not-configured.txt` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh`, `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-status/scripts/status-json.sh` (`--json`, `--learnings`) |
 | Reads (optional) | `.devflow-metrics/` — existence only (Metrics pointer line) |
 | Reads (optional) | `.devflow-learnings.jsonl`, `.devflow-instincts.yaml` — auto-detected/contested learnings count (Learnings line) |
 | Writes | nothing |
-| Related | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/orientation.md` (full routing tree), `devflow-resume` (session re-entry), `devflow-resume` also repairs blocked/corrupted state, `devflow-learn` (full learnings detail), `devflow-metrics` (savings, cost, pass@1) |
+| Related | `${DEVFLOW_PLUGIN_ROOT}/references/orientation.md` (full routing tree), `devflow-resume` (session re-entry), `devflow-resume` also repairs blocked/corrupted state, `devflow-learn` (full learnings detail), `devflow-metrics` (savings, cost, pass@1) |

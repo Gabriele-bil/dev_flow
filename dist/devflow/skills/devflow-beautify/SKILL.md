@@ -1,13 +1,13 @@
 ---
 name: beautify
-description: "Optional polish step offered by devflow.implement at exit (and chained by devflow.run / devflow.auto per profile): readability, conventions, design tokens, layout, accessibility basics — correctness and security stay with devflow.ship. Not a slash command. Use when the user accepts the beautify offer at devflow.implement exit, or devflow.run / devflow.auto chain it."
+description: "Polishes code after devflow.implement: readability, conventions, design tokens, layout and accessibility basics, while correctness and security stay with devflow.ship. Not a slash command. Use when the user accepts the beautify offer at devflow.implement exit, or when devflow.run or devflow.auto chain it."
 argument-hint: "[optional-plan-path]"
 disable-model-invocation: true
 user-invocable: false
 effort: medium
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.beautify
 
@@ -36,6 +36,7 @@ Polish `devflow.implement` output: readability/simplification, project conventio
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow:setup`)
 - [ ] `devflow.implement` has run and its summary lists at least one file created/modified
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
 - [ ] Analyze clean: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while implement's stamp is fresh)
@@ -56,8 +57,9 @@ Resolve adapter, adapter root, and app working directory per `${CLAUDE_PLUGIN_RO
 
 Read before starting:
 
-- `constitution.md`
-- `REGISTRY.md`
+- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —`, read first, honor `## Carry forward`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`; on chat pause follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md`)
+- `devflow/context/constitution.md`
+- `devflow/context/registry.md`
 
 ### Step 2 - Scope
 
@@ -69,76 +71,25 @@ If implement summary includes test files, skim them first — they reflect inten
 
 ### Step 2c - Protected blocks
 
-Skip any block wrapped in `devflow-beautify-ignore-start` / `devflow-beautify-ignore-end` markers (any comment syntax: `//`, `#`, `/* */`, `<!-- -->`, `--`). Do not raise findings inside a protected block and do not rewrite it — including for a Critical issue. If a protected block looks genuinely broken, surface it as **FYI:** naming the file and the marker's reason (if given) instead of fixing it; the user owns that code deliberately.
-
-```js
-// devflow-beautify-ignore-start: manually unrolled for perf, don't touch
-result[0] = buf[0] ^ key[0];
-result[1] = buf[1] ^ key[1];
-// devflow-beautify-ignore-end
-```
+Locate and snapshot blocks wrapped in `devflow-beautify-ignore-start` / `devflow-beautify-ignore-end` with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh" list <files>` (and `snapshot <tmp-dir> <files>` before edits; `verify <tmp-dir> <files>` after edits). Do not raise findings inside a protected block and do not rewrite it — if a protected block looks broken, surface as **FYI:** naming file and marker reason.
 
 ### Step 3 - Analysis areas
 
-Beautify polishes; it does not review. Correctness, security and performance belong to `devflow.ship` (`code-reviewer`, `security-auditor`) — no axis here for them. A Critical correctness or security problem you happen to see is still fixed (Step 4), not hunted for.
+Beautify polishes; it does not review. Correctness, security and performance belong to `devflow.ship` (`code-reviewer`, `security-auditor`) — no axis here for them. A Critical correctness or security problem observed during polish is still fixed (Step 4), not hunted for.
 
 Stack-specific checks: adapter beautify step file and technology skills. Review **every** in-scope file against all axes; collect all findings before applying changes.
 
-Axes: readability/simplification · conventions (naming, imports, layering per `constitution.md`) · UI consistency · responsiveness/layout · accessibility basics (labels, alt text, focus, semantics — the full WCAG audit is ship's `accessibility-auditor`, `thorough` only).
+Axes: readability/simplification · conventions (naming, imports, layering per `devflow/context/constitution.md`) · UI consistency · responsiveness/layout · accessibility basics (labels, alt text, focus, semantics — full correctness, security, and accessibility review stays in `devflow.ship`).
 
-**UI consistency source:** `DESIGN.md` (or `docs/design.md`) present in project root → axis checks token compliance (palette, typography, spacing) against it instead of generic guidelines; hardcoded value with a DESIGN.md token equivalent = Required finding. Absent → generic guidelines, zero behavior change.
+**UI consistency source:** for UI features (`angular`, `nextjs`, `flutter`), read `DESIGN.md` (monorepo: root `DESIGN.md` + `<app>/DESIGN.md`) AND `devflow/design/ui-guidelines.md` (`devflow/design/apps/<app>.md`) to verify token compliance, mandatory loading/empty/error states, i18n, and accessibility rules; any hardcoded value with a `DESIGN.md` token equivalent = Required finding.
 
 **Depth profile:** read `**Complexity:**` from `plan.md` (per `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md`; missing → `standard`). `quick` → beautify does not run (When NOT to Use). `standard` / `thorough` → all 5 axes.
 
-Full per-axis checklist: `references/analysis-axes.md`.
+Full per-axis checklist: `references/analysis-axes.md` (accessibility baseline: `references/accessibility-checklist.md`).
 
 ### Step 4 - Apply changes
 
-#### Severity labels
-
-Tag all findings:
-
-| Prefix | Meaning | Action |
-| -------- | --------- | -------- |
-| **Critical:** | Security risk, wrong behavior vs plan, data loss risk | Must fix before treating beautify as done |
-| *(none)* | Required | Fix before merge / next pipeline step |
-| **Nit:** | Minor style preference | Optional |
-| **Optional:** / **Consider:** | Suggestion | Worth doing; not required |
-| **FYI:** | Context only | No code change required |
-
-#### Certain improvements
-
-Apply directly without asking:
-
-- Deterministic low-risk style fixes defined by constitution/adapter conventions
-- Hardcoded visual styles that have a design-system equivalent
-- Imports violating repo import conventions
-- Naming violations against project conventions
-- Obvious logic leaking into the presentation layer
-- **Silent catch (`silent-catch`):** empty/swallowed `catch` or `.catch()` blocks without rethrow, typed error return, or subject-specific log
-- **Critical** issues uncovered in correctness or security (fix immediately)
-
-#### Opinable improvements
-
-**Run mode** (`.devflow-run.json` present): no approval channel exists — do not propose, do not apply. Log each opinable candidate as an entry in `plan.md` `## Decision flags` per `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md` → **Decision flags** (decision: "not applied"), continue. Interactive mode below.
-
-Propose before applying:
-
-- Structural refactors (for example extracting components/files)
-- Provider scope changes that can affect behavior
-- Subjective naming changes
-- Any change that modifies public API signatures
-- Simplifications where behavior preservation is not obvious
-
-**One question for all proposals:** collect every opinable proposal first, then ask once with `AskUserQuestion`, `multiSelect: true` — one question per proposal type (structural, naming, API, simplification), up to 4 questions in the one call, each option `[file] — change — why the code is as it is today` (Chesterton). Apply exactly the selected options; unselected ones are listed as skipped in the notify block. No per-proposal rounds, no stall-out loop. If tests exist for the feature, run the relevant test command after substantive refactors when feasible.
-
-#### Dead code (scope-limited)
-
-After edits, check **only** implement-touched files for unused imports, unreachable branches, or clearly orphaned symbols.
-
-- Remove directly when obviously safe (unused import, dead branch after a deterministic refactor)
-- If removal affects callers outside the summary, list explicitly and ask: `Dead code candidates: … — remove now?`
-- **Barrel file exception:** never remove an import from a barrel/re-export file (`index.ts`, `_domain.dart`, `_data.dart`, or files matching `*_*.dart` / `*.barrel.ts`) based on local scope analysis alone — barrel imports serve external consumers outside the implement summary. List locally unused barrel imports as candidates and ask; never remove directly.
+Follow `references/improvement-rules.md` for severity labels, certain improvements (apply directly), opinable proposals (one multi-select call in interactive mode; log in `## Decision flags` in run mode), and scope-limited dead code removal (barrel exception). Verify protected blocks unchanged with `protected-blocks.sh verify`.
 
 ### Step 5 - Run commands
 
@@ -148,42 +99,11 @@ On error: resolve autonomously; max 3 attempts; then escalate per `${CLAUDE_PLUG
 
 ### Step 6 - Notify user
 
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan beautified`.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set plan beautified`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`handoff write [NNN] --step devflow.beautify --next devflow.test --reason planned-boundary --body -`) and suggest `/clear` per `suggest_clear`.
 
-**Run mode** (`.devflow-run.json` present): emit the block below but do not wait — control returns to the orchestrator (`${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`).
+Respond using `assets/report-template.md`.
 
-Respond with:
-
-```text
-✅ Beautify complete: [type]/[NNN]_[feature-name]
-
-### Files modified
-- `path/to/file.ext`
-- ...
-
-### Improvements by area
-- **Readability / simplification**: [brief summary, or "no changes"]
-- **Conventions**: [brief summary, or "no changes"]
-- **UI consistency**: [brief summary, or "no changes"]
-- **Responsive layout**: [brief summary, or "no changes"]
-- **Accessibility basics**: [brief summary, or "no changes"]
-- **Proposals**: [N applied · N skipped — omit if none]
-
-### Findings by severity (if any)
-- **Critical**: [list or "none"]
-- **Required**: [list or "none"]
-- **Nit / Optional / FYI**: [short list or "none"]
-- **Protected blocks skipped**: [N — omit line if 0]
-
-### Commands run
-- format (per adapter): ✅ / ❌ (resolved after [N] attempts)
-- analyze/typecheck (per adapter): ✅ / ❌ (resolved after [N] attempts)
-- codegen (per adapter): [yes | no]
-
-Continue to testing? -> devflow.test
-```
-
-**Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`).
+**Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`; contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`).
 
 ## Anti-Patterns
 
@@ -198,8 +118,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 - [ ] Scope stayed within `devflow.implement` touched files
 - [ ] `plan.md` behavior and acceptance criteria were checked for obvious gaps
-- [ ] Security boundaries (input, secrets, auth/data-access usage) sanity-checked on changed code
-- [ ] Performance: heuristics applied; profiling only when warranted
+- [ ] Any Critical correctness/security problem noticed while polishing fixed or reported (no dedicated security/performance pass — `devflow.ship` owns them)
 - [ ] **Critical** and required issues fixed or explicitly escalated to the user
 - [ ] Dead code in scope handled or listed for user decision
 - [ ] Format and analyze/typecheck stamped pass on the final tree (`verify-stamp.sh check analyze`), or failure reported after retries
@@ -211,11 +130,12 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | --- | --- |
 | Reads | files from `devflow.implement` summary |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md` |
-| Reads | `constitution.md`, `REGISTRY.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure handling), `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (depth profile) |
-| Reads (conditional) | `DESIGN.md` / `docs/design.md` — token source for UI consistency axis; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
+| Reads (conditional) | `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) — UI consistency, states, and a11y rules; `.devflow-run.json` (existence — run-mode switch, contract `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`); `references/analysis-axes.md`, `references/accessibility-checklist.md` (a11y axis), `references/improvement-rules.md` (Step 4), `assets/report-template.md` (Step 6), `references/anti-patterns.md` (when unsure / retry) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-beautify/scripts/protected-blocks.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` |
 | Writes | improvements to existing files only (no new files) |
-| Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates) |
+| Writes | `plan.md` — `**Status:** beautified`, `## Decision flags` (run mode — opinable candidates); `handoff.md` (boundary) |
 | Next step | `devflow.test` |
 | Reads (adapter) | `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` (core) + `steps/beautify.md` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# scaffold.sh — Print or run evergreen @latest workspace/app scaffold commands
+# Usage: bash scaffold.sh --stack <angular|nextjs|nestjs|flutter> --name <name> [--nx] [--dry-run]
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  cat <<'EOF'
+Usage: scaffold.sh --stack <angular|nextjs|nestjs|flutter> --name <app-name> [--nx] [--dry-run]
+Prints (with --dry-run) or executes the non-interactive @latest CLI generator for the chosen stack.
+EOF
+}
+
+if [[ $# -eq 0 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  [ $# -eq 0 ] && exit 2 || exit 0
+fi
+
+STACK="" NAME="" NX=false DRY_RUN=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --stack) STACK="$2"; shift 2 ;;
+    --name) NAME="$2"; shift 2 ;;
+    --nx) NX=true; shift ;;
+    --dry-run) DRY_RUN=true; shift ;;
+    *) echo "ERROR: unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+[ -n "$STACK" ] && [ -n "$NAME" ] || { echo "ERROR: --stack and --name required" >&2; exit 2; }
+
+CMD=""
+if [ "$NX" = true ]; then
+  case "$STACK" in
+    angular) CMD="npx create-nx-workspace@latest $NAME --preset=angular-monorepo --pm=pnpm" ;;
+    nextjs)  CMD="npx create-nx-workspace@latest $NAME --preset=next --pm=pnpm" ;;
+    nestjs)  CMD="npx create-nx-workspace@latest $NAME --preset=nest --pm=pnpm" ;;
+    *)       echo "ERROR: Nx preset not supported for stack '$STACK'" >&2; exit 2 ;;
+  esac
+else
+  case "$STACK" in
+    angular) CMD="npx @angular/cli@latest new $NAME --standalone --style=css --routing --package-manager=pnpm --skip-git" ;;
+    nextjs)  CMD="npx create-next-app@latest $NAME --typescript --tailwind --eslint --app --use-pnpm --skip-git" ;;
+    nestjs)  CMD="npx @nestjs/cli@latest new $NAME --package-manager=pnpm --skip-git --strict" ;;
+    flutter) CMD="flutter create $NAME" ;;
+    *)       echo "ERROR: unknown stack '$STACK'" >&2; exit 2 ;;
+  esac
+fi
+
+if [ "$DRY_RUN" = true ]; then
+  echo "$CMD"
+  exit 0
+fi
+
+eval "$CMD"

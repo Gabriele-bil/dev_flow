@@ -1642,6 +1642,7 @@
           <h2 style="font-size:1.1rem;font-weight:700;">Per-Task & Per-Command Development Timings</h2>
           <p style="font-size:13px;color:var(--text-secondary);margin-top:0.25rem;">Chronological command durations, step-by-step breakdown bar, total development time, and task lead time.</p>
         </div>
+        <div id="velocity-summary" class="summary-strip" style="margin-top:0;margin-bottom:1.25rem;padding-top:0;border-top:none;"></div>
         <table class="dag-matrix-table">
           <thead>
             <tr>
@@ -2531,6 +2532,16 @@
       }
 
       function renderTimingsOverview(data) {
+        const velEl = document.getElementById("velocity-summary");
+        if (velEl) {
+          const v = data.velocity || {};
+          const passText = v.checks_pass_rate_pct != null ? v.checks_pass_rate_pct + "% (" + (v.checks_passed || 0) + "/" + (v.checks_total || 0) + ")" : "—";
+          velEl.innerHTML =
+            '<div class="kpi-box"><span class="kpi-label">Features (Started / Done)</span><div class="kpi-value">' + (v.features_started || 0) + " / " + (v.features_completed || 0) + "</div></div>" +
+            '<div class="kpi-box"><span class="kpi-label">Checks Pass Rate</span><div class="kpi-value">' + escapeHtml(passText) + "</div></div>" +
+            '<div class="kpi-box"><span class="kpi-label">Autonomous Runs</span><div class="kpi-value">' + (v.autonomous_runs_completed || 0) + "/" + (v.autonomous_runs_armed || 0) + " (" + formatDuration(v.autonomous_total_duration_sec || 0) + ")</div></div>" +
+            '<div class="kpi-box"><span class="kpi-label">Total Dev / Lead Time</span><div class="kpi-value">' + formatDuration(v.total_development_sec || 0) + " / " + formatDuration(v.total_lead_time_sec || 0) + "</div></div>";
+        }
         const tbody = document.getElementById("timings-overview-body");
         const tasks = filterTasks(data.tasks || []);
 
@@ -2782,6 +2793,18 @@
                 "</div>";
               tlHtml += '<div class="progress-track"><div class="progress-fill" style="width:' + barPct + '%;"></div></div>';
               tlHtml += "</div>";
+            }
+            tlHtml += "</div>";
+          }
+          const stEvents = t.status_timeline || [];
+          tlHtml += '<h3 style="font-size:1.05rem;font-weight:700;margin:1.25rem 0 0.75rem;">Lifecycle Status Timeline</h3>';
+          if (stEvents.length === 0) {
+            tlHtml += '<div class="col-empty">' + renderIcon("clock") + '<span>No lifecycle transitions recorded yet for this task.</span></div>';
+          } else {
+            tlHtml += '<div class="timeline-list">';
+            for (const ev of stEvents) {
+              const trans = (ev.from ? escapeHtml(ev.from) + " → " : "") + escapeHtml(ev.to || ev.event || "");
+              tlHtml += '<div class="timeline-row"><div class="timeline-row-top"><span class="cmd-pill">' + escapeHtml(ev.event || "event") + '</span><span style="font-family:var(--font-mono);font-size:12px;">' + trans + '</span></div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">' + formatTimestamp(ev.ts) + "</div></div>";
             }
             tlHtml += "</div>";
           }

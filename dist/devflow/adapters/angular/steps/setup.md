@@ -7,7 +7,9 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - `@devflow/adapters/angular/templates/AGENTS.template.md`
+- `@devflow/adapters/angular/templates/ARCHITECTURE.template.md`
 - `@devflow/adapters/angular/templates/REGISTRY.template.md`
+- `@devflow/adapters/angular/templates/UI-GUIDELINES.template.md`
 
 Template intent:
 
@@ -38,4 +40,18 @@ Baseline project: `ng new <name> --package-manager=pnpm --style=css` (Angular v2
 - `postcss` — required by `@tailwindcss/postcss` (`angular-theme`)
 - `@playwright/test` — E2E (`steps/test.md`, `angular-testing`)
 
-i18n library: none by default. Add one only when `constitution.md` requires i18n, and record the choice in `REGISTRY.md`.
+i18n library: none by default. Add one only when `devflow/context/constitution.md` requires i18n, and record the choice in `devflow/context/registry.md`.
+
+## Setup: config commands
+
+Default values written by `devflow.setup` into `devflow/config.md` → `## Commands`:
+
+| Key | Value |
+| --- | --- |
+| format | — |
+| lint | `pnpm run lint` |
+| analyze | `pnpm exec tsc --noEmit` |
+| test | `pnpm run test -- --watch=false` |
+| debug-pattern | `console\.log\(:*.ts` |
+| protected-configs | `eslint.config.*, .eslintrc*, tsconfig*.json` |
+| dev-port | `4200` |

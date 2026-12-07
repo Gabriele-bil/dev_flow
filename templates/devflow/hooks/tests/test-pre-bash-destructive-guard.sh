@@ -31,7 +31,7 @@ expect_block() {
   local label="$1" command="$2" branch="${3:-${DEVFLOW_CURRENT_BRANCH:-}}"
   local out
   out=$(run_hook "$command" "$branch")
-  echo "$out" | grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' \
+  grep -qE '"permissionDecision"[[:space:]]*:[[:space:]]*"deny"' <<< "$out" \
     && assert "$label blocked" pass \
     || assert "$label blocked (output: '$out')" fail
 }
@@ -105,6 +105,14 @@ expect_allow "normal commit"                     "git commit -m 'normal commit'"
 expect_allow "git log"                           "git log --oneline"
 expect_allow "npm install"                       "npm install"
 expect_allow "soft git reset"                    "git reset HEAD~1"
+expect_allow "gh pr merge --auto --squash"       "gh pr merge 42 --auto --squash"
+expect_allow "gh pr merge --help"                "gh pr merge --help"
+expect_allow "commit message mentioning gh pr merge" "git commit -m 'add gh pr merge guard'"
+
+echo "--- T5b: gh pr merge without --auto blocked (ADR 0037) ---"
+expect_block "gh pr merge direct"                "gh pr merge 42"
+expect_block "gh pr merge --squash without auto" "gh pr merge --squash 42"
+expect_block "chained gh pr merge"               "echo ok && gh pr merge 42 --merge"
 
 echo "--- T6: degenerate input allowed silently ---"
 out=$(printf '' | bash "$HOOK" 2>/dev/null || true)

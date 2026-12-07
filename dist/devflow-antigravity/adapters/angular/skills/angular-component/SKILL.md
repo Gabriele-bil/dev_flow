@@ -1,6 +1,6 @@
 ---
 name: angular-component
-description: Angular v22+ standalone components — signal inputs/outputs, OnPush, host bindings, content projection, lifecycle hooks. Triggers on component creation, input→signal refactor, or host binding work.
+description: "Writes Angular v22+ standalone components with signal inputs/outputs, OnPush, host bindings, content projection and lifecycle hooks. Use when creating a component, refactoring inputs to signals, or working on host bindings."
 ---
 
 # Angular Component
@@ -30,12 +30,13 @@ Write Angular v22 standalone components: signal APIs, default `OnPush`, `host` m
 
 Pass AXE, meet WCAG AA, correct ARIA on interactive UI, keyboard support, visible focus.
 
-Detail (linkedSignal forms, render hooks, `@switch` patterns, template expression limits): [references/component-patterns.md](references/component-patterns.md).
+Detail (`linkedSignal`, render hooks, `@switch`, template limits): [references/component-patterns.md](references/component-patterns.md). Skeleton: `assets/component.ts`. Lint: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-component/scripts/check-components.sh" <paths>`.
 
 ## I/O Reference
 
 |            |                                                                |
 | ---------- | -------------------------------------------------------------- |
-| Reads      | Active component files, `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/angular/ADAPTER.md` |
+| Reads      | Active component files, `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/ADAPTER.md`, `references/component-patterns.md`, `assets/component.ts` |
+| Runs       | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-component/scripts/check-components.sh` |
 | Writes     | New or refactored Angular standalone component files           |
 | Invoked by | `devflow.implement`, `devflow.beautify`                        |

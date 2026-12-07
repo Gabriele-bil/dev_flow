@@ -116,6 +116,36 @@ for pair in "ready:devflow.implement" "implemented:devflow.test" "beautified:dev
   rm -rf "$D"
 done
 
+# T3b: every row of references/state-machine.md "## plan.md statuses" agrees
+# with the hook. next_step column: first devflow.<step> → expected value;
+# a row without a devflow.<step> ("—") falls back to devflow.task (legacy).
+echo "--- T3b: mapping matches references/state-machine.md ---"
+SM_FILE="$(cd "$(dirname "$0")/../.." && pwd)/references/state-machine.md"
+SM_ROWS=$(awk '
+  /^## plan\.md statuses/ { on=1; next }
+  on && /^## / { exit }
+  on && /^\| `[a-z-]+` \|/ {
+    n = split($0, c, "|")
+    st = c[2]; gsub(/[ `]/, "", st)
+    ns = c[n-1]
+    if (match(ns, /devflow\.[a-z-]+/)) ns = substr(ns, RSTART, RLENGTH); else ns = "-"
+    print st ":" ns
+  }' "$SM_FILE" 2>/dev/null)
+[ -n "$SM_ROWS" ] && assert "state-machine.md plan statuses parsed" pass \
+  || assert "state-machine.md plan statuses parsed ($SM_FILE)" fail
+for pair in $SM_ROWS; do
+  status="${pair%%:*}"; expected="${pair##*:}"
+  D=$(tmpdir)
+  write_plan "$D" "$status"
+  run_hook "$D"
+  got=$(state_field "$D" '.next_step')
+  [ "$expected" = "-" ] && expected="devflow.task"
+  [ "$got" = "$expected" ] \
+    && assert "state-machine: $status → $expected" pass \
+    || assert "state-machine: $status → $expected (got '$got')" fail
+  rm -rf "$D"
+done
+
 # T4: no plan.md → no state file, INFO message
 echo "--- T4: no active plan ---"
 D=$(tmpdir)

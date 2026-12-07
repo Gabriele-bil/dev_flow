@@ -2,13 +2,15 @@
 
 **Verified against:** @nestjs/core@12.3, typeorm@1.1, prisma@7.10, bullmq@6.5, jest@30.5, vitest@5.0, zod@4.6 (2026-10-30)
 
+**UI adapter:** no — backend/API only: no `UI-GUIDELINES.template.md`, no design context
+
 Single source of truth for NestJS behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **NestJS 12 · Express v5 default · ESM (Vitest) or CommonJS (Jest 30) · ORM per project (TypeORM 1 or Prisma 7) · class-validator DTOs or Standard Schema · `@nestjs/jwt` + Passport · Supertest**. Backend/API only — no DOM, no UI framework. Keep output token-lean and imperative.
+Baseline: **NestJS 12 · Express v5 default · ESM (Vitest) or CommonJS (Jest 30) · ORM per project (TypeORM 1 or Prisma 7) · class-validator DTOs or Standard Schema · `@nestjs/jwt` + Passport · Supertest** (`dev_port: 3000`). Backend/API only — no DOM, no UI framework. Keep output token-lean and imperative.
 
 ## Project choices (resolve once per session)
 
-Read the choice, never assume it. Order: `constitution.md` → `## Key decisions`; else detect from files; else ask user and record answer in `constitution.md` → `## Key decisions`.
+Read the choice, never assume it. Order: `devflow/context/constitution.md` → `## Key decisions`; else detect from files; else ask user and record answer in `devflow/context/constitution.md` → `## Key decisions`.
 
 | Choice | Detect | Options |
 | --- | --- | --- |
@@ -24,22 +26,22 @@ Triggers live only in `steps/implement.md` → skill load decision matrix. This 
 
 | Covers | Skill |
 | ------ | ------ |
-| Module structure, folder layout, DI wiring, injection tokens, provider scope, config | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-architecture/SKILL.md` |
-| Exception filters, HTTP exceptions, async error propagation, logging | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-error-handling/SKILL.md` |
-| Guards, JWT auth, input validation, security headers, CSRF, rate limiting, sanitization | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-security/SKILL.md` |
-| Caching, lazy-loaded modules, lifecycle hooks, graceful shutdown, query cost | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-performance/SKILL.md` |
-| Entities/schema, repositories, transactions, migrations, N+1 — TypeORM or Prisma | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-database/SKILL.md` |
-| Response serialization, interceptors, pipes, versioning, OpenAPI | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-api-design/SKILL.md` |
-| Testing module, unit mocks, e2e Supertest, mocking external services | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-testing/SKILL.md` |
-| `@MessagePattern`/`@EventPattern`, BullMQ queues, Terminus health checks | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/skills/nestjs-microservices/SKILL.md` |
-| Naming, function size, SOLID smells (shared) | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/common-clean-code/SKILL.md` |
+| Module structure, folder layout, DI wiring, injection tokens, provider scope, config | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-architecture/SKILL.md` |
+| Exception filters, HTTP exceptions, async error propagation, logging | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-error-handling/SKILL.md` |
+| Guards, JWT auth, input validation, security headers, CSRF, rate limiting, sanitization | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-security/SKILL.md` |
+| Caching, lazy-loaded modules, lifecycle hooks, graceful shutdown, query cost | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-performance/SKILL.md` |
+| Entities/schema, repositories, transactions, migrations, N+1 — TypeORM or Prisma | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-database/SKILL.md` |
+| Response serialization, interceptors, pipes, versioning, OpenAPI | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-api-design/SKILL.md` |
+| Testing module, unit mocks, e2e Supertest, mocking external services | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-testing/SKILL.md` |
+| `@MessagePattern`/`@EventPattern`, BullMQ queues, Terminus health checks | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-microservices/SKILL.md` |
+| Naming, function size, SOLID smells (shared) | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` |
 
 ## MCP (when available)
 
 - Required baseline for this adapter:
   - `context7`
   - `sequential-thinking` (MCP server: <https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking>)
-  - `code-review-graph` (code graph MCP — setup in `$HOME/.gemini/antigravity-cli/plugins/devflow/references/mcp-catalog.md`; index-first exploration, blast radius)
+  - `code-review-graph` (code graph MCP — setup in `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`; index-first exploration, blast radius)
 - API design & contracts:
   - `openapi` (`@ivotoby/openapi-mcp-server`, `TOOLS_MODE=dynamic`, spec from `/api-json`) — inspect the app's Swagger spec, validate DTO boundaries and contract changes
 - Conditional (only when used in project):

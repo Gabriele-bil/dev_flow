@@ -1,6 +1,6 @@
 ---
 name: nestjs-performance
-description: Async lifecycle hooks, lazy module loading, caching strategy, graceful shutdown in NestJS 12. Load when touching main.ts bootstrap, lifecycle hooks, cache-manager code, or LazyModuleLoader.
+description: "Tunes NestJS 12 performance: async lifecycle hooks, lazy module loading, caching strategy and graceful shutdown. Use when touching main.ts bootstrap, lifecycle hooks, cache-manager code or LazyModuleLoader."
 ---
 
 # Skill: NestJS Performance
@@ -30,4 +30,5 @@ Project rules for boot, cache and shutdown behavior. Query shape and indexes bel
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
 | Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/performance-patterns.md` |
+| Runs | `@devflow/adapters/nestjs/skills/nestjs-performance/scripts/check-bootstrap.sh` |
 | Related | `nestjs-database` (queries, indexes), `nestjs-microservices` (health checks), `nestjs-security` (`main.ts` order) |

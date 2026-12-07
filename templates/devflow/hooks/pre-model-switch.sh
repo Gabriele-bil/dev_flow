@@ -14,7 +14,9 @@
 #
 # Claude Code only (Antigravity CLI has no model-switch event).
 # Stdin: PreModelSwitch event JSON. Stdout (only on block): control JSON
-# {"decision":"block","reason":"..."}. Silent exit 0 = allow.
+# {"decision":"block","reason":"..."} via lib/emit.sh df_block. Silent exit 0 = allow.
+# No captured PreModelSwitch payload exists yet (hooks/tests/fixtures/claude/):
+# tests/test-pre-model-switch.sh drives this hook with synthetic payloads.
 #
 # "ship in progress" = ship is the command running this turn or the last one
 # (active_command / last_command, written by observe.sh / stop-metrics.sh) and
@@ -23,6 +25,7 @@
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
+. "$HOOK_DIR/lib/emit.sh"
 
 df_read_input || exit 0
 [ -z "$DF_RAW" ] && exit 0
@@ -49,7 +52,5 @@ case "$TO_MODEL" in
   *) exit 0 ;;
 esac
 
-jq -cn --arg reason \
-  "devflow: blocked switch to $TO_MODEL during $STEP — security/correctness review agents need Sonnet/Opus (references/model-selection.md anti-pattern: 'Haiku for devflow.ship agents = false confidence'). Finish this ship gate on the current model, or switch after devflow.ship completes." \
-  '{decision:"block", reason:$reason}'
+df_block "devflow: blocked switch to $TO_MODEL during $STEP — security/correctness review agents need Sonnet/Opus (references/model-selection.md anti-pattern: 'Haiku for devflow.ship agents = false confidence'). Finish this ship gate on the current model, or switch after devflow.ship completes."
 exit 0

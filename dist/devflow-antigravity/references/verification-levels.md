@@ -46,7 +46,8 @@ Applicable when the adapter is Web/UI (`nextjs`, `angular`) or Mobile (`flutter`
 
 - **Automated Web E2E:** Execute adapter-defined browser specs (e.g. `pnpm exec playwright test --grep "[feature]"`, `npm run e2e`).
 - **Automated Mobile E2E:** Execute mobile flows using Maestro (`maestro test .maestro/[feature].yaml`) or Flutter integration tests (`flutter test integration_test/features/[feature]/ -d emulator-[ID]`).
-- **Interactive Browser/Device Agent:** In agentic environments equipped with browser or emulator tools (e.g. Antigravity `browser_subagent`, Chrome DevTools MCP, or emulator driver), navigate to dev server or launch app on emulator, execute the user interaction flow, verify console logs/device state, and record verification evidence.
+- **Interactive Browser/Device Agent:** In agentic environments equipped with browser or emulator tools (e.g. Playwright MCP, Chrome DevTools MCP, or emulator driver), navigate to dev server or launch app on emulator, execute the user interaction flow, verify console logs/device state, and record verification evidence.
+- **Smoke E2E per profile (ADR 0033):** `quick` → optional; `standard` → at least 1 smoke E2E spec covering the primary user flow (`UC-1`); `thorough` → 1 smoke E2E spec per active Use Case (`UC-1..N`), using Slice 1 UI selectors / API contracts. Individual `[e2e]`/`[api]` ACs lacking a dedicated spec or runner remain `PARTIAL` (`L4a/L4b: N/A`, never `FAIL`); E2E specs run once and re-run only when their files change (`verify-stamp.sh --input`); a failing spec gets at most 3 root-cause fixes (no `retry(N)`), then goes to `devflow/test-quarantine.md` and its ACs stay `PARTIAL` (`L4b: quarantined`).
 - **No browser/device runner available:** If no automated E2E exists and no browser/device tool is configured or running, mark `L4b: N/A` (verdict PARTIAL).
 
 ## Procedure (per AC)
@@ -77,6 +78,7 @@ Write to `devflow/features/[NNN]_[feature-name]/verification.md`:
 
 **Feature:** [NNN]_[feature-name]
 **Date:** [YYYY-MM-DD]
+**Tree:** [<hash> from `verify-stamp.sh tree`, or `n/a` outside git]
 **Result:** PASS | FAIL   (FAIL if any AC verdict is FAIL)
 
 | # | Acceptance criterion | Files (Traceability) | Pinned Assertion (`file:line`) | L1 | L2 | L3 | L4a | L4b | Verdict |
@@ -95,7 +97,7 @@ Write to `devflow/features/[NNN]_[feature-name]/verification.md`:
 
 ## Gate rule
 
-`devflow.test` sets `plan.md` `**Status:** tested` only when tests pass AND `verification.md` **Result** is not FAIL. `devflow.ship` input contract requires `verification.md` present with zero FAIL verdicts.
+`devflow.test` sets `plan.md` `**Status:** tested` only when tests pass, `verification.md` **Result** is not FAIL, and `**Tree:**` matches current `verify-stamp.sh tree` (`n/a` outside git). `devflow.ship` input contract requires `verification.md` present with zero FAIL verdicts and matching `**Tree:**`.
 
 ## Anti-Patterns
 

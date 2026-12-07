@@ -1,10 +1,10 @@
 ---
 name: learn
-description: Manage local and team instincts (.devflow-instincts.yaml, .devflow-instincts.shared.yaml) — log, search, list, check, prune, boost, or promote instincts (with optional Rigor check_cmd + ratchet_max) to team store and REGISTRY.md. Use when user asks to log a finding, search learnings, run rigor checks, manage instincts, or promote team patterns.
-argument-hint: "[log, search <query>, list, check, prune, boost <id>, promote <id>]"
+description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
+argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire]]"
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.learn
 
@@ -16,7 +16,9 @@ Read, write, and maintain persistent instincts across local and team stores:
 
 - **Local instincts** (`.devflow-instincts.yaml`, gitignored): machine-specific learnings and auto-detected churn signals.
 - **Shared team instincts** (`.devflow-instincts.shared.yaml`, committed): shared architectural gotchas and conventions for the whole team.
-- **Conventions registry** (`REGISTRY.md`): human-readable architectural patterns and reusable components.
+- **Conventions registry** (`devflow/context/registry.md`): human-readable architectural patterns and reusable components.
+- **AI Playbook** (`devflow/playbook.md`, committed): project anti-patterns (`AP-NNN`) and verified fixes injected deterministically into `plan`, `implement`, `ship`, and post-edit context (`${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh`).
+- **Host note (Antigravity):** Antigravity's built-in `/learn` writes `.agents/rules/` or `.agents/skills/`; `devflow.learn` manages `.devflow-instincts*.yaml`, `devflow/context/registry.md`, and Rigor `check_cmd` ratchets.
 
 ## Core Principles
 
@@ -29,14 +31,7 @@ Read, write, and maintain persistent instincts across local and team stores:
 
 ## Guards
 
-Before running any sub-command, verify:
-
-```bash
-command -v yq >/dev/null 2>&1 || echo "ERROR: yq not installed. Run: brew install yq"
-command -v jq >/dev/null 2>&1 || echo "ERROR: jq not installed. Run: brew install jq"
-```
-
-If `yq` or `jq` is missing, tell the user and stop.
+`scripts/instincts.sh` checks `yq` and `jq` automatically on every call and exits 2 with install instructions if missing.
 
 ## Workflow
 
@@ -50,93 +45,55 @@ Record a manual instinct in `.devflow-instincts.yaml` (local store).
 
 #### Step 0 — Discoverability diagnosis (check existing rules first)
 
-Grep `constitution.md`, `REGISTRY.md`, `.devflow-instincts.shared.yaml`, and `.devflow-instincts.yaml` for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, or no deterministic `check_cmd`) and tighten/move that rule or attach `check_cmd` instead of duplicating.
+Grep `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-instincts.shared.yaml`, `.devflow-instincts.yaml`, and `devflow/playbook.md` (or run `playbook.sh match`) for trigger/domain keywords before logging. Rule already exists and failed to steer → **discoverability gap is the lesson**: diagnose why it missed (buried in prose, wrong file/section, narrow trigger, `candidate` not yet promoted, or no deterministic `check_cmd`) and tighten/move that rule instead of duplicating.
 
 #### Step 1 — Collect information (if not provided)
 
-Ask:
+Ask per entry-quality and schema rules in `references/instinct-schema.md`:
 
 1. Trigger: "When does this instinct fire?" (e.g. "when choosing a state management library")
-2. Action: "Action to take" (one imperative sentence; state concrete mechanism, never generic advice)
-3. Domain: file type or area (e.g. `flutter`, `typescript`, `devflow`, `general`)
-4. Confidence: 0.0–1.0 (default `0.75` for manual entries)
-5. Optional Rigor fields (when turning a repeated failure into a checkable rule): `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), and `ratchet_max` (integer cap; `0` = zero tolerance, `N` = existing count that can only fall).
+2. Action: "Action to take" (one imperative sentence; concrete mechanism, 1–3 sentences, never generic advice)
+3. Domain: file type or area (`flutter`, `typescript`, `devflow`, `general`)
+4. Confidence: 0.0–1.0 (default `0.75` manual; `0.5` auto-captured at feature close)
+5. Optional Rigor fields: `cause_key` (`test:<file>`, `rule:<id>`, `layer:<name>`), `check_cmd` (shell command returning violation count or exit status), `ratchet_max` (integer cap; `0` = zero tolerance). A `check_cmd` on a local instinct is stored for review only — `check` gates on the team store, so it becomes enforced when the instinct is `promote`d.
 
-#### Step 2 — Derive id from trigger
+#### Step 2 — Derive id and check dedup
 
-```bash
-TRIGGER="<TRIGGER>"
-ID=$(printf '%s' "$TRIGGER" | tr '[:upper:]' '[:lower:]' \
-  | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//' \
-  | cut -c1-50 | sed 's/-$//')
-```
+Compute `ID` from lowercase trigger (`s/[^a-z0-9]/-/g`, max 50 chars). Compare lowercase alphanumeric word tokens of `<TRIGGER>` against existing triggers in `.devflow-instincts.yaml` and `.devflow-instincts.shared.yaml`: when Jaccard token overlap ≥ `0.6`, **merge** into the existing entry (update action/evidence, keep max confidence) instead of creating a duplicate.
 
-#### Step 3 — Ensure local instincts file exists
+#### Step 3 — Ensure local store & write instinct
+
+Run `scripts/instincts.sh` (initializes from `assets/instincts.yaml` if missing, applies Jaccard ≥ `0.6` dedup/merge, writes YAML):
 
 ```bash
-if [ ! -f .devflow-instincts.yaml ]; then
-  printf '%s\n' "# DevFlow project instincts (local)" "instincts: []" > .devflow-instincts.yaml
-fi
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" log \
+  --trigger "<TRIGGER>" --action "<ACTION>" --domain "<DOMAIN>" \
+  --confidence "<CONFIDENCE>" --evidence "<EVIDENCE|manual>"
 ```
 
-#### Step 4 — Write instinct
-
-```bash
-TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-yq -i ".instincts += [{\"id\": \"$ID\", \"trigger\": \"<TRIGGER>\", \"confidence\": <CONFIDENCE>, \"domain\": \"<DOMAIN>\", \"scope\": \"local\", \"action\": \"<ACTION>\", \"evidence\": \"manual\", \"ts\": \"$TS\"}]" \
-  .devflow-instincts.yaml
-```
-
-Confirm: "Instinct `<ID>` logged locally (confidence `<CONFIDENCE>`)."
+Pass `--cause-key`, `--check-cmd`, `--ratchet-max` when Rigor fields are supplied. Confirm: "Instinct `<ID>` logged locally (confidence `<CONFIDENCE>`)."
 
 ---
 
 ### Sub-command: search
 
-Find instincts matching a keyword across trigger, action, and domain in both shared and local stores.
-
-#### Step 1 — Run search
+Find instincts matching a keyword across trigger, action, and domain in both shared and local stores:
 
 ```bash
-for f in .devflow-instincts.shared.yaml .devflow-instincts.yaml; do
-  [ -f "$f" ] || continue
-  SCOPE="🏠 local"
-  [ "$f" = ".devflow-instincts.shared.yaml" ] && SCOPE="👥 team"
-  yq -r \
-    ".instincts[] | select((.trigger + \" \" + .action + \" \" + (.domain // \"\")) | test(\"<QUERY>\"; \"i\")) | (if .contested then \"⚠ \" else \"• \" end) + \"[\" + (.confidence | tostring) + \" \" + (.domain // \"general\") + \" $SCOPE] \" + .trigger + \" → \" + .action" \
-    "$f" 2>/dev/null
-done
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" search "<QUERY>"
 ```
 
-#### Step 2 — Display results
-
-If no output: "No instincts matching `<QUERY>`."
-Otherwise show results. If >5 results, group by domain.
+If >5 results, group by domain.
 
 ---
 
 ### Sub-command: list
 
-Show all instincts (shared team + local), sorted by confidence descending.
+Show all instincts (shared team + local), sorted by confidence descending:
 
 ```bash
-SHARED_JSON=$(yq -o=json '.instincts // [] | map(.scope = "team")' .devflow-instincts.shared.yaml 2>/dev/null || echo "[]")
-LOCAL_JSON=$(yq -o=json '.instincts // [] | map(.scope = "local")' .devflow-instincts.yaml 2>/dev/null || echo "[]")
-
-jq -r --argjson shared "$SHARED_JSON" --argjson local "$LOCAL_JSON" '
-  ($shared + $local)
-  | group_by(.id) | map(.[0])
-  | sort_by(.confidence) | reverse
-  | .[]
-  | (if .contested then "⚠ " else "• " end)
-    + "[" + (.confidence | tostring) + " " + (.domain // "general")
-    + (if .scope == "team" then " 👥 team" else " 🏠 local" end)
-    + "] " + .trigger + " → " + .action
-    + (if .scope == "local" and .confidence >= 0.85 then " (⭐ eligible: /devflow:learn promote " + .id + ")" else "" end)
-' 2>/dev/null
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" list
 ```
-
-If both files missing or empty: "No instincts recorded yet for this project."
 
 `⚠` indicates a **contested** instinct (churn signal followed by revert/reset; confidence decayed automatically). Re-verify before boosting or promoting.
 
@@ -144,90 +101,65 @@ If both files missing or empty: "No instincts recorded yet for this project."
 
 ### Sub-command: promote
 
-Promote a high-confidence local instinct to `.devflow-instincts.shared.yaml` (committed) and optionally `REGISTRY.md`.
+Promote a high-confidence local instinct to `.devflow-instincts.shared.yaml` (committed) and optionally `devflow/context/registry.md` (following `assets/registry-pattern.md`; requires `devflow/config.md` `**Layout version:** 3` — obsolete layout → stop, `/devflow:setup`).
 
-#### Step 1 — Verify local instinct exists
-
-```bash
-ENTRY=$(yq -o=json ".instincts[] | select(.id == \"<ID>\")" .devflow-instincts.yaml 2>/dev/null)
-```
-
-If empty: "No local instinct with id `<ID>`. Use `/devflow:learn list`."
-
-#### Step 2 — Verify confidence threshold
+- If confidence < `0.85` and `--force` not supplied: confirm with the user before passing `--force`.
+- **Verified-tree guard:** `instincts.sh promote` detects `plan.md` Status `tested` or `shipped` and appends to `plan.md` `## Registry promotions` instead of modifying `devflow/context/registry.md` (`devflow.pr` Step 6 applies it after push).
 
 ```bash
-CONF=$(echo "$ENTRY" | jq -r '.confidence // 0')
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" promote "<ID>" [--force] [--registry|--no-registry]
 ```
 
-If confidence < 0.85 and `--force` not supplied: warn user that recommended threshold is ≥ 0.85 (tested across ≥5 sessions). Confirm before proceeding.
+**Optional `--playbook`:** instead of (or in addition to) `registry.md`, convert the instinct into an `active` `devflow/playbook.md` rule via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" add --status active ...` (must include a concrete `Scope` glob and concrete `Fix` path/`` `symbol` ``; run `playbook.sh lint` after writing).
 
-#### Step 3 — Ensure shared file exists
-
-```bash
-if [ ! -f .devflow-instincts.shared.yaml ]; then
-  printf '%s\n' "# DevFlow shared team instincts (committed to git)" "instincts: []" > .devflow-instincts.shared.yaml
-fi
-```
-
-#### Step 4 — Move to shared instincts
-
-```bash
-TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-PROMOTED_ENTRY=$(echo "$ENTRY" | jq --arg ts "$TS" '.scope = "team" | .promoted_at = $ts')
-yq -i ".instincts = ([.instincts[] | select(.id != \"<ID>\")] + [$PROMOTED_ENTRY])" .devflow-instincts.shared.yaml
-yq -i ".instincts = [.instincts[] | select(.id != \"<ID>\")]" .devflow-instincts.yaml
-```
-
-#### Step 5 — Sync to REGISTRY.md (if --registry or confidence ≥ 0.85)
-
-If `REGISTRY.md` exists and user provided `--registry` or confirmed:
-Append entry under `## Conventions & Patterns`:
-
-```markdown
-### Pattern: <TRIGGER>
-- **Domain**: `<DOMAIN>` | **Confidence**: `<CONFIDENCE>`
-- **Action**: `<ACTION>`
-- **Source**: Promoted instinct `<ID>`
-```
-
-Confirm: "✅ Promoted instinct `<ID>` to `.devflow-instincts.shared.yaml` (scope: team). Commit this file to git."
+**Optional `--rule` (Antigravity glob rule):** when a promoted domain instinct targets specific file types, also write `.agents/rules/<ID>.md` with `trigger: glob`, a **comma-separated string** for `globs` (never a YAML array — e.g. `globs: "**/*.dart, lib/**/*.dart"`), `description`, and `<ACTION>`.
 
 ---
 
 ### Sub-command: prune
 
-Remove local instincts with `confidence < 0.3` (shared team instincts are protected).
+Remove local instincts with `confidence < 0.3` (shared team instincts are protected):
 
 ```bash
-BEFORE=$(yq '.instincts | length' .devflow-instincts.yaml 2>/dev/null || echo 0)
-yq -i '.instincts = [.instincts[] | select(.confidence >= 0.3)]' .devflow-instincts.yaml
-AFTER=$(yq '.instincts | length' .devflow-instincts.yaml 2>/dev/null || echo 0)
-echo "Pruned $((BEFORE - AFTER)) local instincts. $AFTER remain."
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" prune
 ```
+
+**`prune --stale`:** run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" prune --stale` (local instincts injected ≥20 times in `.devflow-metrics/instincts.jsonl` with zero `[instinct:<id>]` citations in `devflow/features/*/plan.md`) AND `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" prune --stale` (active/enforced `devflow/playbook.md` rules queried ≥20 times in `.devflow-metrics/playbook.jsonl` with zero `[playbook:AP-NNN]` citations, or `Scope` globs matching zero files on disk); offer `playbook.sh status <ID> retired` after user confirmation.
 
 ---
 
 ### Sub-command: boost
 
-Manually increase an instinct's confidence by +0.1 (cap 0.95).
+Manually increase an instinct's confidence by +0.1 (cap 0.95):
 
 ```bash
-TARGET=".devflow-instincts.yaml"
-if ! yq -e ".instincts[] | select(.id == \"<ID>\")" "$TARGET" >/dev/null 2>&1; then
-  TARGET=".devflow-instincts.shared.yaml"
-fi
-CURRENT=$(yq -r ".instincts[] | select(.id == \"<ID>\") | .confidence" "$TARGET")
-NEW=$(awk "BEGIN {v=$CURRENT+0.1; if(v>0.95) v=0.95; printf \"%.2f\", v}")
-yq -i "(.instincts[] | select(.id == \"<ID>\") | .confidence) = $NEW" "$TARGET"
-echo "Instinct <ID> confidence: $CURRENT → $NEW ($TARGET)."
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" boost "<ID>"
 ```
 
 ---
 
 ### Sub-command: check (Rigor Ratchet Gate)
 
-Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml`. For entries with `ratchet_max`, compare numeric violation count against `ratchet_max` (existing excess can only fall: if `count > ratchet_max` → FAIL; if `count < ratchet_max` → PASS and suggest tightening `ratchet_max` to `count`).
+Run executable `check_cmd` rules defined in `.devflow-instincts.shared.yaml` (team gate; local `check_cmd` entries stay inert until promoted) against `ratchet_max` (ratchet semantics in `references/rigor-ratchet.md`), run `Detect:` rules on `Status: active`/`enforced` entries in `devflow/playbook.md`, and validate playbook format:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh" check
+[ -f devflow/playbook.md ] && bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" check && bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" lint
+```
+
+Pass `--promote-enforced` to `playbook.sh check` (or run `playbook enforce`) to promote passing `active` entries with `Detect:` to `Status: enforced`.
+
+---
+
+### Sub-command: playbook
+
+Manage project AI anti-patterns in `devflow/playbook.md` (seeded from `${CLAUDE_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` if missing):
+
+- **`playbook add`**: collect `--title`, `--scope` (path glob + `steps` + `domain`), `--anti-pattern`, `--fix` (concrete file path or `` `symbol` ``), optional `--why`/`--detect`; run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" add --status active --source manual ... && bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" lint`.
+- **`playbook list`**: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" stats` and print active/candidate entries.
+- **`playbook review`**: list every `Status: candidate` entry and confirm each with the user — promote (`status <AP-NNN> active`), edit fields + `lint`, or retire (`status <AP-NNN> retired --reason "<reason>"`).
+- **`playbook enforce <AP-NNN> --detect "<cmd>" [--ratchet <N>]`**: attach/verify `Detect:` (recommended when `Seen >= 3` or post-injection recurrence > 0) and promote `Status: enforced` via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" enforce "<AP-NNN>" --detect "<cmd>" [--ratchet <N>]`.
+- **`playbook retire <AP-NNN> [--reason <R>]`**: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh" status "<AP-NNN>" retired [--reason "<R>"]`.
 
 ---
 
@@ -245,6 +177,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `constitution.md`, `REGISTRY.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml` |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `REGISTRY.md` |
+| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `${CLAUDE_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `${CLAUDE_PLUGIN_ROOT}/scripts/playbook.sh` (`add`, `match`, `status`, `enforce`, `check`, `prune`, `stats`, `lint`, `query`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

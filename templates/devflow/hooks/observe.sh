@@ -67,7 +67,7 @@ if [ "$EVENT" = "pre" ]; then
 
   NOW_EPOCH=$(date +%s 2>/dev/null || echo 0)
   INFERRED_CMD=""
-  if echo "$FILE_PATH" | grep -qE 'skills/devflow-(task|plan|implement|beautify|test|ship|pr|hotfix)/SKILL\.md'; then
+  if echo "$FILE_PATH" | grep -qE 'skills/devflow-([a-z]+)/SKILL\.md'; then
     INFERRED_CMD=$(echo "$FILE_PATH" | sed -E 's|.*skills/devflow-([a-z]+)/SKILL\.md.*|\1|')
   elif echo "$FILE_PATH" | grep -qE 'devflow/features/[0-9]{3}_[^/]+/task\.md$' && [ "$KIND" != "read" ]; then
     INFERRED_CMD="task"
@@ -129,8 +129,8 @@ elif [ "$EVENT" = "post" ]; then
 
   ENTRY=$(jq -cn \
     --arg ts "$TS" --arg event "$EVENT" --arg tool "$TOOL" --arg kind "$KIND" \
-    --arg session "$SESSION" --argjson is_error "$IS_ERROR" \
-    '{ts: $ts, event: $event, tool: $tool, kind: $kind, session: $session, is_error: $is_error}
+    --arg session "$SESSION" --arg feature "$FEATURE" --argjson is_error "$IS_ERROR" \
+    '{ts: $ts, event: $event, tool: $tool, kind: $kind, session: $session, feature: $feature, is_error: $is_error}
      | with_entries(select(.value != ""))' 2>/dev/null) || true
   [ -n "$ENTRY" ] && df_append "$LOG_FILE" "$ENTRY"
 
@@ -145,8 +145,7 @@ elif [ "$EVENT" = "post" ]; then
       [[ "$START_MS" =~ ^[0-9]+$ ]] && [[ "$NOW_MS" =~ ^[0-9]+$ ]] && [ "$NOW_MS" -ge "$START_MS" ] \
         && DUR_MS=$(( NOW_MS - START_MS ))
     fi
-    MCP_SERVER=""
-    case "$TOOL" in mcp__*) MCP_SERVER=$(printf '%s' "$TOOL" | awk -F'__' '{print $2}') ;; esac
+    MCP_SERVER="${DF_MCP_SERVER:-}"
     ERR_CAT=""
     ERR_MSG=""
     EXIT_CODE="${DF_EXIT_CODE:-}"
@@ -166,22 +165,30 @@ elif [ "$EVENT" = "post" ]; then
             *test*|*jest*|*playwright*) ERR_CAT="test_failure" ;;
             *) [ -n "$EXIT_CODE" ] && ERR_CAT="shell_error" || ERR_CAT="shell_failure" ;;
           esac
+          # RED phase (devflow-state.sh red on): a failing test run is the expected
+          # fail-first observation, not a tool failure (ADR 0027). Marker expires after 20 min.
+          if [ "$ERR_CAT" = "test_failure" ] && [ -f "$WORKSPACE_ROOT/.devflow-red" ]; then
+            RED_EP=$(jq -r '.epoch // 0' "$WORKSPACE_ROOT/.devflow-red" 2>/dev/null || echo 0)
+            [[ "$RED_EP" =~ ^[0-9]+$ ]] && [ $(( $(date -u +%s) - RED_EP )) -lt 1200 ] && ERR_CAT="expected_fail_first"
+          fi
         else
           ERR_CAT="tool_error"
         fi
       fi
     fi
+    # step = the command the call belongs to; next_step = the state pointer
+    ROW_CMD=$(obs_get '.active_command // empty')
     TOOL_ROW=$(jq -cn \
       --arg ts "$TS" --arg session "$SESSION" --arg host "$DF_HOST" \
       --arg tool "$TOOL" --arg kind "$KIND" --arg skill "$DF_SKILL" \
-      --arg subagent_type "$DF_SUBAGENT_TYPE" --arg mcp_server "$MCP_SERVER" \
-      --arg agent_type "$DF_AGENT_TYPE" --arg command "$(obs_get '.active_command // empty')" \
-      --arg step "$STEP" --arg feature "$FEATURE" --argjson is_error "$IS_ERROR" \
+      --arg subagent_type "$DF_SUBAGENT_TYPE" --arg mcp_server "$MCP_SERVER" --arg mcp_tool "${DF_MCP_TOOL:-}" \
+      --arg agent_type "$DF_AGENT_TYPE" --arg command "$ROW_CMD" \
+      --arg step "${ROW_CMD:+devflow.$ROW_CMD}" --arg next_step "$STEP" --arg feature "$FEATURE" --argjson is_error "$IS_ERROR" \
       --arg duration_ms "$DUR_MS" --argjson output_chars "${DF_RESPONSE_CHARS:-0}" \
       --arg exit_code "$EXIT_CODE" --arg error_category "$ERR_CAT" --arg error_msg "$ERR_MSG" \
       '{ts:$ts, session:$session, host:$host, tool:$tool, kind:$kind, skill:$skill,
-        subagent_type:$subagent_type, mcp_server:$mcp_server, agent_type:$agent_type,
-        command:$command, step:$step, feature:$feature, is_error:$is_error,
+        subagent_type:$subagent_type, mcp_server:$mcp_server, mcp_tool:$mcp_tool, agent_type:$agent_type,
+        command:$command, step:$step, next_step:$next_step, feature:$feature, is_error:$is_error,
         duration_ms:($duration_ms | tonumber? // null),
         output_chars:$output_chars, output_tokens_est:(($output_chars / 4) | ceil),
         exit_code:($exit_code | tonumber? // null),

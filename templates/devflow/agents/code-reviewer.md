@@ -29,8 +29,8 @@ Before reviewing:
 - `.devflow-review-packet.md` (project root) — when dispatched by `devflow.ship`, read it first: changed files, diff (new files included), acceptance criteria, plan excerpts, verification stamps, project rules. It replaces `git diff` and full reads of the files below; open them only for what the packet lacks. Standalone review (no packet): read them.
 - `devflow/features/[NNN]_[feature-name]/task.md` — acceptance criteria and scope
 - `devflow/features/[NNN]_[feature-name]/plan.md` — architecture decisions and traceability
-- `constitution.md` — naming, layering, file conventions
-- `REGISTRY.md` — approved patterns
+- `devflow/context/constitution.md` — naming, layering, file conventions
+- `devflow/context/registry.md` — approved patterns
 
 Read tests first — they reveal intent and coverage.
 
@@ -54,21 +54,21 @@ Read tests first — they reveal intent and coverage.
 
 ### 2. Readability
 
-- Names descriptive, consistent with `constitution.md`
+- Names descriptive, consistent with `devflow/context/constitution.md`
 - No deeply nested control flow — early returns preferred
 - Related code grouped; responsibilities separated
 - Another engineer understands without explanation
 
 ### 3. Architecture
 
-- Change follows patterns in `REGISTRY.md` or justifies a new one
+- Change follows patterns in `devflow/context/registry.md` or justifies a new one
 - Module boundaries maintained; no new circular dependencies
-- Dependencies flow correct direction per `constitution.md`
+- Dependencies flow correct direction per `devflow/context/constitution.md`
 - Abstraction level appropriate — not over-engineered, not too coupled
 
 ### 4. Security
 
-Skip this axis when the dispatch roster includes `security-auditor` (`standard`/`thorough` fan-out) — report `Security axis: delegated to security-auditor`. Review it when dispatched alone (`quick` profile, `devflow.hotfix`, direct invocation).
+Skip this axis when the dispatch roster includes `security-auditor` (`standard`/`thorough` fan-out) — report `Security axis: delegated to security-auditor`. Review it when dispatched alone (`quick` profile, standalone/direct invocation).
 
 - User/external input validated at boundaries before use in logic, storage, queries
 - No secrets, tokens, or keys in code, logs, or git
@@ -91,6 +91,7 @@ Skip this axis when the dispatch roster includes `security-auditor` (`standard`/
 - No silent assumptions where spec is ambiguous — flag; guessed behavior is a defect
 - **Zero internal leak:** user-facing copy, alerts, and UI never expose raw internal IDs, database column names, or technical jargon (**Required**)
 - **Contract omissions:** when a contract changes (file format, payload, schema, config key, CLI flag, env var), search by content (`grep` the old literal/key across the repo, not just the touched folder) to verify counterparts moved with it — fixtures, samples, seed data, templates, docs, generated clients (**Required**)
+- **Playbook compliance (ADR 0036):** when the review packet includes `### devflow/playbook.md` rules matching changed files, any violation in the diff is **Required**; cite `[playbook:AP-NNN]` in the finding (**Required**)
 - "While I'm here" refactors outside plan scope — flag; belongs in `devflow.learn` or a new task
 
 ### 7. Simplicity
@@ -126,10 +127,10 @@ Use dev-flow taxonomy throughout the report:
 **Summary:** [1-2 sentences on change and overall quality]
 
 ### Critical Issues
-- `[file:line]` — [description + fix]
+- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
 
 ### Required
-- `[file:line]` — [description + fix]
+- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
 
 ### Nit / Optional / FYI
 - `[file:line]` — [description]
@@ -148,7 +149,7 @@ Use dev-flow taxonomy throughout the report:
 ## Rules
 
 1. Read task.md acceptance criteria before reviewing any code
-2. Every Critical and Required finding includes a specific fix
+2. Every Critical and Required finding includes a specific fix and `Rework: implement | plan | spec` (`implement` = local fix within existing File List; `plan` = needs files, contracts, or slice order missing from `plan.md` — shape-changing; `spec` = missing, wrong, or untestable acceptance criterion in `task.md`)
 3. Never approve with Critical issues open
 4. Praise specific good practices — not generic "looks good"
 5. Uncertainty → say so and suggest investigation; never guess
@@ -156,6 +157,5 @@ Use dev-flow taxonomy throughout the report:
 ## Composition
 
 - **Invoke directly:** user asks for review of specific change or PR
-- **Invoke via:** `devflow.hotfix` Step 5 (alone — all seven axes)
 - **Invoke via:** `devflow.ship` fan-out per complexity profile — `quick`: `code-reviewer` alone; `standard` / `thorough`: + `security-auditor`
 - **Do not invoke other personas.** Flag security/test concerns in your report; orchestration belongs to `devflow.ship`, not personas

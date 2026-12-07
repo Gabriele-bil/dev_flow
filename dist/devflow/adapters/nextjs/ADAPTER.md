@@ -2,9 +2,11 @@
 
 **Verified against:** next@16.4, react@19.3, zod@4.6, tailwindcss@4.3, zustand@5.0 (2026-10-30)
 
+**UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
+
 Single source of truth for Next.js behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **Next.js 16.4 App Router + Cache Components · React 19 · Zustand 5 · Tailwind CSS 4 + shadcn/ui · Zod 4 · Server Actions + Route Handlers · Turbopack · ESLint CLI · Jest + RTL · Playwright**. Keep output token-lean and imperative.
+Baseline: **Next.js 16.4 App Router + Cache Components · React 19 · Zustand 5 · Tailwind CSS 4 + shadcn/ui · Zod 4 · Server Actions + Route Handlers · Turbopack · ESLint CLI · Jest + RTL · Playwright** (`dev_port: 3000`). Keep output token-lean and imperative.
 
 Banned APIs (validator-enforced): `deprecated-apis.txt`. For fast-moving APIs (caching, `next/image`, shadcn, Zod) check current docs with Context7 before writing code.
 

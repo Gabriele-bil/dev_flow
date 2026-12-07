@@ -58,6 +58,15 @@ p=$(parse claude/post-failure.json)
 [ "$(field "$p" err)" = "true" ] && assert "PostToolUseFailure → is_error true" pass || assert "PostToolUseFailure → is_error true" fail
 p=$(parse claude/pre-agent.json)
 [ "$(field "$p" tool)" = "subagent" ] && assert "Agent → subagent" pass || assert "Agent → subagent" fail
+p=$(printf '{"hook_event_name":"PostToolUse","cwd":"%s","tool_name":"Grep","tool_input":{"pattern":"foo"}}' "$WS" \
+  | (cd /tmp && bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "explore" ] && assert "Grep → explore" pass || assert "Grep → explore ($p)" fail
+p=$(printf '{"hook_event_name":"PostToolUse","cwd":"%s","tool_name":"AskUserQuestion","tool_input":{}}' "$WS" \
+  | (cd /tmp && bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "ask" ] && assert "AskUserQuestion → ask" pass || assert "AskUserQuestion → ask ($p)" fail
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"ask_question","args":{}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "ask" ] && assert "agy ask_question → ask" pass || assert "agy ask_question ($p)" fail
 
 echo "--- T2: Antigravity payloads ---"
 p=$(parse antigravity/stop.json DEVFLOW_EVENT=Stop)
@@ -78,7 +87,18 @@ p=$(parse antigravity/post-tool-read.json DEVFLOW_EVENT=PostToolUse)
 [ "$(field "$p" tool)" = "read" ] && [ "$(field "$p" err)" = "false" ] \
   && assert "agy captured read_file post: error \"\" → false" pass || assert "agy captured read_file post ($p)" fail
 
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "tool=$DF_TOOL"; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" tool)" = "other" ] && [ "$(field "$p" mcp)" = "context7" ] \
+  && assert "agy lazy call_mcp_tool: ServerName → DF_MCP_SERVER" pass || assert "agy lazy call_mcp_tool ($p)" fail
+p=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"mcp_playwright_browser_navigate","args":{}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; echo "mcp=$DF_MCP_SERVER"' _ "$HOOKS_DIR"))
+[ "$(field "$p" mcp)" = "playwright" ] \
+  && assert "agy eager mcp_<server>_<tool> → DF_MCP_SERVER" pass || assert "agy eager mcp ($p)" fail
+
 echo "--- T3: guards deny in each host's format ---"
+mkdir -p "$WS/devflow"
+printf '**Adapter:** nextjs\n\n## Commands\n| Key | Value |\n| --- | --- |\n| protected-configs | `tsconfig.json, tsconfig.*.json` |\n' > "$WS/devflow/config.md"
 out=$(fixture claude/pre-bash.json | bash "$HOOKS_DIR/pre-bash-destructive-guard.sh")
 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
   && assert "Claude Code: permissionDecision deny" pass || assert "Claude Code deny ($out)" fail
@@ -94,21 +114,42 @@ out=$(fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/tsconfig.json"|'
 printf '%s' "$out" | jq -e '.decision == "deny"' >/dev/null 2>&1 \
   && assert "Antigravity: captured write_file on tsconfig.json denied" pass || assert "Antigravity tsconfig deny ($out)" fail
 
+echo "--- T3b: Antigravity SessionStart injectSteps + PreInvocation flush ---"
+out=$(fixture antigravity/session-start.json | (cd /tmp && DEVFLOW_EVENT=SessionStart bash "$HOOKS_DIR/session-start.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("dev-flow")' >/dev/null 2>&1 \
+  && assert "Antigravity SessionStart emits injectSteps.systemMessage" pass \
+  || assert "Antigravity SessionStart injectSteps ($out)" fail
+mkdir -p "$WS/devflow/features/001_demo"
+printf '**Status:** implementing\n' > "$WS/devflow/features/001_demo/plan.md"
+fixture antigravity/pre-tool-write.json | sed 's|/b.txt"|/unlisted.ts"|' | (cd /tmp && DEVFLOW_EVENT=PreToolUse bash "$HOOKS_DIR/pre-scope-guard.sh") >/dev/null
+out=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+printf '%s' "$out" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("Scope Guard")' >/dev/null 2>&1 \
+  && assert "Antigravity PreInvocation flushes queued PreToolUse context" pass \
+  || assert "Antigravity PreInvocation flush ($out)" fail
+out2=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreInvocation bash "$HOOKS_DIR/pre-invocation.sh"))
+[ -z "$out2" ] \
+  && assert "Antigravity PreInvocation clears queue after flush" pass \
+  || assert "Antigravity PreInvocation queue not cleared ($out2)" fail
+
 echo "--- T4: every hook × every fixture: exit 0, no echo, JSON or nothing ---"
+rm -rf "$WS/devflow"
 HOOK_ARGS=(
   "session-start.sh" "session-start-learnings.sh" "pre-config-protect.sh" "pre-scope-guard.sh"
-  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "observe.sh pre"
-  "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh" "post-edit-accumulate.sh"
-  "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh" "pre-model-switch.sh"
-  "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh" "stop-debug-check.sh"
-  "stop-learn-distill.sh" "stop-metrics.sh"
+  "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "pre-invocation.sh"
+  "observe.sh pre" "observe.sh post" "observe.sh stop" "post-bash-output-filter.sh"
+  "post-edit-accumulate.sh" "post-edit-instinct-context.sh" "post-task-create.sh" "post-fetch-cache.sh"
+  "pre-model-switch.sh" "post-model-switch.sh" "pre-compact.sh" "stop-format-typecheck.sh"
+  "stop-debug-check.sh" "stop-learn-distill.sh" "stop-metrics.sh"
+  "pre-bash-stamp-guard.sh" "post-check-artifacts.sh" "stop-handoff-state.sh" "stop-notify.sh"
+  "metrics-collect.sh session-start" "metrics-collect.sh prompt" "metrics-collect.sh pre-compact"
+  "metrics-collect.sh subagent-stop" "metrics-collect.sh session-end"
 )
 SMOKE_FAIL=""
 for fx in "$FIX"/claude/*.json "$FIX"/antigravity/*.json; do
   rel="${fx#"$FIX"/}"
   for h in "${HOOK_ARGS[@]}"; do
     # shellcheck disable=SC2086
-    out=$(fixture "$rel" | (cd /tmp && DEVFLOW_EVENT=Stop bash "$HOOKS_DIR"/$h 2>/dev/null)); rc=$?
+    out=$(fixture "$rel" | (cd /tmp && DEVFLOW_EVENT=Stop DEVFLOW_NOTIFY=off bash "$HOOKS_DIR"/$h 2>/dev/null)); rc=$?
     if [ "$rc" -ne 0 ]; then SMOKE_FAIL="$SMOKE_FAIL $h<$rel:rc=$rc"; continue; fi
     [ -z "$out" ] && continue
     if ! printf '%s' "$out" | jq -e 'type == "object"' >/dev/null 2>&1; then
@@ -132,6 +173,45 @@ done
 [ "$(wc -l < "$WS/.devflow-changed-files.tmp" | tr -d ' ')" = "2" ] \
   && assert "a.ts recorded despite data.ts, duplicates skipped" pass \
   || assert "a.ts recorded despite data.ts ($(cat "$WS/.devflow-changed-files.tmp"))" fail
+
+echo "--- T6: post-edit-accumulate regenerates devflow/ README.md indexes ---"
+mkdir -p "$WS/devflow/docs/runbooks"
+cat > "$WS/devflow/docs/runbooks/deploy.md" <<'EOF'
+---
+summary: Deploy checklist.
+read_when: Before deploying.
+updated: 2026-12-05
+---
+> Index: [runbooks/README.md](README.md)
+
+# Deploy
+EOF
+jq -cn --arg cwd "$WS" --arg f "$WS/devflow/docs/runbooks/deploy.md" '{hook_event_name:"PostToolUse",cwd:$cwd,tool_name:"Write",tool_input:{file_path:$f}}' \
+  | bash "$HOOKS_DIR/post-edit-accumulate.sh"
+[ -f "$WS/devflow/docs/runbooks/README.md" ] && grep -qF "deploy.md" "$WS/devflow/docs/runbooks/README.md" \
+  && [ -f "$WS/devflow/README.md" ] \
+  && assert "post-edit-accumulate updates nested and root devflow indexes" pass \
+  || assert "post-edit-accumulate index regeneration failed" fail
+
+echo "--- T7: DEVFLOW_HOOK_PROFILE opt-in telemetry + DF_MCP_TOOL ---"
+HOOK_WS=$(mktemp -d); HOOK_WS=$(cd "$HOOK_WS" && pwd -P)
+printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"Bash","tool_input":{"command":"echo hi"}}' "$HOOK_WS" \
+  | (cd /tmp && bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") >/dev/null
+[ ! -f "$HOOK_WS/.devflow-metrics/hooks.jsonl" ] \
+  && assert "hooks.jsonl NOT created when DEVFLOW_HOOK_PROFILE is unset" pass \
+  || assert "hooks.jsonl created unexpectedly when DEVFLOW_HOOK_PROFILE unset" fail
+printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"Bash","tool_input":{"command":"echo hi"}}' "$HOOK_WS" \
+  | (cd /tmp && DEVFLOW_HOOK_PROFILE=1 bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") >/dev/null
+[ -f "$HOOK_WS/.devflow-metrics/hooks.jsonl" ] \
+  && jq -e '.hook == "pre-bash-destructive-guard.sh" and .event == "PreToolUse" and (.duration_ms | type == "number") and .sync == true' "$HOOK_WS/.devflow-metrics/hooks.jsonl" >/dev/null 2>&1 \
+  && assert "hooks.jsonl records hook timing when DEVFLOW_HOOK_PROFILE=1" pass \
+  || assert "hooks.jsonl malformed or missing ($(cat "$HOOK_WS/.devflow-metrics/hooks.jsonl" 2>/dev/null || true))" fail
+mcp_t=$(printf '{"conversationId":"c","workspacePaths":["%s"],"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}}' "$WS" \
+  | (cd /tmp && DEVFLOW_EVENT=PostToolUse bash -c '. "$1/lib/payload.sh"; df_read_input; printf "%s|%s" "$DF_MCP_SERVER" "$DF_MCP_TOOL"' _ "$HOOKS_DIR"))
+[ "$mcp_t" = "context7|query-docs" ] \
+  && assert "DF_MCP_SERVER and DF_MCP_TOOL extracted from call_mcp_tool" pass \
+  || assert "DF_MCP_TOOL extraction failed ($mcp_t)" fail
+rm -rf "$HOOK_WS"
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

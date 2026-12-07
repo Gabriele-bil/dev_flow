@@ -8,7 +8,7 @@ Include these in `plan.md` when applicable (after core sections from `devflow-pl
 
 ### Dependency ordering (layering)
 
-Order the **File list** bottom-up per project `constitution.md`:
+Order the **File list** bottom-up per project `devflow/context/constitution.md`:
 
 1. Database migrations / schema before repositories using new tables  
 2. Domain models, failures, repository contracts  
@@ -31,7 +31,7 @@ Order the **File list** bottom-up per project `constitution.md`:
 
 ### Widget Tree (indented list; omit if no UI)
 
-For each screen with adaptive layout, branch by breakpoint (compact / medium / expanded). Use `AppBreakpointWidth` on `double` and `AppBreakpointConstraints` on `BoxConstraints` from `lib/core/layout/app_breakpoints.dart` (or paths defined in `constitution.md`).
+For each screen with adaptive layout, branch by breakpoint (compact / medium / expanded). Use `AppBreakpointWidth` on `double` and `AppBreakpointConstraints` on `BoxConstraints` from `lib/core/layout/app_breakpoints.dart` (or paths defined in `devflow/context/constitution.md`).
 
 ### Supabase Schema (omit if no DB)
 

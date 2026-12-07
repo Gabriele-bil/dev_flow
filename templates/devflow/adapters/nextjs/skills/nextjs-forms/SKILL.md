@@ -1,6 +1,6 @@
 ---
 name: nextjs-forms
-description: React Hook Form + Zod 4 + shadcn/ui Field + Server Actions. Load when touching useForm, zodResolver, or z.object patterns.
+description: "Builds Next.js forms with React Hook Form, Zod 4, shadcn/ui Field and Server Actions. Use when touching useForm, zodResolver or z.object patterns."
 ---
 
 # Next.js Forms
@@ -56,6 +56,6 @@ shadcn `Form`/`FormField`/`FormItem` wrappers → legacy, do not use; use `Contr
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`useForm`, `zodResolver`, `z.object`, `_lib/schema.ts`) |
-| Reads | `references/forms-patterns.md` |
+| Reads | `references/forms-patterns.md`, `assets/form.tsx`, `assets/actions.ts` |
 | Writes | Form components, Zod schemas |
 | Related | `nextjs-server` (Server Actions), `nextjs-ui` (shadcn/ui components), `nextjs-testing` |

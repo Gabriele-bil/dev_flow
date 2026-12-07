@@ -7,8 +7,10 @@ Loaded by `devflow-setup` together with the adapter core (`ADAPTER.md`).
 `devflow.setup` uses adapter templates first, then global fallback:
 
 - Preferred: `@devflow/adapters/flutter/templates/AGENTS.template.md`
+- Preferred: `@devflow/adapters/flutter/templates/ARCHITECTURE.template.md`
 - Preferred: `@devflow/adapters/flutter/templates/REGISTRY.template.md`
-- Fallback (if adapter templates are missing): `@devflow/skills/devflow-setup/templates/*.template.md`
+- Preferred: `@devflow/adapters/flutter/templates/UI-GUIDELINES.template.md`
+- Fallback (if adapter templates are missing): `@devflow/skills/devflow-setup/assets/*.template.md`
 
 Template intent:
 
@@ -55,3 +57,17 @@ Dependencies below are authoritative for `devflow.setup` auto-install.
 
 - slang: `slang.yaml` with `input_directory: assets/i18n`; files `assets/i18n/<locale>.i18n.json`; generate with `dart run slang`.
 - `.skeleton(mock:)` extension: create `lib/core/async/async_value_skeleton.dart` from `flutter-riverpod` → `references/riverpod-patterns.md` if missing.
+
+## Setup: config commands
+
+Default values written by `devflow.setup` into `devflow/config.md` → `## Commands`:
+
+| Key | Value |
+| --- | --- |
+| format | `dart format {files:*.dart}` |
+| lint | — |
+| analyze | `dart analyze` |
+| test | `flutter test` |
+| debug-pattern | `print\(:*.dart` |
+| protected-configs | `analysis_options.yaml` |
+| dev-port | `8080` |

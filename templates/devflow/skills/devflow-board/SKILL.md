@@ -1,7 +1,7 @@
 ---
 name: devflow-board
 description: "Generates and auto-syncs a deterministic, static, read-only HTML project board in devflow/board/index.html visualizing Kanban task stages, dependency DAG critical path, formatted Markdown specs, and per-command execution timings. Use when user runs devflow.board, opens the visual project kanban board, or inspects task lead times."
-argument-hint: "[--open] [--sync] [--port <port>] [--json]"
+argument-hint: "[--open] [--sync] [--port <port>] [--json] [--quiet]"
 disable-model-invocation: true
 ---
 
@@ -36,7 +36,7 @@ Generate and synchronize a deterministic, portable, strictly read-only HTML proj
 Before proceeding, verify:
 
 - [ ] `jq` is installed (`command -v jq >/dev/null 2>&1`) — if missing, stop and provide `brew install jq` remediation
-- [ ] Canonical template `@devflow/skills/devflow-board/assets/board-template.html` and generator `@devflow/scripts/board.sh` exist
+- [ ] Canonical template `@devflow/skills/devflow-board/assets/board-template.html` and generator `scripts/board.sh` exist
 - [ ] If `--port <port>` is passed, `<port>` is numeric and not already bound by another process
 
 If any item fails → stop, report which check failed, do not write partial board artifacts.
@@ -51,26 +51,27 @@ Inspect `$ARGUMENTS` for optional flags:
 - `--open`: launch system browser pointing to `devflow/board/index.html` (or `http://localhost:<port>/devflow/board/index.html` when combined with `--port`)
 - `--port <port>`: start read-only local HTTP server (`python3 -m http.server <port> --bind 127.0.0.1`) so the board can also use direct `fetch()` for `.md` files and `board-data.json`
 - `--json`: print compiled board JSON payload to stdout and exit
+- `--quiet` / `-q`: suppress output and exit 0 on non-fatal errors (used by the auto-sync hooks with `--sync`)
 
 ### Step 2 — Execute Deterministic Board Generator
 
 Run `board.sh`:
 
 ```bash
-bash "@devflow/scripts/board.sh" $ARGUMENTS
+bash "@devflow/skills/devflow-board/scripts/board.sh" $ARGUMENTS
 ```
 
 What `board.sh` executes deterministically:
 
 1. **Template Initialization:** On first run (or when `devflow/board/index.html` is absent), copies `@devflow/skills/devflow-board/assets/board-template.html` byte-for-byte to `devflow/board/index.html`. Never generates custom per-project HTML/CSS.
-2. **Artifact & Telemetry Parsing:** Scans `devflow/features/[NNN]_*/` (`task.md`, `plan.md`, `verification.md`), `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, and `.devflow-metrics/timings.jsonl`.
+2. **Artifact & Telemetry Parsing:** Scans `devflow/features/[NNN]_*/` (`task.md`, `plan.md`, `verification.md`), `devflow/plans/project-blueprint.md`, `devflow/adr/*.md`, `.devflow-state.json`, and `.devflow-metrics/` `turns`, `timings`, `features` (status timeline), `runs` and `checks` `.jsonl` (velocity strip).
 3. **Kanban & Dependency DAG Computation:**
    - Assigns each task to one of 5 read-only columns (`Draft / Clarified`, `Planned / Ready`, `In Progress`, `Implemented / Verified`, `PR Opened / Done`).
    - Resolves `**Blockers:**` and `**Unlocks:**`, marks blocked vs ready tasks, and computes the topological **Critical Path**.
 4. **Command Timing & Lead Time Aggregation:**
-   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `clarify`, `plan`, `analyze`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
+   - Aggregates `started_at`, `ended_at`, and `duration_sec` per DevFlow command (`task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr`, `hotfix`) associated with `active_feature`.
    - Computes total active development duration (`sum(duration_sec)`) and overall task lead time (`task.md` creation to `done` / `pr-opened`).
-5. **Manifest Emission:** Atomically writes `devflow/board/board-data.js` (`window.__DEVFLOW_BOARD_DATA__`) and `devflow/board/board-data.json`.
+5. **Manifest Emission:** Atomically writes `devflow/board/board-data.js` (`window.__DEVFLOW_BOARD_DATA__`) and `devflow/board/board-data.json`, then appends `.devflow-metrics/` and `devflow/board/` to `.gitignore` when that file exists.
 
 ### Step 3 — Present Summary & Continuous Sync Status
 
@@ -90,7 +91,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/skills/devflow-board/assets/board-template.html`, `devflow/features/*/task.md`, `plan.md`, `verification.md`, `devflow/plans/project-blueprint.md`, `docs/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/turns.jsonl`, `.devflow-metrics/timings.jsonl` |
-| Writes | `devflow/board/index.html` (initial setup), `devflow/board/board-data.js`, `devflow/board/board-data.json` (initial + `--sync`) |
-| Executes | `@devflow/scripts/board.sh` |
+| Reads | `@devflow/skills/devflow-board/assets/board-template.html`, `devflow/features/*/task.md`, `plan.md`, `verification.md`, `devflow/plans/project-blueprint.md`, `devflow/adr/*.md`, `.devflow-state.json`, `.devflow-metrics/{turns,timings,features,runs,checks}.jsonl` |
+| Writes | `devflow/board/index.html` (initial setup), `devflow/board/board-data.js`, `devflow/board/board-data.json` (initial + `--sync`), `.gitignore` (appends `.devflow-metrics/` and `devflow/board/` when the file exists) |
+| Executes | `@devflow/skills/devflow-board/scripts/board.sh` |
 | Related | `devflow.status`, `devflow.metrics`, `hooks/stop-metrics.sh`, `hooks/post-task-create.sh`, `hooks/post-edit-accumulate.sh` |

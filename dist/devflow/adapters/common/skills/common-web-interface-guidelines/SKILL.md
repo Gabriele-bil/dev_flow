@@ -1,6 +1,6 @@
 ---
 name: common-web-interface-guidelines
-description: Audit UI files against Vercel Web Interface Guidelines. Use when asked to "review UI", "check accessibility", "audit design", "review UX", or "check against best practices".
+description: "Audits UI files against the Vercel Web Interface Guidelines. Use when asked to review UI, check accessibility, audit design or UX, or check against best practices."
 ---
 
 # Web Interface Guidelines
@@ -62,13 +62,20 @@ Remaining groups (Typography, Content, Images, Performance, Navigation & State, 
 
 ## Output Format
 
-Group by file. `file:line — rule — fix`. Terse. No praise, no summary of passing rules.
+Group by file using `assets/audit-report.md` (`file:line — rule — fix`). Terse. No praise, no summary of passing rules.
+
+Automated pre-scan for high-confidence regressions (`<img>` without `alt`, `outline: none`, clickable `<div>`/`<span>`, `user-scalable=no`):
+
+```bash
+bash "@devflow/adapters/common/skills/common-web-interface-guidelines/scripts/scan-ui.sh" <paths>
+```
 
 ## I/O Reference
 
 | | |
 | --- | --- |
-| Reads | UI source files (templates, components, CSS) passed by the user or the invoking step |
+| Reads | UI source files (templates, components, CSS) passed by the user or the invoking step, `references/guidelines-detail.md`, `assets/audit-report.md` |
+| Runs | `@devflow/adapters/common/skills/common-web-interface-guidelines/scripts/scan-ui.sh` |
 | Writes | Nothing — audit output only |
 | Invoked by | Adapter `steps/implement.md` matrix rows; adapter `steps/beautify.md` |
 | Next step | Apply fixes, then re-run if needed |

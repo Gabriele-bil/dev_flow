@@ -1,6 +1,6 @@
 ---
 name: nextjs-server
-description: Server Components, Server Actions, Route Handlers, data fetching and Cache Components ('use cache', cacheLife, cacheTag). Load when touching 'use server' files, app/api/**, **/actions.ts, or 'use cache'.
+description: "Implements Next.js Server Components, Server Actions, Route Handlers, data fetching and Cache Components ('use cache', cacheLife, cacheTag). Use when touching 'use server' files, app/api/**, **/actions.ts or 'use cache'."
 ---
 
 # Skill: Next.js Server
@@ -69,6 +69,6 @@ Project rules for server code: data fetching, caching under Cache Components, Se
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` via `steps/implement.md` → skill load decision matrix (`app/api/**`, `**/actions.ts`, `'use server'`, `'use cache'`) |
-| Reads | `@devflow/adapters/nextjs/ADAPTER.md`, `references/server-patterns.md` |
+| Reads | `@devflow/adapters/nextjs/ADAPTER.md`, `references/server-patterns.md`, `assets/server-action.ts`, `assets/route-handler.ts` |
 | Writes | Server Components, Server Actions, Route Handlers |
 | Related | `nextjs-architecture`, `nextjs-components`, `nextjs-forms` |

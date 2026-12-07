@@ -30,8 +30,11 @@ TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ") || true
 CHURNED_FILES=$(
   tail -n "$WINDOW_LINES" "$OBSERVE_LOG" 2>/dev/null \
   | jq -r 'select(.event=="pre" and ((.kind // "") == "write" or (.kind // "") == "edit" or .tool=="Write" or .tool=="Edit" or .tool=="MultiEdit") and (.file != null and .file != "")) | .file' 2>/dev/null \
-  | sort | uniq -c | awk -v thr="$CHURN_THRESHOLD" '$1 >= thr { print $2 }'
+  | sort | uniq -c | awk -v thr="$CHURN_THRESHOLD" '$1 >= thr { print $2 }' \
+  | grep -vE '(^|/)devflow/features/'
 ) || true
+# ↑ pipeline artefacts (plan.md [done] marks, status lines, verification.md)
+# are edited many times by design — churn there is not a signal
 
 if [ -z "$CHURNED_FILES" ]; then
   exit 0
@@ -50,7 +53,9 @@ REVERT_CMD=$(
   | tail -1
 ) || true
 
-# ── Ensure instincts file exists ──────────────────────────────────────────────
+# ── Ensure instincts file exists and lock concurrent writers ─────────────────
+df_lock "$INSTINCTS_FILE" || exit 0
+trap 'df_unlock "$INSTINCTS_FILE"; df_profile_hook_exit' EXIT
 if [ ! -f "$INSTINCTS_FILE" ]; then
   printf '%s\n' "# DevFlow project instincts" "instincts: []" > "$INSTINCTS_FILE"
 fi
@@ -105,18 +110,14 @@ while IFS= read -r filepath; do
     # Append new instinct stub — skip if a revert was seen this session, since
     # a churn immediately followed by a revert is likely noise, not a real instinct.
     yq -i \
-      ".instincts += [{\"id\": \"$INSTINCT_ID\", \"trigger\": \"$TRIGGER\", \"confidence\": 0.5, \"domain\": \"$DOMAIN\", \"scope\": \"project\", \"action\": \"$ACTION\", \"evidence\": \"churn: 1 session\", \"ts\": \"$TS\"}]" \
+      ".instincts += [{\"id\": \"$INSTINCT_ID\", \"trigger\": \"$TRIGGER\", \"confidence\": 0.5, \"domain\": \"$DOMAIN\", \"scope\": \"local\", \"action\": \"$ACTION\", \"evidence\": \"churn: 1 session\", \"ts\": \"$TS\"}]" \
       "$INSTINCTS_FILE" 2>/dev/null || true
   fi
 
 done <<< "$CHURNED_FILES"
 
 # ── Ensure gitignore entries ──────────────────────────────────────────────────
-if [ -f "$WORKSPACE_ROOT/.gitignore" ]; then
-  if ! grep -qF ".devflow-instincts.yaml" "$WORKSPACE_ROOT/.gitignore" 2>/dev/null; then
-    printf '\n# devflow instincts\n.devflow-instincts.yaml\n.devflow-learnings.jsonl.migrated\n' \
-      >> "$WORKSPACE_ROOT/.gitignore" 2>/dev/null || true
-  fi
-fi
+df_gitignore ".devflow-instincts.yaml" ".devflow-learnings.jsonl.migrated"
+df_unlock "$INSTINCTS_FILE"
 
 exit 0

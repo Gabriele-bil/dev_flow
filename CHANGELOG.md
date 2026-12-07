@@ -1,5 +1,62 @@
 # Changelog
 
+## [3.2.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v3.1.0...devflow-v3.2.0) (2026-12-06)
+
+
+### Features
+
+* **docs-audit (`5.1`, ADR 0035):** Added core skill `devflow.docs` (`audit` / `sync` via `doc/NNN_docs-sync` → `devflow.pr`), deterministic `scripts/docs-drift.sh` (broken links, missing package/make commands, `.env.example`/code env drift, stale `Covers:` globs, `product.md` mismatches, and `docs.audit` telemetry), read-only `audit` mode on `doc-keeper`, `devflow/docs-audit.md` excluded from `docs-index.sh --check`, and routing eval cases.
+* **playbook-enforce (`5.2`, ADR 0036):** Added `playbook.sh check --promote-enforced`, `enforce` (`Detect:` + `Ratchet:` thresholds), full `prune --stale` cross-check against `playbook.jsonl` / `[playbook:AP-NNN]` / workspace globs, slice-scoped rule query injection in `slice-implementer`/`step-runner`, and post-injection recurrence tracking (`playbook.recurrence` vs `playbook.query`) in `metrics.sh`.
+* **adr-backfill (`5.3`):** Completed retroactive ADRs `0005`–`0009` and `0011`–`0019`, populated active `Enforced by:` checks across `0029`–`0037` (zero `pending:` markers), and verified with `validate-adrs.sh`.
+* **test-barrier-and-risk (`5.4`, `5.5`):** Added Level 2 `barrier_reads` (`+10`) score penalty in `pr-risk.sh`, Level 3 best-effort `PreToolUse` `Read`/`read_file` guard on `.test-barrier.paths` when `DF_AGENT_TYPE == "test-author"` in `pre-scope-guard.sh` / `hooks.json` / `build-antigravity.sh`, widened default `automerge.allowed_types` to `["docs", "tests", "ui"]` (`max_score: 15`, restricting `ui` automerge to `<= 50` non-core lines with `plan.md` and zero vetoes/gaps), and completed Doc 19 §4.4–4.5 rules (`--repeat-each 3` E2E flake checks, `devflow/test-quarantine.md` surfaced via `status-json.sh`, and optional `thorough` `mutation` command support).
+* **availability-scheduling (`5.6`, ADR 0032):** Evolved DAG orchestration in `devflow-state.sh waves --json` (`.ready_slices`, per-slice `done`/`ready`, `parallel-cfg`), `config-template.md`, `devflow-implement/references/orchestration.md`, and `run-mode.md` from wave barriers to availability-queue scheduling (`scheduling: availability` default, `wave` fallback via `## Parallelism`).
+* **telemetry-p2 (`5.7`, ADR 0038):** Amended ADR 0027 with ADR 0038; added opt-in `DEVFLOW_HOOK_PROFILE=1` hook timing stream (`.devflow-metrics/hooks.jsonl`) in `hooks/lib/payload.sh`, sanitized `fetch-cache.jsonl` hit/miss logging in `pre-fetch-cache.sh`, `DF_MCP_TOOL` extraction + per-tool & `avg_ms` MCP breakdown + `fetch_cache` + `hook_overhead` in `metrics.sh`, `velocity` + per-task `status_timeline` in `board.sh` and `board-template.html`, and reproducible `scripts/benchmark-headless.sh` (`--dry-run`, `--compare`).
+
+## [3.1.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v3.0.0...devflow-v3.1.0) (2026-12-06)
+
+
+### Features
+
+* **product-status (`4.1`):** Deterministic `devflow-state.sh product-status` updates `devflow/context/product.md` (`planned` → `in-progress` in `devflow.implement`, `implemented` in `devflow.pr`), supporting both single-app and monorepo tables (`test-devflow-state.sh`).
+* **pr-risk & automerge (`4.2`, `4.8`, ADR 0037):** Deterministic `scripts/pr-risk.sh`, read-only `agents/pr-risk-assessor.md`, optional P6 `## Risk policy`, `.devflow-metrics/risk.jsonl` calibration in `metrics.sh`, Step 5b PR risk comment + active `risk:*` / `automerge-candidate` labeling + native `gh pr merge --auto` on eligible `docs` PRs (`score <= 10`), and direct `gh pr merge` blocking in `hooks/pre-bash-destructive-guard.sh`.
+* **e2e & testability (`4.3`, ADR 0033):** Mandatory `[e2e]`/`[api]`/`[unit]` AC tags in `task-template.md` / `check-task.md.sh`, `## Test plan` + Slice 1 selector/API Testability Contract + Pass J consistency check in `devflow.plan`, profile-based smoke E2E targets (`standard`: ≥1 flow; `thorough`: 1 per UC; graceful `PARTIAL` degradation), and E2E readiness checks in `doctor.sh`.
+* **session handoffs (`4.4`, ADR 0031):** Explicit `handoff.md` lifecycle (`planned-boundary`, `slice-boundary`, `context-pressure`, `user-pause`, `blocked`, `auto-fallback`), optional P6 `## Sessions` in `devflow/config.md`, direct step routing on coherent restarts via `DF_SOURCE` in `hooks/session-start.sh`, synchronous `hooks/stop-handoff-state.sh` fallback, and `.devflow-metrics/handoffs.jsonl`.
+* **parallel slice orchestration (`4.5`, ADR 0032):** Wave DAG execution in `devflow.implement` (`agents/slice-implementer.md`, `references/orchestration.md`), `deps:` / `Parallel waves:` checks + Pass K, optional P6 `## Parallelism`, `devflow-state.sh` locking + `slice-log` → `.devflow-metrics/slices.jsonl`.
+* **AI anti-pattern playbook (`4.6a`, ADR 0036):** `devflow/playbook.md` (`assets/PLAYBOOK.template.md`, `scripts/playbook.sh`), `devflow.learn playbook`, automatic `candidate` capture from `ship`/`backprop`/`escalation-ladder` (capped 3/feature), deterministic injection into `plan`, `implement`, `review-packet.sh`, and `hooks/post-edit-instinct-context.sh`, `session-start.sh` candidate count summary, `code-reviewer` Required compliance rule, and `playbook.jsonl`.
+* **doc-keeper & `## Docs` (`4.6b`, ADR 0035):** `agents/doc-keeper.md`, `scripts/docs-packet.sh`, optional P6 `## Docs` map in `devflow/config.md`, `devflow.implement` Step 7c (pre-`test` sync + `docs-proposals.md`), `## Documentation` PR body section, and `docs.jsonl`.
+* **test-author separation (`4.6c`, ADR 0034):** `agents/test-author.md`, `scripts/test-brief.sh` (spec-only brief, `.test-owned` registration, `.devflow-observe.jsonl` barrier read audit, `tests.jsonl`), arbitration loop across `devflow.test` / `devflow.ship`, regression test dispatch in `devflow.hotfix`, and `pre-scope-guard.sh` protection (denied in run mode, warned interactively).
+* **coordinated run mode (`4.7`):** Unified dispatch across `references/run-mode.md`, `references/model-selection.md`, `agents/step-runner.md`, `devflow.run`, and `devflow.auto` — orchestrator-level `implement` waves + `doc-keeper` + `test-author`, `Handoff:` prompt channel, orchestrator recovery lifebuoy, and `scripts/test-run-mode.sh`.
+
+## [3.0.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.2.0...devflow-v3.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Consumer Layout v3 (ADR 0029 — no legacy fallback):** Consumer context and ADRs move under `devflow/`:
+  * `REGISTRY.md` → `devflow/context/registry.md`
+  * `constitution.md` → `devflow/context/constitution.md`
+  * `docs/product.md` → `devflow/context/product.md`
+  * `docs/adr/` → `devflow/adr/`
+  * `CLAUDE.md` / `GEMINI.md` are no longer generated (root `AGENTS.md` is the sole agent instructions file; optional `@AGENTS.md` stub is preserved or cleaned up on migration).
+  * Legacy fallback `docs/design.md` is removed; UI projects use root/per-app `DESIGN.md`, `PRODUCT.md`, and `devflow/design/ui-guidelines.md` (or `devflow/design/apps/<app>.md` in monorepo).
+  * `devflow/config.md` now requires `**Layout version:** 3`; skills refuse obsolete layouts and stop with instructions to run `/devflow.setup` (never migrates automatically inside run mode).
+
+### Migration Guide (2.x → 3.0.0)
+
+1. Ensure git working tree is clean (`git status`).
+2. Run **`/devflow.setup`** interactively in your consumer repository (do **not** start `/devflow.run` or `/devflow.auto` before migrating).
+3. Review the previewed atomic migration plan and confirm:
+   * `devflow.setup` moves `REGISTRY.md`, `constitution.md`, `docs/product.md`, and `docs/adr/` using `git mv`, rewrites relative links, prepends YAML frontmatter + index backlinks, updates `devflow/config.md` (`**Layout version:** 3`), generates recursive `devflow/**/README.md` indexes, drafts `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), and ensures `DESIGN.md`, `PRODUCT.md`, and `devflow/design/ui-guidelines.md` for UI apps.
+4. Run **`/devflow.doctor`** to verify `Layout Version: v3`, `Docs Indexes`, `Architecture`, and `Design Context` report clean health.
+
+### Features
+
+* **layout:** Canonical v3 consumer layout contract (`references/project-layout.md`), recursive `scripts/docs-index.sh` (`--check`, YAML frontmatter `summary`/`read_when`/`updated`/`owner`, D8/D9/D11), index-first `token-economy.md` rule, `scripts/inventory-consumer-paths.sh`, and CI guard `scripts/validate-consumer-paths.sh`
+* **migration:** Atomic `git mv` 2.x → 3.0.0 migration in `devflow.setup` (`references/migration.md`, `managed-blocks.sh frontmatter`), `.gitignore` tracking check in `ensure-gitignore.sh`, async index regeneration in `hooks/post-edit-accumulate.sh`, and single-app + monorepo v3 fixture tests (`test-v3-fixtures.sh`)
+* **architecture:** `ARCHITECTURE.template.md` (root + per-adapter stack templates), Step 3c in `devflow.setup`, `devflow.init` initial `ARCHITECTURE.md`, `## Architecture impact` gate in `plan-template.md` / `check-plan.sh` / `consistency-check.md`, `devflow.discover` & `devflow.ship` automatic sync before verification stamp, D19 doc exclusions in `verify-stamp.sh`, bash + optional `mmdc` Mermaid validator (`scripts/validate-mermaid.sh`), and `Verified at` drift detection in `devflow.doctor`
+* **design:** Guaranteed `DESIGN.md` & `PRODUCT.md` per UI app (`impeccable` preferred; DevFlow `owner: devflow` fallback when unavailable, greenfield, declined, or run mode — ADR 0030, verified D17 on monorepo), stack `UI-GUIDELINES.template.md` for Angular/Flutter/Next.js, D14 brand/tone + UI component library questions in `devflow.init`, `[ui]` gating in `plan`, brief injection in `implement` / `beautify`, `doctor` `FAIL` guard + `ship` advisory
+* **skills:** Standardized skill directories across all 23 core skills (`references/`, `scripts/`, `assets/`), deterministic `devflow-doctor` diagnostics (`doctor.sh` JSON + `--fix`), and consumer ADR lifecycle checks (ADR 0028)
+
 ## [2.3.0](https://github.com/Gabriele-bil/dev_flow/compare/devflow-v2.2.0...devflow-v2.3.0) (2026-11-17)
 
 

@@ -5,7 +5,7 @@ argument-hint: "[objective or path-to-brief]"
 effort: high
 ---
 
-> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
+> **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
 
 # Skill: devflow.blueprint
 
@@ -40,8 +40,9 @@ Transform a large objective into a multi-PR blueprint. Output: dependency graph,
 
 Before proceeding, verify:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing or `< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
 - [ ] Objective is concrete enough to decompose into steps (not vague like "improve performance")
-- [ ] `constitution.md` and `docs/product.md` are readable (or at least one of them)
+- [ ] `devflow/context/constitution.md` and `devflow/context/product.md` are readable (or at least one of them)
 
 If objective is too vague → stop, ask one clarifying question, wait for answer.
 
@@ -53,9 +54,10 @@ Read in order:
 
 | Source | Role |
 | -------- | ------ |
-| `docs/product.md` | Domain, actors, implemented vs planned features |
-| `constitution.md` | Stack, layering rules, conventions |
-| `REGISTRY.md` | Shared patterns, existing modules |
+| `devflow/context/product.md` | Domain, actors, implemented vs planned features |
+| `devflow/context/constitution.md` | Stack, layering rules, conventions |
+| `devflow/context/registry.md` | Shared patterns, existing modules |
+| `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`) | System/app boundaries, data flow, integration points (if present) |
 | `.devflow-state.json` (if present) | Current pipeline state, feature numbering |
 
 ### Step 2 — Decompose into steps
@@ -76,25 +78,17 @@ Rules:
 
 ### Step 3 — Build dependency graph
 
-For each step, list its **blockers** (steps that must be merged first). Use step IDs (`[NNN]`).
-
-Derive the graph from:
+Build the DAG and verify zero cycles per `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md`. For each step, list explicit **blockers** (`[NNN]` IDs) from:
 
 - Shared files that would conflict if edited concurrently
 - Logical output dependencies (e.g. step creates a type consumed by another)
 - Migration / schema changes that must precede application code
 
-Express dependencies as a table (see output template below) and as an ASCII graph.
+Express dependencies as a table (`assets/blueprint-template.md`) and ASCII graph. After writing the blueprint, validate it deterministically with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh" "devflow/plans/[slug]-blueprint.md"`.
 
 ### Step 4 — Detect parallelizable steps
 
-A step is **parallelizable** when:
-
-1. No step in its blocker list is unmerged, AND
-2. No other concurrent step touches any of the same files, AND
-3. No other concurrent step changes shared contracts (types, DB schema, API shape)
-
-Mark such steps with `[parallel-safe]` in the step list. Add a **Parallel workstreams** summary at the top.
+Apply `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` (`parallel-safe` when blockers are merged/empty, zero overlapping files, zero shared-contract changes). Mark `[parallel-safe]` in the step list and summarize in **Parallel workstreams**.
 
 ### Step 5 — Write context briefs
 
@@ -115,7 +109,7 @@ The brief must be self-contained: a new agent handed only this section and the p
 
 ### Step 6 — Adversarial review gate
 
-Before writing the final file, dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
+Before writing the final file, dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`, `Model: 'pro'`) with mode `blueprint` and the **full draft blueprint** inline. It critiques dependencies, parallelization, brief completeness, scope, sequencing and naming, and returns `PLAN REVIEW: LGTM | ISSUES` with critical / major / minor issues.
 
 Then:
 
@@ -125,24 +119,17 @@ Then:
 
 Maximum two adversarial review rounds. If critical issues persist after two rounds, stop and surface to the user.
 
+**Host without subagents:** run the review inline by following `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` (mode `blueprint`, same axes and `PLAN REVIEW:` output) in a separate pass over the finished draft, and record `Mode: single context — reviewer not separated` under `## Review notes`.
+
 ### Step 7 — Write blueprint file
 
-Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `references/blueprint-template.md`.
+Create `devflow/plans/[slug]-blueprint.md` in the project root using the template in `assets/blueprint-template.md` (include YAML frontmatter + backlink) with `**Status:** approved` — only a blueprint that passed Step 6 is approved. Later edits to steps, dependencies or briefs: set `**Status:** draft`, re-run Step 6 on the edited blueprint, then set `approved` again; then refresh the index with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh" devflow/plans`.
 
 `[slug]` = kebab-case summary of the objective (e.g. `auth-refactor`, `billing-v2`).
 
 ### Step 8 — Notify user
 
-After writing the file:
-
-```text
-✅ Blueprint created: devflow/plans/[slug]-blueprint.md
-
-[Objective in 1 line]
-[N] steps · [P] parallel-safe · [B] blockers resolved in adversarial review
-
-Next: run devflow.plan for step [001] → [step title]
-```
+Respond using `assets/notify-template.md`.
 
 ## Anti-Patterns
 
@@ -159,9 +146,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `docs/product.md`, `constitution.md`, `REGISTRY.md`, `.devflow-state.json` |
+| Reads | `devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `.devflow-state.json`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md`, `assets/blueprint-template.md`, `assets/notify-template.md` |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
 | Dispatches | `plan-reviewer`, mode `blueprint`, `model: opus` (adversarial review, Step 6) |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh` |
 | Writes | `devflow/plans/[slug]-blueprint.md` |
 | Next step | `devflow.plan` per step, in dependency order |
 | Related skills | `devflow-plan` (per-step planning), `devflow-task` (single-feature scoping) |

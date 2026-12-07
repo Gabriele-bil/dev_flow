@@ -4,7 +4,7 @@ Loaded by `devflow-implement` together with the adapter core (`ADAPTER.md`).
 
 ## Implement: skill load decision matrix
 
-Single source of skill triggers. Load skills matching current batch's files only — never all preemptively. Adapter skills: `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nextjs/skills/<name>/SKILL.md`; common skills: `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/common/skills/<name>/SKILL.md`.
+Single source of skill triggers. Load skills matching current batch's files only — never all preemptively. Adapter skills: `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/<name>/SKILL.md`; common skills: `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`.
 
 | File path / content pattern | Load skill |
 | --- | --- |

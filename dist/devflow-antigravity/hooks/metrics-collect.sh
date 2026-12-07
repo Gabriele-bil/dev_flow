@@ -87,7 +87,18 @@ case "$EVENT" in
     ;;
 
   prompt)
-    PROMPT=$(field '.prompt')
+    PROMPT=$(field '.prompt // .lastUserInput')
+    if [ "$DF_HOST" = "antigravity" ]; then
+      INV_NUM=$(field '.invocationNum')
+      [[ "$INV_NUM" =~ ^[0-9]+$ ]] || INV_NUM=0
+      TURN_SIG="${DF_SESSION}:$(printf '%s' "$PROMPT" | head -c 160)"
+      PREV_SIG=""
+      [ -f "$OBS_STATE" ] && PREV_SIG=$(jq -r '.last_agy_prompt_sig // empty' "$OBS_STATE" 2>/dev/null) || true
+      if [ "$INV_NUM" -gt 0 ] && [ "$TURN_SIG" = "$PREV_SIG" ]; then
+        exit 0
+      fi
+      df_json_update "$OBS_STATE" '.last_agy_prompt_sig = $sig' --arg sig "$TURN_SIG"
+    fi
     SLASH=""
     case "$PROMPT" in /*) SLASH=$(printf '%s' "$PROMPT" | head -1 | awk '{print $1}' | cut -c2-80) ;; esac
     DEVFLOW_CMD=""
@@ -134,9 +145,9 @@ case "$EVENT" in
     ROW=$(jq -cn --arg ts "$TS" --arg session "$DF_SESSION" --arg host "$DF_HOST" \
       --arg agent_type "$(field '.agent_type')" --arg agent_id "$(field '.agent_id')" \
       --argjson usage "$USAGE" --argjson cost "${COST:-null}" \
-      --arg command "$COMMAND" --arg step "$STEP" --arg feature "$FEATURE" \
+      --arg command "$COMMAND" --arg step "${COMMAND:+devflow.$COMMAND}" --arg next_step "$STEP" --arg feature "$FEATURE" \
       '{ts:$ts, session:$session, host:$host, agent_type:$agent_type, agent_id:$agent_id,
-        command:$command, step:$step, feature:$feature} + $usage + {estimated_cost_usd:$cost}
+        command:$command, step:$step, next_step:$next_step, feature:$feature} + $usage + {estimated_cost_usd:$cost}
        | with_entries(select(.value != "" and .value != null))' 2>/dev/null) || ROW=""
     df_metric subagents "$ROW"
     ;;

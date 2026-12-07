@@ -1,6 +1,6 @@
 ---
 name: angular-theme
-description: Angular theme with Tailwind + CSS layers. Use when the user asks for global styles, design tokens, dark mode, or style architecture changes.
+description: "Structures Angular theming with Tailwind and CSS layers: global styles, design tokens and dark mode. Use when the user asks for global styles, design tokens, dark mode or style architecture changes."
 ---
 
 # Skill: Angular Theme
@@ -44,7 +44,7 @@ Do not:
 
 ## Reference detail
 
-Component styling example, Tailwind v4 entry, `@reference` alias, dark mode: [references/theme-conventions.md](references/theme-conventions.md). Check current Tailwind docs with Context7 before writing `@theme`/`@custom-variant` syntax.
+Component styling example, Tailwind v4 entry (`assets/tokens.css`), `@reference` alias, dark mode: [references/theme-conventions.md](references/theme-conventions.md). Style check: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/common/scripts/check-hardcoded-styles.sh" --stack angular <paths>`. Check current Tailwind docs with Context7 before writing `@theme`/`@custom-variant` syntax.
 
 ## 4) Review checklist
 
@@ -59,6 +59,7 @@ Component styling example, Tailwind v4 entry, `@reference` alias, dark mode: [re
 |                |                                                                    |
 | -------------- | ------------------------------------------------------------------ |
 | Trigger        | Theme setup, style refactor, dark mode prep, CSS layer cleanup     |
-| Reads          | `src/styles.css`, `src/styles/*`, component stylesheets, templates |
+| Reads          | `src/styles.css`, `src/styles/*`, component stylesheets, templates, `references/theme-conventions.md`, `assets/tokens.css` |
+| Runs           | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/scripts/check-hardcoded-styles.sh --stack angular` |
 | Invoked by     | `devflow.plan`, `devflow.implement`, `devflow.beautify`            |
 | Related skills | `angular-architecture`, `angular-component`, `angular-routing`, `angular-aria` |

@@ -146,14 +146,20 @@ C=$(jq -r '.estimated_cost_usd' "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
   || assert "T7: 1M cache-read tokens on Opus 5.5 cost 0.20 USD (got $C)" fail
 rm -rf "$d"
 
-# ── T8: Antigravity transcript (PLANNER_RESPONSE token fields) ──────────────
+# ── T8: Antigravity transcript (PLANNER_RESPONSE + USER_INPUT + thinking + Gemini cost) ──
 d=$(tmpdir)
-printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","input_tokens":6884,"cache_read_tokens":0,"output_tokens":582}' > "$d/transcript_full.jsonl"
-run_hook "$d" "{\"conversationId\":\"c1\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/transcript_full.jsonl\",\"modelName\":\"gemini-3.8-flash-high\"}"
-IN=$(jq -r '.input_tokens' "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+printf '%s\n' '{"type":"USER_INPUT","content":"/devflow-plan add auth"}' > "$d/transcript_full.jsonl"
+printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","model":"gemini-4-hydrogen-high","input_tokens":6884,"cache_read_tokens":0,"output_tokens":582,"thinking":"reasoning text here"}' >> "$d/transcript_full.jsonl"
+run_hook "$d" "{\"conversationId\":\"c1\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/transcript_full.jsonl\",\"modelName\":\"gemini-4-hydrogen-high\"}"
+ROW=$(cat "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+IN=$(jq -r '.input_tokens' <<<"$ROW" 2>/dev/null)
 [ "$IN" = "6884" ] \
   && assert "T8: Antigravity tokens recorded" pass \
   || assert "T8: Antigravity tokens recorded (got $IN)" fail
+[ "$(jq -r '.command' <<<"$ROW")" = "plan" ] && [ "$(jq -r '.thinking_tokens > 0' <<<"$ROW")" = "true" ] \
+  && [ "$(jq -r '.estimated_cost_usd | type' <<<"$ROW")" = "number" ] \
+  && assert "T8b: Antigravity USER_INPUT command, thinking tokens, Gemini cost" pass \
+  || assert "T8b: Antigravity fields (got $ROW)" fail
 rm -rf "$d"
 
 # ── T9: context, thinking, tool mix, skills and slash commands per turn ─────
@@ -213,6 +219,59 @@ run_hook "$d" "{\"transcript_path\":\"$d/transcript.jsonl\",\"session_id\":\"s-m
   && [ "$(head -1 "$d/.devflow-metrics/timings.jsonl" | jq -r '.command')" = "task" ] \
   && assert "T12: legacy rows moved, new row appended" pass \
   || assert "T12: legacy rows moved, new row appended" fail
+rm -rf "$d"
+
+# ── T13: interleaved transcripts keep their own offsets (no cumulative re-read) ──
+d=$(tmpdir)
+printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","input_tokens":100,"cache_read_tokens":0,"output_tokens":1}' > "$d/a.jsonl"
+printf '%s\n' '{"step_index":1,"type":"PLANNER_RESPONSE","input_tokens":7,"cache_read_tokens":0,"output_tokens":1}' > "$d/b.jsonl"
+run_hook "$d" "{\"conversationId\":\"a\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/a.jsonl\",\"modelName\":\"gemini-3.8-flash-high\"}"
+run_hook "$d" "{\"conversationId\":\"b\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/b.jsonl\",\"modelName\":\"gemini-3.8-flash-high\"}"
+printf '%s\n' '{"step_index":2,"type":"PLANNER_RESPONSE","input_tokens":30,"cache_read_tokens":0,"output_tokens":1}' >> "$d/a.jsonl"
+run_hook "$d" "{\"conversationId\":\"a\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/a.jsonl\",\"modelName\":\"gemini-3.8-flash-high\"}"
+IN=$(jq -s -c 'map(.input_tokens)' "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+[ "$IN" = "[100,7,30]" ] \
+  && assert "T13: interleaved sessions record per-turn deltas" pass \
+  || assert "T13: interleaved sessions record per-turn deltas (got $IN)" fail
+rm -rf "$d"
+
+# ── T14: single offset pair (plugin ≤ 2.2.0) is honoured, then migrated to the map ───
+d=$(tmpdir)
+write_transcript "$d/transcript.jsonl"
+SIZE=$(wc -c < "$d/transcript.jsonl" | tr -d ' ')
+printf '{"metrics_transcript":"%s","metrics_offset":%s}\n' "$d/transcript.jsonl" "$SIZE" > "$d/.devflow-observe-state.json"
+run_hook "$d" "{\"transcript_path\":\"$d/transcript.jsonl\",\"session_id\":\"s-legacy\"}"
+[ ! -f "$d/.devflow-metrics/turns.jsonl" ] \
+  && [ "$(jq -r --arg t "$d/transcript.jsonl" '.metrics_offsets[$t]' "$d/.devflow-observe-state.json")" = "$SIZE" ] \
+  && [ "$(jq -r '.metrics_offset // "gone"' "$d/.devflow-observe-state.json")" = "gone" ] \
+  && assert "T14: legacy offset honoured and migrated" pass \
+  || assert "T14: legacy offset honoured and migrated" fail
+rm -rf "$d"
+
+# ── T15: step is the command the turn ran; next_step keeps the state pointer ──
+d=$(tmpdir)
+write_transcript "$d/transcript.jsonl"
+printf '%s\n' '{"feature":"001_x","next_step":"devflow.ship"}' > "$d/.devflow-state.json"
+printf '%s\n' '{"active_command":"test"}' > "$d/.devflow-observe-state.json"
+run_hook "$d" "{\"transcript_path\":\"$d/transcript.jsonl\",\"session_id\":\"s-step\"}"
+ROW=$(cat "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+TROW=$(cat "$d/.devflow-metrics/timings.jsonl" 2>/dev/null)
+[ "$(jq -r '[.step,.next_step,.command]|join(",")' <<<"$ROW")" = "devflow.test,devflow.ship,test" ] \
+  && [ "$(jq -r '[.step,.next_step]|join(",")' <<<"$TROW")" = "devflow.test,devflow.ship" ] \
+  && assert "T15: step from command, next_step from state" pass \
+  || assert "T15: step from command, next_step from state (got $(jq -c '[.step,.next_step,.command]' <<<"$ROW"))" fail
+rm -rf "$d"
+
+# ── T16: Antigravity PLANNER_RESPONSE call_mcp_tool resolves server+tool ──────
+d=$(tmpdir)
+cat > "$d/agy.jsonl" <<'EOF'
+{"type":"PLANNER_RESPONSE","input_tokens":100,"output_tokens":20,"model":"gemini-3.6-flash","tool_calls":[{"name":"call_mcp_tool","args":{"ServerName":"context7","ToolName":"query-docs"}}]}
+EOF
+DEVFLOW_EVENT=Stop run_hook "$d" "{\"conversationId\":\"s-agy-mcp\",\"workspacePaths\":[\"$d\"],\"transcriptPath\":\"$d/agy.jsonl\"}"
+ROW=$(cat "$d/.devflow-metrics/turns.jsonl" 2>/dev/null)
+[ "$(jq -r '.tool_calls["mcp_context7_query-docs"] // 0' <<<"$ROW")" = "1" ] \
+  && assert "T16: Antigravity call_mcp_tool expands to mcp_<server>_<tool>" pass \
+  || assert "T16: Antigravity call_mcp_tool expansion (got $(jq -c '.tool_calls' <<<"$ROW"))" fail
 rm -rf "$d"
 
 echo ""

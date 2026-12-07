@@ -109,6 +109,42 @@ set -e 2>/dev/null || true
   || assert "pre hook exits 0 on empty stdin (rc=$RC)" fail
 rm -rf "$D"
 
+# T7: fetch-cache.jsonl telemetry emitted on miss and 304 hit (without URL/body)
+echo "--- T7: fetch-cache.jsonl records sanitized hit/miss telemetry ---"
+D=$(mktemp -d)
+FAKE_BIN="$D/bin"; mkdir -p "$FAKE_BIN" "$D/.devflow-fetch-cache"
+URL="https://example.com/docs/spec"
+KEY=$(if command -v shasum >/dev/null 2>&1; then printf '%s' "$URL" | shasum -a 256 | cut -c1-32; else printf '%s' "$URL" | sha256sum | cut -c1-32; fi)
+cat > "$FAKE_BIN/curl" <<'SH'
+#!/bin/bash
+printf '%s' "${MOCK_CURL_STATUS:-304}"
+SH
+chmod +x "$FAKE_BIN/curl"
+
+# First call: no cache entry -> miss
+jq -cn --arg cwd "$D" --arg u "$URL" '{hook_event_name:"PreToolUse",cwd:$cwd,tool_name:"WebFetch",tool_input:{url:$u,prompt:"read"}}' \
+  | PATH="$FAKE_BIN:$PATH" bash "$PRE_HOOK" >/dev/null
+# Seed cache entry with ETag and re-run with HTTP 304 -> hit
+NOW=$(date +%s)
+jq -cn --arg u "$URL" --argjson ts "$((NOW - 12))" '{url:$u,etag:"\"v1\"",fetched_at:$ts,content:"Cached spec body"}' > "$D/.devflow-fetch-cache/$KEY.json"
+OUT=$(jq -cn --arg cwd "$D" --arg u "$URL" '{hook_event_name:"PreToolUse",cwd:$cwd,tool_name:"WebFetch",tool_input:{url:$u,prompt:"read"}}' \
+  | PATH="$FAKE_BIN:$PATH" MOCK_CURL_STATUS=304 bash "$PRE_HOOK")
+
+FCL="$D/.devflow-metrics/fetch-cache.jsonl"
+[ -f "$FCL" ] && [ "$(wc -l < "$FCL" | tr -d ' ')" -eq 2 ] \
+  && assert "fetch-cache.jsonl recorded miss and hit rows" pass \
+  || assert "fetch-cache.jsonl line count wrong ($(cat "$FCL" 2>/dev/null || true))" fail
+jq -s -e '.[0].hit == false and .[0].status == "miss" and .[1].hit == true and .[1].status == "304" and (.[1].age_sec >= 12)' "$FCL" >/dev/null 2>&1 \
+  && assert "fetch-cache.jsonl records hit, status, and age_sec" pass \
+  || assert "fetch-cache.jsonl fields wrong ($(cat "$FCL" 2>/dev/null || true))" fail
+! grep -qF "example.com" "$FCL" \
+  && assert "fetch-cache.jsonl does not store URLs or cached content" pass \
+  || assert "fetch-cache.jsonl leaked URL" fail
+printf '%s' "$OUT" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 \
+  && assert "304 hit still serves cached content via deny" pass \
+  || assert "304 hit did not deny with cached content" fail
+rm -rf "$D"
+
 # ── summary ───────────────────────────────────────────────────────────────────
 
 echo ""

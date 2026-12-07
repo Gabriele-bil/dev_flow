@@ -1,6 +1,6 @@
 ---
 name: nestjs-microservices
-description: MessagePattern/EventPattern communication, BullMQ background jobs (@nestjs/bullmq, bullmq 6), Terminus health checks. Load when creating or refactoring *.processor.ts, message/event handlers, queue producers, or health controllers.
+description: "Implements NestJS MessagePattern/EventPattern communication, BullMQ background jobs (@nestjs/bullmq, bullmq 6) and Terminus health checks. Use when creating or refactoring *.processor.ts, message or event handlers, queue producers or health controllers."
 ---
 
 # Skill: NestJS Microservices
@@ -31,5 +31,5 @@ Project rules for work that leaves the HTTP request: inter-service messages, bac
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/microservices-patterns.md` |
+| Reads | `@devflow/adapters/nestjs/ADAPTER.md`, `references/microservices-patterns.md`, `assets/processor.ts`, `assets/health.controller.ts` |
 | Related | `nestjs-performance` (graceful shutdown), `nestjs-error-handling` (handler errors), `nestjs-architecture` (in-process events) |

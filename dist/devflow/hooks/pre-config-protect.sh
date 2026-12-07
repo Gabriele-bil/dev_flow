@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pre-config-protect.sh
-# PreToolUse hook for Claude Code: blocks modifications to linter/formatter/analyzer
-# config files to prevent weakening rules instead of fixing code.
+# PreToolUse hook: blocks modifications to linter/formatter/analyzer config files
+# (common configs always; stack configs from devflow/config.md ## Commands
+# protected-configs per ADR 0024 — missing key = skip stack patterns).
 #
 # Triggered by: Write|Edit|MultiEdit (Claude Code), file-write tools (Antigravity CLI)
 # Input: host payload, parsed by lib/payload.sh (DF_FILE)
@@ -19,51 +20,31 @@ FILE_PATH="$DF_FILE"
 
 BASENAME="$(basename "$FILE_PATH")"
 
-# ── Protected file patterns ────────────────────────────────────────────────────
-#
-# Flutter adapter
-#   analysis_options.yaml     — analyzer / linter config
-#   (pubspec.yaml is intentionally NOT protected)
-#
-# Angular adapter
-#   eslint.config.js / .mjs / .cjs
-#   .eslintrc  .eslintrc.js  .eslintrc.json  .eslintrc.yaml  .eslintrc.yml
-#   tsconfig.json  tsconfig.*.json
-#
-# Common (all adapters)
-#   .editorconfig
-#   biome.json
-#   prettier.config.js  .prettierrc  .prettierrc.json
-# ──────────────────────────────────────────────────────────────────────────────
-
-is_protected() {
-  local name="$1"
-
-  # Flutter
-  [[ "$name" == "analysis_options.yaml" ]] && return 0
-
-  # Angular — eslint flat config
-  [[ "$name" == "eslint.config.js"  ]] && return 0
-  [[ "$name" == "eslint.config.mjs" ]] && return 0
-  [[ "$name" == "eslint.config.cjs" ]] && return 0
-
-  # Angular — legacy eslintrc (any extension)
-  echo "$name" | grep -qE '^\.eslintrc' && return 0
-
-  # Angular — tsconfig*.json
-  echo "$name" | grep -qE '^tsconfig.*\.json$' && return 0
-
-  # Common
-  [[ "$name" == ".editorconfig"       ]] && return 0
-  [[ "$name" == "biome.json"          ]] && return 0
-  [[ "$name" == "prettier.config.js"  ]] && return 0
-  [[ "$name" == ".prettierrc"         ]] && return 0
-  [[ "$name" == ".prettierrc.json"    ]] && return 0
-
+is_common_protected() {
+  case "$1" in
+    .editorconfig|biome.json|prettier.config.js|.prettierrc|.prettierrc.json) return 0 ;;
+  esac
   return 1
 }
 
-if is_protected "$BASENAME"; then
+is_config_protected() {
+  local name="$1" rel app pats pat
+  rel="$(df_rel_path "$FILE_PATH")"
+  app=$(df_config_app_for_path "$rel" 2>/dev/null || true)
+  pats=$(df_config_cmd "protected-configs" "$app" 2>/dev/null || true)
+  [[ -n "$pats" ]] || return 1
+  local IFS=','
+  for pat in $pats; do
+    pat="${pat#"${pat%%[![:space:]]*}"}"
+    pat="${pat%"${pat##*[![:space:]]}"}"
+    [[ -z "$pat" ]] && continue
+    # shellcheck disable=SC2254
+    case "$name" in $pat) return 0 ;; esac
+  done
+  return 1
+}
+
+if is_common_protected "$BASENAME" || is_config_protected "$BASENAME"; then
   REASON="Config file protected: ${BASENAME}
 
 DevFlow blocks modifications to linter/formatter/analyzer config files.

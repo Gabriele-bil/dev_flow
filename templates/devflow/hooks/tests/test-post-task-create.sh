@@ -94,6 +94,14 @@ feat=$(jq -r '.feature // empty' "$D/.devflow-metrics/features.jsonl" 2>/dev/nul
   || assert "features.jsonl records start event (event='$event', feat='$feat')" fail
 rm -rf "$D"
 
+# T6: hooks.json fires post-task-create on Write|Edit|MultiEdit (F11)
+echo "--- T6: hooks.json matcher includes Write|Edit|MultiEdit ---"
+HOOKS_JSON="$(cd "$(dirname "$0")/.." && pwd)/hooks.json"
+m=$(jq -r '.hooks.PostToolUse[] | select(.hooks[].command | test("post-task-create")) | .matcher' "$HOOKS_JSON" 2>/dev/null)
+[ "$m" = "Write|Edit|MultiEdit" ] \
+  && assert "post-task-create matcher is Write|Edit|MultiEdit" pass \
+  || assert "post-task-create matcher is Write|Edit|MultiEdit (got '$m')" fail
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

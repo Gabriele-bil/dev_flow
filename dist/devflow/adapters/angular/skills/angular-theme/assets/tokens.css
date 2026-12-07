@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary: #2563eb;
+  --color-surface: #ffffff;
+  --color-on-surface: #0f172a;
+}
+
+@layer components {
+  .btn-primary {
+    @apply rounded-md bg-primary px-4 py-2 font-medium text-white;
+  }
+}

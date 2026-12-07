@@ -16,10 +16,15 @@ Statuses + transitions: `@devflow/references/state-machine.md`. Active feature: 
 
 ```text
 No devflow/config.md?
+  legacy v2 layout markers present (see project-layout.md) → devflow.setup (Obsolete DevFlow layout → run /devflow.setup to upgrade)
   greenfield, empty repo → devflow.init
   existing code          → devflow.setup
+devflow/config.md missing `**Layout version:** 3` (or < 3)?
+  → devflow.setup (Obsolete DevFlow layout → run /devflow.setup to upgrade; legacy paths unsupported)
 Stack / architecture undecided?          → devflow.discover
-.devflow-run.json, handoff.md, plan Status implementing/blocked, or state inconsistent? → devflow.resume
+Plan contradicts an accepted ADR?       → devflow.discover --supersede ADR-NNN
+.devflow-run.json, plan Status blocked, handoff.md incoherent, or state inconsistent? → devflow.resume
+(Coherent unconsumed handoff.md → enter next step directly; step reads & consumes it.)
 Urgent bug, root cause known, ≤3 files?  → devflow.hotfix
 Raw idea, no task.md:
   no concrete actor / problem yet        → devflow.brainstorm

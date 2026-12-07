@@ -1,6 +1,6 @@
 ---
 name: flutter-supabase
-description: Supabase rules for Flutter — provider-based client access, datasource boundaries, Postgrest queries, storage paths, realtime streams, RPC/functions, repository error mapping. Use when writing Flutter data/auth/storage/realtime code backed by Supabase.
+description: "Applies Supabase rules in Flutter: provider-based client access, datasource boundaries, Postgrest queries, storage paths, realtime streams, RPC/functions and repository error mapping. Use when writing Flutter data, auth, storage or realtime code backed by Supabase."
 ---
 
 # Skill: Flutter + Supabase
@@ -28,7 +28,7 @@ Data layer on `supabase_flutter`: client via provider, raw-JSON datasources, rep
 8. **Realtime:** `.stream(primaryKey: [...])` only for collaborative / multi-device live views; other screens use `AsyncNotifier` + invalidate/refresh.
 9. **Server logic:** DB-side → `rpc(...)`; secrets or third-party calls → Edge Functions (`functions.invoke`). No service-role key in the app.
 
-Provider, datasource and error-mapping code: [`references/supabase-patterns.md`](references/supabase-patterns.md). Query builder, auth, storage and realtime signatures → Supabase MCP / Context7 (`/websites/supabase_reference_dart`) before writing them.
+Provider, datasource (`assets/datasource.dart`) and error-mapping code: [`references/supabase-patterns.md`](references/supabase-patterns.md). Client-boundary check: `bash "@devflow/adapters/flutter/skills/flutter-supabase/scripts/check-supabase.sh" <paths>`. Query builder, auth, storage and realtime signatures → Supabase MCP / Context7 (`/websites/supabase_reference_dart`) before writing them.
 
 ## Anti-Patterns
 
@@ -53,6 +53,7 @@ Provider, datasource and error-mapping code: [`references/supabase-patterns.md`]
 | | |
 | --- | --- |
 | Trigger | `steps/implement.md` matrix row: `*_datasource.dart`, `*/datasources/*.dart`, `*_repository_impl.dart`, files importing `supabase_flutter` |
-| Reads | `constitution.md` (data layer conventions), `REGISTRY.md` (datasource/repository patterns) |
+| Reads | `devflow/context/constitution.md` (data layer conventions), `devflow/context/registry.md` (datasource/repository patterns), `references/supabase-patterns.md`, `assets/datasource.dart` |
+| Runs | `@devflow/adapters/flutter/skills/flutter-supabase/scripts/check-supabase.sh` |
 | Invoked by | `devflow.plan` (feature touches DB), `devflow.implement` (datasource + repository files) |
 | Related skills | `flutter-riverpod`, `flutter-models`, `flutter-supabase-migrations` |

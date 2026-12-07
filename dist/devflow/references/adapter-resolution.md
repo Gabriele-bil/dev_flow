@@ -6,6 +6,7 @@ Shared algorithm for resolving "the active adapter" (+ its working directory). E
 
 Read `@devflow/config.md`.
 
+- Missing `@devflow/config.md`, or missing `**Layout version:**` / value `< 3` → **hard stop**: `Obsolete DevFlow layout → run /devflow:setup to upgrade` (legacy 2.x paths are unsupported).
 - `## Apps` heading present → **monorepo mode**.
 - Absent, `**Adapter:**` field present → **single-app mode** (today's shape, unchanged).
 
@@ -28,7 +29,6 @@ Identical to pre-monorepo behavior — no new reads, no new questions.
 
 - `@devflow/adapters/<adapter>/ADAPTER.md` (core: technology skills, MCP).
 - `@devflow/adapters/<adapter>/steps/<step>.md` for the active step's commands, plan sections, checklists.
--
 
 ## Working-directory scoping (monorepo only)
 

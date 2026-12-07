@@ -1,6 +1,6 @@
 ---
 name: devflow-doctor
-description: "Pre-flight diagnostic tool for DevFlow. Checks MCP server reachability, CLI toolchains, active adapter configuration, pipeline state integrity, and optional startup token context budget. Supports --json, --fix, and --context. Use when user runs devflow.doctor, asks to diagnose the environment, check MCP servers, audit startup context, or troubleshoot pipeline prerequisites."
+description: "Diagnoses the DevFlow environment before a run: checks that MCP servers are configured for the client, CLI toolchains, the active adapter configuration, pipeline state integrity and, optionally, the startup context budget. Supports --json, --fix and --context. Use when the user runs devflow.doctor, asks to diagnose the environment or MCP servers, audits startup context, or troubleshoots pipeline prerequisites."
 argument-hint: "[--json] [--fix] [--context]"
 disable-model-invocation: true
 ---
@@ -14,7 +14,7 @@ Pre-flight diagnostic health check for DevFlow. Assesses environment readiness a
 
 ## Purpose
 
-Validate that the consumer environment satisfies all DevFlow operational prerequisites before or during pipeline execution. Detects absent MCP servers, missing compilers/linters, and corrupted pipeline state, providing immediate remediation instructions.
+Validate that the consumer environment satisfies all DevFlow operational prerequisites before or during pipeline execution. Detects MCP servers missing from client configuration (presence only — servers are never started or queried), missing compilers/linters, and corrupted pipeline state, providing immediate remediation instructions.
 
 ## Core Principles
 
@@ -34,13 +34,13 @@ Validate that the consumer environment satisfies all DevFlow operational prerequ
 
 Inspect `$ARGUMENTS`:
 
-- If `--json` is present: run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh" --json` (include `--context` if passed) directly and emit only the raw JSON payload with its exit code. Stop here.
-- If `--fix` is present: pass `--fix` to the diagnostic script to automatically repair safe runtime files (e.g. `.gitignore`, resetting corrupted `.devflow-state.json`).
-- If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`CLAUDE.md`/`AGENTS.md`, `constitution.md`, `REGISTRY.md`, `docs/product.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
+- If `--json` is present: run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-doctor/scripts/doctor.sh" --json` (forward `--fix` and/or `--context` if also passed) directly and emit only the raw JSON payload with its exit code. Stop here.
+- If `--fix` is present: pass `--fix` to the diagnostic script to apply safe, additive repairs: reset corrupted `.devflow-state.json` to `{}`, create `.gitignore` if missing and append `.devflow-state.json` / `.devflow-metrics/`, append a missing `## Commands` table (or per-app blocks) to `devflow/config.md` from adapter defaults, regenerate `devflow/adr/README.md` and the recursive `devflow/**/README.md` indexes (`docs-index.sh`).
+- If `--context` is present: pass `--context` to `doctor.sh` to audit estimated startup token cost per source (`AGENTS.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, `devflow/README.md`, skill descriptions, instincts, MCP schemas) and propose reversible trims (complements `devflow.metrics`, which tracks runtime hook-injected context).
 
 ### Step 2 - Execute Environment Diagnostics
 
-Run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
+Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-doctor/scripts/doctor.sh"` and capture its structured report across the 4 core inspection axes:
 
 1. **MCP Baseline Verification**:
    - Universal baseline: `context7`, `sequential-thinking`, `code-review-graph` (code graph).
@@ -49,19 +49,21 @@ Run `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/doctor.sh"` and
 2. **CLI Toolchain Availability**:
    - Universal binaries: `git`, `gh`, `jq`; `code-review-graph` CLI + built graph (`.code-review-graph/graph.db`).
    - Active adapter binaries: `flutter`/`dart`, `node`/`pnpm`/`npm`/`ng`/`nest`.
-   - Design skill (UI adapters only): `impeccable` — absent → `DEGRADED`, `[ui]` files fall back to `DESIGN.md` tokens (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/design-skill.md`).
+   - Design skill (UI adapters only): `impeccable` — absent → `DEGRADED`, `[ui]` files fall back to `DESIGN.md` tokens (`${DEVFLOW_PLUGIN_ROOT}/references/design-skill.md`).
 3. **Pipeline & State Integrity**:
-   - `config.md` validity and adapter resolution.
+   - `devflow/config.md` validity, `**Layout version:** 3` check (obsolete → `FAIL`, run `devflow.setup`), and adapter resolution.
+   - Root Markdown allowlist check (D1 — warns on extra root `*.md` such as `CLAUDE.md` / `GEMINI.md`), plus `docs-index.sh --check` recursive index validation (`--fix` regenerates indexes).
    - `.devflow-state.json` syntax and active feature synchronization.
+   - E2E smoke target readiness (Playwright config/binary, Maestro / `integration_test/`, or NestJS `test/jest-e2e.json` per ADR 0033).
    - Git working tree status (clean vs dirty) and active branch.
    - Project instincts count in `.devflow-instincts.yaml`.
 4. **Startup Context Audit (`--context` only)**:
-   - Estimated startup tokens (`bytes / 4`) for governing docs (`CLAUDE.md`/`AGENTS.md` >2000 token threshold, `REGISTRY.md` >3000 threshold, `constitution.md`, `docs/product.md`), core + adapter skill descriptions, recorded instincts (>25 threshold), and configured MCP server schema overhead.
+   - Estimated startup tokens (`bytes / 4`) for governing docs (`AGENTS.md` >2000 token threshold, `devflow/context/registry.md` >3000 threshold, `devflow/context/constitution.md`, `devflow/context/product.md`, `devflow/README.md`), core + adapter skill descriptions, recorded instincts (>25 threshold), and configured MCP server schema overhead.
    - Reversible trim suggestions for any source exceeding budget.
 
 ### Step 3 - Present Diagnostic Dashboard
 
-Emit the human-readable dashboard with severity indicators:
+Emit the human-readable dashboard using `assets/dashboard-template.txt` with severity indicators:
 
 - `✓ [OK]`: Prerequisite fully met.
 - `⚠ [DEGRADED]`: MCP or optional tool absent; pipeline functions using native CLI fallbacks.
@@ -69,10 +71,10 @@ Emit the human-readable dashboard with severity indicators:
 
 ### Step 4 - Provide Remediation Plan
 
-If any warnings or errors are found:
+If any warnings or errors are found, apply `references/remediation.md`:
 
 - Display specific copy-paste terminal commands to install missing binaries.
-- Output ready-to-copy MCP configuration blocks for the detected client (Antigravity `mcp_config.json` or Claude Code `.mcp.json`).
+- `doctor.sh` only names each missing server (`Configure MCP server '<name>'`); compose the ready-to-copy configuration block yourself for the detected client (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) from `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md`, following `references/remediation.md`.
 - Suggest running `devflow.setup --mcp` to automatically configure MCP servers for the project.
 
 ## Anti-Patterns
@@ -88,6 +90,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | Client MCP configs (`mcp_config.json`, `.mcp.json`, `~/.claude.json`), project `config.md`, `.devflow-state.json`, `.devflow-instincts.yaml`, system `PATH` |
-| Writes | None (or non-destructive repairs to `.devflow-state.json` and `.gitignore` when `--fix` passed) |
+| Reads | Client MCP configs (`mcp_config.json`, `.mcp.json`, `~/.claude.json`), project `config.md`, `.devflow-state.json`, `.devflow-instincts.yaml`, `devflow/adr/*.md`, system `PATH`, `assets/dashboard-template.txt`, `references/remediation.md`, `${DEVFLOW_PLUGIN_ROOT}/references/mcp-catalog.md` (remediation blocks) |
+| Writes | None by default. With `--fix`: `.devflow-state.json` (corrupt → `{}`), `.gitignore` (created if missing; entries appended), `devflow/config.md` (missing `## Commands` appended), `devflow/adr/README.md`, `devflow/**/README.md` indexes |
 | Next step | If healthy: proceed to current pipeline step (`devflow.task`, `devflow.implement`, etc.). If degraded: apply recommended MCP configurations. |

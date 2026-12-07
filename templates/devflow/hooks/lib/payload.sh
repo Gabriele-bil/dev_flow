@@ -14,11 +14,12 @@
 #
 # After df_read_input:
 #   DF_RAW DF_HOST(claude|antigravity) DF_EVENT DF_TOOL_RAW
-#   DF_TOOL(shell|write|edit|read|fetch|subagent|other|"")
+#   DF_TOOL(shell|write|edit|read|explore|ask|fetch|subagent|other|"")
 #   DF_FILE DF_CMD DF_URL DF_IS_ERROR(true|false|"") DF_SESSION DF_TRANSCRIPT
 #   DF_WORKSPACE (cwd is changed to it; DEVFLOW_WORKSPACE overrides)
+#   DF_SOURCE (SessionStart source: startup|resume|clear|compact|fork|"")
 #   Telemetry: DF_CALL_ID (tool_use_id, or conversationId-stepIdx on agy)
-#   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE
+#   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE DF_MCP_SERVER
 #   DF_RESPONSE_CHARS (size of the tool output fed back to the model)
 # Returns 1 when jq is missing — callers exit 0 (fail-open).
 
@@ -26,9 +27,10 @@ df_read_input() {
   DF_RAW="$(cat 2>/dev/null || true)"
   DF_HOST="${DEVFLOW_HOST:-}"
   DF_EVENT="" DF_TOOL_RAW="" DF_TOOL="" DF_FILE="" DF_CMD="" DF_URL=""
-  DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE=""
-  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_RESPONSE_CHARS=0
+  DF_IS_ERROR="" DF_SESSION="" DF_TRANSCRIPT="" DF_WORKSPACE="" DF_SOURCE=""
+  DF_CALL_ID="" DF_AGENT_TYPE="" DF_SKILL="" DF_SUBAGENT_TYPE="" DF_MCP_SERVER="" DF_MCP_TOOL="" DF_RESPONSE_CHARS=0
   DF_ERROR_RAW="" DF_EXIT_CODE=""
+  DF_HOOK_START_MS="" DF_HOOK_NAME="" _DF_PROFILING_DONE=0
   local cwd_in="" event_in="" agy_shape=""
 
   command -v jq >/dev/null 2>&1 || return 1
@@ -37,13 +39,14 @@ df_read_input() {
     eval "$(printf '%s' "$DF_RAW" | jq -r '
       def obj: if type == "object" then . else {} end;
       ((.tool_input // .toolInput // .toolCall.args // .args // .tool_use.input // {}) | obj) as $i
+      | (.tool_name // .toolName // .toolCall.name // .tool.name // .tool_use.name // "") as $tname
       | (.tool_response | obj) as $resp
       | ($resp.is_error // $resp.isError // .tool_result.is_error) as $err
       | ((.error // (if (.tool_response | type) == "string" and ($err == true or (.hook_event_name // "") == "PostToolUseFailure") then .tool_response else null end) // $resp.error // $resp.stderr // .tool_result.error // "") | if type == "string" then . else tostring end) as $raw_err
       | ($resp.exit_code // $resp.exitCode // ($raw_err | capture("exit (?:code|status) (?<c>[0-9]+)"; "i")? | .c | tonumber?) // null) as $ec
       | @sh "event_in=\(.hook_event_name // .hookEventName // "")",
         @sh "agy_shape=\(if (has("conversationId") or has("workspacePaths")) then "1" else "" end)",
-        @sh "DF_TOOL_RAW=\(.tool_name // .toolName // .toolCall.name // .tool.name // .tool_use.name // "")",
+        @sh "DF_TOOL_RAW=\($tname)",
         @sh "DF_FILE=\($i.file_path // $i.FilePath // $i.TargetFile // $i.Path // $i.AbsolutePath // $i.notebook_path // $i.path // "")",
         @sh "DF_CMD=\($i.command // $i.CommandLine // $i.Command // "")",
         @sh "DF_URL=\($i.url // $i.Url // "")",
@@ -52,11 +55,14 @@ df_read_input() {
         @sh "DF_EXIT_CODE=\($ec // "")",
         @sh "DF_SESSION=\(.session_id // .conversationId // "")",
         @sh "DF_TRANSCRIPT=\(.transcript_path // .transcriptPath // "")",
+        @sh "DF_SOURCE=\(.source // "")",
         @sh "cwd_in=\(.cwd // ((.workspacePaths // [])[0]) // "")",
         @sh "DF_CALL_ID=\(.tool_use_id // (if .stepIdx != null then "\(.conversationId // "")-\(.stepIdx)" else "" end))",
         @sh "DF_AGENT_TYPE=\(.agent_type // "")",
         @sh "DF_SKILL=\($i.skill // "")",
-        @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // "")",
+        @sh "DF_SUBAGENT_TYPE=\($i.subagent_type // $i.TypeName // ($i.Subagents[0]?.TypeName // ""))",
+        @sh "DF_MCP_SERVER=\(if $tname == "call_mcp_tool" then ($i.ServerName // $i.serverName // "") else "" end)",
+        @sh "DF_MCP_TOOL=\(if $tname == "call_mcp_tool" then ($i.ToolName // $i.toolName // "") else "" end)",
         @sh "DF_RESPONSE_CHARS=\(.tool_response // .toolCall.output // null | if . == null then 0 elif type == "string" then length else tojson | length end)"
     ' 2>/dev/null)" || true
   else
@@ -73,11 +79,26 @@ df_read_input() {
     Write|write_to_file|write_file) DF_TOOL="write" ;;
     Edit|MultiEdit|NotebookEdit|replace_file_content|multi_replace_file_content|edit_file) DF_TOOL="edit" ;;
     Read|view_file|read_file) DF_TOOL="read" ;;
+    Grep|Glob|grep_search|find_by_name|list_dir) DF_TOOL="explore" ;;
+    AskUserQuestion|ask_question) DF_TOOL="ask" ;;
     WebFetch|read_url_content) DF_TOOL="fetch" ;;
     Agent|Task|invoke_subagent) DF_TOOL="subagent" ;;
     "") DF_TOOL="" ;;
     *) DF_TOOL="other" ;;
   esac
+
+  if [ -z "$DF_MCP_SERVER" ]; then
+    case "$DF_TOOL_RAW" in
+      mcp__*) DF_MCP_SERVER=$(printf '%s' "$DF_TOOL_RAW" | awk -F'__' '{print $2}') ;;
+      mcp_*)  DF_MCP_SERVER=$(printf '%s' "$DF_TOOL_RAW" | awk -F'_' '{print $2}') ;;
+    esac
+  fi
+  if [ -z "$DF_MCP_TOOL" ] && [ -n "$DF_MCP_SERVER" ]; then
+    case "$DF_TOOL_RAW" in
+      mcp__*__*) DF_MCP_TOOL="${DF_TOOL_RAW#mcp__"${DF_MCP_SERVER}"__}" ;;
+      mcp_*_*)   DF_MCP_TOOL="${DF_TOOL_RAW#mcp_"${DF_MCP_SERVER}"_}" ;;
+    esac
+  fi
 
   # Workspace: payload cwd (Claude Code) or workspacePaths[0] (Antigravity),
   # else the hook's own cwd; then its git toplevel. CLAUDE_PROJECT_DIR is not
@@ -87,6 +108,11 @@ df_read_input() {
   DF_WORKSPACE="$(cd "$base" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null || (cd "$base" 2>/dev/null && pwd))"
   [ -n "$DF_WORKSPACE" ] || DF_WORKSPACE="$PWD"
   cd "$DF_WORKSPACE" 2>/dev/null || true
+  if [ "${DEVFLOW_HOOK_PROFILE:-0}" = "1" ]; then
+    DF_HOOK_START_MS=$(df_now_ms 2>/dev/null || echo "")
+    DF_HOOK_NAME="${DEVFLOW_HOOK_NAME:-$(basename "$0" 2>/dev/null || echo hook)}"
+    trap 'df_profile_hook_exit' EXIT
+  fi
   return 0
 }
 
@@ -172,6 +198,25 @@ df_gitignore() {
   done
 }
 
+# df_generated_pathspecs — git exclude pathspecs (one per line) for generated
+# code and lockfiles: kept out of review diffs and LOC counts. Files marked
+# linguist-generated in .gitattributes are excluded too; DEVFLOW_GENERATED_GLOBS
+# (space-separated globs) adds project-specific patterns.
+df_generated_pathspecs() {
+  local g extra=()
+  # split on spaces without letting the shell expand the globs against cwd
+  [ -n "${DEVFLOW_GENERATED_GLOBS:-}" ] && read -r -a extra <<<"$DEVFLOW_GENERATED_GLOBS"
+  for g in '*.g.dart' '*.freezed.dart' '*.mocks.dart' '*.gr.dart' '*.pb.dart' '*.pbenum.dart' '*.pbjson.dart' \
+           '*.generated.ts' '*.min.js' '*.min.css' 'next-env.d.ts' \
+           'pubspec.lock' 'package-lock.json' 'yarn.lock' 'pnpm-lock.yaml' 'bun.lock' 'bun.lockb' \
+           ${extra[@]+"${extra[@]}"}; do
+    printf ':(exclude,glob)**/%s\n' "$g"
+  done
+  # attr magic needs git ≥ 2.13 — probe once, skip silently when unsupported
+  git ls-files -- ':(attr:linguist-generated)' >/dev/null 2>&1 \
+    && printf '%s\n' ':(exclude,attr:linguist-generated)'
+}
+
 # ── Local telemetry (.devflow-metrics/) ───────────────────────────────────────
 # One gitignored folder per workspace for every usage/cost/timing log.
 # DEVFLOW_METRICS_DIR=<path> relocates it, =off disables all telemetry.
@@ -205,12 +250,122 @@ df_metrics_migrate() {
   return 0
 }
 
-# df_metric <name> <json-line> — locked append to <dir>/<name>.jsonl (rotated at 2 MiB).
+# df_metric <name> <json-line> [source_hint] — locked append with Envelope v2 (rotated at 2 MiB).
 df_metric() {
   df_metrics_dir || return 0
   [ -n "$2" ] || return 0
+  local row
+  row=$(df_envelope_json "$2" "${3:-}") || row="$2"
   df_rotate "$DF_METRICS_DIR/$1.jsonl" 2097152
-  df_append "$DF_METRICS_DIR/$1.jsonl" "$2"
+  df_append "$DF_METRICS_DIR/$1.jsonl" "$row"
+}
+
+# df_profile_hook_exit — opt-in (DEVFLOW_HOOK_PROFILE=1) hook timing logger (.devflow-metrics/hooks.jsonl).
+df_profile_hook_exit() {
+  local rc=$?
+  [ "${DEVFLOW_HOOK_PROFILE:-0}" = "1" ] || return $rc
+  [ "${_DF_PROFILING_DONE:-0}" -eq 0 ] || return $rc
+  _DF_PROFILING_DONE=1
+  [[ "${DF_HOOK_START_MS:-}" =~ ^[0-9]+$ ]] || return $rc
+  local end_ms dur ts sync_flag hook_name row
+  end_ms=$(df_now_ms 2>/dev/null || echo "")
+  [[ "$end_ms" =~ ^[0-9]+$ ]] || return $rc
+  dur=$(( end_ms - DF_HOOK_START_MS ))
+  [ "$dur" -lt 0 ] && dur=0
+  ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "")
+  hook_name="${DF_HOOK_NAME:-$(basename "$0" 2>/dev/null || echo hook)}"
+  case "$hook_name" in
+    observe.sh|session-start-learnings.sh|post-edit-instinct-context.sh|post-task-create.sh|post-fetch-cache.sh|stop-debug-check.sh|stop-learn-distill.sh|stop-metrics.sh)
+      sync_flag=false ;;
+    *)
+      sync_flag=true ;;
+  esac
+  if [ -n "${DEVFLOW_HOOK_SYNC:-}" ]; then
+    [ "$DEVFLOW_HOOK_SYNC" = "true" ] && sync_flag=true || sync_flag=false
+  fi
+  row=$(jq -cn \
+    --arg ts "$ts" --arg hook "$hook_name" --arg event "${DF_EVENT:-}" \
+    --argjson duration_ms "$dur" --argjson sync "$sync_flag" \
+    '{ts:$ts, hook:$hook, event:$event, duration_ms:$duration_ms, sync:$sync}
+     | with_entries(select(.value != ""))' 2>/dev/null || true)
+  [ -n "$row" ] && df_metric hooks "$row" 2>/dev/null || true
+  return $rc
+}
+
+DF_PRICING_VERSION="2026-12-04"
+
+# df_resolve_feature_attr — sets DF_ATTR_FEATURE and DF_ATTR_SOURCE ("branch" | "state").
+# Prefers git branch matching <type>/NNN_<name> (worktree-safe), else .devflow-state.json.
+df_resolve_feature_attr() {
+  DF_ATTR_FEATURE="" DF_ATTR_SOURCE=""
+  local ws="${DF_WORKSPACE:-.}" br="" st="${DEVFLOW_STATE_FILE:-}"
+  [ -n "$st" ] || st="$ws/.devflow-state.json"
+  br=$(git -C "$ws" branch --show-current 2>/dev/null || true)
+  case "$br" in
+    feat/[0-9][0-9][0-9]_*|fix/[0-9][0-9][0-9]_*|chore/[0-9][0-9][0-9]_*|doc/[0-9][0-9][0-9]_*|perf/[0-9][0-9][0-9]_*)
+      DF_ATTR_FEATURE="${br#*/}"
+      DF_ATTR_SOURCE="branch"
+      return 0
+      ;;
+  esac
+  if [ -f "$st" ] && command -v jq >/dev/null 2>&1; then
+    DF_ATTR_FEATURE=$(jq -r '.feature // .active_feature // empty' "$st" 2>/dev/null || true)
+    [ -n "$DF_ATTR_FEATURE" ] && DF_ATTR_SOURCE="state"
+  fi
+  return 0
+}
+
+# df_envelope_json <json_row> [source_hint] — attach Telemetry Schema v2 envelope fields.
+df_envelope_json() {
+  local raw="$1" hint="${2:-}"
+  command -v jq >/dev/null 2>&1 || { printf '%s' "$raw"; return 0; }
+  local ws="${DF_WORKSPACE:-.}"
+  local run_file="${DEVFLOW_RUN_FILE:-$ws/.devflow-run.json}"
+  local run_id="" host="${DF_HOST:-}" pv="" feat="" fsrc=""
+  if [ -z "$host" ]; then
+    if [ -n "${CLAUDECODE:-}" ]; then host="claude"
+    elif [ -n "${ANTIGRAVITY_CONVERSATION_ID:-}" ]; then host="antigravity"
+    fi
+  fi
+  pv=$(df_plugin_version 2>/dev/null || true)
+  [ -f "$run_file" ] && run_id=$(jq -r '.run_id // empty' "$run_file" 2>/dev/null || true)
+  df_resolve_feature_attr
+  feat="$DF_ATTR_FEATURE"
+  fsrc="$DF_ATTR_SOURCE"
+  jq -cn \
+    --argjson row "$raw" \
+    --arg host "$host" \
+    --arg pver "$pv" \
+    --arg run_id "$run_id" \
+    --arg feat "$feat" \
+    --arg fsrc "$fsrc" \
+    --arg hint "$hint" \
+    --arg price_v "$DF_PRICING_VERSION" \
+    '
+    ($row.feature // "") as $rf |
+    (if $hint == "artifact" and $rf != "" then
+       {feature: $rf, feature_source: "artifact"}
+     elif $fsrc == "branch" and $feat != "" then
+       {feature: $feat, feature_source: "branch"}
+     elif $rf != "" then
+       {feature: $rf, feature_source: ($row.feature_source // (if $fsrc != "" then $fsrc else "state" end))}
+     elif $feat != "" then
+       {feature: $feat, feature_source: $fsrc}
+     else {} end) as $fattr |
+    (
+      {
+        schema: ($row.schema // 2),
+        plugin_version: ($row.plugin_version // (if $pver != "" then $pver else null end)),
+        host: ($row.host // (if $host != "" then $host else null end)),
+        run_id: ($row.run_id // (if $run_id != "" then $run_id else null end))
+      }
+      + $row
+      + $fattr
+      + (if ($row | has("estimated_cost_usd")) and ($row.estimated_cost_usd != null)
+         then {pricing_version: ($row.pricing_version // $price_v)} else {} end)
+    )
+    | with_entries(select(.value != null and .value != ""))
+    ' 2>/dev/null || printf '%s' "$raw"
 }
 
 # df_now_ms — wall clock in milliseconds (bash 5 EPOCHREALTIME, else perl, else seconds).
@@ -242,13 +397,19 @@ df_estimate_cost() {
     *opus*)   key="opus" ;;
     *sonnet*) key="sonnet" ;;
     *haiku*)  key="haiku" ;;
+    *gemini*flash-lite*|*gemini*flash_lite*) key="gemini_flash_lite" ;;
+    *gemini*flash*) key="gemini_flash" ;;
+    *gemini*pro*|*gemini*hydrogen*|*gemini*neon*|*gemini*carbon*) key="gemini_pro" ;;
     *) printf 'null'; return 0 ;;
   esac
   local pricing='{
     "fable":  {"in": 10,  "out": 50,  "cache_write": 12.5,  "cache_read": 0.25},
     "opus":   {"in": 4,   "out": 20,  "cache_write": 5,     "cache_read": 0.2},
     "sonnet": {"in": 2,   "out": 10,  "cache_write": 2.5,   "cache_read": 0.2},
-    "haiku":  {"in": 0.1, "out": 0.5, "cache_write": 0.125, "cache_read": 0.01}
+    "haiku":  {"in": 0.1, "out": 0.5, "cache_write": 0.125, "cache_read": 0.01},
+    "gemini_pro":        {"in": 1.25, "out": 10,   "cache_write": 1.25, "cache_read": 0.3125},
+    "gemini_flash":      {"in": 0.3,  "out": 2.5,  "cache_write": 0.3,  "cache_read": 0.075},
+    "gemini_flash_lite": {"in": 0.1,  "out": 0.4,  "cache_write": 0.1,  "cache_read": 0.025}
   }'
   cost=$(jq -n --argjson p "${DEVFLOW_PRICING_JSON:-$pricing}" --arg k "$key" \
     --argjson i "${2:-0}" --argjson o "${3:-0}" --argjson cw "${4:-0}" --argjson cr "${5:-0}" \
@@ -257,4 +418,102 @@ df_estimate_cost() {
        else ($i * $r.in + $o * $r.out + $cw * ($r.cache_write // $r.in) + $cr * ($r.cache_read // ($r.in / 10))) / 1000000
        end' 2>/dev/null) || cost=""
   printf '%s' "${cost:-null}"
+}
+
+# ── Config commands (ADR 0024) ────────────────────────────────────────────────
+# df_config_apps — prints "name|path" rows from devflow/config.md ## Apps table.
+df_config_apps() {
+  local cfg="${DEVFLOW_CONFIG_FILE:-${DF_WORKSPACE:-.}/devflow/config.md}"
+  [ -f "$cfg" ] && grep -q '^## Apps' "$cfg" || return 1
+  awk -F'|' '
+    function trim(s) { gsub(/^[[:space:]`]+|[[:space:]`]+$/, "", s); return s }
+    /^## Apps[[:space:]]*$/ { on=1; next }
+    on && /^## / { exit }
+    on && /^\|/ {
+      n = trim($2); p = trim($3)
+      if (n == "" || n == "App" || n ~ /^-+$/) next
+      gsub(/^\.\//, "", p); gsub(/\/+$/, "", p)
+      if (p != "") print n "|" p
+    }
+  ' "$cfg" 2>/dev/null
+}
+
+# df_config_app_for_path <rel_path> — prints matching app name (longest Path prefix).
+df_config_app_for_path() {
+  local rel="${1#./}" best_app="" best_len=0 name path
+  while IFS='|' read -r name path; do
+    [ -n "$name" ] && [ -n "$path" ] || continue
+    case "$rel" in
+      "$path"|"$path"/*)
+        if [ "${#path}" -gt "$best_len" ]; then
+          best_app="$name"; best_len=${#path}
+        fi
+        ;;
+    esac
+  done < <(df_config_apps || true)
+  [ -n "$best_app" ] || return 1
+  printf '%s' "$best_app"
+}
+
+# df_config_cmd <key> [app] — read stack command/setting from devflow/config.md ## Commands.
+# Missing section, missing key, or placeholder (`—`, `-`, `none`, `n/a`, `[TODO...`)
+# returns 1 with empty stdout ("skip", never guess).
+df_config_cmd() {
+  local key="$1" app="${2:-}"
+  local cfg="${DEVFLOW_CONFIG_FILE:-${DF_WORKSPACE:-.}/devflow/config.md}"
+  [ -n "$key" ] && [ -f "$cfg" ] || return 1
+  local val
+  val=$(awk -v k="$key" -v app="$app" '
+    function trim(s) {
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", s)
+      gsub(/^`|`$/, "", s)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", s)
+      return s
+    }
+    BEGIN { in_cmd=0; cur_app=""; top_val=""; app_val="" }
+    /^## Commands[[:space:]]*$/ { in_cmd=1; cur_app=""; next }
+    in_cmd && /^## / { exit }
+    !in_cmd { next }
+    /^### / {
+      h = substr($0, 5)
+      sub(/^App:[[:space:]]*/, "", h)
+      sub(/[[:space:]]*\(.*$/, "", h)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", h)
+      cur_app = h
+      next
+    }
+    /^\|/ {
+      n = split($0, cols, /\|/)
+      if (n < 3) next
+      ck = trim(cols[2]); cv = trim(cols[3])
+      if (ck == "" || ck == "Key" || ck ~ /^-+$/) next
+      if (ck == k) {
+        if (app != "" && cur_app == app && app_val == "") app_val = cv
+        else if (cur_app == "" && top_val == "") top_val = cv
+      }
+      next
+    }
+    /^[[:space:]]*(-[[:space:]]*)?[A-Za-z0-9_-]+:[[:space:]]*/ {
+      line = $0
+      sub(/^[[:space:]]*(-[[:space:]]*)?/, "", line)
+      idx = index(line, ":")
+      ck = trim(substr(line, 1, idx - 1))
+      cv = trim(substr(line, idx + 1))
+      sub(/[[:space:]]*<!--.*$/, "", cv); cv = trim(cv)
+      if (ck == k) {
+        if (app != "" && cur_app == app && app_val == "") app_val = cv
+        else if (cur_app == "" && top_val == "") top_val = cv
+      }
+    }
+    END {
+      out = (app != "" && app_val != "") ? app_val : top_val
+      print out
+    }
+  ' "$cfg" 2>/dev/null)
+  case "$val" in
+    ""|"—"|"-") return 1 ;;
+    none|n/a|N/A|"[TODO"*) return 1 ;;
+  esac
+  printf '%s' "$val"
+  return 0
 }

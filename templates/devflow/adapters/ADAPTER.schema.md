@@ -24,11 +24,14 @@ adapters/<adapter>/
 │   └── pr.md                   # devflow.pr
 ├── templates/                  # Scaffolding templates applied by devflow.setup
 │   ├── AGENTS.template.md      # Consumer root AGENTS.md template
+│   ├── ARCHITECTURE.template.md# System/app architecture overview + Mermaid template
 │   ├── REGISTRY.template.md    # Shared patterns and conventions
 │   ├── CONSTITUTION.template.md# Architecture & layout baseline
+│   ├── UI-GUIDELINES.template.md # [O] Stack UI implementation guidelines (required when ADAPTER.md says **UI adapter:** yes)
 │   └── PRODUCT.template.md     # [O] Product status template (fallback in devflow-setup)
+├── scripts/                    # [O] Deterministic adapter check scripts (check-<adapter>.sh wrapper, check-*.sh, test-*.sh)
 └── skills/                     # Stack-specific technology skills
-    └── <stack>-<topic>/SKILL.md
+    └── <stack>-<topic>/SKILL.md  (+ optional scripts/check-*.sh)
 ```
 
 > **Why modular?** Rather than loading a monolithic `ADAPTER.md` in every prompt, pipeline skills (`devflow-plan`, `devflow-implement`, etc.) load only the core `ADAPTER.md` plus their specific `steps/<step>.md`. This saves tokens and keeps prompt context focused.
@@ -42,6 +45,7 @@ Loaded by all pipeline skills immediately after adapter resolution.
 | Section / Element | Expected Heading / Key | Type | Consumer Skill | Notes |
 | --- | --- | :---: | --- | --- |
 | Version line | `**Verified against:** <pkg>@<x.y>, … (YYYY-MM-DD)` under the title | `[R]` | `scripts/check-adapter-versions.sh` | npm names; `pub:<name>` for pub.dev, `sdk:<name>` for SDKs (not checked) |
+| UI flag | `**UI adapter:** yes\|no` line under the version line | `[R]` | `scripts/validate-adapters.sh`, `devflow.setup` (Step 7d design context) | Single source of truth for "UI adapter": `yes` makes `templates/UI-GUIDELINES.template.md` required and enables the design context in setup. Do not keep separate lists of UI stacks |
 | Technology skills table | `## Technology skills` | `[R]` | All steps | Table mapping feature type / concern → `@devflow/adapters/<adapter>/skills/<skill>/SKILL.md` |
 | MCP baseline | `## MCP` | `[R]` | `devflow.setup`, `plan`, `implement` | Universal baseline + stack core tools + conditional infrastructure |
 | Step files index | `## Step files` | `[R]` | All steps | Table mapping step (`setup`, `plan`, `implement`, `beautify`, `test`, `pr`) → `steps/<step>.md` |
@@ -57,7 +61,8 @@ Loaded only by the corresponding pipeline skill.
 
 | Section | Expected Heading / Key | Type | Notes |
 | --- | --- | :---: | --- |
-| Setup templates | `## Setup: templates` | `[R]` | Relative or `@devflow/...` paths to `AGENTS.template.md` and `REGISTRY.template.md` |
+| Setup templates | `## Setup: templates` | `[R]` | Relative or `@devflow/...` paths to the adapter templates (`AGENTS`, `ARCHITECTURE`, `REGISTRY`, `CONSTITUTION`, plus `UI-GUIDELINES` for UI adapters) |
+| Config commands | `## Setup: config commands` | `[R]` | `\| Key \| Value \|` table with rows `format`, `lint`, `analyze`, `test`, `debug-pattern`, `protected-configs`, `dev-port` (`—` disables a key). `devflow.setup` writes it into `devflow/config.md` → `## Commands`, read by `stop-format-typecheck.sh`, `stop-debug-check.sh`, `pre-config-protect.sh` and `devflow-state.sh config-cmd` |
 | Setup dependencies | `## Setup dependencies` | `[O]` | Authoritative runtime and dev dependencies auto-installed or verified |
 
 ### `steps/plan.md` (Consumer: `devflow.plan`)
@@ -117,8 +122,10 @@ Applied by `devflow.setup` during consumer project initialization.
 | Template | Type | Purpose |
 | --- | :---: | --- |
 | `AGENTS.template.md` | `[R]` | Operating rules, required MCP baseline, and active technology skill pointers |
+| `ARCHITECTURE.template.md` | `[R]` | Technical architecture overview, Mermaid component diagram (~20 nodes max), and boundaries |
 | `REGISTRY.template.md` | `[R]` | Stack-specific shared patterns, architecture rules, and folder conventions |
 | `CONSTITUTION.template.md` | `[R]` | Core stack declarations, architecture layers, and non-negotiable principles |
+| `UI-GUIDELINES.template.md` | `[O]` | Required when `ADAPTER.md` declares `**UI adapter:** yes` (today `angular`, `flutter`, `nextjs`) — token-to-code mapping, shared library, states, a11y |
 | `PRODUCT.template.md` | `[O]` | Initial product status and feature registry template |
 
 ---
@@ -134,6 +141,18 @@ Each adapter must provide focused technology skills referenced in its `ADAPTER.m
 
 ---
 
+## 5. Adapter scripts: `scripts/` `[O]`
+
+Optional deterministic checks for the stack, run by agents and skills, never by the pipeline contract itself:
+
+- `scripts/check-<adapter>.sh` — wrapper running all the adapter's checks; supports `--rule <skill>` and `--warn` (exit 0 even on findings).
+- `scripts/check-*.sh` — single checks (e.g. `check-boundaries.sh`). Exit codes: `0` clean, `1` violations, `2` usage error.
+- `scripts/test-*.sh` — positive/negative fixtures for the scripts above; run by `templates/devflow/scripts/run-hook-tests.sh` and stripped from the build.
+
+Skill-level checks live in `skills/<skill>/scripts/check-*.sh` and are named in that skill's `SKILL.md`. `validate-adapters.sh` does not require any of these.
+
+---
+
 ## Completeness & Validation
 
 When adding a new adapter or modifying an existing one, run the adapter validator:
@@ -142,6 +161,8 @@ When adding a new adapter or modifying an existing one, run the adapter validato
 # Validate all adapters against this schema
 bash templates/devflow/scripts/validate-adapters.sh
 
-# Run strict validation (checks threshold formats, non-empty code blocks, etc.)
+# Strict mode: adds WARNINGS only (exit code unchanged) — numeric
+# 'test-coverage-threshold: NN', '{{mcp-baseline}}' in AGENTS.template.md,
+# no empty ```bash blocks in implement/test/pr step files
 bash templates/devflow/scripts/validate-adapters.sh --strict
 ```

@@ -11,7 +11,7 @@ Replaces per-skill "retry 3× then stop" clauses. Bounded at every level — no 
 | **2 — Debug mode** | 3 failed attempts | Stop patching. Read **full** error output. Form ONE explicit hypothesis. Design minimal probe (log line, isolated run, single-file test). Max **2 hypotheses** |
 | **3 — Re-approach** | 2 failed hypotheses | Reread `task.md` + `plan.md`. Question the plan step — wrong file order, missing dependency, flawed local decision. For a deviation **confined to the current entry**, log in `plan.md` → `## Deviations` the moment settled |
 | **4 — Decompose** | Re-approach fails | Split current slice into smaller sub-steps in `plan.md` **File List** (user approves). Retry smallest step first. **Run mode:** no approval channel — skip to Level 5 (re-planning is a human decision) |
-| **5 — Block** | Identical error text across 2 consecutive rounds, or Level 4 exhausted | Set `plan.md` `**Status:** blocked`. Emit stuck-report (below). Hand to user. Never falsify progress |
+| **5 — Block** | Identical error text across 2 consecutive rounds, or Level 4 exhausted | Set `plan.md` `**Status:** blocked` (`devflow-state.sh set plan blocked`). Write stuck-report to `handoff.md` (`devflow-state.sh handoff write [F] --step <step> --next devflow.resume --reason blocked --body -`), AND emit stuck-report to user. Never falsify progress |
 
 ## Level rules
 
@@ -24,6 +24,8 @@ Replaces per-skill "retry 3× then stop" clauses. Bounded at every level — no 
 
 ## Stuck-report format (Level 5)
 
+Persist in `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <step> --next devflow.resume --reason blocked --body -` (so `devflow.resume` finds it across restarts) **and** emit to the user:
+
 ```text
 🛑 BLOCKED: [step] on [feature]
 
@@ -33,12 +35,15 @@ Tried:      [bullet per approach + why it failed]
 Suspicion:  [best current theory, marked as unverified]
 Plan state: [done]/[pending] counts; deviations logged: [yes/no]
 Edits:      [each touched file → keep | discard (reason); never reverted automatically]
+Playbook candidate: [AP-NNN title (scope · fix) | none]
 
 Options:
   1. [most promising manual intervention]
   2. [alternative — e.g. re-plan the slice]
   3. Waive this step with documented exception
 ```
+
+When `Playbook candidate` identifies a known, reproducible AI anti-pattern (and `devflow/playbook.md` exists), record it automatically (`--status candidate --source ladder`).
 
 ## Cross-model rescue & Subtask Tier Auto-Escalation
 

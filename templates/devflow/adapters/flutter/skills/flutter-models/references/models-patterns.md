@@ -2,6 +2,13 @@
 
 Rules live in `../SKILL.md`; this file holds one example per decision.
 
+## Contents
+- [Entity + mock()](#entity--mock-domain)
+- [DTO](#dto-data)
+- [Mapper](#mapper-data)
+- [Enum with wire value](#enum-with-wire-value)
+- [Failure union, Result, contract](#failure-union-result-contract)
+
 ## Entity + `mock()` (domain)
 
 ```dart

@@ -2,6 +2,14 @@
 
 Loaded on demand from `../SKILL.md`. One example per decision. Caching API changes often: check current docs with Context7 before writing `'use cache'` / `cacheLife` / `cacheTag` code.
 
+## Contents
+- [Cached data function](#cached-data-function)
+- [Uncached data streams behind Suspense](#uncached-data-streams-behind-suspense)
+- [Server Action](#server-action--validate-mutate-invalidate-typed-result)
+- [Rethrow framework errors inside catch](#rethrow-framework-errors-inside-catch)
+- [Route Handler](#route-handler--one-status-for-invalid-body)
+- [Server Action vs Route Handler](#server-action-vs-route-handler)
+
 ## Cached data function
 
 ```ts

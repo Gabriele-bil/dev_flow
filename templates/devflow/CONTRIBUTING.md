@@ -47,6 +47,17 @@ Optional (add when needed):
 
 - `## Completion checklist` — exit criteria before notify step
 
+## Skill Directory Structure
+
+Each skill lives in `skills/<name>/` (or `adapters/<stack>/skills/<name>/`) with `SKILL.md` (<250 lines core, <100 lines adapter) and only the subdirectories that hold real files cited by `SKILL.md` (never empty folders):
+
+| Directory | Contents | Rule |
+| --- | --- | --- |
+| `references/` | On-demand docs (`anti-patterns.md`, protocols, criteria, stack patterns) | One level deep from `SKILL.md`; TOC above 100 lines; `SKILL.md` states when to read |
+| `scripts/` | Deterministic executable code (`<action>.sh`, `check-<output>.sh`) | `set -euo pipefail`, `--help`, dependency guards (`jq`/`yq`/`gh`), exit 0/1/2 |
+| `assets/` | Output templates (`*-template.*`), report formats, code skeletons | Copied/filled into output, never `*-template.*` inside `references/` |
+| Plugin-level `references/`, `scripts/`, `assets/` | Shared across 2+ skills/agents/hooks | Skills never read files inside another skill (`@devflow/skills/<other>/references\|assets\|scripts/`); shared files move to plugin level |
+
 ## Adding an Adapter Skill
 
 Location: `devflow/adapters/<adapter>/skills/<adapter>-<domain>/SKILL.md`
@@ -99,7 +110,7 @@ DevFlow supports monorepos with multiple applications, each on its own adapter. 
 
 **Paths.** Plugin files are written `@devflow/<references|adapters|skills|agents|scripts>/…`; consumer files without `@` (`devflow/features/…`) except `@devflow/config.md`. The build rewrites plugin paths per host (`scripts/builders/build-claude.sh` → `${CLAUDE_PLUGIN_ROOT}/…` in skills, commands and agents, plus a "Plugin root" note for files read later; `scripts/builders/build-antigravity.sh` → the fixed agy install path everywhere). Never hardcode `templates/devflow/…` or `dist/devflow/…` in a skill — those exist only in this repo. Run plugin scripts as `bash "@devflow/scripts/<name>.sh"`.
 
-**Scripts over prose.** Deterministic work both hosts must do identically — pipeline state, verification stamps, review packets — lives in `scripts/*.sh`, called as `bash "@devflow/scripts/<name>.sh" …`, never as shell or jq snippets the model copies. Scripts are portable bash (macOS bash 3.2 and Linux, no GNU-only flags, `jq` optional unless the command cannot work without it), print one compact line per result, and ship only when listed in `RUNTIME_SH` in `scripts/build-plugin.sh` (the build fails when a skill calls one that is not). Pipeline state: `scripts/devflow-state.sh` (`resolve`, `set`, `mark-done`, `checkpoint`, `sync`, `run`, `report`). Every checklist item and report count needs a source — a stamp line, a file, a script's output — or it does not belong in the checklist. Checks (format, lint, analyze, test, e2e, build): `scripts/verify-stamp.sh run <name> -- <cmd>` — one run per tree, so a contract never re-runs a check that already passed on the same code. Ship reviewers: `scripts/review-packet.sh` writes the one file every agent reads first.
+**Scripts over prose.** Deterministic work both hosts must do identically — pipeline state, verification stamps, review packets — lives in `scripts/*.sh`, called as `bash "@devflow/scripts/<name>.sh" …`, never as shell or jq snippets the model copies. Scripts are portable bash (macOS bash 3.2 and Linux, no GNU-only flags, `jq` optional unless the command cannot work without it), print one compact line per result, and ship only when listed in `RUNTIME_SH` in `scripts/build-plugin.sh` (the build fails when a skill calls one that is not). Pipeline state: `scripts/devflow-state.sh` (`resolve`, `set`, `mark-done`, `checkpoint`, `sync`, `run`, `report`). Every checklist item and report count needs a source — a stamp line, a file, a script's output — or it does not belong in the checklist. Checks (format, lint, analyze, test, e2e, build): `scripts/verify-stamp.sh run <name> -- <cmd>` — one run per tree, so a contract never re-runs a check that already passed on the same code. Ship reviewers: `skills/devflow-ship/scripts/review-packet.sh` writes the one file every agent reads first.
 
 ## Common Rationalizations (when writing skills)
 
@@ -119,7 +130,7 @@ Drop: articles (`a`, `the`, `an`), hedging (`should`, `might`, `consider`, `try`
 Keep: technical terms exact, file paths exact, commands exact, all verbs, negations, conditions.
 
 **Wrong:** "You should consider reading the constitution file before starting to implement any code"
-**Right:** "Read `constitution.md` before implement"
+**Right:** "Read `devflow/context/constitution.md` before implement"
 
 **Wrong:** "It might be a good idea to avoid hardcoding color values in your components"
 **Right:** "No hardcoded color values — use design-system tokens"
@@ -131,6 +142,13 @@ Keep: technical terms exact, file paths exact, commands exact, all verbs, negati
 - Verify YAML frontmatter valid after edits
 - Update `## I/O Reference` if reads or writes change
 - New rationalization entry requires factual counter — not restatement of problem
+
+### Evidence-driven skill edits
+
+- Cite the `devflow.metrics` or `devflow.metrics --retro` evidence that motivates the change
+- Prefer the minimal invariant patch over a broad rewrite
+- Never generalise from one run, and never weaken a gate to make a metric look better
+- Check regressions against the base ref with `bash templates/devflow/scripts/validate-skills.sh --strict --base <git-ref>` (catches shrinks below ⅓, lost `@devflow/…` references or `$ARGUMENTS`, and dropped required sections)
 
 ## Adding Hooks
 
@@ -173,7 +191,7 @@ Antigravity also has `PreInvocation` / `PostInvocation` (per model call). Payloa
 - Shared files (`.devflow-state.json`, counters, JSONL logs) only through `df_json_update` / `df_append` (locked + atomic — async hooks and parallel tool calls run concurrently); cap logs with `df_rotate`
 - Hook-owned counters/timing live in `.devflow-observe-state.json`; `.devflow-state.json` belongs to the pipeline (schema: `references/state-machine.md`)
 - Async hooks: `"async": true` in hooks.json (Claude Code does not enforce `timeout` on async hooks)
-- Optional tools (`yq`, `timeout`/`gtimeout`, `curl`): check with `command -v` and degrade silently; add them to `scripts/doctor.sh`
+- Optional tools (`yq`, `timeout`/`gtimeout`, `curl`): check with `command -v` and degrade silently; add them to `skills/devflow-doctor/scripts/doctor.sh`
 - Runtime artefacts: `df_gitignore <entry...>`
 - Telemetry: `df_metric <name> <json-row>` appends to `.devflow-metrics/<name>.jsonl` (gitignored folder, rotation, `DEVFLOW_METRICS_DIR=off` included) — never a new root-level `.devflow-*.jsonl`. Sizes and names only, never prompt text, file content or tool output. Document new fields in `skills/devflow-metrics/references/telemetry-schema.md`
 
@@ -181,7 +199,7 @@ Antigravity also has `PreInvocation` / `PostInvocation` (per model call). Payloa
 
 ## Managed-Section Discipline (writes into consumer files)
 
-Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `constitution.md`, settings):
+Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `devflow/context/constitution.md`, settings):
 
 - Wrap owned content in `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->`
 - Re-run replaces exactly the fenced region; user head/tail content preserved byte-for-byte; never append second copy
@@ -197,3 +215,38 @@ Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `const
 - No vague advice skills — actionable workflows only
 - No reference material in `SKILL.md` over 100 lines — use `references/`
 - No adapter skills contradicting `ADAPTER.md` + `steps/*.md` — the adapter contract (core + step files) is SSOT for stack behavior
+
+## Architecture Decisions (Plugin ADRs)
+
+Contract changes to the plugin itself require an ADR (`NNNN-slug.md`) in `docs/adr/` (following [template.md](../../docs/adr/template.md) and indexed in [README.md](../../docs/adr/README.md)).
+
+Trigger list (ADR required when changing):
+- state machine (`references/state-machine.md`, `scripts/devflow-state.sh`)
+- consumer file layout (new artifacts, renames, deletions)
+- `hooks.json` events or sync/async nature
+- adapter interface (`ADAPTER.md`, `steps/*.md`)
+- host support or the builder (`scripts/builders/`)
+- public `devflow.*` commands added or removed (every `feat!` commit)
+- telemetry schema
+
+Not required for: rules inside a single skill, bugfixes, adapter technology skills, or documentation-only edits. Validate with `bash templates/devflow/scripts/validate-adrs.sh`.
+
+## Keeping Documentation Current
+
+The repo docs (`README.md`, `templates/devflow/README.md`, `docs/architecture.md`, `docs/flows/*.md`) describe the plugin source. Four checks keep them honest, all in CI (`build-verify.yml`):
+
+| Check | Catches | Command |
+| --- | --- | --- |
+| Doc → source | A doc cites a path, script or `devflow.*` command that no longer exists | `bash templates/devflow/scripts/validate-doc-links.sh` |
+| Source → doc | A skill, agent, hook, reference or script exists but no inventory doc names it; hardcoded test-result snapshots | `bash templates/devflow/scripts/validate-doc-coverage.sh` |
+| Change impact | A PR changes files a doc declares in its `covers:` frontmatter without updating that doc | `bash templates/devflow/scripts/check-doc-impact.sh [--base origin/main] [--strict]` |
+| Generated inventories | Counts and the `hooks.json` table are stale | `bash templates/devflow/scripts/docs-inventory.sh --check` (drop `--check` to regenerate) |
+
+Rules:
+
+- **Update the covering doc in the same PR.** Each `docs/flows/*.md` lists the sources it describes in `covers:`. If a change does not alter documented behavior (pure refactor, test-only), add `Docs-Impact: none` to a commit message; CI then skips the impact check for that PR.
+- **Never hand-write counts or inventories.** Put them in a `<!-- generated:<block> -->` … `<!-- /generated:<block> -->` block (`inventory-counts`, `hooks-table`) and run `docs-inventory.sh`. New block types are added to that script.
+- **No snapshots in prose.** No pass counts, validation dates or "results as of" sections: name the command that produces them.
+- **Inconsistencies go to GitHub issues, not into the docs.** A doc describes the current behavior; a mismatch you notice and cannot fix in the same PR becomes an issue, never a "Notes / inconsistencies" section (those rot).
+- **New component → inventory docs.** A new skill, agent, hook, reference or shared script must be named where `validate-doc-coverage.sh` expects it (the script prints the exact file).
+- **Semantic audit before each release.** The checks above prove presence, not accuracy. Before cutting a release, run a read-only audit of `docs/architecture.md` and `docs/flows/` against the source (one agent per 2–3 flow files, comparing each claim with the `SKILL.md` / script it describes) and fix what it finds.

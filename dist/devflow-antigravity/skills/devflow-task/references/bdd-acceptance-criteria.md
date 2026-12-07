@@ -54,3 +54,13 @@ For every asynchronous or stateful mutation:
 2. **Success State:** Observable confirmation, screen update, or navigation.
 3. **Failure State:** Clear, non-technical error notification and recovery/retry path available.
 4. **Empty State:** Clean fallback state displayed when queries return zero results.
+
+## Acceptance Criterion Tags (`[e2e]` / `[api]` / `[unit]`)
+
+Tag every active acceptance criterion line (`**AC-N (UC-M) [tag] — Title:**`) so `devflow.plan` (`## Test plan` + Slice 1 testability contract) and `devflow.test` (smoke E2E enforcement) know the verification target (ADR 0033):
+
+| Tag | When to use | Verification target |
+| --- | --- | --- |
+| `[e2e]` | User-facing UI interaction (click, form submit, navigation, visible screen flow) | Playwright / Maestro / Flutter `integration_test` |
+| `[api]` | Behavior observable at HTTP/RPC/action boundary without UI | Supertest / Playwright `request` / API integration test |
+| `[unit]` | Pure domain rule, calculation, parser, or state invariant with no external surface | Unit test |

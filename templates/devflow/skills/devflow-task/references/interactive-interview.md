@@ -33,7 +33,7 @@ When running in unattended or automated mode (`.devflow-run.json` present):
 
 - Do NOT pause or block on interactive questions (unless missing monorepo `**App:**`).
 - Auto-select the `(Recommended)` option as the defensible default.
-- Precedence order for defaults: repository precedent > `constitution.md` / `docs/product.md` > conservative / fail-closed design.
+- Precedence order for defaults: repository precedent > `devflow/context/constitution.md` / `devflow/context/product.md` > conservative / fail-closed design.
 - Record each assumed decision with its rationale in `task.md` (`## Notes` or `## Clarifications`) or `plan.md` (`## Decision flags`).
 
 ## Deep Architectural Grilling (optional external skill)

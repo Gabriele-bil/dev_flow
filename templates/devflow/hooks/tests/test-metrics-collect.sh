@@ -72,6 +72,17 @@ fixture "$d" claude/post-failure.json | run "$d" observe.sh post
 ROW=$(last "$d" tools)
 check "T3e: error diagnostics extracted (exit_code, category, msg)" \
   '[ "$(jq -r "[.is_error, .exit_code, .error_category, .error_msg] | join(\"|\")" <<<"$ROW")" = "true|1|test_failure|Exit code 1" ]'
+printf '{"at":"x","epoch":%s}\n' "$(date -u +%s)" > "$d/.devflow-red"
+fixture "$d" claude/post-failure.json | run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T3f: test failure under fresh RED marker → expected_fail_first" \
+  '[ "$(jq -r ".error_category" <<<"$ROW")" = "expected_fail_first" ]'
+printf '{"at":"x","epoch":%s}\n' "$(( $(date -u +%s) - 3600 ))" > "$d/.devflow-red"
+fixture "$d" claude/post-failure.json | run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T3g: expired RED marker ignored" \
+  '[ "$(jq -r ".error_category" <<<"$ROW")" = "test_failure" ]'
+rm -f "$d/.devflow-red"
 rm -rf "$d"
 
 # ── T4: Skill tool attributes the devflow command ───────────────────────────
@@ -88,6 +99,16 @@ fixture "$d" antigravity/post-tool-read.json | run "$d" observe.sh post
 ROW=$(last "$d" tools)
 check "T5: Antigravity tool row with host and duration" \
   '[ "$(jq -r ".host + \"|\" + (.duration_ms | type)" <<<"$ROW")" = "antigravity|number" ]'
+jq -cn --arg ws "$d" '{conversationId:"c1", workspacePaths:[$ws], stepIdx:9, toolCall:{name:"call_mcp_tool", args:{ServerName:"context7", ToolName:"query-docs"}}, error:""}' \
+  | DEVFLOW_EVENT=PostToolUse run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T5b: Antigravity lazy call_mcp_tool sets mcp_server" \
+  '[ "$(jq -r ".host + \"|\" + .mcp_server" <<<"$ROW")" = "antigravity|context7" ]'
+jq -cn --arg ws "$d" '{conversationId:"c1", workspacePaths:[$ws], stepIdx:10, toolCall:{name:"mcp_playwright_snapshot", args:{}}, error:""}' \
+  | DEVFLOW_EVENT=PostToolUse run "$d" observe.sh post
+ROW=$(last "$d" tools)
+check "T5c: Antigravity eager mcp tool sets mcp_server" \
+  '[ "$(jq -r ".host + \"|\" + .mcp_server" <<<"$ROW")" = "antigravity|playwright" ]'
 rm -rf "$d"
 
 # ── T6: subagent tokens, duration and cost from its own transcript ──────────

@@ -1,6 +1,6 @@
 ---
 name: nestjs-security
-description: Security headers, CSRF, guards, JWT auth, rate limiting, input validation (DTO classes or Standard Schema), output sanitization. Load when creating or refactoring main.ts, *.guard.ts, auth strategies, or any route accepting user input.
+description: "Secures NestJS APIs: security headers, CSRF, guards, JWT auth, rate limiting, input validation (DTO classes or Standard Schema) and output sanitization. Use when creating or refactoring main.ts, *.guard.ts, auth strategies or any route accepting user input."
 ---
 
 # Skill: NestJS Security
@@ -19,7 +19,7 @@ Project rules for the security baseline of a NestJS 12 app: bootstrap hardening,
 
 1. **Bootstrap hardening in `main.ts`**, right after `NestFactory.create()`, before `init`/`listen`:
    - `app.useSecurityHeaders()` — built-in headers (HSTS, CSP, …), removes `X-Powered-By`. Do not add the `helmet` package instead; tune options on this call.
-   - `app.enableCsrfProtection()` when any route authenticates by cookie/session. Built-in check is Fetch-Metadata/Origin based (not a token): `GET`/`HEAD`/`OPTIONS` must never change state; list cross-origin front-ends in `trustedOrigins`. Bearer-token-only APIs may skip it — record that in `constitution.md`.
+   - `app.enableCsrfProtection()` when any route authenticates by cookie/session. Built-in check is Fetch-Metadata/Origin based (not a token): `GET`/`HEAD`/`OPTIONS` must never change state; list cross-origin front-ends in `trustedOrigins`. Bearer-token-only APIs may skip it — record that in `devflow/context/constitution.md`.
 2. **Validate every input** per `ADAPTER.md` → Project choices. Never `@Body() body: any`, never raw `req.body`.
    - DTO classes: global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`; every field decorated; path ids through `ParseUUIDPipe`/`ParseIntPipe`.
    - Standard Schema: global `StandardSchemaValidationPipe`; `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema })`. Both pipes may be bound together — each only touches its own parameters.
@@ -34,5 +34,6 @@ Project rules for the security baseline of a NestJS 12 app: bootstrap hardening,
 | | |
 | --- | --- |
 | Invoked by | `devflow-implement` / `devflow-beautify` per `steps/implement.md` → skill load decision matrix |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md` |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/ADAPTER.md`, `references/security-patterns.md`, `assets/guard.ts`, `assets/main.security.ts` |
+| Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/nestjs/skills/nestjs-security/scripts/check-security.sh` |
 | Related | `nestjs-api-design` (response DTOs, pipes), `nestjs-error-handling` (auth failure shape), `nestjs-performance` (`main.ts` shutdown) |

@@ -1,6 +1,6 @@
 ---
 name: devflow-auto
-description: "Full-cycle autonomous delivery: turns a raw feature idea directly into an opened pull request via task, plan, implement, test, ship, and pr (beautify opt-in). Operates in total autonomy, choosing defensible defaults and documenting minor discrepancies in the pull request; halts only on major discrepancies (Critical blockers). Use when user runs devflow.auto or asks to deliver end to end from idea to PR automatically without pausing for questions."
+description: "Delivers a raw feature idea end to end as an opened pull request: chains task, plan, implement, test, ship and pr (beautify opt-in) in full autonomy, chooses defensible defaults, records minor discrepancies in the pull request and halts only on critical blockers. Use when the user runs devflow.auto or asks to go from idea to PR automatically without pausing for questions."
 argument-hint: "[idea-or-attached-context] [--app <name>] [--beautify]"
 disable-model-invocation: true
 ---
@@ -18,7 +18,7 @@ Run `/devflow-auto <idea> [--app <name>] [--beautify]`.
 
 ## Purpose
 
-End-to-end autonomous delivery from raw idea to opened PR. Same contract as `devflow.run` (`$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
+End-to-end autonomous delivery from raw idea to opened PR. Same contract as `devflow.run` (`${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
 
 ## Core Principles
 
@@ -26,7 +26,7 @@ End-to-end autonomous delivery from raw idea to opened PR. Same contract as `dev
 
 ## When NOT to Use
 
-- Idea maps to existing/planned feature in `docs/product.md` — `task.md` exists → `devflow.plan` or `devflow.run`
+- Idea maps to existing/planned feature in `devflow/context/product.md` — `task.md` exists → `devflow.plan` or `devflow.run`
 - Idea brainstorm-scale (no concrete problem or user) — `devflow-task` Step 3 routes it away; auto never defaults around it
 - User wants step-by-step review — individual commands
 - Interrupted run, blocked or corrupted state — `devflow.resume`
@@ -35,6 +35,7 @@ End-to-end autonomous delivery from raw idea to opened PR. Same contract as `dev
 
 Collected **before** arming — no user prompt after Step 0:
 
+- [ ] `devflow/config.md` has `**Layout version:** 3` (missing or `< 3` → stop: `Obsolete DevFlow layout → run /devflow-setup to upgrade`)
 - [ ] Idea text (or attached context) in `$ARGUMENTS` — empty → ask
 - [ ] No active `.devflow-run.json` — stale → ask user: delete (`run disarm`) or `devflow.resume`
 - [ ] Monorepo (`## Apps` table) → `--app` valid, or ask now — never guessed later
@@ -45,30 +46,24 @@ Any item fails → stop, report, do not arm.
 
 ### Step 0 - Arm
 
-Arm immediately (no confirmation): `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
+Arm immediately (no confirmation): `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
 
 ### Step 1 - Chain
 
-Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. Steps up to test run in `step-runner` subagents per `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md` → **Step dispatch** (groups for `devflow.auto`); ship and pr run here.
+**Staging the feature folder** (every commit below): `git add -- devflow/features/<feature>/ ':(exclude)devflow/features/<feature>/handoff.md' ':(exclude)devflow/features/<feature>/.handoffs' ':(glob,exclude)devflow/features/<feature>/.test-*'` — `handoff.md`, its archive and the test-author markers are runtime files, never committed (`state-machine.md` → Handoff file), even where `.gitignore` predates `devflow.setup`.
 
-1. `devflow-task` (arguments: the idea text, `--app`) → `devflow-plan` — **one** step-runner (group `task → plan`, feature `none yet`; the runner sets `run feature` after task). Plan Step 5b consistency check always runs: Critical → stop; Required → plan fix or waiver flag. Feature for the next dispatch = the `feature:` field of its `RESULT:` line.
-2. Middle pipeline — `devflow-run` Step 1 chain rules, `--from implement --until ship`: implement → (beautify, only with `--beautify`) → test (incl. Step 6b) dispatched, then `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-ship/SKILL.md` here.
-3. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `$HOME/.gemini/antigravity-cli/plugins/devflow/skills/devflow-pr/SKILL.md`; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. In `devflow-pr` Step 6, after PR creation and setting terminal statuses (`plan` `pr-opened`, `task` `done`), a follow-up commit and push (`chore: update task and plan status to pr-opened`) is performed so the PR includes the final status.
+Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. `task`, `plan`, optional `beautify`, and `test` execution/verification run in `step-runner` subagents (passing `Handoff: devflow/features/<feature>/handoff.md` when present); `implement` (waves via `slice-implementer` + `doc-keeper`), `test-author`, reviewers, `ship`, and `pr` execute from the orchestrator per `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md` → **Step dispatch** (on Antigravity, track stages live with `update_steps` when available). After every completed dispatch keep the recovery handoff current (`devflow-state.sh handoff refresh` when the step-runner left an unconsumed one, else `handoff write --reason planned-boundary`); under host context pressure `devflow.auto` continues through host compaction (D9) instead of stopping.
 
-### Step 2 - Ensure clean tree, disarm + report
+1. `devflow-task` (arguments: idea text, `--app`) — own `step-runner` (feature `none yet`; runner sets `run feature` after task). After `RESULT: ok`, if `task-reviewer` trigger applies (`devflow-task` Step 5b: ≥ 3 use cases or attached file/ticket), launch `${DEVFLOW_PLUGIN_ROOT}/agents/task-reviewer.md` here (+ `${DEVFLOW_PLUGIN_ROOT}/agents/finding-validator.md` on `required` findings): `CONFIRMED (proven)` → re-dispatch `step-runner` (`devflow-task`) to apply fixes; `CONFIRMED (suspected)` → defensible default in `task.md` `## Assumptions & Risks`. Commit `devflow/features/<feature>/` (and `devflow/context/product.md` if changed) and push feature branch (`task.md` `**Branch:**`).
+2. `devflow-plan` (arguments: `devflow/features/<feature>/task.md`, `Handoff:` if present) — own `step-runner`. Plan Step 5b consistency check runs (optional interactively, always run in run mode — `devflow-plan` Step 5b): Critical → stop; Required → plan fix or waiver flag. After `RESULT: ok`, if `plan-reviewer` trigger applies (`devflow-plan` Step 4f: `plan.md` `**Complexity:**` is `standard` or `thorough`), launch `${DEVFLOW_PLUGIN_ROOT}/agents/plan-reviewer.md` here (`model: opus` on `thorough`, + `${DEVFLOW_PLUGIN_ROOT}/agents/finding-validator.md` on `critical`/`major`): `CONFIRMED` `critical` → stop (major discrepancy); `CONFIRMED` `major` → re-dispatch `step-runner` to fix `plan.md` or record waiver in `## Decision flags` (max 2 rounds; unresolved critical/major after round 2 → stop). Commit `devflow/features/<feature>/` and push feature branch.
+3. Middle pipeline (`devflow-run` Step 1 chain rules, `--from implement --until ship`) — run `devflow-implement` in orchestrator (`slice-implementer` waves + `doc-keeper` Step 7c), optional `devflow-beautify` (`step-runner` with `--beautify` only), then `test-author` (`test-brief.sh` + register, arbitrating failed disputes max 2 rounds) + `devflow-test` (`step-runner` for suite, `test-brief.sh audit`, Step 6b). After **each** completed phase (`implement`, `beautify`, `test`) writes status, orchestrator stages expected files (`plan.md` File List + `## Docs` sync/managed targets + `.test-owned` tests + `devflow/features/<feature>/` minus runtime files, never `git add .` or `--no-verify`), commits to feature branch, and pushes (failing pre-commit hook → `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md`). Then execute `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-ship/SKILL.md` here (recording confirmed Step 4b findings as `candidate` entries in `devflow/playbook.md`, max 3/feature); commit and push any remaining tracked changes after `shipped` status is written.
+4. Ship gate passes (or loop cap reached with exceptions flagged) → `devflow-ship` Step 5 executes `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/SKILL.md` once at end; PR body carries `## Autonomous Decisions & Discrepancies` from `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`. `devflow-pr` commits only if dirty, pushes only if ahead, opens PR, sets terminal statuses (`plan` `pr-opened`, `task` `done`), and performs the single final status commit and push.
 
-Verify clean working tree: if any status or pipeline files (`plan.md`, `task.md`, `devflow/features/[NNN]_[feature-name]/`) were modified and remain uncommitted, stage them, commit (`chore: update task and plan status to pr-opened`), and push to the feature branch so that the PR contains the final statuses and zero modified files remain at the end of `devflow.auto`.
+### Step 2 - Verify clean tree, disarm + report
 
-Disarm on every exit path: `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" run disarm`. Then `bash "$HOME/.gemini/antigravity-cli/plugins/devflow/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed; skip when no `task.md` was written). Report:
+Verify clean working tree (`git status --porcelain`): `devflow-pr` Step 6 already committed and pushed terminal statuses (`pr-opened`/`done`), so never perform a duplicate status commit here; if unexpected dirty files remain (e.g. stopped mid-run or unstaged artifacts), list them in the final report.
 
-```text
-🤖 devflow.auto [complete: idea → PR opened | stopped at <step>: <major discrepancy>]
-
-Branch:        [type]/[NNN]_[feature-name]   PR: [URL, when opened]
-Steps:         task · plan · implement · [beautify] · test · ship · pr  [✅/⏭/❌ each]
-[report lines, as printed]
-[Blocker + action required, when stopped — continue with devflow.resume or interactive commands]
-```
+Disarm on every exit path: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" run disarm`. Then `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" report` (computed Feature, Files, Checks, Verification, Flags lines — paste as printed). Run stopped before `task.md` existed (no feature resolved, `report` would exit 1) → skip the script and emit `Feature: none (stopped before task.md)` with the stop reason as the only report line. Emit report using `${DEVFLOW_PLUGIN_ROOT}/assets/run-report.md`.
 
 ## Anti-Patterns
 
@@ -76,7 +71,7 @@ Steps:         task · plan · implement · [beautify] · test · ship · pr  [�
 | --- | --- |
 | Asking the user mid-chain | Collect idea/app/stale-marker decisions before Step 0 |
 | Silent defaults | Every autonomous choice → `## Decision flags` → PR body |
-| Leaving modified `plan.md` or `task.md` at end of run | Commit and push status updates to the feature branch so worktree is clean |
+| Leaving modified `plan.md` or `task.md` at end of run | Commit/push at step boundaries (`devflow-auto`), and let `devflow-pr` Step 6 do the single terminal status commit |
 
 Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
 
@@ -84,8 +79,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `$HOME/.gemini/antigravity-cli/plugins/devflow/references/run-mode.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/state-machine.md` (handoff format), `$HOME/.gemini/antigravity-cli/plugins/devflow/references/escalation-ladder.md`, `$HOME/.gemini/antigravity-cli/plugins/devflow/references/adapter-resolution.md` |
-| Executes | `devflow-task` → `devflow-plan` (one step-runner), then `devflow-run` chain (`devflow-implement`, `devflow-beautify` with `--beautify`, `devflow-test`, `devflow-ship`) → `devflow-pr` |
-| Writes | `.devflow-run.json` (armed Step 0, `feature` set by the step-runner after task, deleted Step 2); feature artifacts via chained skills |
+| Reads | `${DEVFLOW_PLUGIN_ROOT}/references/run-mode.md`, `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` (handoff format), `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md`, `${DEVFLOW_PLUGIN_ROOT}/references/adapter-resolution.md`, `${DEVFLOW_PLUGIN_ROOT}/assets/run-report.md` |
+| Dispatches | `step-runner` (`devflow-task`, `devflow-plan`, `devflow-beautify`, `devflow-test`), `slice-implementer` (waves ≥ 2), `doc-keeper` (Step 7c), `test-author` (before `devflow-test` runner), `task-reviewer`, `plan-reviewer`, `finding-validator` (between runners & arbitration) |
+| Executes | `devflow-implement` (wave orchestration), `devflow-ship`, `devflow-pr` (in orchestrator context) |
+| Runs | step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |
+| Writes | `.devflow-run.json` (armed Step 0 — `run arm` also appends it to `.gitignore` —, `feature` set by the step-runner after task, deleted Step 2); feature artifacts via chained skills |
 | Output | Opened PR with autonomous decisions & discrepancies section |
 | Related | `devflow-run` (middle pipeline only), `devflow-resume` |

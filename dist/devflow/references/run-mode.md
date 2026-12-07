@@ -1,6 +1,6 @@
 # Run Mode Contract
 
-Single source for unattended execution. Orchestrators: `devflow.run` (middle pipeline) and `devflow.auto` (idea → PR, = run with the `task → pr` preset). Step skills (`task`, `clarify`, `plan`, `analyze`, `implement`, `beautify`, `test`, `ship`) switch behavior on marker presence only.
+Single source for unattended execution. Orchestrators: `devflow.run` (middle pipeline) and `devflow.auto` (idea → PR, = run with the `task → pr` preset). Step skills (`task`, `plan`, `implement`, `beautify`, `test`, `ship`) switch behavior on marker presence only.
 
 ## Marker
 
@@ -17,13 +17,20 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 | Action | `run` | `auto` |
 | --- | --- | --- |
 | Write/edit files in `plan.md` File List scope | ✅ | ✅ |
-| Write `task.md` / `plan.md` (task, clarify, plan steps) | — | ✅ |
+| Write `task.md` / `plan.md` (task, plan steps) | — | ✅ |
 | Adapter format/analyze/codegen/test commands | ✅ | ✅ |
 | `plan.md` Status, `[done]`, `## Deviations`, `## Decision flags`; `.checkpoint.json`; state snippet | ✅ | ✅ |
+| `plan.md` `**Lessons:**` + ≤3 `auto:<feature>` instincts (`confidence: 0.5`) at `devflow.ship` Step 5 | `--until ship` | ✅ |
+| Append ≤3 verified `candidate` entries/feature to `devflow/playbook.md` (`ship`/`backprop`/ladder); `promote`/`retire` active rules stay human | `--until ship` | ✅ (`candidate` only) |
+| Update `sync`/`managed` docs declared in `devflow/config.md` `## Docs` (`doc-keeper`); modify ADRs or `propose`-only docs (`ARCHITECTURE.md`, `devflow/adr/`) | ✅ (`sync`/`managed`) · ❌ (`propose`) | ✅ (`sync`/`managed`) · ❌ (`propose`) |
+| Modify `test-author`-owned tests (`.test-owned`) during `implement --fix` | ❌ (denied by hook; arbitrate) | ❌ (denied by hook; arbitrate) |
 | Switch/create feature branch per `devflow-task` / `devflow-implement` | ✅ | ✅ |
 | Beautify **certain** improvements (opinable → flag, never applied) | ✅ | ✅ |
 | Ship fan-out + Required-only fix loop (`devflow-ship` Step 4b, bounded) | `--until ship` | ✅ |
-| `git commit` / `push` / open PR — only via `devflow-pr` (incl. terminal status commit/push) | ❌ | ✅ |
+| `git commit` / `push` to feature branch at step boundaries (`devflow.auto` orchestrator only, after step-runner `RESULT: ok`) | ❌ | ✅ |
+| Open PR (commit-if-dirty, push-if-ahead, terminal status commit/push) via `devflow-pr` | ❌ | ✅ |
+| PR risk score, comment, `risk:*` labels, and native `gh pr merge --auto` on eligible low-risk PRs — `docs` / `tests` / small `ui` by default, per `risk-policy` `automerge.allowed_types` (`devflow-pr` Step 5b) | — (no PR) | ✅ |
+| Direct `gh pr merge` without `--auto` (blocked by `pre-bash-destructive-guard.sh`) | ❌ | ❌ |
 | Edit `devflow/config.md`, CI/tooling configs | ❌ | ❌ |
 | Install deps not in plan; delete files outside plan scope | ❌ | ❌ |
 
@@ -37,7 +44,7 @@ Where a step would pause (ambiguity, conflict with code/registry, opinable impro
 - **F1** — decision: [chosen]; alternatives: [rejected options]; rationale: [why defensible]; files: `path/a`, `path/b`
 ```
 
-Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.task`: repo precedent > `docs/product.md` > conservative reading → `## Assumptions & Risks`). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. Flags surface in `devflow.ship` **Open Decision Flags** and the PR body.
+Precedence: repo precedent > `devflow/context/constitution.md` > adapter convention (`devflow.task`: repo precedent > `devflow/context/product.md` > conservative reading → `## Assumptions & Risks`; `devflow.discover` keeps new ADRs as `Proposed` + logs a decision flag). No precedent for product behavior → most conservative behavior (fail closed / no-op) + flag; never invent product rules. When a project instinct shaped the choice, cite `[instinct:<id>]` in `rationale`. Flags surface in `devflow.ship` **Open Decision Flags** (flags touching boundaries, contracts, or dependencies tagged `[adr-candidate]`) and the PR body (**Suggested ADRs**).
 
 ## Discrepancy classes
 
@@ -46,34 +53,37 @@ Precedence: repo precedent > `constitution.md` > adapter convention (`devflow.ta
 | Constitution Gate Critical/Required (`devflow-plan` Step 0b) | Ambiguity / unspecified behavior |
 | `devflow-plan` Step 5b consistency check Critical | Step 5b Required / Nit (`auto`: waiver flag) |
 | `escalation-ladder.md` Level 4 (decompose needs approval → Level 5) and Level 5 block | Beautify opinable proposal |
-| `devflow.ship` Critical | Ship Required at loop cap — `run`: surface report; `auto`: exceptions flag → PR body |
+| `devflow.ship` confirmed Critical, or `Rework: plan \| spec` finding (budget: 1 `plan` rework/feature; 2nd blocks via `set plan blocked`) | Ship Required (`implement` target) at loop cap — `run`: surface report; `auto`: exceptions flag → PR body |
 | Step input contract fails | Idea vs codebase mismatch → `## Deviations` + flag |
 | Missing monorepo App; brainstorm-scale idea (`auto`) | |
 
 ## Step dispatch
 
-While armed, the orchestrator runs each pipeline step in a `step-runner` subagent (`@devflow/agents/step-runner.md`), one per step or step group: the skill bodies and tool output stay in that subagent, and `plan.md`, `.devflow-state.json`, the stamps and the reports carry everything to the next dispatch. Same mechanism on both hosts.
+While armed, single-responsibility steps with no subagent fan-out run inside a `step-runner` subagent (`@devflow/agents/step-runner.md`), whereas steps that themselves dispatch subagents or manage parallel DAG waves execute directly in the **orchestrator context** (because subagents cannot dispatch subagents). `plan.md`, `.devflow-state.json`, `handoff.md`, verification stamps, and `SLICE:`/`RESULT:` summaries carry state across boundaries. Same mechanism on both hosts.
 
-**Step groups** — consecutive steps with no human gate between them share one step-runner, so constitution, registry, adapter files and explored code are read once:
+| Orchestrator | `step-runner` dispatches | Orchestrator-context execution |
+| --- | --- | --- |
+| `devflow.auto` | `task` · `plan` · (`beautify`, only with `--beautify`) · `test` (execution + Step 6b) | `task-reviewer` / `plan-reviewer` / `finding-validator` · `implement` (waves via `slice-implementer` + Step 7c `doc-keeper`) · `test-author` (+ arbitration) · `ship` · `pr` |
+| `devflow.run` | `beautify` (skip on `quick`) · `test` (execution + Step 6b) | `implement` (waves via `slice-implementer` + Step 7c `doc-keeper`) · `test-author` (+ arbitration) · `ship` (only with `--until ship`, no `pr`) |
+| `devflow.ship` Step 4b fix loop | `implement --fix → test --changed` | `code-reviewer` / `security-auditor` / `finding-validator` + `test-author` arbitration (max 2 rounds/test) |
 
-| Orchestrator | Dispatches |
-| --- | --- |
-| `devflow.auto` | `task → plan` · `implement` · (`beautify`, only with `--beautify`) · `test` |
-| `devflow.run` | `implement` · `beautify` · `test` (one each) |
-| `devflow.ship` Step 4b fix loop | `implement --fix → test --changed` |
-
-Group model = the highest of its steps' models in the Decision Table (`task → plan`: `sonnet` — complexity is unknown until plan writes it).
+- **Coordinated `implement` node (Doc 16 Fase 3/5 + Doc 17 Fase 3):** in `devflow.run`/`devflow.auto`, `devflow.implement` runs in the orchestrator (never reading full source bodies, only File List, Slice 1 contracts, `SLICE:`/`DOCS:` summaries). Slice 1 runs in orchestrator or a `strong` `slice-implementer` subagent; downstream slices schedule via `devflow-state.sh waves --json` (`.ready_slices` availability queue by default, or `wave` barrier when `## Parallelism` sets `scheduling: wave`) per `@devflow/skills/devflow-implement/references/orchestration.md`; Step 7c dispatches `doc-keeper` (`docs-packet.sh`) as the closing node before final `format` stamp and `set plan implemented`. (`implement --fix → test --changed` in Step 4b stays in one `step-runner`.)
+- **Coordinated `test-author` dispatch (ADR 0034):** before running the `devflow-test` `step-runner`, orchestrator builds `.devflow-test-brief.md` (`test-brief.sh`), dispatches `@devflow/agents/test-author.md`, registers authored paths (`test-brief.sh register`), then dispatches `devflow-test` in `step-runner` (runs suite, `test-brief.sh audit`, Step 6b `verification.md`). Failed test disputes arbitrate in orchestrator / `finding-validator` `test` mode (verdict `CODE`/`TEST`/`SPEC`; `pre-scope-guard.sh` denies edits to `.test-owned` while armed).
 
 | | Claude Code | Antigravity CLI |
 | --- | --- | --- |
-| Tool | Agent, `subagent_type: "devflow:step-runner"` | `invoke_subagent`, subagent `step-runner` |
-| Model | per-call `model` from `@devflow/references/model-selection.md` → Decision Table (run/auto column) | session model |
-| Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep the step's edits out of the project |
+| Tool | Agent, `subagent_type: "devflow:<agent>"` | `invoke_subagent`, subagent `<agent>` |
+| Model | per-call `model` from `@devflow/references/model-selection.md` | `Model` from `@devflow/references/model-selection.md` mapped to agy tiers (`haiku` → `flash_lite`, `sonnet` → `inherit`, `opus` → `pro`) |
+| Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep edits out of the project |
 
-- **Prompt** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>`. Wait for the subagent's final message before anything else.
-- **Result** — its `RESULT:` line. `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`); `stopped` / `failed` → stop the run and carry its `REPORT:` block into the final report.
-- **Stay in the orchestrator's context**: `devflow.ship` (it dispatches the reviewer subagents, and subagents cannot dispatch subagents) and `devflow.pr`.
-- **No subagent support** on the host → run the step skills inline, in order, and write `Mode: single context` in the final report.
+- **`step-runner` Prompt (`Handoff:` & `Playbook:` channels, Doc 21 §4.1 / Doc 20 §3.2)** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>[ · Handoff: devflow/features/<NNN_name>/handoff.md][ · Playbook: <≤3 brief lines from playbook.sh query --max 3>]` (append `Handoff:` whenever `handoff.md` exists; append `Playbook:` whenever `devflow/playbook.md` exists and `playbook.sh query --paths <step/fix paths> --step <step> --max 3` returns matches). Wait for the subagent's final message before anything else.
+- **Orchestrator recovery lifebuoy (Doc 21 §4.2):** after every completed dispatch or wave, the orchestrator keeps `handoff.md` current: if the step-runner left an unconsumed handoff, `devflow-state.sh handoff refresh [NNN]` (State block only — the step-runner's `Read first` / `Carry forward` for the next step survive); otherwise `devflow-state.sh handoff write [NNN] --reason planned-boundary ...` recording `from`/`until`, completed steps, and grader count so crashes/compactions recover cleanly via `devflow.resume`. On context pressure, `devflow.auto` continues through host compaction (`pre-compact.sh` + last boundary handoff); single-context fallback writes a `context-pressure` handoff and stops.
+- **Result** — its `RESULT:` line:
+  - `ok` → confirm with `bash "@devflow/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
+  - `human` → stop, disarm, and surface its `Action required:` line; same exit path as `stopped`, reported as a pending human decision rather than a failure.
+  - `stopped` / `failed` → stop the run, disarm, and carry its `REPORT:` block into the final report.
+  - **No `RESULT:` line** (truncated, max-turns, crash) → run `bash "@devflow/scripts/devflow-state.sh" status`. If `plan.md` reached the expected exit status, accept it as `ok`; otherwise treat it as `stopped`, and **never redispatch the same step automatically**.
+- **No subagent support** on the host → run the step skills inline, in order (respecting `.devflow-test-brief.md` barrier + `Mode: single context`), and write `Mode: single context` in the final report (`verification.md` notes `Mode: single context — test author not separated`).
 
 ## Step behavior while armed
 
@@ -81,7 +91,7 @@ Group model = the highest of its steps' models in the Decision Table (`task → 
 - Every check (format, lint, analyze, codegen, test, e2e, build) through `@devflow/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
 - Output written for a human reader (inventories, proposals, menus) goes to the feature files named by the skill, not the notify block.
 - Input contracts never forced; failure → orchestrator stops.
-- Context pressure → handoff per `state-machine.md` → **Handoff file**, stop.
+- Context pressure inside a step → write a `context-pressure` handoff per `state-machine.md` → **Handoff file** and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
 
 ## Disarm
 

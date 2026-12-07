@@ -42,9 +42,9 @@ run_hook() {
 write_config() {
   local path="$1" state="$2"
   if [ "$state" = "configured" ]; then
-    printf '# DevFlow Configuration\n\n**Adapter:** flutter\n' > "$path"
+    printf '# DevFlow Configuration\n\n**Layout version:** 3\n**Adapter:** flutter\n' > "$path"
   else
-    printf '# DevFlow Configuration\n\n**Adapter:** [TODO: fill]\n' > "$path"
+    printf '# DevFlow Configuration\n\n**Layout version:** 3\n**Adapter:** [TODO: fill]\n' > "$path"
   fi
 }
 
@@ -161,6 +161,138 @@ write_config "$D/devflow/config.md" "unconfigured"
 grep -q "devflow not configured" "$OUT" \
   && assert "unconfigured project config warns" pass \
   || assert "unconfigured project config warns" fail
+rm -rf "$D"
+
+# T7: SessionStart compact mode emits post-compaction snapshot reminder
+echo "--- T7: SessionStart compact mode restores snapshot ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow/features/003_auth"
+printf '{"next_step":"devflow.implement","feature":"003_auth","plan_status":"implementing","progress":{"done":2,"pending":1,"total":3},"pending_files":["src/c.ts"]}' > "$D/.devflow-state.json"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"compact"}' | bash "$HOOK" --compact >"$OUT" 2>&1) || true
+grep -q "post-compaction restored: status=implementing, progress=2/3, next files: src/c.ts" "$OUT" \
+  && assert "compact session-start includes saved snapshot" pass \
+  || assert "compact session-start includes saved snapshot" fail
+rm -rf "$D"
+
+# T8: obsolete layout warning when Layout version missing/<3 or legacy files present
+echo "--- T8: obsolete layout detection ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow"
+printf '# DevFlow Configuration\n\n**Adapter:** flutter\n' > "$D/devflow/config.md"
+(cd "$D" && bash "$HOOK" </dev/null >"$OUT" 2>&1) || true
+grep -q "Obsolete DevFlow layout" "$OUT" \
+  && assert "missing Layout version triggers obsolete warning" pass \
+  || assert "missing Layout version triggers obsolete warning" fail
+rm -rf "$D"
+
+D=$(tmpdir)
+printf '# Constitution\n' > "$D/constitution.md" # legacy-ok
+(cd "$D" && bash "$HOOK" </dev/null >"$OUT" 2>&1) || true
+grep -q "Obsolete DevFlow layout" "$OUT" \
+  && assert "legacy v2 files trigger obsolete warning" pass \
+  || assert "legacy v2 files trigger obsolete warning" fail
+rm -rf "$D"
+
+# T9: DF_SOURCE=clear with coherent unconsumed handoff.md routes directly to next step
+echo "--- T9: direct step routing on coherent handoff.md ---"
+D=$(tmpdir)
+mkdir -p "$D/devflow/features/004_cart"
+write_config "$D/devflow/config.md" "configured"
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"ready","saved_at":"2026-12-06T10:00:00Z"}' > "$D/.devflow-state.json"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.implement — Slice 1 `src/cart.ts`
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff ready · source=clear" "$OUT" \
+  && assert "DF_SOURCE=clear and handoff ready surfaced" pass \
+  || assert "DF_SOURCE=clear and handoff ready surfaced" fail
+grep -q "reads & consumes handoff.md directly" "$OUT" \
+  && assert "direct step entry indicated without mandatory resume" pass \
+  || assert "direct step entry indicated without mandatory resume" fail
+grep -q "Next action: /devflow.implement — Slice 1" "$OUT" \
+  && assert "Next action line injected from handoff.md" pass \
+  || assert "Next action line injected from handoff.md" fail
+
+# T10: incoherent handoff (target != next_step) routes to /devflow:resume
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.task → devflow.plan · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.plan
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff.md incoherent" "$OUT" \
+  && assert "incoherent handoff target routes to resume" pass \
+  || assert "incoherent handoff target routes to resume" fail
+
+# T11: blocked plan routes to /devflow:resume
+printf '# Plan\n**Status:** blocked\n' > "$D/devflow/features/004_cart/plan.md"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "plan Status is blocked" "$OUT" \
+  && assert "blocked plan flagged as incoherent → resume" pass \
+  || assert "blocked plan flagged as incoherent → resume" fail
+
+# T13: live devflow.auto run + compaction → continue, not resume (D9); startup → stale → resume
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+## Next action
+/devflow.implement
+EOF
+printf '{"orchestrator":"devflow.auto"}' > "$D/.devflow-run.json"
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"compact"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "stale .devflow-run.json" "$OUT" \
+  && assert "compact with live run marker is not flagged stale" fail \
+  || assert "compact with live run marker is not flagged stale" pass
+grep -q "run in progress" "$OUT" \
+  && assert "compact with run marker tells orchestrator to continue" pass \
+  || assert "compact with run marker tells orchestrator to continue" fail
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "stale .devflow-run.json" "$OUT" \
+  && assert "startup with run marker still routes to resume" pass \
+  || assert "startup with run marker still routes to resume" fail
+rm -f "$D/.devflow-run.json"
+
+# T14: Refreshed newer than state saved_at keeps the handoff coherent
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"implementing","saved_at":"2026-12-06T11:00:00Z"}' > "$D/.devflow-state.json"
+printf '# Plan\n**Status:** implementing\n' > "$D/devflow/features/004_cart/plan.md"
+cat > "$D/devflow/features/004_cart/handoff.md" <<'EOF'
+# Handoff — 004_cart
+**Written:** 2026-12-06T10:00:05Z · **Step:** devflow.plan → devflow.implement · **Reason:** planned-boundary
+**Consumed:** —
+**Refreshed:** 2026-12-06T11:00:10Z
+## Next action
+/devflow.implement
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"clear"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "handoff ready" "$OUT" \
+  && assert "Refreshed timestamp counts for coherence" pass \
+  || assert "Refreshed timestamp counts for coherence" fail
+printf '{"next_step":"devflow.implement","feature":"004_cart","plan_status":"ready","saved_at":"2026-12-06T10:00:00Z"}' > "$D/.devflow-state.json"
+
+# T12: playbook candidate summary appears when Status: candidate entries exist
+printf '# Plan\n**Status:** ready\n' > "$D/devflow/features/004_cart/plan.md"
+rm -f "$D/devflow/features/004_cart/handoff.md"
+cat > "$D/devflow/playbook.md" <<'EOF'
+<!--
+- **Status:** candidate
+-->
+## Entries
+### AP-001 — Test candidate
+- **Status:** candidate
+EOF
+(cd "$D" && printf '{"hook_event_name":"SessionStart","source":"startup"}' | bash "$HOOK" >"$OUT" 2>&1) || true
+grep -q "Playbook: 1 candidate rule(s) pending review" "$OUT" \
+  && assert "session-start reports non-comment candidate count" pass \
+  || assert "session-start reports non-comment candidate count" fail
 rm -rf "$D"
 
 # ── summary ───────────────────────────────────────────────────────────────────
