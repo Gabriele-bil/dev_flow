@@ -43,6 +43,10 @@ If any item fails → stop, report which check failed, do not write partial boar
 
 ## Workflow
 
+### Open follow-ups (ADR 0049)
+
+Every board run also prints the open entries of `devflow/follow-ups.md` (`bash "@devflow/scripts/follow-ups.sh" list`) under the summary; `board.sh --sync` stores them as `follow_ups` in the board data.
+
 ### Step 1 — Parse Arguments
 
 Inspect `$ARGUMENTS` for optional flags:

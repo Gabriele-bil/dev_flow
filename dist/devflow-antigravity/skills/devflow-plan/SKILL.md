@@ -136,6 +136,8 @@ Read-only cross-check of `task.md` + `plan.md` + `devflow/context/constitution.m
 
 ### Step 6 - Notify user
 
+Every item the plan deliberately leaves out (out of scope, waiting on a dependency, not doable now) → `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/follow-ups.sh" add --from plan --feature [NNN]_[feature-name] --title … --what … --why … --deferred <out-of-scope|missing-dependency|impossible>` (ADR 0049) — never only in the chat.
+
 Unless `## Sessions` `handoff` is `off`/`pressure`: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [NNN] --step devflow.plan --next devflow.implement --reason planned-boundary --body -` (`${DEVFLOW_PLUGIN_ROOT}/references/handoff-file.md`). Respond per `assets/notify-template.md` (`/devflow-implement`, `/clear` per `suggest_clear` — default `heavy` recommends `/clear` here).
 
 ## Anti-Patterns

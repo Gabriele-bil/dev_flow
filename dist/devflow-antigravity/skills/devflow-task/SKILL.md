@@ -33,7 +33,8 @@ Turn raw idea into a lean, product-focused Agile task. Acts as Requirements Arch
 
 - Free text in user message, OR
 - File provided by user (markdown, text, pdf), OR
-- A ticket reference (URL, `KEY-12`, `#12`) — `${DEVFLOW_PLUGIN_ROOT}/references/connectors.md` → Ticket references. **Standalone:** user pastes the text. **If ~~tracker connected:** fetch it (`${DEVFLOW_PLUGIN_ROOT}/references/connector-call-shapes.md`) as `<raw_input>`. Either way `task.md` gets `**Ticket:**`.
+- A ticket reference (URL, `KEY-12`, `#12`) — `${DEVFLOW_PLUGIN_ROOT}/references/connectors.md` → Ticket references. **Standalone:** user pastes it. **If ~~tracker connected:** fetch it (`${DEVFLOW_PLUGIN_ROOT}/references/connector-call-shapes.md`) as `<raw_input>`. `task.md` gets `**Ticket:**`.
+- `FU-NNN` → `references/follow-up-input.md`.
 
 ## Workflow
 

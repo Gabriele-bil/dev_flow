@@ -122,7 +122,7 @@ After `open-pr.sh open`, before Step 6:
    ```
 2. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation; raising above `low` disqualifies automerge.
 3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `open-pr.sh comment --pr "$PR_NUM" --body-file <file>` (`gh pr comment` / `glab mr note`; on failure warn and continue — never block PR creation).
-4. **Labels (`labels_enabled: true` default):** GitHub: create missing labels idempotently (colors and command: `${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`; warn on permission errors), remove stale `risk:*` / `automerge-candidate` labels, then `open-pr.sh labels --pr "$PR_NUM" --add <labels> --remove <stale>` matching final risk class (`+ automerge-candidate` when eligible). GitLab creates labels on first use.
+4. **Labels (`labels_enabled: true` default):** GitHub: create missing labels idempotently (`${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`; warn on errors), remove stale `risk:*` / `automerge-candidate` labels, then `open-pr.sh labels --pr "$PR_NUM" --add <labels> --remove <stale>` matching final risk class (`+ automerge-candidate` when eligible). GitLab creates labels on first use.
 5. **Native automerge (`automerge_mode: native` default on `docs`/`tests`/small `ui`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score` [`15` default], `types` ⊆ `allowed_types` [`["docs", "tests", "ui"]` default, keeping `ui` limited to `<= 50` non-core lines with `plan.md` and zero vetoes; overridable in `devflow/risk-policy.json`], zero vetoes), and checks are not failing, run `open-pr.sh automerge --pr "$PR_NUM" --method <method>` (`squash` default → `gh pr merge --auto` / `glab mr merge --auto-merge`). A direct merge without auto-merge is forbidden and blocked by `pre-bash-destructive-guard.sh` on both hosts.
 
 ## Step 6 - Finalize status, commit, push, and notify user
@@ -138,8 +138,10 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN
 ```
 
 3b. Ticket (`task.md` `**Ticket:**` present; `${CLAUDE_PLUGIN_ROOT}/references/connectors.md`):
-   - **Standalone:** print the PR URL next to the ticket reference so the user can link them.
-   - **If ~~tracker connected:** comment the PR URL on the ticket and move it to the tracker's review/in-progress status (call shapes: `${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`); a tracker error is reported, never blocking.
+   - **Standalone:** print the PR URL beside the ticket reference.
+   - **If ~~tracker connected:** comment the PR URL on the ticket and move it to review (call shapes: `${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`); a tracker error is reported, never blocking.
+
+3c. Exceptions and deferred items → `references/follow-ups.md`.
 
 4. Announce completion:
    ```text

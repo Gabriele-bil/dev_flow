@@ -326,6 +326,8 @@ Nessun agente. Reference: `skills/devflow-metrics/references/telemetry-schema.md
 
 ## devflow.board
 
+Il board mostra anche i follow-up aperti di `devflow/follow-ups.md` (ADR 0049): li stampa sotto il riepilogo e `board.sh` li salva come `follow_ups` in `board-data.json`; la vista HTML non li disegna ancora.
+
 ### Scopo
 
 Genera e sincronizza una board HTML **statica, deterministica e read-only** in `devflow/board/index.html`: colonne Kanban, grafo delle dipendenze (`Blockers`/`Unlocks`) con critical path, documenti Markdown formattati, tempi per comando e una striscia **velocity** (feature avviate/completate, pass rate dei check, run autonomi). La UI è sempre la copia byte-per-byte del template; cambia solo il manifest dati.

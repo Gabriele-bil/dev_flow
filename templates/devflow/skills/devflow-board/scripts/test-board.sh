@@ -250,6 +250,15 @@ if grep -qF "Lifecycle Status Timeline" "$T/devflow/board/index.html"; then pass
 
 teardown
 
+# Follow-ups in board data (ADR 0049)
+setup
+mkdir -p devflow/features/001_core
+printf '# Task\n**Status:** draft\n' > devflow/features/001_core/task.md
+bash "$PLUGIN_ROOT/scripts/follow-ups.sh" add --title "Retry webhooks" --from manual --what "retry 3x" --why "lost events" --deferred out-of-scope >/dev/null
+DEVFLOW_WORKSPACE_ROOT="$T" bash "$BOARD_SH" >/dev/null 2>&1
+assert_equals "T9: open follow-ups stored in board-data.json" "$(jq -r '.follow_ups[0].id // empty' devflow/board/board-data.json 2>/dev/null)" "FU-001"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

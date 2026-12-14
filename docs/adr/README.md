@@ -57,5 +57,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0046](0046-project-guard-rules-in-devflow-rules.md) | Project guard rules in devflow/rules/ | Accepted | 2026-12-14 | hooks |
 | [0047](0047-format-typecheck-stop-hook-wakes-claude-asynchronously.md) | Format/typecheck Stop hook wakes Claude asynchronously | Accepted | 2026-12-14 | hooks |
 | [0048](0048-connectors-by-category.md) | Connectors by category | Accepted | 2026-12-14 | foundation |
+| [0049](0049-follow-ups-registry.md) | Versioned follow-ups registry | Accepted | 2026-12-14 | state |
 
-All ADRs `0000`–`0048` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0049` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

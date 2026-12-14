@@ -202,6 +202,7 @@ dev_flow/
 │           ├── validate-doc-coverage.sh # Source → doc coverage, no snapshots
 │           ├── validate-doc-links.sh
 │           ├── vcs.sh
+│           ├── follow-ups.sh
 │           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh
