@@ -13,10 +13,13 @@
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 . "$HOOK_DIR/lib/emit.sh"
+. "$HOOK_DIR/lib/rules.sh"
 
 df_read_input || exit 0
 FILE_PATH="$DF_FILE"
 [[ -z "$FILE_PATH" ]] && exit 0
+# Project rules (devflow/rules/*.md, event: edit) match the workspace-relative path
+df_user_rules edit "$(df_rel_path "$FILE_PATH")" && exit 0
 
 BASENAME="$(basename "$FILE_PATH")"
 
@@ -52,8 +55,11 @@ Fix the code to satisfy the rules instead of weakening them.
 
 To override: rename the file temporarily or ask the user to edit manually."
 
-  df_deny "$REASON"
+  df_deny "$REASON${DF_RULE_WARN:+
+
+$DF_RULE_WARN}"
   exit 0
 fi
 
+df_rules_flush
 exit 0

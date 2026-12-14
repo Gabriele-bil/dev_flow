@@ -54,5 +54,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0043](0043-hooks-act-only-in-devflow-projects.md) | Hooks act only in DevFlow projects | Accepted | 2026-12-14 | hooks |
 | [0044](0044-blocking-correctness-findings-are-proven-by-a-failing-test.md) | Blocking correctness findings are proven by a failing test | Accepted | 2026-12-14 | quality |
 | [0045](0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md) | Acceptance criteria fingerprint locked at plan ready | Accepted | 2026-12-14 | state |
+| [0046](0046-project-guard-rules-in-devflow-rules.md) | Project guard rules in devflow/rules/ | Accepted | 2026-12-14 | hooks |
 
-All ADRs `0000`–`0045` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0046` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

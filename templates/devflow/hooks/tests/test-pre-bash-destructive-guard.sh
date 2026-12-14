@@ -143,6 +143,23 @@ grep -qE "origin/main (could not be compared|.*commit)" <<<"$R" && assert "force
 [ -f "$IMP/a.txt" ] && grep -q changed "$IMP/a.txt" && assert "probes changed nothing" pass || assert "probes modified the tree" fail
 rm -rf "$IMP"
 
+echo "--- T8: project rules in devflow/rules/*.md (P2-11) ---"
+RW=$(mktemp -d); df_fixture_project "$RW"; mkdir -p "$RW/devflow/rules"
+printf -- '---\nevent: bash\npattern: "prisma migrate reset"\naction: block\n---\nResets the shared dev database. Use prisma migrate dev.\n' > "$RW/devflow/rules/no-db-reset.md"
+printf -- '---\nevent: bash\npattern: "npm install"\naction: warn\n---\nThis repo uses pnpm.\n' > "$RW/devflow/rules/use-pnpm.md"
+printf -- '---\nevent: bash\npattern: "echo"\naction: block\nenabled: false\n---\nDisabled.\n' > "$RW/devflow/rules/off.md"
+rr() { jq -cn --arg c "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c}}' | DEVFLOW_WORKSPACE="$RW" bash "$HOOK" 2>/dev/null; }
+O=$(rr "npx prisma migrate reset --force")
+jq -e '.hookSpecificOutput.permissionDecision == "deny" and (.hookSpecificOutput.permissionDecisionReason | test("no-db-reset.md"))' <<<"$O" >/dev/null 2>&1 \
+  && assert "block rule denies with its file and message" pass || assert "block rule ($O)" fail
+O=$(rr "npm install lodash")
+jq -e '.hookSpecificOutput.additionalContext | test("uses pnpm")' <<<"$O" >/dev/null 2>&1 && assert "warn rule adds context, no deny" pass || assert "warn rule ($O)" fail
+[ -z "$(rr 'echo hi')" ] && assert "enabled: false rule ignored" pass || assert "disabled rule fired" fail
+O=$(rr "npm install x && git reset --hard")
+[ "$(printf '%s' "$O" | jq -s 'length')" = "1" ] && jq -e '(.hookSpecificOutput.permissionDecisionReason | test("reset --hard")) and (.hookSpecificOutput.permissionDecisionReason | test("uses pnpm"))' <<<"$O" >/dev/null 2>&1 \
+  && assert "warn + built-in block → one JSON, warning inside the deny" pass || assert "warn+block ($O)" fail
+rm -rf "$RW"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then

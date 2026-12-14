@@ -155,6 +155,8 @@ Nota: Claude Code esegue in parallelo gli hook che corrispondono allo stesso eve
 | `DF_CALL_ID` | `tool_use_id` | `conversationId-stepIdx` |
 | `DF_AGENT_TYPE`, `DF_SKILL`, `DF_SUBAGENT_TYPE`, `DF_MCP_SERVER`, `DF_RESPONSE_CHARS` | campi telemetria (`mcp__<server>__…` → server) | `call_mcp_tool` → `ServerName`, `mcp_<server>_…` |
 
+`hooks/lib/rules.sh` (fonte dei due guard): `df_user_rules <event> <subject>` valuta le regole di `devflow/rules/*.md` (frontmatter `event`, `pattern` ERE, `action`, `enabled`) e restituisce 0 se una ha bloccato; `df_rules_flush` emette gli avvisi raccolti.
+
 Helper: `DF_JQ_NEUTRALIZE` (definizione jq `neutralize`, che fa l'escape di `<system-reminder` e `</system-reminder` senza distinguere maiuscole) e `df_has_control_tag`, usati da `post-bash-output-filter.sh` e dalla fetch-cache; `df_in_devflow_project` (vero se `devflow/config.md` esiste nel workspace o se `DEVFLOW_HOOK_SCOPE=global`), `df_may_write` (seconda linea di difesa: dopo `df_read_input`, che imposta `DF_HOOK_INPUT=1`, vale `df_in_devflow_project`, anche con `DF_ALLOW_UNCONFIGURED=1`; gli script delle skill che fanno source di `payload.sh` senza `df_read_input` non hanno gate), `df_rel_path`, `df_is_edit`, `df_lock`/`df_unlock`, `df_json_update`, `df_append`, `df_rotate` (default 1 MiB → `<file>.1`), `df_gitignore` (no-op negli hook fuori da un progetto DevFlow, via `df_may_write`), `df_generated_pathspecs`, `df_metrics_dir` (restituisce 1 negli hook fuori da un progetto DevFlow, via `df_may_write`; altrimenti crea `.devflow-metrics/` e migra una volta sola i vecchi log `.devflow-metrics.jsonl`, `.devflow-timings.jsonl`, `.devflow-filter-stats.jsonl`, `.devflow-model-switch.jsonl`), `df_metric <name> <json>` (append con rotazione a 2 MiB), `df_now_ms`, `df_plugin_version` (da `agent.yaml`), `df_estimate_cost` (tabella USD/MTok per Fable/Opus/Sonnet/Haiku/Gemini; override con `DEVFLOW_PRICING_JSON`).
 
 ### `hooks/lib/emit.sh`
@@ -272,6 +274,7 @@ flowchart TD
 ```
 
 #### `pre-bash-destructive-guard.sh` — **guard bloccante**
+- **Regole di progetto (P2-11):** prima delle regole built-in valuta `devflow/rules/*.md` (`hooks/lib/rules.sh`, `event: bash`): una regola `block` nega con il nome del file e il suo messaggio, una `warn` aggiunge contesto; gli avvisi sono raccolti e stampati una volta sola (dentro il deny se poi scatta una regola built-in), così stdout resta un solo JSON. `pre-config-protect.sh` fa lo stesso con `event: edit` sul path relativo al workspace. Le regole si scrivono a mano o con `devflow.learn rule`.
 - **Impatto misurato:** prima di negare, il messaggio riporta cosa il comando avrebbe distrutto, con sonde in sola lettura limitate a 2 s ciascuna (`timeout`, `gtimeout` o `perl alarm`): per `reset --hard` e checkout/restore il numero di file modificati e lo `git diff HEAD --shortstat`; per `git clean -f` l'output di `git clean -n` con gli stessi flag (fino a 5 path); per il force push i commit di `origin/<branch>` che HEAD non contiene. Il messaggio chiude con "Do not retry it, or a variant of it, unless the user asks you to."
 - **Fast path:** ogni regola richiede la parola `rm`, `git` o `gh`; un comando che non ne contiene nessuna esce subito dopo `df_read_input`, senza la normalizzazione (≈ 21 ms invece di ≈ 54 ms per chiamata, misurati su macOS).
 - **Matcher**: `Bash` (agy: `run_command`).

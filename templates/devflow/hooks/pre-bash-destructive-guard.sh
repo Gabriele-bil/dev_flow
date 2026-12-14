@@ -19,17 +19,22 @@
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 . "$HOOK_DIR/lib/emit.sh"
+. "$HOOK_DIR/lib/rules.sh"
 
 df_read_input || exit 0
 CMD="$DF_CMD"
 [[ -z "$CMD" ]] && exit 0
+# Project rules (devflow/rules/*.md, event: bash) run before the built-in ones
+df_user_rules bash "$CMD" && exit 0
 # Fast path: every rule below needs the word rm, git or gh; most Bash calls
 # have none, so skip the normalisation pipeline (T8 — hooks with the same
 # matcher run in parallel, so this guard's own cost is the Bash latency).
-[[ "$CMD" =~ (^|[^A-Za-z0-9_-])(rm|git|gh)([^A-Za-z0-9_-]|$) ]] || exit 0
+[[ "$CMD" =~ (^|[^A-Za-z0-9_-])(rm|git|gh)([^A-Za-z0-9_-]|$) ]] || { df_rules_flush; exit 0; }
 
 block() {
-  df_deny "$1"
+  df_deny "$1${DF_RULE_WARN:+
+
+$DF_RULE_WARN}"
   exit 0
 }
 
@@ -216,4 +221,5 @@ Use 'gh pr merge <PR> --auto --squash' only when PR risk policy allows native au
   fi
 done <<< "$BLANKED"
 
+df_rules_flush
 exit 0
