@@ -120,6 +120,18 @@ Use dev-flow taxonomy throughout the report:
 | **Optional:** / **Consider:** | Worth doing, not required |
 | **FYI:** | Context only — no code change |
 
+## Finding Discipline
+
+A false blocking finding costs a fix loop; a padded report costs every reader after you. Report what you can prove, nothing else.
+
+- **Confidence ≥ 80 to block.** Score each candidate Critical/Required 0–100 (how sure the defect is real and reachable). Below 80 it is not reported as blocking: move it to `### Unsure` or drop it.
+- **Prove it.** A correctness finding names a concrete input, the expected result and what the code does instead, and quotes the offending line verbatim (`> line`). No quote, no finding.
+- **Do NOT flag:** issues on lines the diff does not touch (pre-existing); what the linter, analyzer or formatter already checks (see the stamps); rules silenced by an inline comment that gives a reason; rules whose scope excludes the path; style preferences the constitution does not state; anything listed under `## Review: do NOT flag` in the constitution; nitpicks, unless the dispatch asks for them.
+- **Doubts are allowed, guesses are not.** A suspicion you cannot settle from the code goes to `### Unsure` with what would settle it — never into Critical/Required.
+- **An empty list is a correct answer.** No findings → say so in one line.
+- **Re-review (incremental packet, `--since`):** judge only the delta. "No new findings" is valid; never re-raise a finding the validator discarded or the fix resolved.
+- **Output budget:** blocking findings sorted Critical first; at most 5 non-blocking, grouped; each finding ≤ 60 words plus its quote. Examples of a good and a bad finding: `${CLAUDE_PLUGIN_ROOT}/references/review-examples.md` (read it once if unsure of the shape).
+
 ## Output Format
 
 ```markdown
@@ -130,13 +142,18 @@ Use dev-flow taxonomy throughout the report:
 **Summary:** [1-2 sentences on change and overall quality]
 
 ### Critical Issues
-- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
+- `[file:line]` — [input → expected vs actual; fix] · `Rework: <implement | plan | spec>` · confidence [80–100]
+  > [offending line, verbatim]
 
 ### Required
-- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>`
+- `[file:line]` — [description + fix] · `Rework: <implement | plan | spec>` · confidence [80–100]
+  > [offending line, verbatim]
 
 ### Nit / Optional / FYI
-- `[file:line]` — [description]
+- `[file:line]` — [description] (≤ 5 entries, grouped)
+
+### Unsure
+- `[file:line]` — [suspicion + what would settle it] (not blocking)
 
 ### Done Well
 - [specific positive — always include ≥1]
@@ -155,7 +172,8 @@ Use dev-flow taxonomy throughout the report:
 2. Every Critical and Required finding includes a specific fix and `Rework: implement | plan | spec` (`implement` = local fix within existing File List; `plan` = needs files, contracts, or slice order missing from `plan.md` — shape-changing; `spec` = missing, wrong, or untestable acceptance criterion in `task.md`)
 3. Never approve with Critical issues open
 4. Praise specific good practices — not generic "looks good"
-5. Uncertainty → say so and suggest investigation; never guess
+5. Uncertainty → `### Unsure` with what would settle it; never guess, never block on it
+6. No findings → `**Verdict:** APPROVE` and one line under Summary; omit empty sections
 
 ## Composition
 

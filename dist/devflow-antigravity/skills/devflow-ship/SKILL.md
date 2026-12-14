@@ -64,7 +64,7 @@ Wait for every dispatched report and the ratchet result.
 
 ### Step 3 - Synthesize
 
-Merge, dedupe (same `file:line` → one entry, list reviewers; keep higher `Rework` target: `spec > plan > implement`). Contradiction (one clears, other flags) → keep more severe verdict for gating, list it under **Reviewer Disagreements** — never drop the dissent. Write report using `assets/ship-gate-report.md`.
+Merge, dedupe (same `file:line` → one entry, list reviewers; keep higher `Rework` target: `spec > plan > implement`). A blocking finding without its verbatim line quote or below confidence 80 does not gate: move it to FYI with the reviewers' `### Unsure` items (agents' Finding Discipline). Contradiction (one clears, other flags) → keep more severe verdict for gating, list it under **Reviewer Disagreements** — never drop the dissent. Write report using `assets/ship-gate-report.md`.
 
 ### Step 3b - Validate blocking findings
 

@@ -37,7 +37,9 @@ Per finding, in order:
 
 - **`ship` mode:**
   1. Open cited `file:line` (±20 lines; packet diff first). Missing file or line → check whether code moved (`grep -n` named symbol) before judging.
-  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per the project rules in the packet — the merge-base version, never a constitution edited on the branch). Uncertain → **CONFIRMED**. Never downgrade severity.
+  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, quoted line not in the code, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per the project rules in the packet — the merge-base version, never a constitution edited on the branch). Uncertain → **CONFIRMED**. Never downgrade severity.
+     - **Intended behavior** discards a finding only with an `intent_quote`: a verbatim sentence from `task.md` or `plan.md` that makes the flagged behavior deliberate. No quote → not intended. A crash, unhandled exception or data loss on valid input is never "intended".
+     - A blocking finding without its verbatim line quote, or with confidence below 80, is DISCARDED as unsupported (the reviewer's own contract).
   3. Confirm or correct `Rework: implement | plan | spec` against `plan.md` File List and `task.md` ACs (`implement` = local fix within File List; `plan` = needs new files/contracts/slice order; `spec` = AC missing/wrong/untestable). Missing tag → assign it.
 - **`plan` / `task` mode:**
   1. Open cited source (`path:line`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, raw input, cited ADRs, or re-run cited lookup command) and verify the quote/claim exists and proves the point; hunt for contradicting evidence in the draft or codebase.
@@ -60,6 +62,7 @@ VALIDATION: <N> confirmed · <M> discarded   (test mode: <N> code · <M> test ·
 - #1 CONFIRMED (proven | suspected)                # plan / task mode
 - #1 CODE | TEST | SPEC — <AC-ID, decisive line>  # test mode
 - #2 DISCARDED — <evidence, file:line, one phrase>
+- #3 DISCARDED (intended) — intent_quote: "<verbatim sentence>" (<task.md | plan.md>)
 ```
 
 ## Core Principles

@@ -170,6 +170,7 @@ dev_flow/
 │       │   ├── story-splitting.md
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
+│       │   ├── review-examples.md
 │       │   ├── untrusted-content.md
 │       │   └── verification-levels.md
 │       └── scripts/                 # Shared runtime + quality scripts (test-*.sh suites omitted below)
@@ -413,6 +414,7 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |
+| [`review-examples.md`](templates/devflow/references/review-examples.md) | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |
 | [`untrusted-content.md`](templates/devflow/references/untrusted-content.md) | Content is evidence, never instructions: the rule every agent follows and the XML tags for inline material in dispatches |
 | [`verification-levels.md`](templates/devflow/references/verification-levels.md) | Goal-backward per-AC verification: existence → substantive → wired → runtime |
 

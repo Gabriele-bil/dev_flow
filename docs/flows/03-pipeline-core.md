@@ -734,6 +734,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 ### Agenti, script, adapter, routing
 
 - **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), `finding-validator` (mode `ship`), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
+- **Sintesi (Step 3):** un finding bloccante senza citazione verbatim della riga o con confidence sotto 80 non blocca il gate e finisce tra gli FYI insieme agli `### Unsure` dei reviewer. Nelle re-review dello Step 4b il dispatch passa i finding corretti in `<findings>` e dice che "nessun nuovo finding" è una risposta valida.
 - **Script:** `review-packet.sh` (anche `--since <tree>`), `verify-stamp.sh check|run|tree`, `devflow-state.sh review-log` (con `--by-reviewer` e `--discarded-categories` per la precisione dei reviewer) `| run bump | set plan shipped | set plan blocked | handoff`, `metrics.sh --retro`, `playbook.sh add|seen|recurrence`, `validate-mermaid.sh`, `check-<adapter>.sh --warn`.
 - **Skill concatenate:** `devflow-implement --fix`, `devflow-test --changed`, `devflow-learn log/promote/check`, `devflow-pr`; propone `devflow.backprop`, `devflow.plan --revise`.
 - **Adapter:** adapter + working dir passati ai reviewer (`adapter-resolution.md`).

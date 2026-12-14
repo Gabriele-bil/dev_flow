@@ -710,6 +710,12 @@ references:
       state corruption, memory poisoning, supply chain), safeguards, and
       incident response. Use during devflow-beautify security axis and
       devflow-ship review
+  - id: review-examples
+    path: references/review-examples.md
+    description: >-
+      One good and one bad finding for code-reviewer and security-auditor —
+      concrete input, verbatim line, confidence, fix. Use when a reviewer is
+      unsure what a reportable finding looks like
   - id: untrusted-content
     path: references/untrusted-content.md
     description: >-

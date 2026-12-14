@@ -115,6 +115,10 @@ Read-only: Bash solo per ispezione (`git diff|log|show|status|blame`, `ls`, `cat
 
 Punti salienti degli assi: niente `silent-catch` (**Required**); "mirroring is not correctness"; nessun leak di ID interni o gergo tecnico nella UI (**Required**); *contract omissions* — quando cambia un contratto, `grep` del vecchio letterale su tutto il repo (**Required**); `size-budget` (file > 1.500 righe o > 400 righe nette aggiunte a un file).
 
+### Disciplina dei finding
+
+Condivisa con `security-auditor`. Un finding bloccante (Critical/Required, o Critical/High per la sicurezza) si riporta solo con **confidence ≥ 80** (0–100) e con la riga incriminata **citata alla lettera**; un finding di correttezza indica input concreto, risultato atteso e risultato ottenuto. I dubbi non risolti vanno in `### Unsure` e non bloccano. **Non si segnalano:** problemi su righe che il diff non tocca, ciò che linter/analyzer/formatter già controllano, regole silenziate con un motivo, regole fuori ambito per il path, preferenze di stile assenti dalla constitution, le voci di `## Review: do NOT flag` della constitution, i nitpick non richiesti. Una lista vuota è una risposta corretta; nelle re-review incrementali (`--since`) "nessun nuovo finding" è valido e i finding scartati dal validator non si ripropongono. **Budget di output:** bloccanti prima, al massimo 5 non bloccanti raggruppati, ≤ 60 parole per finding più la citazione. Esempi di finding buono e cattivo in `references/review-examples.md`, caricato su richiesta.
+
 ### Output
 
 ```text
@@ -181,6 +185,8 @@ Ogni Critical/High richiede proof of concept, fix specifico e `Rework:`. Mai pro
 ### Vincoli
 
 Read-only; Bash solo per `git diff|show|blame|log`, `grep`/`rg`, `sed -n`, `wc`. Non esegue test.
+
+In modalità `ship` scarta come **comportamento voluto** solo con un `intent_quote`, una frase verbatim di `task.md` o `plan.md` che rende deliberato il comportamento segnalato; un crash, un'eccezione non gestita o una perdita di dati su input valido non è mai "voluto". Un finding bloccante senza citazione della riga o con confidence sotto 80 viene scartato come non supportato.
 
 ### Input per modalità
 
