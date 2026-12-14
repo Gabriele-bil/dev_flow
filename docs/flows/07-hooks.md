@@ -47,6 +47,7 @@ Tutti i comandi hanno la forma `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh" [
 | PostToolUse | `Write\|Edit\|MultiEdit` | `post-task-create.sh` | yes | 5 |
 | PostToolUse | `Write\|Edit\|MultiEdit` | `post-check-artifacts.sh` | yes | 10 |
 | PostToolUse | `WebFetch` | `post-fetch-cache.sh` | yes | 10 |
+| PostToolUse | `*` | `post-turn-budget.sh` | no | 5 |
 | PostToolUseFailure | `*` | `observe.sh post` | yes | 5 |
 | PreModelSwitch | — | `pre-model-switch.sh` | no | 5 |
 | PostModelSwitch | — | `post-model-switch.sh` | yes | 5 |
@@ -426,6 +427,14 @@ flowchart TD
   - riga `start` in `.devflow-metrics/features.jsonl`;
   - sync della board se presente.
 
+#### `post-turn-budget.sh` (sync, 5 s — solo Claude Code)
+- **Matcher**: `*`. Su agy non è registrato (il build toglie `maxTurns`).
+- **Scopo** (P2-8): dentro un subagent DevFlow, un solo avviso all'80% (`DEVFLOW_TURN_BUDGET_PCT`) del suo `maxTurns`, così chiude e scrive il blocco di risultato invece di essere interrotto ("Missing RESULT").
+- **R**: `agent_type` / `agent_id` del payload (senza `agent_type` è il thread principale ed esce subito; best-effort se l'host non li manda), `maxTurns` dal frontmatter di `agents/<nome>.md` (agenti non DevFlow ignorati).
+- **W**: `.devflow-turn-budget.json` (`DEVFLOW_TURN_BUDGET_FILE`): conteggio delle chiamate per agente (una chiamata ≈ un turno), ultimi 50 agenti, flag `warned`.
+- **Output**: `additionalContext` una sola volta per agente.
+- **Può bloccare**: no.
+
 #### `post-check-artifacts.sh` (async)
 - **Matcher**: `Write|Edit|MultiEdit` (agy: `edit_file|write_file`, incapsulato in `async-run.sh`).
 - **Esegue** i validator deterministici delle skill, in base al file:
@@ -479,14 +488,15 @@ flowchart TD
 
 ### Stop
 
-#### `stop-format-typecheck.sh` (sync, 90 s)
+#### `stop-format-typecheck.sh` (asyncRewake su Claude Code, 90 s)
+- **asyncRewake (ADR 0047):** su Claude Code gira in background dopo la fine del turno (`asyncRewake: true`, `rewakeMessage`, `rewakeSummary`); un run pulito non dice nulla, con problemi `df_rewake` scrive il report su stderr ed esce con 2, così Claude viene risvegliato e corregge (o spiega perché no); su stdout `decision: block` + `reason` per il fallback sincrono di `claude -p`. Su Antigravity resta sincrono e il report arriva all'utente con `df_notify`.
 - **R/D**: legge `.devflow-changed-files.tmp` sotto lock (scartando `devflow/*`, `.devflow-*` e i file non più esistenti) e poi lo **cancella**.
 - **Esce in silenzio** se esiste `.devflow-run.json` o se `scripts/verify-stamp.sh check` passa.
 - **R**: `devflow/config.md` (`DEVFLOW_CONFIG_FILE`), tabella `## Commands`, chiavi `format`, `lint`, `analyze` (ADR 0024). In monorepo (`## Apps`) i file vengono raggruppati per prefisso di `Path` e ogni gruppo usa i comandi della propria app, eseguiti nella cartella dell'app. Chiave mancante o placeholder → quel check viene saltato; nessun comando è hardcoded e l'adapter non viene più auto-rilevato. Legge anche `.husky/pre-commit`, `lefthook.yml` e `.lefthook.yml` per saltare i check che coprono già (`DEVFLOW_FORCE_TYPECHECK` forza l'esecuzione).
 - **Esegue**, in ordine, `format`, `lint`, `analyze`: il token `{files}` viene sostituito con i file cambiati del gruppo, `{files:<glob>,…}` solo con quelli che corrispondono ai glob (nessun file → comando saltato). Se il primo token non è nel PATH, il comando viene saltato.
   - Usa `timeout`/`gtimeout 60` se disponibile e, oltre 2500 caratteri, mantiene head 20 + tail 15 righe (`DEVFLOW_TYPECHECK_MAX_CHARS`, `_HEAD`, `_TAIL`).
-- **Output**: `df_notify` solo quando c'è almeno un `⚠`.
-- **Perché è sincrono**: è un'eccezione voluta alla regola "I/O pesante → `async: true`" (lo dice l'intestazione dello script): il report deve arrivare all'utente come `systemMessage` dello stesso Stop. È limitato da `timeout 60` per comando e dal timeout di 90 s, e salta tutto in run mode o con stamp di verifica fresco.
+- **Output**: solo quando c'è almeno un `⚠` — Claude Code: `df_rewake` (report su stderr, exit 2, `decision`/`reason` su stdout); Antigravity: `df_notify`.
+- **Perché asyncRewake**: prima era l'eccezione sincrona alla regola "I/O pesante → `async: true`" (ADR 0013), perché il report doveva arrivare a fine turno; con `asyncRewake` (ADR 0047) il turno non aspetta più e il report arriva al modello, che può correggere.
 
 #### `stop-notify.sh` (async)
 - **Gate**: esce con `df_read_input || exit 0` come gli altri hook, quindi non notifica fuori da un progetto DevFlow (ADR 0043).

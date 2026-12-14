@@ -138,6 +138,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
 | PostToolUse | `post-check-artifacts.sh` | Runs `check-task` / `check-plan` / `check-scope` validators after artifact or in-scope edits → `.devflow-metrics/checks.jsonl` |
+| PostToolUse | `post-turn-budget.sh` | Inside a DevFlow subagent, warns once at 80% of its `maxTurns` to finish and emit its result block (Claude Code) |
 | PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse; a HEAD request reads `ETag`/`Last-Modified` (network call, see below) |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guards and logs mid-session model switches (Claude Code) |
 | PreCompact | `pre-compact.sh` | Snapshots `plan.md` progress to `.devflow-state.json` |

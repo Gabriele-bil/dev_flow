@@ -119,7 +119,7 @@ if ! jq --arg name "$NAME" '
     + (sub("\"\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; "\"") | sub("\\$\\{CLAUDE_PLUGIN_ROOT\\}/"; ""));
   # Hook inerti su agy: non registrati (vedi intestazione).
   def agy_inert:
-    .command | test("hooks/(post-bash-output-filter|pre-fetch-cache|post-fetch-cache)\\.sh");
+    .command | test("hooks/(post-bash-output-filter|pre-fetch-cache|post-fetch-cache|post-turn-budget)\\.sh");
   def agy_handler($event):
     (.command | agy_command($event)) as $cmd
     | (.timeout // 10) as $to

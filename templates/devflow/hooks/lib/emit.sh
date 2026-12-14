@@ -85,6 +85,22 @@ df_notify() {
   jq -cn --arg m "$1" '{systemMessage: $m}'
 }
 
+# df_rewake <text> — asyncRewake hooks (Claude Code, ADR 0047): the body goes
+# to stderr (the channel CC delivers to the woken model), and stdout carries
+# decision/reason for the sync fallback (single-shot `claude -p`, where an
+# asyncRewake Stop hook runs synchronously). The caller then exits 2.
+# Antigravity has no asyncRewake (the build registers the hook synchronously):
+# fall back to df_notify and return 1 so the caller exits 0.
+df_rewake() {
+  if [ "$DF_HOST" = "antigravity" ]; then
+    df_notify "$1"
+    return 1
+  fi
+  printf '%s\n' "$1" >&2
+  jq -cn --arg r "$1" '{decision: "block", reason: $r}'
+  return 0
+}
+
 # df_context_metric <text> — log how much context a hook injects (chars, ~tokens).
 df_context_metric() {
   command -v df_metric >/dev/null 2>&1 || return 0
