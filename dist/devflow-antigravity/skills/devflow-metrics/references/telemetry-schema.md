@@ -67,7 +67,7 @@ Duration source, first available: UserPromptSubmit mark → first tool call of t
 
 ### reviews.jsonl
 
-`feature`, `reviewers[]`, `critical`, `required`, `optional`, `discarded_by_validator`, `rework_target` (`none`, `implement`, `plan`, `spec`), `iteration`.
+`feature`, `reviewers[]`, `critical`, `required`, `optional`, `discarded_by_validator`, `rework_target` (`none`, `implement`, `plan`, `spec`), `iteration`, optional `by_reviewer` (`{<agent>: {reported, confirmed}}`, blocking findings before and after `finding-validator`) and `discarded_categories[]` (review axis of each discarded finding). `metrics.sh` aggregates them into `quality.outcomes.reviews.by_reviewer[]` (`precision_pct` = confirmed / reported, lowest first), `discarded_categories[]` and `do_not_flag_candidates[]` (categories discarded ≥ 3 times).
 
 ### runs.jsonl
 

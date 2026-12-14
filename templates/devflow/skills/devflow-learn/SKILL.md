@@ -1,7 +1,7 @@
 ---
 name: devflow-learn
 description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
-argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire]]"
+argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire], review-noise]"
 ---
 
 # Skill: devflow.learn
@@ -159,6 +159,10 @@ Manage project AI anti-patterns in `devflow/playbook.md` (seeded from `@devflow/
 - **`playbook enforce <AP-NNN> --detect "<cmd>" [--ratchet <N>]`**: attach/verify `Detect:` (recommended when `Seen >= 3` or post-injection recurrence > 0) and promote `Status: enforced` via `bash "@devflow/scripts/playbook.sh" enforce "<AP-NNN>" --detect "<cmd>" [--ratchet <N>]`.
 - **`playbook retire <AP-NNN> [--reason <R>]`**: run `bash "@devflow/scripts/playbook.sh" status "<AP-NNN>" retired [--reason "<R>"]`.
 
+### Sub-command: review-noise
+
+Turn repeatedly discarded review findings into reviewer guidance. Run `bash "@devflow/scripts/metrics.sh" --json | jq '.quality.outcomes.reviews | {by_reviewer, discarded_categories, do_not_flag_candidates}'`. For each category in `do_not_flag_candidates` (discarded by `finding-validator` ≥ 3 times), read the discarded findings' evidence in recent ship reports, draft one rule — what not to flag and when it IS still a finding (e.g. "readability: do not flag naming that follows `devflow/context/constitution.md`; flag only names that contradict it") — and ask the user. Confirmed rules go under `## Review: do NOT flag` in `devflow/context/constitution.md` (create the section if missing); reviewers read them from the merge-base, so they apply from the next branch. Report reviewer precision (`by_reviewer`) alongside, lowest first.
+
 ---
 
 ## Anti-Patterns
@@ -175,7 +179,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `@devflow/assets/PLAYBOOK.template.md` |
+| Reads | `metrics.sh --json` → `quality.outcomes.reviews` (`review-noise`), `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `@devflow/assets/PLAYBOOK.template.md` |
 | Runs | `@devflow/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `@devflow/scripts/playbook.sh` (`add`, `match`, `status`, `enforce`, `check`, `prune`, `stats`, `lint`, `query`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/constitution.md` `## Review: do NOT flag` (`review-noise`, user-confirmed), `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

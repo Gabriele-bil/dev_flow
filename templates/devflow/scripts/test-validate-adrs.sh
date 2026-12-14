@@ -39,7 +39,7 @@ adr 0003 "Context" "Options considered" "Decision" "Consequences" "Notes"
 adr 0004 "Context" "Options considered" "Alternatives tried (empty)" "Decision" "Consequences"
 OUT=$(run)
 
-grep -qF "✓ docs/adr/0001-test.md" <<<"$OUT" && pass "optional Alternatives tried in place is accepted" || fail "0001 accepted" "$OUT"
+grep -qE "^✓ .*0001-test.md" <<<"$OUT" && pass "optional Alternatives tried in place is accepted" || fail "0001 accepted" "$OUT"
 grep -qF "section '## Options considered' out of template order" <<<"$OUT" && pass "out-of-order section rejected" || fail "0002 order" "$OUT"
 grep -qF "unknown section '## Notes'" <<<"$OUT" && pass "unknown section rejected" || fail "0003 unknown" "$OUT"
 grep -qF "'## Alternatives tried' is empty" <<<"$OUT" && pass "empty Alternatives tried rejected" || fail "0004 empty" "$OUT"

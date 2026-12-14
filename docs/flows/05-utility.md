@@ -22,7 +22,7 @@ Sorgenti: `templates/devflow/skills/devflow-{status,doctor,metrics,board,docs,le
 | `devflow-metrics` | `devflow.metrics [--json] [--feature] [--since] [--retro] [--compare] [--export]` | no (`disallowed-tools: Write, Edit, NotebookEdit`); `--export --out` scrive un file locale tramite lo script | `scripts/metrics.sh` | sì |
 | `devflow-board` | `devflow.board [--open] [--sync] [--port] [--json]` | sì (`devflow/board/`) | `skills/devflow-board/scripts/board.sh` | no (`disable-model-invocation: true`) |
 | `devflow-docs` | `devflow.docs [audit\|sync]` | `audit`: solo `devflow/docs-audit.md`; `sync`: doc `sync`/`managed` su branch `doc/NNN_docs-sync` | `scripts/docs-drift.sh` + `scripts/docs-packet.sh` | sì (`effort: medium`) |
-| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote\|playbook]` | sì (instincts, `devflow/playbook.md`, `devflow/context/registry.md`) | `skills/devflow-learn/scripts/instincts.sh` + `scripts/playbook.sh` | sì |
+| `devflow-learn` | `devflow.learn [log\|search\|list\|check\|prune\|boost\|promote\|playbook\|review-noise]` | sì (instincts, `devflow/playbook.md`, `devflow/context/registry.md`) | `skills/devflow-learn/scripts/instincts.sh` + `scripts/playbook.sh` | sì |
 | `devflow-worktree` | `devflow.worktree [create\|remove\|list] [feature]` | sì (`.devflow-worktrees.json`) | `skills/devflow-worktree/scripts/worktree.sh` | no (`disable-model-invocation: true`, `effort: low`) |
 
 ---
@@ -234,6 +234,7 @@ flowchart TD
 - `read_log` scarta righe non-JSON, applica `--since` e (per `turns`, `tools`, `prompts`, `subagents`, `features`, `feedback`) il filtro `--feature`. Le righe passano per file temporanei (`--slurpfile`) per non superare `ARG_MAX`.
 - **Retro:** individua la cartella feature (`devflow/features/<f>` o `<f>_*`), legge `plan.md` (`**Status:**`, `**Plan reworks:**`), `verification.md` (`**Result:**`, righe `PASS`/`PARTIAL`/`FAIL`), `.checkpoint.json` (`errors_tried`), `.devflow-run.json` (`ship_grader_iteration_count`); combina `turns`, `tools`, `features`, `sessions`, `.devflow-observe.jsonl`, `.devflow-learnings.jsonl`. Dimensioni: *control* (blocked, transizioni all'indietro, ship bump, plan rework, step ripetuti), *tools* (retry loop, letture duplicate, % errori), *latency* (rapporto p90/mediana delle durate per step), *tokens* (compattazioni, contesto medio, % cache hit), *recovery* (errori identici ripetuti, check non stampati), *delivery* (verifica + PR).
 - Legge anche gli stream v2 `checks`, `verifications`, `reviews`, `runs`, `risk`, `playbook`, `hooks`, `fetch-cache` (tutti filtrati per `--feature`).
+- **Precisione dei reviewer:** da `reviews.jsonl` (`by_reviewer`, `discarded_categories`) calcola `quality.outcomes.reviews.by_reviewer[]` (finding bloccanti confermati / segnalati per agente, il più basso per primo), `discarded_categories[]` e `do_not_flag_candidates[]` (categorie scartate ≥ 3 volte); il dashboard mostra "Reviewer precision" e "Most discarded".
 - **Quality:** `.devflow-observe.jsonl` → `total`, `failed`, `tool_success_rate` (alias legacy `pass_at_1_rate`) `= (total - failed) / total` esclusi no-match e fail-first attesi (`devflow-state.sh red on|off`), `duplicate_reads`, `unstamped_checks` (regex su `pnpm|npm|yarn|bun test|lint|...`, `npx tsc|eslint|...`, `flutter test|analyze`, `dart analyze` senza `verify-stamp`), `calls_by_step`; `.devflow-learnings.jsonl` → `retry_loops_detected`; `.devflow-test-summary.json` → `test_suite_pass_pct`.
 - **Features:** `features.jsonl` → started/completed, completion rate, file pianificati vs toccati, LOC; `feedback.jsonl` → ultime 5 note.
 - Stato vuoto: elenca quale hook genera quale file.
@@ -254,7 +255,7 @@ flowchart TD
 | `features.jsonl` | `post-task-create.sh`, `devflow-state.sh` | ciclo di vita feature (`start`, `complete`, `status_change`, `ship_bump`, `backprop`, `gate`) |
 | `checks.jsonl` | `verify-stamp.sh` | esecuzione di un check stampato (`test`, `lint`, `analyze`, `build`, `e2e`, `format`, `codegen`) |
 | `verifications.jsonl` | `devflow-state.sh set plan tested` | run di verifica AC (conteggi di `verification.md` + tentativo) |
-| `reviews.jsonl` | `devflow-state.sh review-log` (`devflow.ship`) | sintesi della review di ship |
+| `reviews.jsonl` | `devflow-state.sh review-log` (`devflow.ship`) | sintesi della review di ship, con finding bloccanti segnalati/confermati per reviewer e categoria di ogni scarto del validator |
 | `runs.jsonl` | `devflow-state.sh run arm\|bump\|disarm` | ciclo di vita del run autonomo (`run_id`, modo, esito, durata) |
 | `feedback.jsonl` | `devflow-state.sh feedback` (devflow.pr) | nota di feedback |
 | `risk.jsonl` | `pr-risk.sh` (`devflow.pr` Step 5b) | snapshot del risk score all'apertura della PR |
@@ -506,6 +507,7 @@ Guardie: `skills/devflow-learn/scripts/instincts.sh` verifica `yq` e `jq` a ogni
 | `boost <id>` | +0.1 di confidenza (cap 0.95), prima nel locale poi nel condiviso |
 | `promote <id>` | Sposta un istinto locale nello store condiviso; flag `--force` (salta soglia 0.85), `--registry`/`--no-registry` (append a `devflow/context/registry.md`; con `plan.md` in `tested`/`shipped` il *verified-tree guard* scrive invece in `plan.md` `## Registry promotions`, applicato da `devflow.pr` Step 6), `--playbook` (converte in regola `active` di `devflow/playbook.md` con `Scope` e `Fix` concreti), `--rule` (scrive `.agents/rules/<id>.md` con `trigger: glob` e `globs` come stringa separata da virgole) |
 | `playbook add\|list\|review\|enforce\|retire` | Gestisce `devflow/playbook.md` (creato da `assets/PLAYBOOK.template.md` se manca): `add` (voce `active`, `source manual`, poi `lint`), `list` (`playbook.sh stats`), `review` (conferma ogni `candidate`: promuovi, modifica o ritira), `enforce <AP-NNN> --detect "<cmd>" [--ratchet N]` (→ `enforced`), `retire <AP-NNN> [--reason]` |
+| `review-noise` | Legge `metrics.sh --json` → `quality.outcomes.reviews`: per ogni categoria in `do_not_flag_candidates` (scartata da `finding-validator` ≥ 3 volte) propone una regola "cosa non segnalare e quando invece resta un finding", e con conferma dell'utente la aggiunge a `## Review: do NOT flag` in `devflow/context/constitution.md` (i reviewer la leggono dal merge-base, quindi vale dal branch successivo); riporta anche la precisione per reviewer |
 
 ### Flusso
 

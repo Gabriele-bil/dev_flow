@@ -248,7 +248,7 @@ Script di skill (spediti dentro `skills/<skill>/scripts/`, non in `scripts/`), t
 | `session-cfg <key> [default]` | legge una chiave di `## Sessions` in `devflow/config.md` |
 | `parallel-cfg <key> [default]` | legge una chiave di `## Parallelism` in `devflow/config.md` |
 | `config-cmd <key> [app]` | legge una chiave di `## Commands` in `devflow/config.md` (exit 1 se manca) |
-| `review-log [F] --reviewers … --critical N --required N --optional N …` | telemetria di un round di review |
+| `review-log [F] --reviewers … --critical N --required N --optional N … [--by-reviewer "agente=segnalati/confermati,…"] [--discarded-categories "asse,…"]` | telemetria di un round di review, con precisione per reviewer e categorie degli scarti |
 | `slice-log [F] --event wave\|slice\|wave_fix …` | telemetria di wave e slice dell'implementazione parallela |
 | `backprop [F] [--ac AC] [--gap CLASS]` | telemetria di un backprop |
 | `gate [F] --gate task-review\|plan-review\|consistency --verdict …` | registra l'esito di un gate |
