@@ -13,7 +13,8 @@ Project has code-index MCP (code-review-graph / other graph or LSP index)?
 │        source. Full AST/semantic parse; safe to edit from.
 │        grep/Read only for what index does not cover (configs, docs,
 │        .env) — after index narrows scope.
-└─ NO  → grep/Read as usual. Do not call absent index tools.
+└─ NO  → more than a couple of lookups? Delegate them (below).
+         One quick lookup → grep/Read inline. Never call absent index tools.
 ```
 
 Rules:
@@ -23,6 +24,16 @@ Rules:
 - **One call replaces the chain.** One semantic query replaces grep→read→grep→read.
 - **code-review-graph routing.** Orientation → `get_minimal_context_tool`; who calls / where is → `query_graph_tool` or `semantic_search_nodes_tool`; blast radius of a changed contract → `get_impact_radius_tool`; review scope → `detect_changes_tool` + `get_review_context_tool`. Graph stale after a branch switch outside git hooks → `code-review-graph update --brief`, then query.
 - **Detection at orientation.** Session start: note which index MCP is available; record for the session. Absent → normal tools, zero behavior change.
+
+### Delegated exploration (no code index)
+
+Everything the main context reads stays in it for the rest of the session and is re-read on every turn. When a step needs several structural lookups and no code-index MCP is available, send them to one read-only subagent and keep only its answer:
+
+- **Claude Code:** Agent tool, `subagent_type: "Explore"` (thoroughness "medium"). **Antigravity:** `invoke_subagent` with `Model: 'flash_lite'`.
+- **Brief:** the questions as a list (prior art for X, callers of Y, every place that reads config key Z, what deleting W breaks), the paths to start from, and the output contract below. Questions and paths only — never paste drafts or file contents into the brief.
+- **Output contract — compact map, ≤ 60 lines:** one line per finding, `path:line — symbol — why it matters (caller | prior art | cascade | config read)`, grouped by question; "none found" is a valid line. No code blocks, no file dumps.
+- The caller trusts the map like an index result: open a file only for a line the map names, and only that range.
+- Hosts without subagents: run the same questions inline, and still write down only the map.
 
 ## Index-first documentation
 

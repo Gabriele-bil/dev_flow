@@ -14,7 +14,15 @@
       "author": {
         "name": "DevFlow"
       },
-      "homepage": "https://github.com/Gabriele-bil/dev_flow"
+      "homepage": "https://github.com/Gabriele-bil/dev_flow",
+      "displayName": "DevFlow",
+      "category": "development",
+      "tags": [
+        "workflow",
+        "spec-driven-development",
+        "code-review",
+        "testing"
+      ]
     }
   ]
 }

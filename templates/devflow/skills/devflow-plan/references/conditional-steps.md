@@ -22,6 +22,25 @@ Read it first, load `## Read first` before other reads, honor `## Carry forward`
 1. Extract technology-agnostic entity definitions from `task.md`, architecture analysis, and any DB or schema notes accumulated in earlier steps.
 2. Write `devflow/features/[NNN]_[feature-name]/data-model.md` per `assets/data-model-template.md` (format + rules: technology-agnostic, one row per domain concept).
 
+## Step 4d+ — Alternative drafts (profile `thorough`)
+
+One decomposition hides its own trade-offs. On `thorough`, before Step 4e/4f, draft the File List and slices twice with opposite constraints:
+
+- **A — minimal diff:** fewest files touched and lines changed; extend existing code in place; new abstractions only where an AC needs them.
+- **B — maximal reuse:** route every need through `devflow/context/registry.md` patterns and shared components, accepting more files for a cleaner shape.
+
+Both keep the same ACs, Traceability and Contracts First rule; only the File List, slices and `[route:]` tags differ. Present a comparison of at most 10 lines:
+
+| | A — minimal diff | B — maximal reuse |
+| --- | --- | --- |
+| Files (create / modify) | … | … |
+| Slices · parallel waves | … | … |
+| Riskiest change | … | … |
+| Registry patterns used | … | … |
+| Rework if the next feature needs X | … | … |
+
+The user picks (`AskUserQuestion` / `ask_question`), or asks for a mix. The chosen draft becomes the plan; record the other in `## Architecture decisions` as one line ("Considered B — maximal reuse: rejected because …"). Run mode (`.devflow-run.json`): take A, add a `## Decision flags` entry naming B and why it lost. `plan-reviewer` (Step 4f) reviews only the chosen draft.
+
 ## Step 4e — Design system detection
 
 **Trigger:** feature has UI files (`angular`, `nextjs`, `flutter` app). Backend-only (`nestjs`) → skip.

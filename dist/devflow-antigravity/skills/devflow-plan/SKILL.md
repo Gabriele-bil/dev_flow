@@ -29,7 +29,7 @@ Turn structured task into file-oriented implementation plan for `devflow.impleme
 | Situation | Read |
 | --- | --- |
 | `--revise <findings>`, or `.devflow-run.json` exists (run mode) | `references/revise-and-run-mode.md` |
-| Monorepo (`**App:**`), `handoff.md` unconsumed, data-model trigger (4c), UI files (4e), profile `standard`/`thorough` (4f) | `references/conditional-steps.md` → matching section |
+| Monorepo (`**App:**`), `handoff.md` unconsumed, data-model trigger (4c), profile `thorough` (4d+ alternative drafts), UI files (4e), profile `standard`/`thorough` (4f) | `references/conditional-steps.md` → matching section |
 | Step 4/4b rule details | `references/planning-rules.md` |
 
 ## When NOT to Use
@@ -70,7 +70,7 @@ Unconsumed `handoff.md` → read first (`references/conditional-steps.md` → **
 
 Then load each `${DEVFLOW_PLUGIN_ROOT}/adapters/.../SKILL.md` from active `ADAPTER.md` **Technology skills** table whose trigger matches (DB, UI, forms, etc.).
 
-**Exploration:** structural questions (who calls X, where is Y, blast radius) → index-first per `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index misses.
+**Exploration:** structural questions (who calls X, where is Y, blast radius, prior art, cascades) → index-first per `${DEVFLOW_PLUGIN_ROOT}/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. No index and more than a couple of lookups → one delegated read-only subagent returning a ≤ 60-line map (`token-economy.md` → Delegated exploration); open only the lines it names.
 
 ### Step 2 - MCP usage
 
@@ -107,7 +107,7 @@ Migration/DTO/domain model/schema/new entity in File List → `references/condit
 
 ### Step 4d - Complexity score
 
-Score per `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`: 5 signals (files touched, task type, judgment, cross-component surface, novelty), each 0–4, sum 0–20 → `0–6 quick`, `7–13 standard`, `14–20 thorough`. Floor: auth/payments/security boundaries/migrations/user-input handling → min `standard`. Record in `plan.md` frontmatter `**Complexity:** N (profile)` (read by `devflow.beautify`, `devflow.test`, `devflow.ship`).
+Score per `${DEVFLOW_PLUGIN_ROOT}/references/complexity-scoring.md`: 5 signals (files touched, task type, judgment, cross-component surface, novelty), each 0–4, sum 0–20 → `0–6 quick`, `7–13 standard`, `14–20 thorough`. Floor: auth/payments/security boundaries/migrations/user-input handling → min `standard`. Record in `plan.md` frontmatter `**Complexity:** N (profile)` (read by `devflow.beautify`, `devflow.test`, `devflow.ship`). Profile `thorough` → two alternative drafts before 4e/4f: `references/conditional-steps.md` → **Step 4d+**.
 
 ### Step 4e - Design system (conditional)
 

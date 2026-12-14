@@ -77,7 +77,7 @@ Stop and ask before writing task if:
 
 Structured elicitation rules — sort every behavior-changing unknown into three buckets before asking:
 
-- **`evidence-resolved`:** search repo first (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, code) — never make user re-investigate repository facts; record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
+- **`evidence-resolved`:** search repo first (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, code) — never make user re-investigate repository facts; code questions beyond a quick lookup go to one delegated read-only subagent that returns a ≤ 60-line map (`@devflow/references/token-economy.md` → Delegated exploration); record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
 - **`safe-default`:** sensible, cheap-to-reverse default exists — record in `## Assumptions & Risks` (`[safe-default] ...`) instead of asking
 - **`user-decision`:** changes user-visible behavior, scope, safety, or data/cost boundaries with no repo evidence or safe default — batch independent questions in one call (max 3 per round; dependent ones after answer)
 - Use **`AskUserQuestion`** / **`ask_question`**: offer 2–4 options with first option marked `(Recommended)` and a 1-sentence rationale; fallback to chat prompt if tool unavailable
