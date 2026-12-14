@@ -99,7 +99,7 @@ Forward-looking and goal-backward checks are deliberately separate:
 
 ## Hook map
 
-Hooks are automation the agent doesn't have to remember. All in `templates/devflow/hooks/`, registered in `hooks.json`:
+Hooks are automation the agent doesn't have to remember. All in `templates/devflow/hooks/`, registered in `hooks.json`. They act only in DevFlow projects ([ADR 0043](adr/0043-hooks-act-only-in-devflow-projects.md)): without `devflow/config.md` in the workspace every hook exits through `df_read_input`, except the one-line `/devflow.setup` hint from `session-start.sh`; `DEVFLOW_HOOK_SCOPE=global` opts back in.
 
 | Event | Hook | Role |
 | --- | --- | --- |

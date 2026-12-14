@@ -12,12 +12,13 @@ Questo documento descrive gli hook di DevFlow in `templates/devflow/hooks/`: la 
 
 ## Principi comuni
 
+- **Solo nei progetti DevFlow** (ADR 0043): `df_read_input` restituisce 3 se `$DF_WORKSPACE/devflow/config.md` non esiste, e ogni hook esce con il suo `df_read_input || exit 0`. In un repository senza DevFlow gli hook non scrivono file, non toccano `.gitignore`, non riscrivono output, non bloccano comandi e non notificano. Unica eccezione: `session-start.sh`, che imposta `DF_ALLOW_UNCONFIGURED=1` e stampa solo la riga di suggerimento per `/devflow.setup`. `DEVFLOW_HOOK_SCOPE=global` ripristina gli hook ovunque, per scelta esplicita.
 - **Fail-open**: ogni script fa `df_read_input || exit 0`. Se manca `jq` o lo stdin non è un oggetto JSON, l'hook esce 0 senza bloccare. Unica eccezione: `session-start.sh`, che senza `jq` stampa comunque una riga di avviso in plain text.
 - **Nessun hook usa exit code 2.** I blocchi passano tutti da JSON su stdout con exit 0: `df_deny` (PreToolUse) oppure `{"decision":"block"}` (`pre-model-switch.sh`).
 - **Workspace**: viene risolto da `hooks/lib/payload.sh`: `DEVFLOW_WORKSPACE` › `cwd` del payload (Claude Code) / `workspacePaths[0]` (Antigravity) › `$PWD`, poi `git rev-parse --show-toplevel`. Lo script poi fa `cd` lì. `CLAUDE_PROJECT_DIR` volutamente **non** è usato.
 - **Concorrenza**: ogni read-modify-write su file condivisi passa da `df_lock` (lock tramite `mkdir`, rottura dopo ~3 s) + `mktemp` + `mv` (`df_json_update`, `df_append`, `df_rotate`).
-- **Artefatti runtime**: gli hook li aggiungono a `.gitignore` con `df_gitignore`, solo se `.gitignore` esiste e la voce manca.
-- **Telemetria**: va tutta in `.devflow-metrics/` (`DEVFLOW_METRICS_DIR=<path>` la sposta, `=off` la disabilita).
+- **Artefatti runtime**: gli hook li aggiungono a `.gitignore` con `df_gitignore`, solo dentro un progetto DevFlow, se `.gitignore` esiste e la voce manca.
+- **Telemetria**: va tutta in `.devflow-metrics/` (`DEVFLOW_METRICS_DIR=<path>` la sposta, `=off` la disabilita). Fuori da un progetto DevFlow `df_metrics_dir` non crea la cartella.
 
 ## `hooks.json` — eventi, matcher, timeout, async
 
@@ -138,7 +139,7 @@ Nota: Claude Code esegue in parallelo gli hook che corrispondono allo stesso eve
 
 ### `hooks/lib/payload.sh`
 
-`df_read_input` legge lo stdin una volta sola (`DF_RAW`) e normalizza i due formati di host:
+`df_read_input` legge lo stdin una volta sola (`DF_RAW`) e normalizza i due formati di host. Dopo il parsing applica il gate di progetto (ADR 0043): restituisce 1 senza `jq` e 3 quando `$DF_WORKSPACE/devflow/config.md` manca, a meno che `DEVFLOW_HOOK_SCOPE=global` o `DF_ALLOW_UNCONFIGURED=1` (impostato dall'hook prima della chiamata). Lo stdin è sempre consumato e le variabili `DF_*` sono valorizzate in entrambi i casi.
 
 | Variabile | Claude Code | Antigravity |
 | --- | --- | --- |
@@ -153,7 +154,7 @@ Nota: Claude Code esegue in parallelo gli hook che corrispondono allo stesso eve
 | `DF_CALL_ID` | `tool_use_id` | `conversationId-stepIdx` |
 | `DF_AGENT_TYPE`, `DF_SKILL`, `DF_SUBAGENT_TYPE`, `DF_MCP_SERVER`, `DF_RESPONSE_CHARS` | campi telemetria (`mcp__<server>__…` → server) | `call_mcp_tool` → `ServerName`, `mcp_<server>_…` |
 
-Helper: `df_rel_path`, `df_is_edit`, `df_lock`/`df_unlock`, `df_json_update`, `df_append`, `df_rotate` (default 1 MiB → `<file>.1`), `df_gitignore`, `df_generated_pathspecs`, `df_metrics_dir` (crea `.devflow-metrics/` e migra una volta sola i vecchi log `.devflow-metrics.jsonl`, `.devflow-timings.jsonl`, `.devflow-filter-stats.jsonl`, `.devflow-model-switch.jsonl`), `df_metric <name> <json>` (append con rotazione a 2 MiB), `df_now_ms`, `df_plugin_version` (da `agent.yaml`), `df_estimate_cost` (tabella USD/MTok per Fable/Opus/Sonnet/Haiku/Gemini; override con `DEVFLOW_PRICING_JSON`).
+Helper: `df_in_devflow_project` (vero se `devflow/config.md` esiste nel workspace o se `DEVFLOW_HOOK_SCOPE=global`), `df_rel_path`, `df_is_edit`, `df_lock`/`df_unlock`, `df_json_update`, `df_append`, `df_rotate` (default 1 MiB → `<file>.1`), `df_gitignore` (no-op fuori da un progetto DevFlow), `df_generated_pathspecs`, `df_metrics_dir` (restituisce 1 fuori da un progetto DevFlow; altrimenti crea `.devflow-metrics/` e migra una volta sola i vecchi log `.devflow-metrics.jsonl`, `.devflow-timings.jsonl`, `.devflow-filter-stats.jsonl`, `.devflow-model-switch.jsonl`), `df_metric <name> <json>` (append con rotazione a 2 MiB), `df_now_ms`, `df_plugin_version` (da `agent.yaml`), `df_estimate_cost` (tabella USD/MTok per Fable/Opus/Sonnet/Haiku/Gemini; override con `DEVFLOW_PRICING_JSON`).
 
 ### `hooks/lib/emit.sh`
 
@@ -182,7 +183,8 @@ Legenda: **R** = legge, **W** = scrive/crea, **D** = cancella. "Può bloccare" v
 #### `session-start.sh`
 - **Evento**: SessionStart (sync, 15 s), due voci: matcher `startup|resume|clear` e matcher `compact` con argomento `--compact`. Anche `source == "compact"` nel payload (`DF_SOURCE`) attiva la modalità compact. Su Antigravity: SessionStart (la voce `compact` viene scartata dal builder).
 - **R**: payload (workspace e `source`); `devflow/config.md` (`DEVFLOW_CONFIG_FILE`); `.devflow-state.json` (`DEVFLOW_STATE_FILE`: `next_step`, `feature`/`active_feature`, `saved_at`, `plan_status`, `progress`, `pending_files`); `devflow/features/<feature>/handoff.md` e `plan.md`; `.devflow-run.json`; `devflow/playbook.md`; `references/orientation.md` (`DEVFLOW_META_SKILL`).
-- **W**: nessun file (solo la metrica `context.jsonl` via `df_context`).
+- **W**: nessun file (solo la metrica `context.jsonl` via `df_context`, e solo dentro un progetto DevFlow).
+- **Gate**: è l'unico hook con `DF_ALLOW_UNCONFIGURED=1` (ADR 0043), per poter suggerire il setup in un repository senza `devflow/config.md`; su quel percorso non scrive nulla, nemmeno telemetria.
 - **Può bloccare**: no.
 - **Output nel contesto**:
   - progetto non attivo (niente `devflow/`, niente state, `config.md` assente o con `[TODO`, nessun file legacy 2.x come `constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, .devflow/config.md) → una riga "dev-flow available but not set up…";
@@ -478,6 +480,7 @@ flowchart TD
 - **Perché è sincrono**: è un'eccezione voluta alla regola "I/O pesante → `async: true`" (lo dice l'intestazione dello script): il report deve arrivare all'utente come `systemMessage` dello stesso Stop. È limitato da `timeout 60` per comando e dal timeout di 90 s, e salta tutto in run mode o con stamp di verifica fresco.
 
 #### `stop-notify.sh` (async)
+- **Gate**: esce con `df_read_input || exit 0` come gli altri hook, quindi non notifica fuori da un progetto DevFlow (ADR 0043).
 - **R**: `.devflow-state.json` (`feature`, `next_step`; senza `jq` usa grep/sed).
 - **Effetto**: notifica desktop macOS con `osascript`, in background; il testo passa come argv. Su un sistema non-Darwin, o con `DEVFLOW_NOTIFY=off` (CI, test, run headless), non fa nulla.
 
@@ -531,7 +534,7 @@ flowchart TD
 ### PreInvocation (solo Antigravity)
 
 #### `pre-invocation.sh`
-- Esce subito se `DF_HOST != antigravity`.
+- Esce subito se `DF_HOST != antigravity` o fuori da un progetto DevFlow (gate di `df_read_input`, ADR 0043).
 - **R/W**: legge e svuota `pending_agy_context` / `pending_agy_notices` da `.devflow-observe-state.json`.
 - **Output**: `{"injectSteps":[…]}`. I messaggi di contesto diventano `systemMessage`, le notifiche diventano `metadata.user_markdown`.
 
@@ -605,6 +608,8 @@ flowchart TD
 - T4: uno smoke test "ogni hook × ogni fixture" (exit 0, JSON o nulla, nessun echo dell'input, nessuna scrittura nella cwd dell'hook) su tutti i 25 script di `hooks.json` più `pre-invocation.sh`, con `metrics-collect.sh` in tutte e cinque le modalità e `DEVFLOW_NOTIFY=off`;
 - T5: il dedup di `post-edit-accumulate`.
 
+`hooks/tests/test-project-gate.sh` verifica ADR 0043: esegue ogni comando registrato in `hooks/hooks.json` e nel `hooks.json` Antigravity generato in un repository git senza `devflow/config.md` e con un `.gitignore`, e controlla che nessun file venga creato, che `.gitignore` resti invariato, che nessuna chiamata venga bloccata e che lo stdout sia vuoto tranne la riga di setup di `session-start.sh`. Con `DEVFLOW_HOOK_SCOPE=global` controlla che gli hook tornino attivi. Le altre suite creano un `devflow/config.md` minimo con l'helper di `hooks/tests/fixtures/`, così testano il percorso con gate attivo.
+
 `hooks/tests/test-antigravity-build.sh` verifica ADR 0025 e ADR 0026: `async-run.sh` torna subito e consegna lo stdin al comando in background; il build Antigravity in una cartella temporanea incapsula in `async-run.sh` gli hook async, non registra gli hook inerti, non incapsula le guard sincrone, preserva il bit eseguibile degli script e usa path del plugin risolti a runtime.
 
 ---
@@ -639,7 +644,7 @@ flowchart TD
 | `stop-metrics.sh` | `test-stop-metrics.sh` | test-host-payloads (T4) |
 | `pre-invocation.sh` | — | test-host-payloads (T3b, T4) |
 | `stop-notify.sh` | `test-stop-notify.sh` (shim di `uname`/`osascript`) | test-host-payloads (T4) |
-| `hooks/lib/payload.sh`, `hooks/lib/emit.sh` | — | test-host-payloads (T1–T3b) e indirettamente tutte le altre |
+| `hooks/lib/payload.sh`, `hooks/lib/emit.sh` | — | test-host-payloads (T1–T3b), test-project-gate (gate ADR 0043) e indirettamente tutte le altre |
 
 Tutti gli hook hanno almeno un test comportamentale. Senza una suite dedicata, coperti solo da altre suite: `session-start-learnings.sh`, `post-edit-accumulate.sh`, `pre-invocation.sh`.
 
@@ -652,7 +657,7 @@ bash templates/devflow/scripts/run-hook-tests.sh
 Lo script esegue, nell'ordine:
 
 1. `bash -n` su tutti gli `hooks/*.sh`;
-2. tutte le suite `hooks/tests/test-*.sh` (oggi 25: antigravity-build, compact-counter, fetch-cache, host-payloads, metrics-collect, output-filter, post-check-artifacts, post-edit-instinct-context, post-model-switch, post-task-create, pre-agent-fanout-cap, pre-bash-destructive-guard, pre-bash-stamp-guard, pre-compact, pre-config-protect, pre-model-switch, pre-scope-guard, retry-loop, revert-decay, session-start, stop-debug-check, stop-format-typecheck, stop-handoff-state, stop-metrics, stop-notify);
+2. tutte le suite `hooks/tests/test-*.sh` (oggi 26: antigravity-build, compact-counter, fetch-cache, host-payloads, metrics-collect, output-filter, post-check-artifacts, post-edit-instinct-context, post-model-switch, post-task-create, pre-agent-fanout-cap, pre-bash-destructive-guard, pre-bash-stamp-guard, pre-compact, pre-config-protect, pre-model-switch, pre-scope-guard, project-gate, retry-loop, revert-decay, session-start, stop-debug-check, stop-format-typecheck, stop-handoff-state, stop-metrics, stop-notify);
 3. le suite in `templates/devflow/scripts/`: `test-learning-hooks.sh`, `test-metrics.sh`, `test-devflow-state.sh`, `test-verify-stamp.sh`, `test-shared-scripts.sh`, `test-docs-index.sh`, `test-consumer-paths.sh`, `test-mermaid.sh`, `test-pr-risk.sh`, `test-playbook.sh`, `test-docs-packet.sh`, `test-docs-drift.sh`, `test-test-brief.sh`, `test-run-mode.sh`, `test-doc-tooling.sh`;
 4. tutte le `skills/*/scripts/test-*.sh`, `adapters/*/scripts/test-*.sh` e `adapters/*/skills/*/scripts/test-*.sh`.
 

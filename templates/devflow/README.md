@@ -119,7 +119,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 ## Hooks
 
-Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required. Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
+Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required — but only in DevFlow projects: in a repository without `devflow/config.md` they write nothing, change no `.gitignore`, block nothing and send no notification; `session-start.sh` only suggests `/devflow.setup`. Set `DEVFLOW_HOOK_SCOPE=global` to run them everywhere (ADR 0043 in the DevFlow repo). Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
 
 | Event | Script | What it does |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 
 Antigravity only: `pre-invocation.sh` (PreInvocation, registered by the builder) flushes context queued by other hooks.
 
-All telemetry is local, under the gitignored `.devflow-metrics/` folder (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
+All telemetry is local, under the gitignored `.devflow-metrics/` folder, and only in DevFlow projects (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
 
 ## Core Principles
 

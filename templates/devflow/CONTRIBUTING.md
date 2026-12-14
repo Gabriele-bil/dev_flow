@@ -160,8 +160,10 @@ Hook vs skill — see **Choosing a Mechanism** above. There are no command files
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"   # df_read_input → DF_HOST DF_EVENT DF_TOOL DF_FILE DF_CMD DF_URL DF_IS_ERROR DF_SESSION DF_TRANSCRIPT DF_WORKSPACE
 . "$HOOK_DIR/lib/emit.sh"      # df_deny / df_context / df_notify — host-correct output
-df_read_input || exit 0        # returns 1 without jq → fail open
+df_read_input || exit 0        # 1 without jq → fail open; 3 outside a DevFlow project (ADR 0043)
 ```
+
+**Project gate (ADR 0043).** Hooks act only where `devflow/config.md` exists. `df_read_input` enforces it, so a new hook gets the gate by exiting on its return code; never ignore that return code (`df_read_input || true`). A hook that genuinely must run in unconfigured repositories sets `DF_ALLOW_UNCONFIGURED=1` before `df_read_input`, writes nothing there, and needs a stated reason here; today only `session-start.sh` does, to print the `/devflow.setup` hint. `df_gitignore` and `df_metrics_dir` are no-ops outside a project. `hooks/tests/test-project-gate.sh` runs every registered hook in an unconfigured repository and fails on any write, `.gitignore` change, block or output. Users opt back in to global hooks with `DEVFLOW_HOOK_SCOPE=global`.
 
 `DF_TOOL` is host-neutral: `shell`, `write`, `edit`, `read`, `fetch`, `subagent`, `other`. `df_read_input` also `cd`s into the workspace (payload `cwd` on Claude Code, `workspacePaths[0]` on Antigravity, whose hooks start in the plugin dir).
 
@@ -186,7 +188,7 @@ Antigravity also has `PreInvocation` / `PostInvocation` (per model call). Payloa
 **Script conventions:**
 
 - No `set -e` — hooks must never crash the session; guard fallible commands with `|| true`
-- Read stdin only through `df_read_input` — it always consumes it
+- Read stdin only through `df_read_input` — it always consumes it; exit on any non-zero return (missing `jq`, or the ADR 0043 project gate)
 - Never write to stdout except through `hooks/lib/emit.sh`; stderr with exit 0 reaches nobody (debug log only)
 - Shared files (`.devflow-state.json`, counters, JSONL logs) only through `df_json_update` / `df_append` (locked + atomic — async hooks and parallel tool calls run concurrently); cap logs with `df_rotate`
 - Hook-owned counters/timing live in `.devflow-observe-state.json`; `.devflow-state.json` belongs to the pipeline (schema: `references/state-machine.md`)
