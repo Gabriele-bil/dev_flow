@@ -20,7 +20,7 @@ Questo documento copre come il sorgente `templates/devflow/` diventa i due plugi
 ### 1.1 `scripts/build-plugin.sh` (entry point)
 
 1. Carica `scripts/builders/common.sh` e richiede `jq`.
-2. Legge `templates/devflow/manifest.json` con campi **obbligatori** `name`, `description`, `version` (semver validato con regex), `author`, `license` (`jq -e`: chiave mancante → fail) e opzionali `repository`, `homepage`, `keywords`, `antigravity_support`. Li esporta come variabili d'ambiente.
+2. Legge `templates/devflow/manifest.json` con campi **obbligatori** `name`, `description`, `version` (semver validato con regex), `author`, `license` (`jq -e`: chiave mancante → fail) e opzionali `repository`, `homepage`, `keywords`, `antigravity_support` e `marketplace` (`displayName`, `category`, `tags`: metadati della sola voce di marketplace). Li esporta come variabili d'ambiente.
 3. Esegue `scripts/builders/build-claude.sh` → `dist/devflow/`.
 4. Copia i 12 **script runtime** in `dist/devflow/scripts/`: `metrics.sh`, `devflow-state.sh`, `verify-stamp.sh`, `next-adr-number.sh`, `check-dag.sh`, `docs-index.sh`, `validate-mermaid.sh`, `pr-risk.sh`, `playbook.sh`, `docs-packet.sh`, `docs-drift.sh`, `test-brief.sh` (il resto di `scripts/` è dev-only). Gli script legati a una sola skill vivono in `skills/<skill>/scripts/` (es. `skills/devflow-board/scripts/board.sh`, `skills/devflow-doctor/scripts/doctor.sh`, `skills/devflow-ship/scripts/review-packet.sh`) e arrivano in `dist/` con la cartella `skills/`; poi riceve `chmod +x` ogni `.sh` di skill e adapter.
 5. Controllo: ogni script citato come `${CLAUDE_PLUGIN_ROOT}/…` o `@devflow/…` in skill, agenti, reference e adapter di `dist/` (`scripts/*.sh`, `skills/<skill>/scripts/*.sh`, `adapters/<a>/scripts/*.sh`, `adapters/<a>/skills/<s>/scripts/*.sh`) deve esistere in `dist/devflow/`, altrimenti fail ("add them to RUNTIME_SH").
@@ -43,7 +43,7 @@ Solo helper importati via `source`: colori e funzioni `ok`, `warn`, `fail` (exit
 | Nomi slash | `name: devflow-<passo>` → `name: <passo>` (comando `/devflow:<passo>`); nei testi (estensioni md, sh, yaml, html, json) `/devflow.<passo>` → `/devflow:<passo>` solo per i passi che hanno una skill. Fail su residui |
 | Tool domande | `AskUserQuestion / ask_question` → solo `AskUserQuestion`, tranne nelle righe etichettate `**Antigravity**` |
 | Manifest | genera `dist/devflow/.claude-plugin/plugin.json` (`name`, `version`, `description`, `author.name`, `license`, + `repository`/`homepage`/`keywords` se presenti) |
-| Marketplace | aggiorna `.claude-plugin/marketplace.json` alla root del repo: `source = ./dist/devflow`, `version`, `description` della voce `devflow` |
+| Marketplace | aggiorna `.claude-plugin/marketplace.json` alla root del repo: `$schema` (schema dei marketplace di Claude Code) in testa; nella voce `devflow` `source = ./dist/devflow`, `version`, `description`, `author`, `homepage` e, da `manifest.json` → `marketplace`, `displayName`, `category`, `tags`. Il `name` della voce è lo slug di installazione e non cambia mai: per rinominare si usa la mappa `renames` (vecchio → nuovo) a livello di marketplace |
 
 `hooks/hooks.json` viene copiato così com'è (formato Claude Code, comandi con `${CLAUDE_PLUGIN_ROOT}`).
 

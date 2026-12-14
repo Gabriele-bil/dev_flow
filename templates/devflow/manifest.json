@@ -13,5 +13,15 @@
     "devflow",
     "pipeline"
   ],
-  "antigravity_support": true
+  "antigravity_support": true,
+  "marketplace": {
+    "displayName": "DevFlow",
+    "category": "development",
+    "tags": [
+      "workflow",
+      "spec-driven-development",
+      "code-review",
+      "testing"
+    ]
+  }
 }

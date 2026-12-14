@@ -29,8 +29,12 @@ LICENSE_ID=$(jq -er '.license' "$MANIFEST")      || fail "manifest.json: license
 REPOSITORY=$(jq -r '.repository // empty' "$MANIFEST")
 HOMEPAGE=$(jq -r '.homepage // empty' "$MANIFEST")
 KEYWORDS_JSON=$(jq -c '.keywords // []' "$MANIFEST")
+# Marketplace-only metadata (optional): category, tags, displayName
+MARKETPLACE_CATEGORY=$(jq -r '.marketplace.category // empty' "$MANIFEST")
+MARKETPLACE_TAGS_JSON=$(jq -c '.marketplace.tags // []' "$MANIFEST")
+MARKETPLACE_DISPLAY_NAME=$(jq -r '.marketplace.displayName // empty' "$MANIFEST")
 ANTIGRAVITY_SUPPORT=$(jq -r '.antigravity_support // false' "$MANIFEST")
-export NAME DESCRIPTION VERSION AUTHOR LICENSE_ID REPOSITORY HOMEPAGE KEYWORDS_JSON
+export NAME DESCRIPTION VERSION AUTHOR LICENSE_ID REPOSITORY HOMEPAGE KEYWORDS_JSON MARKETPLACE_CATEGORY MARKETPLACE_TAGS_JSON MARKETPLACE_DISPLAY_NAME
 
 step "Build plugin: $NAME v$VERSION"
 

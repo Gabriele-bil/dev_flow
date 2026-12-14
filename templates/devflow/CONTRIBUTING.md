@@ -223,6 +223,10 @@ Any skill writing DevFlow content into consumer-owned files (`AGENTS.md`, `devfl
 - No reference material in `SKILL.md` over 100 lines — use `references/`
 - No adapter skills contradicting `ADAPTER.md` + `steps/*.md` — the adapter contract (core + step files) is SSOT for stack behavior
 
+## Marketplace Metadata
+
+`.claude-plugin/marketplace.json` is build output: `build-claude.sh` writes `$schema`, and the `devflow` entry's `source`, `version`, `description`, `author`, `homepage`, plus `displayName`, `category` and `tags` from `manifest.json` → `marketplace`. The entry `name` is the install slug (`/plugin install devflow@…`) and never changes; a rename goes through a top-level `renames` map (`{"old": "new"}`) so existing installs keep resolving. `owner` is maintained by hand; a contact email there is optional and public, so add one only on purpose.
+
 ## Architecture Decisions (Plugin ADRs)
 
 Contract changes to the plugin itself require an ADR (`NNNN-slug.md`) in `docs/adr/` (following [template.md](../../docs/adr/template.md) and indexed in [README.md](../../docs/adr/README.md)).

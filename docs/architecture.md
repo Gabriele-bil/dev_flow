@@ -146,6 +146,8 @@ dist/devflow-antigravity/   ← Antigravity CLI build output, committed
 scripts/build-plugin.sh     ← manifest-driven build for Claude Code / Antigravity CLI
 ```
 
+`build-plugin.sh` reads `templates/devflow/manifest.json` (identity, description, optional `marketplace` block for `displayName` / `category` / `tags`) and writes `plugin.json` for both hosts plus `.claude-plugin/marketplace.json` (with its `$schema`).
+
 Quality tooling on the plugin itself:
 
 | Check | Command |
@@ -161,3 +163,4 @@ Quality tooling on the plugin itself:
 | Trigger routing + description collisions (Tier-2 evals) | `bash templates/devflow/scripts/run-evals.sh` |
 | Hook behavioral tests | `bash templates/devflow/scripts/run-hook-tests.sh` |
 | Rebuild | `bash scripts/build-plugin.sh` |
+| Anthropic directory policy self-scan (advisory, uses tokens) | `bash scripts/policy-scan.sh` |

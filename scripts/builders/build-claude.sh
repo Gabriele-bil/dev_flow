@@ -136,8 +136,17 @@ MARKETPLACE="$ROOT_DIR/.claude-plugin/marketplace.json"
 
 if [ -f "$MARKETPLACE" ]; then
   TMP="$(mktemp "${MARKETPLACE}.XXXXXX")"
+  # The plugin name is the install slug: never change it (renames: maps old → new).
   if jq --arg name "$NAME" --arg src "./dist/$NAME" --arg ver "$VERSION" --arg desc "$DESCRIPTION" \
-    '(.plugins[] | select(.name == $name)) |= (.source = $src | .version = $ver | .description = $desc)' \
+    --arg author "$AUTHOR" --arg homepage "${HOMEPAGE:-}" --arg category "${MARKETPLACE_CATEGORY:-}" \
+    --arg display "${MARKETPLACE_DISPLAY_NAME:-}" --argjson tags "${MARKETPLACE_TAGS_JSON:-[]}" \
+    '{"$schema": "https://anthropic.com/claude-code/marketplace.schema.json"} + .
+     | (.plugins[] | select(.name == $name)) |= (
+         .source = $src | .version = $ver | .description = $desc | .author = {name: $author}
+         | (if $display  != "" then .displayName = $display else del(.displayName) end)
+         | (if $category != "" then .category = $category else del(.category) end)
+         | (if ($tags | length) > 0 then .tags = $tags else del(.tags) end)
+         | (if $homepage != "" then .homepage = $homepage else . end))' \
     "$MARKETPLACE" > "$TMP"; then
     mv "$TMP" "$MARKETPLACE"
   else
