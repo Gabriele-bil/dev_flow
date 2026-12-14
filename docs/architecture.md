@@ -2,6 +2,9 @@
 covers:
   - templates/devflow/hooks/hooks.json
   - templates/devflow/references/state-machine.md
+  - templates/devflow/references/checkpoint-file.md
+  - templates/devflow/references/run-marker.md
+  - templates/devflow/references/handoff-file.md
   - templates/devflow/references/escalation-ladder.md
   - templates/devflow/references/verification-levels.md
   - templates/devflow/adapters/ADAPTER.schema.md
@@ -71,7 +74,7 @@ Every feature lives in `devflow/features/NNN_name/`:
 
 Project-level files written by the pipeline: `devflow/playbook.md` (AI anti-patterns `AP-NNN`, [ADR 0036](adr/0036-ai-anti-pattern-playbook.md)), `devflow/test-quarantine.md` (E2E specs still failing after 3 fixes, [ADR 0039](adr/0039-e2e-run-once-quarantine-after-three-fixes.md)), `devflow/docs-audit.md` (`devflow.docs audit`), `devflow/risk-policy.json` (optional override of `references/risk-policy.default.json`).
 
-**`plan.md` is the authoritative state.** `.devflow-state.json` at the consumer root is a derived cache written by hooks and by skills at step boundaries. Statuses and legal transitions are defined once in [`references/state-machine.md`](../templates/devflow/references/state-machine.md):
+**`plan.md` is the authoritative state.** `.devflow-state.json` at the consumer root is a derived cache written by hooks and by skills at step boundaries. Statuses and legal transitions are defined once in [`references/state-machine.md`](../templates/devflow/references/state-machine.md); the per-feature checkpoint, the run marker and the session handoff have their own contracts in [`checkpoint-file.md`](../templates/devflow/references/checkpoint-file.md), [`run-marker.md`](../templates/devflow/references/run-marker.md) and [`handoff-file.md`](../templates/devflow/references/handoff-file.md), so a step loads only the one it needs:
 
 ```text
 task.md: draft → done          (legacy `clarified` still read)

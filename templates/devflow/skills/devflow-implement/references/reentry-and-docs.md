@@ -17,7 +17,7 @@ Targeted rework after the plan was already implemented. Callers: `devflow.ship` 
 
 - At each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "@devflow/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff.
 - Written files not yet marked `[done]` are re-checked, not rewritten, on resume (`devflow.resume`; fallback without state: re-read `plan.md`, locate first `[pending]`, confirm before continuing). Never re-implement `[done]` files unless asked.
-- Per `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**:
+- Per `@devflow/references/handoff-file.md` → **Boundary & user-pause protocol**:
   1. After `mark-done` + `checkpoint`, if `plan.md` File List exceeds `slice_break_files` (`## Sessions`, default `8`) and `[pending]` slices remain in interactive mode → write `handoff.md` (`--reason slice-boundary`), stop, and suggest `/clear` + `/devflow.implement`.
   2. On host compaction pressure → write `handoff.md` (`--reason context-pressure`), stop, instruct restart + `devflow.resume`.
   3. On user chat pause → mark completed files `[done]`, checkpoint, write `handoff.md` (`--reason user-pause`), and print restart command.

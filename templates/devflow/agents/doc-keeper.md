@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: medium
 maxTurns: 25
+experimental:
+  cacheTtl: 1h
 ---
 
 # Doc Keeper

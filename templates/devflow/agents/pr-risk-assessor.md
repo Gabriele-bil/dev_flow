@@ -6,6 +6,8 @@ disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
 effort: medium
 maxTurns: 20
+experimental:
+  cacheTtl: 1h
 ---
 
 # PR Risk Assessor

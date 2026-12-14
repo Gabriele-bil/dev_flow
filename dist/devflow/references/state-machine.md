@@ -142,118 +142,15 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.
 
-## Checkpoint file (per feature)
+## Checkpoint, run marker, handoff
 
-`devflow/features/[NNN]_[name]/.checkpoint.json` — working context `[done]` markers cannot hold: mid-implement decisions, constraints discovered, errors already tried. Surviving file = interrupted-work signal.
+Each has its own file — read only the one the step needs:
 
-Schema (6 fields max — no engine-oriented extras):
-
-```json
-{
-  "step": "devflow.implement",
-  "slice": "Slice 2 — state + data flow",
-  "decisions": ["repository pattern over direct client — matches registry precedent"],
-  "constraints": ["API rate limit 10 req/s — batch calls"],
-  "errors_tried": ["mock returned null: fixed provider override, not the model"],
-  "updated_at": "2026-07-17T10:00:00Z"
-}
-```
-
-Lifecycle:
-
-- Written by `devflow.implement` at each slice boundary (Step 4) and by `devflow.test` after each failed retry cycle
-- Read by `devflow.resume` (Step 1, Step 2b diagnosis)
-- Deleted by `devflow.pr` before staging (Step 2) — never committed
-- Atomic rewrite: write `.checkpoint.json.tmp` → `mv`
-
-Write it with `bash "@devflow/scripts/devflow-state.sh" checkpoint [F] --step <step> --slice "<slice>" --decision "<d>" --constraint "<c>" --error "<error tried>"` (each array flag repeatable). Arrays are appended, never replaced; `step`/`slice` only when passed. Skipped when `jq` is missing.
-
-## Run marker (autonomous mode)
-
-`.devflow-run.json` at project root — presence switches pipeline skills to **run mode**: behavior contract (autonomy policy, decision flags, discrepancy classes, disarm) in `@devflow/references/run-mode.md`. This section owns the file schema only.
-
-Shared by two orchestrators, distinguished by `from`/`until` vocabulary:
-
-- `devflow.run` — `from`/`until` ∈ `implement` | `beautify` | `test` | `ship`; `feature` known upfront (task.md + plan.md already exist)
-- `devflow.auto` — `from: "task"`, `until: "pr"`; `feature` is `null` until its `task` step writes `task.md`, then updated in place; chains all steps from raw idea to open PR, stopping only on major discrepancies and recording minor discrepancies in the PR description
-
-```json
-{
-  "active": true,
-  "feature": "003_user-profile",
-  "from": "task",
-  "until": "pr",
-  "orchestrator": "devflow.auto",
-  "started_at": "2026-07-17T10:00:00Z",
-  "ship_grader_iterations": 2,
-  "ship_grader_iteration_count": 0
-}
-```
-
-Lifecycle:
-
-- Written by `devflow.run` Step 0 (after user confirmation) or `devflow.auto` Step 0 (immediately on execution) with `devflow-state.sh run arm --orchestrator <o> --from <x> --until <y> [--feature F]`; no other skill arms run mode. `run arm` refuses a stale marker (exit 2), adds the file to `.gitignore`
-- Deleted by the owning orchestrator (`devflow.run` or `devflow.auto`) on every exit path (complete, contract failure, block, handoff) — `devflow-state.sh run disarm`; `run feature <NNN_name>` sets `feature` after `devflow.auto`'s task step (written by the `devflow-task` step-runner); `run status` prints it
-- Never committed — the arming orchestrator appends it to `.gitignore` when present
-- Stale marker (found at session start, no run in progress) → `devflow.resume` asks: continue interactively (delete marker) or re-arm the orchestrator named in `from`/`until` (`devflow.run` or `devflow.auto`); corrupted → `devflow-state.sh run disarm` (user-confirmed)
-
-Optional fields, read by `devflow-ship` Step 4b (autonomous grader loop):
-
-- `ship_grader_iterations` — max auto-resend cycles for a Required-only (zero Critical) Ship Gate verdict before surfacing the report instead of looping again. Absent → default 2.
-- `ship_grader_iteration_count` — running counter for the current feature's ship gate, incremented by `devflow.ship` on each auto-resend (`devflow-state.sh run bump`, exit 3 at the cap), starting at 0 on every `run arm` (each run gets a fresh marker — `run arm` refuses an existing one, so a counter is never carried across runs). Critical findings ignore this counter entirely — they always hard-stop regardless of iterations remaining.
-
-## Handoff file (session & context pressure)
-
-`devflow/features/[NNN]_[name]/handoff.md` — extended session handoff combining deterministic script-owned state (`## State`) with concise narrative context (≤60 lines total). Written via `devflow-state.sh handoff write` on context pressure (host compaction warning, >20 files in a large plan), Level 5 escalation block (`Reason: blocked` with stuck-report), and session boundaries.
-
-```markdown
-# Handoff — [NNN]_[feature-name]
-
-**Written:** [ISO-8601 UTC] · **Step:** [from] → [to] · **Reason:** [planned-boundary | slice-boundary | context-pressure | user-pause | blocked | auto-fallback]
-**Consumed:** —
-
-<!-- generated: devflow-state.sh handoff (do not edit) -->
-## State
-Plan status: [status] → next: [command]
-Progress: [done]/[total] files[ · Slices: ...]
-Stamps: [stamp summary] · Verified at: [date or —]
-Checkpoint decisions: [decisions or —]
-<!-- /generated -->
-
-## Done this session
-- [facts with file/artifact refs, ≤ 8 lines]
-
-## Next action
-[single concrete command + entry point]
-
-## Read first
-- [minimum files/sections to reload; may state what NOT to re-read]
-
-## Carry forward
-- [constraints/preferences not in plan.md, task.md, checkpoint, or playbook]
-
-## Open questions
-- [ ] [carried forward across rewrites until resolved]
-
-## Dead ends
-- [discarded approaches + errors tried; carried forward across rewrites until resolved]
-```
-
-`Reason` ∈ `planned-boundary` · `slice-boundary` · `context-pressure` · `user-pause` · `blocked` (Level 5 stuck-report) · `auto-fallback`.
-
-Lifecycle:
-
-- Written via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <from> --next <to> --reason <r> --body <file|->` (auto-carries unresolved `## Open questions` and `## Dead ends` from prior `handoff.md`; validated by `handoff lint`).
-- State-only refresh via `bash "@devflow/scripts/devflow-state.sh" handoff refresh [F]` — regenerates the `## State` block and adds `**Refreshed:** <ts>`, leaving `Written`/`Step`/`Reason`, `Consumed` and every narrative section untouched (Stop fallback on an unconsumed handoff, orchestrator lifebuoy). A consumed handoff is never refreshed: the Stop fallback replaces it with a fresh state-only `auto-fallback` handoff. Coherence checks use the later of `Written` and `Refreshed`.
-- Marked consumed via `bash "@devflow/scripts/devflow-state.sh" handoff consume [F] [--via <resume|step|session-start>]` (`**Consumed:** <ISO-8601 UTC>` — never deleted on read).
-- Deleted by `devflow.pr` Step 2 before staging (along with `.handoffs/` when `archive: on`) — never committed.
-
-**Boundary & user-pause protocol (ADR 0031):**
-- **Optional `## Sessions` in `devflow/config.md` (P6):** keys `handoff` (`step` default \| `pressure` \| `off`), `suggest_clear` (`heavy` default \| `always` \| `never`), `slice_break_files` (`8` default), `archive` (`off` default \| `on`). Missing section/key uses defaults; Level 5 `blocked` handoffs remain mandatory.
-- **Step entry:** when `devflow/features/[NNN]_[name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before general Step 1 docs (skipping files marked irrelevant), obey `## Carry forward` like `devflow/context/constitution.md`, and run `devflow-state.sh handoff consume [F] --via step`.
-- **Step exit:** unless `handoff` is `off` or `pressure`, write `handoff.md` (`--reason planned-boundary`) and suggest `/clear` per `suggest_clear` (`heavy` suggests `/clear` on `plan → implement`, `implement` slice boundary `> slice_break_files`, `implement/beautify → test`, `test → ship`; `task → plan` and `ship → pr` omit `/clear` under `heavy`).
-- **User pause in chat:** when the user asks to pause mid-step, mark completed work `[done]` (and `checkpoint` if in implement), call `handoff write --reason user-pause`, and print the restart command (`/devflow.<step>` or `/clear` + `/devflow.<step>`).
-- **Stop fallback:** `hooks/stop-handoff-state.sh` refreshes `## State` (`--reason auto-fallback`) if state changed after the last handoff write; never overwrites a newer narrative handoff.
+| File | Contract |
+| --- | --- |
+| `devflow/features/[NNN]_[name]/.checkpoint.json` | `@devflow/references/checkpoint-file.md` — schema, lifecycle, `devflow-state.sh checkpoint` |
+| `.devflow-run.json` | `@devflow/references/run-marker.md` — schema, lifecycle, grader-loop fields (behavior: `run-mode.md`) |
+| `devflow/features/[NNN]_[name]/handoff.md` | `@devflow/references/handoff-file.md` — template, lifecycle, **Boundary & user-pause protocol** (ADR 0031) |
 
 ## Anti-Patterns
 

@@ -32,7 +32,7 @@ Tutti e cinque gli skill richiedono nell'input contract `devflow/config.md` con 
 
 ### Run marker `.devflow-run.json`
 
-La **presenza** del file nella root del progetto attiva la *run mode*; in assenza valgono le regole interattive, qualunque cosa l'utente abbia detto prima. Schema (`state-machine.md` → **Run marker**, generato da `devflow-state.sh run arm`):
+La **presenza** del file nella root del progetto attiva la *run mode*; in assenza valgono le regole interattive, qualunque cosa l'utente abbia detto prima. Schema (`run-marker.md`, generato da `devflow-state.sh run arm`):
 
 ```json
 {

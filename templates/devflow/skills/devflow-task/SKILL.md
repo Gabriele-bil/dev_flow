@@ -57,7 +57,7 @@ Read in order:
 | **`devflow/adr/`** (if present) | Architecture Decision Records — read `devflow/adr/README.md` first (index-first), then open relevant `Accepted` ADRs (ignore `Superseded`/`Deprecated`); record matches in `**ADRs:**` (or `none`) |
 | **`DESIGN.md`** (if present) | Design system — UI ideas inherit tokens |
 
-Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only. On chat pause mid-step, follow `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**.
+Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only. On chat pause mid-step, follow `@devflow/references/handoff-file.md` → **Boundary & user-pause protocol**.
 
 ### Step 3 - Classify input & Anti-hallucination check
 

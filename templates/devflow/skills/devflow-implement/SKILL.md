@@ -186,14 +186,14 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/{constitution,registry}.md`, `references/{context-loading,build-discipline,reentry-and-docs}.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/{ADAPTER,steps/implement}.md`, `assets/{registry-update-template,notify-template}.md` |
-| Reads | `@devflow/references/escalation-ladder.md` (failure handling), `@devflow/references/state-machine.md` (handoff format, context pressure only), `@devflow/references/token-economy.md` (index-first + derive-don't-dump) |
+| Reads | `@devflow/references/escalation-ladder.md` (failure handling), `@devflow/references/handoff-file.md` (context pressure only), `@devflow/references/token-economy.md` (index-first + derive-don't-dump) |
 | Reads (conditional) | `@devflow/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `.devflow-docs-packet.md` (Step 7c); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `@devflow/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
 | Runs | `@devflow/skills/devflow-implement/scripts/check-scope.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/playbook.sh` (`query`), `@devflow/scripts/docs-packet.sh` (`Step 7c` + `log`), `@devflow/scripts/docs-index.sh` |
 | Dispatches (conditional) | `@devflow/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode); `@devflow/agents/doc-keeper.md` (Step 7c) |
 | Writes | all files defined in `plan.md` |
 | Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/features/[NNN]_[feature-name]/docs-proposals.md` (Step 7c proposals); `sync`/`managed` docs declared in `devflow/config.md` `## Docs`; `devflow/context/product.md` — `in-progress` status row via `product-status` |
-| Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (state-machine.md → Checkpoint file) |
+| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (handoff-file.md); `devflow/features/[NNN]_[feature-name]/docs-proposals.md` (Step 7c proposals); `sync`/`managed` docs declared in `devflow/config.md` `## Docs`; `devflow/context/product.md` — `in-progress` status row via `product-status` |
+| Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (checkpoint-file.md) |
 | Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
 | Next step | optional beautify (Step 8 offer → `@devflow/skills/devflow-beautify/SKILL.md`), then `devflow.test` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

@@ -2,6 +2,7 @@
 covers:
   - templates/devflow/hooks/**
   - templates/devflow/references/state-machine.md
+  - templates/devflow/references/handoff-file.md
   - "!templates/devflow/hooks/tests/**"
 ---
 # 07 — Hook lifecycle
@@ -515,7 +516,7 @@ flowchart TD
   - sync della board.
 
 #### `stop-handoff-state.sh` (sync, 5 s)
-- **Scopo** (ADR 0031, D10): fallback che tiene aggiornata la sezione `## State` di `devflow/features/<feature>/handoff.md` quando la sessione finisce dopo un cambio di stato senza un handoff narrativo più recente.
+- **Scopo** (ADR 0031, D10; contratto del file in `references/handoff-file.md`): fallback che tiene aggiornata la sezione `## State` di `devflow/features/<feature>/handoff.md` quando la sessione finisce dopo un cambio di stato senza un handoff narrativo più recente.
 - **R**: `.devflow-state.json` (`DEVFLOW_STATE_FILE`: `feature`/`active_feature`, `saved_at`, `next_step`); `devflow/config.md` (`DEVFLOW_CONFIG_FILE`) `## Sessions` → `handoff`; `plan.md`/`task.md` della feature; header `**Written:**`, `**Refreshed:**`, `**Consumed:**` di `handoff.md`.
 - **Esce senza fare nulla** se: `handoff: off` in `## Sessions`; manca `feature` o `saved_at`; la feature è terminale (plan `pr-opened` o task `done`); l'handoff esistente è più recente o con lo stesso timestamp di `saved_at`; manca `scripts/devflow-state.sh`.
 - **W** (tramite `scripts/devflow-state.sh`):

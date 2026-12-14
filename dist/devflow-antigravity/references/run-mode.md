@@ -4,7 +4,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 
 ## Marker
 
-`.devflow-run.json` at project root — schema + lifecycle: `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Run marker**. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
+`.devflow-run.json` at project root — schema + lifecycle: `${DEVFLOW_PLUGIN_ROOT}/references/run-marker.md`. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
 
 - Armed only by an orchestrator's Step 0 — never by a step skill, never mid-conversation.
 - `devflow.run`: armed after one explicit user confirmation.
@@ -91,7 +91,7 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 - Every check (format, lint, analyze, codegen, test, e2e, build) through `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
 - Output written for a human reader (inventories, proposals, menus) goes to the feature files named by the skill, not the notify block.
 - Input contracts never forced; failure → orchestrator stops.
-- Context pressure inside a step → write a `context-pressure` handoff per `state-machine.md` → **Handoff file** and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
+- Context pressure inside a step → write a `context-pressure` handoff per `handoff-file.md` and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
 
 ## Disarm
 

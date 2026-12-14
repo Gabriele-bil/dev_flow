@@ -103,11 +103,11 @@ Failure handling:
 - Attempt 3: isolate and fix root cause
 - After each failed attempt: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" checkpoint --step devflow.test --error "<error> — <what was tried>"` — resume/recovery skip already-tried fixes
 - After 3 attempts: escalate per `${DEVFLOW_PLUGIN_ROOT}/references/escalation-ladder.md` — Level 2 debug mode (one hypothesis, minimal probe), Level 3 re-approach (question the plan step), Level 5 block with stuck-report. Never mark a failing test as passing
-- Context pressure (host compaction warning, long retry session) → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step devflow.test --next devflow.test --reason context-pressure --body -` (`${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file**), stop, tell user: restart session + `devflow.resume`
+- Context pressure (host compaction warning, long retry session) → write `devflow/features/[NNN]_[feature-name]/handoff.md` via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step devflow.test --next devflow.test --reason context-pressure --body -` (`${DEVFLOW_PLUGIN_ROOT}/references/handoff-file.md`), stop, tell user: restart session + `devflow.resume`
 
 ### Step 6b - Goal-backward verification
 
-Verify backwards from `task.md` ACs via `plan.md` **Traceability** per `references/goal-backward-verification.md` and `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md` (L1–L4 per depth profile, `format` stamp fresh, `TREE=$(verify-stamp.sh tree)`, write `verification.md` with `**Tree:** $TREE`; `--changed <files>` carries over untouched rows). Run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/test-brief.sh" audit [NNN]` and record `## Test independence` (the audit's `barrier_reads=<N>` line verbatim) + `test-brief.sh log` (`phase: detail` / `e2e`) in `verification.md`. Also confirm `ac-coverage.sh` exits 0 (or document gaps). Any **FAIL** verdict → do NOT set `tested`.
+Verify backwards from `task.md` ACs via `plan.md` **Traceability** (open the files it names in one batch of parallel reads) per `references/goal-backward-verification.md` and `${DEVFLOW_PLUGIN_ROOT}/references/verification-levels.md` (L1–L4 per depth profile, `format` stamp fresh, `TREE=$(verify-stamp.sh tree)`, write `verification.md` with `**Tree:** $TREE`; `--changed <files>` carries over untouched rows). Run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/test-brief.sh" audit [NNN]` and record `## Test independence` (the audit's `barrier_reads=<N>` line verbatim) + `test-brief.sh log` (`phase: detail` / `e2e`) in `verification.md`. Also confirm `ac-coverage.sh` exits 0 (or document gaps). Any **FAIL** verdict → do NOT set `tested`.
 
 ### Step 7 - Notify user
 
@@ -144,6 +144,6 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | Writes | Test output paths per the adapter test step file |
 | Writes | `devflow/features/[NNN]_[feature-name]/verification.md` — per-AC verdict table; `## Coverage gaps` (run mode) |
 | Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — `errors_tried` on retry loops, via `${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh` |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (state-machine.md → Handoff file); `devflow/test-quarantine.md` — E2E specs still failing after 3 fix attempts (`path \| reason \| date \| feature`) |
+| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (handoff-file.md); `devflow/test-quarantine.md` — E2E specs still failing after 3 fix attempts (`path \| reason \| date \| feature`) |
 | Writes | `plan.md` — `**Status:** tested` (only when tests pass + verification has no FAIL) |
 | Next step | `devflow.ship` |

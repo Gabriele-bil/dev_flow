@@ -164,6 +164,9 @@ dev_flow/
 │       │   ├── security-checklist.md
 │       │   ├── security-threat-model.md
 │       │   ├── state-machine.md
+│       │   ├── checkpoint-file.md
+│       │   ├── run-marker.md
+│       │   ├── handoff-file.md
 │       │   ├── story-splitting.md
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
@@ -400,6 +403,9 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |
 | [`state-machine.md`](templates/devflow/references/state-machine.md) | Canonical pipeline statuses, legal transitions, and active feature resolution |
+| [`checkpoint-file.md`](templates/devflow/references/checkpoint-file.md) | Per-feature `.checkpoint.json` schema and lifecycle |
+| [`run-marker.md`](templates/devflow/references/run-marker.md) | `.devflow-run.json` run-marker schema and lifecycle |
+| [`handoff-file.md`](templates/devflow/references/handoff-file.md) | `handoff.md` template, lifecycle and boundary & user-pause protocol |
 | [`story-splitting.md`](templates/devflow/references/story-splitting.md) | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |

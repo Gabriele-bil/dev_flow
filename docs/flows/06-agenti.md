@@ -29,14 +29,14 @@ Modalità di dispatch (identica in tutte le skill): su Claude Code tool `Agent` 
 | `code-reviewer` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `security-auditor` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `finding-validator` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
-| `pr-risk-assessor` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | — |
+| `pr-risk-assessor` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `task-reviewer` | `sonnet` | medium | 15 | Read, Grep, Glob (niente Bash) | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `plan-reviewer` | `sonnet` | high | 30 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `brainstormer` | `sonnet` | high | 10 | Read, Grep, Glob (niente Bash) | Write, Edit, MultiEdit, NotebookEdit | 1h |
-| `slice-implementer` | `sonnet` | medium | 40 | *(non impostato: tutti; scrittura limitata ai "Files owned" dal prompt)* | — | — |
-| `doc-keeper` | `sonnet` | medium | 25 | Read, Grep, Glob, Edit, Write, Bash (Bash solo read-only per vincolo del body) | — | — |
-| `test-author` | `sonnet` | medium | 35 | Read, Grep, Glob, Edit, Write, Bash (Bash solo `verify-stamp.sh` test/e2e per vincolo del body) | — | — |
-| `step-runner` | `sonnet` | medium | 200 | *(non impostato: tutti)* | — | — |
+| `slice-implementer` | `sonnet` | medium | 40 | *(non impostato: tutti; scrittura limitata ai "Files owned" dal prompt)* | — | 1h |
+| `doc-keeper` | `sonnet` | medium | 25 | Read, Grep, Glob, Edit, Write, Bash (Bash solo read-only per vincolo del body) | — | 1h |
+| `test-author` | `sonnet` | medium | 35 | Read, Grep, Glob, Edit, Write, Bash (Bash solo `verify-stamp.sh` test/e2e per vincolo del body) | — | 1h |
+| `step-runner` | `sonnet` | medium | 200 | *(non impostato: tutti)* | — | 1h |
 
 **Traduzione per Antigravity** (`scripts/builders/build-antigravity.sh`): rimuove `tools`, `disallowedTools`, `model`, `effort`, `maxTurns`, `experimental`; aggiunge `subagent: true`, `model` tradotto (`haiku` → `flash_lite`, `opus` → `pro`, `sonnet`/vuoto → `inherit`), `tools` mappati sui nomi agy (`Read|Grep|Glob` → `read_file`, `Bash` → `run_command`, `Write` → `write_file`, `Edit|MultiEdit` → `edit_file`, …; gli agenti senza `tools` — `step-runner` e `slice-implementer` — ricevono un set esplicito Read/Grep/Glob/Bash/Write/Edit), `mainAgent: true` solo per `code-reviewer` e `security-auditor` (gli altri `false`), e per gli agenti senza Bash `commandExecutionPolicy: off` + `inheritMcp: false`. Il build fallisce se un agente read-only su Claude Code risulterebbe con tool di scrittura su Antigravity.
 
@@ -460,6 +460,7 @@ Esegue **uno step** della pipeline (o un gruppo di step separati da `→`, es. `
 - Accesso completo ai tool per il lavoro dello step (nessun `tools` nel frontmatter); `model: sonnet` di default, sovrascrivibile per chiamata dalla Decision Table di `model-selection.md`.
 - Non lancia subagent e non esegue skill non nominate, anche se una skill dice di instradare alla successiva.
 - Non fa domande: run mode armato (`.devflow-run.json`); ambiguità → default difendibile + voce in `## Decision flags` (`references/run-mode.md`).
+- Si orienta in un solo turno: il file della skill e quelli del suo primo step si leggono in parallelo nello stesso messaggio (`references/token-economy.md` → Independent calls in one turn).
 - Check (format, lint, analyze, codegen, test, e2e, build) solo via `scripts/verify-stamp.sh run|check|show`; l'hook pre-bash nega i comandi di check diretti mentre la run è armata.
 
 ### Input

@@ -1,6 +1,6 @@
 # Token Economy — Exploration and Output Discipline
 
-Shared reference for pipeline skills. Two rule families: read less (index-first), emit less (derive-don't-dump). "Caveman-compress" in a skill's Core Principles = the rules of `@devflow/adapters/common/skills/common-caveman/SKILL.md`. Ported from tokless gap analysis (`docs/tokless-gap-analysis.md` in plugin repo).
+Shared reference for pipeline skills. Three rule families: read less (index-first), ask once (independent calls in one turn), emit less (derive-don't-dump). "Caveman-compress" in a skill's Core Principles = the rules of `@devflow/adapters/common/skills/common-caveman/SKILL.md`. Ported from tokless gap analysis (`docs/tokless-gap-analysis.md` in plugin repo).
 
 ## Index-first exploration
 
@@ -42,6 +42,15 @@ Rules:
 - **Descend one index level at a time.** Never scan or open every file in `devflow/docs/`, `devflow/adr/`, or `devflow/ideas/` speculatively.
 - **Monorepo scoping.** When `task.md`/`plan.md` specifies `**App:** <name>`, read root `ARCHITECTURE.md`/`DESIGN.md`/`PRODUCT.md` plus that app's files only — never open sibling apps' docs unless the task explicitly touches cross-app contracts.
 - **Do not confuse product files.** `PRODUCT.md` (at root or `<app>/PRODUCT.md`, owned by `impeccable` or `devflow` fallback) is the **design brief** (brand, audience, platform). `devflow/context/product.md` is the **DevFlow product spec** (domain, features, status).
+
+## Independent calls in one turn
+
+Every turn re-reads the whole context (from cache, but still billed and still a round-trip of latency). Calls that do not depend on each other's results go out together, in one message.
+
+- **Batch independent reads and searches.** Step orientation (`devflow/config.md`, `handoff.md`, `task.md`, `plan.md`, `devflow/context/constitution.md`) is one message of parallel Reads, not five turns. Same for the files a **Traceability** table names, the cited lines a validator opens, the greps a blast-radius check needs.
+- **Chain only on a real dependency.** Read B after A only when A tells you what B is (a path, a symbol, a line).
+- **Never batch writes with the reads they depend on**, and never batch a check with the edit it verifies.
+- Hosts without parallel tool calls run the batch in order: same result, no extra rule.
 
 ## Derive, don't dump
 

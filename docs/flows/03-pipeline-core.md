@@ -24,7 +24,7 @@ Convenzioni usate nei diagrammi:
 - **Run mode** = presenza di `.devflow-run.json` nella root del progetto (armato solo da `devflow.run` / `devflow.auto`, vedi `references/run-mode.md`). In run mode le skill non attendono l'utente: scelgono un default difendibile e lo registrano in `plan.md` → `## Decision flags`.
 - Tutti i cambi di `**Status:**` passano da `bash "@devflow/scripts/devflow-state.sh" set plan|task <status> [F]`, che rifiuta (exit 2) le transizioni illegali.
 - Tutti i check (format, lint, analyze, codegen, test, e2e, build) passano da `scripts/verify-stamp.sh run <name> -- <cmd>`: un pass viene "timbrato" sull'hash dell'albero di lavoro e lo step successivo lo salta finché l'albero non cambia.
-- **Handoff di confine (ADR 0031):** a fine step `task`, `plan`, `implement`, `beautify`, `test` e `ship` scrivono `handoff.md` con `devflow-state.sh handoff write [NNN] --step <step> --next <next> --reason planned-boundary` (salvo `## Sessions` `handoff: off|pressure` in `config.md`) e suggeriscono `/clear` secondo `suggest_clear` (default `heavy`). Lo step successivo, se trova un handoff con `**Consumed:** —`, lo legge per primo (`## Read first`, `## Carry forward`) e lo marca con `handoff consume [NNN] --via step`. Pausa a metà step → `state-machine.md` → **Boundary & user-pause protocol**.
+- **Handoff di confine (ADR 0031):** a fine step `task`, `plan`, `implement`, `beautify`, `test` e `ship` scrivono `handoff.md` con `devflow-state.sh handoff write [NNN] --step <step> --next <next> --reason planned-boundary` (salvo `## Sessions` `handoff: off|pressure` in `config.md`) e suggeriscono `/clear` secondo `suggest_clear` (default `heavy`). Lo step successivo, se trova un handoff con `**Consumed:** —`, lo legge per primo (`## Read first`, `## Carry forward`) e lo marca con `handoff consume [NNN] --via step`. Pausa a metà step → `handoff-file.md` → **Boundary & user-pause protocol**.
 - **Input contract comune:** ogni skill verifica `devflow/config.md` con `**Layout version:** 3` (altrimenti stop → `/devflow.setup`).
 
 ## Panoramica della pipeline
@@ -564,7 +564,7 @@ Profondità per profilo: `quick` → L1–L3; `standard` → L1–L3 + L4 se def
 
 | Tipo | Path | Step |
 | --- | --- | --- |
-| Letto | file del summary implement/beautify, `plan.md` (Complexity, Traceability), `task.md` (Acceptance criteria) | 2, 3, 6b |
+| Letto | file del summary implement/beautify, `plan.md` (Complexity, Traceability), `task.md` (Acceptance criteria); allo Step 6b i file nominati dalla Traceability in un unico batch di letture parallele | 2, 3, 6b |
 | Letto | `adapter-resolution.md`, `ADAPTER.md`, `adapters/<stack>/steps/test.md` | 0 |
 | Letto | `devflow/context/constitution.md`, `devflow/context/registry.md`; `handoff.md` se non consumato | 1 |
 | Letto (opt.) | `@devflow/references/testing-patterns.md`, `.devflow-test-summary.json` (solo cross-check) | 2, 3 |
@@ -823,4 +823,4 @@ flowchart TD
 
 ### Reference caricate
 
-`skills/devflow-pr/references/{commit-types,ui-screenshots,anti-patterns}.md`, `skills/devflow-pr/assets/{pr-title.txt,pr-body-template.md}`; globali: `adapter-resolution.md`, `risk-policy.default.json`, `state-machine.md` (Checkpoint/Handoff file).
+`skills/devflow-pr/references/{commit-types,ui-screenshots,anti-patterns}.md`, `skills/devflow-pr/assets/{pr-title.txt,pr-body-template.md}`; globali: `adapter-resolution.md`, `risk-policy.default.json`, `checkpoint-file.md`, `handoff-file.md`.

@@ -724,6 +724,23 @@ references:
       transitions, next-step mapping, state update snippet. State file schema,
       active feature resolution. Single source of truth for orientation, status,
       resume, and hooks
+  - id: checkpoint-file
+    path: references/checkpoint-file.md
+    description: >-
+      Per-feature .checkpoint.json contract — schema, lifecycle and the
+      devflow-state.sh checkpoint command. Use when implement or test record
+      working context, or resume reads it
+  - id: run-marker
+    path: references/run-marker.md
+    description: >-
+      .devflow-run.json run-marker contract — schema, lifecycle, grader-loop
+      fields. Use when devflow.run or devflow.auto arm or disarm run mode
+  - id: handoff-file
+    path: references/handoff-file.md
+    description: >-
+      Session handoff.md contract — template, lifecycle and the boundary &
+      user-pause protocol (ADR 0031). Use when a step writes, refreshes or
+      consumes a handoff
   - id: escalation-ladder
     path: references/escalation-ladder.md
     description: >-

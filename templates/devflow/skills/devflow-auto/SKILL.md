@@ -49,7 +49,7 @@ Arm immediately (no confirmation): `bash "@devflow/scripts/devflow-state.sh" run
 
 ### Step 1 - Chain
 
-**Staging the feature folder** (every commit below): `git add -- devflow/features/<feature>/ ':(exclude)devflow/features/<feature>/handoff.md' ':(exclude)devflow/features/<feature>/.handoffs' ':(glob,exclude)devflow/features/<feature>/.test-*'` — `handoff.md`, its archive and the test-author markers are runtime files, never committed (`state-machine.md` → Handoff file), even where `.gitignore` predates `devflow.setup`.
+**Staging the feature folder** (every commit below): `git add -- devflow/features/<feature>/ ':(exclude)devflow/features/<feature>/handoff.md' ':(exclude)devflow/features/<feature>/.handoffs' ':(glob,exclude)devflow/features/<feature>/.test-*'` — `handoff.md`, its archive and the test-author markers are runtime files, never committed (`references/handoff-file.md`), even where `.gitignore` predates `devflow.setup`.
 
 Every step: full skill workflow, run-mode clauses active, status boundaries written. Stop/continue per **Discrepancy classes** in `run-mode.md`. `task`, `plan`, optional `beautify`, and `test` execution/verification run in `step-runner` subagents (passing `Handoff: devflow/features/<feature>/handoff.md` when present); `implement` (waves via `slice-implementer` + `doc-keeper`), `test-author`, reviewers, `ship`, and `pr` execute from the orchestrator per `@devflow/references/run-mode.md` → **Step dispatch** (on Antigravity, track stages live with `update_steps` when available). After every completed dispatch keep the recovery handoff current (`devflow-state.sh handoff refresh` when the step-runner left an unconsumed one, else `handoff write --reason planned-boundary`); under host context pressure `devflow.auto` continues through host compaction (D9) instead of stopping.
 
@@ -78,7 +78,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `@devflow/references/run-mode.md`, `@devflow/references/state-machine.md` (handoff format), `@devflow/references/escalation-ladder.md`, `@devflow/references/adapter-resolution.md`, `@devflow/assets/run-report.md` |
+| Reads | `@devflow/references/run-mode.md`, `@devflow/references/handoff-file.md` (handoff format), `@devflow/references/escalation-ladder.md`, `@devflow/references/adapter-resolution.md`, `@devflow/assets/run-report.md` |
 | Dispatches | `step-runner` (`devflow-task`, `devflow-plan`, `devflow-beautify`, `devflow-test`), `slice-implementer` (waves ≥ 2), `doc-keeper` (Step 7c), `test-author` (before `devflow-test` runner), `task-reviewer`, `plan-reviewer`, `finding-validator` (between runners & arbitration) |
 | Executes | `devflow-implement` (wave orchestration), `devflow-ship`, `devflow-pr` (in orchestrator context) |
 | Runs | step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |

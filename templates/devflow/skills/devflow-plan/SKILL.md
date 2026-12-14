@@ -72,7 +72,7 @@ Always read:
 
 Then apply the **Technology skills** table in the active `ADAPTER.md`: load each listed `@devflow/adapters/.../SKILL.md` when its trigger matches the feature (DB, UI, forms, etc.).
 
-**Session handoff entry (ADR 0031):** if `devflow/features/[NNN]_[feature-name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before other reads, honor `## Carry forward`, and run `bash "@devflow/scripts/devflow-state.sh" handoff consume [NNN] --via step`. On chat pause mid-step, follow `@devflow/references/state-machine.md` → **Boundary & user-pause protocol**.
+**Session handoff entry (ADR 0031):** if `devflow/features/[NNN]_[feature-name]/handoff.md` exists with `**Consumed:** —`, read it first, load `## Read first` before other reads, honor `## Carry forward`, and run `bash "@devflow/scripts/devflow-state.sh" handoff consume [NNN] --via step`. On chat pause mid-step, follow `@devflow/references/handoff-file.md` → **Boundary & user-pause protocol**.
 
 **Exploration (planning research):** structural questions about existing code (who calls X, where is Y, blast radius) → index-first per `@devflow/references/token-economy.md`: one semantic query when code-index MCP available; trust results, no re-grep. grep/Read only for what index does not cover.
 

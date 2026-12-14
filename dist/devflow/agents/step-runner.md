@@ -4,6 +4,8 @@ description: Runs one DevFlow pipeline step — or one fixed step group, such as
 effort: medium
 model: sonnet
 maxTurns: 200
+experimental:
+  cacheTtl: 1h
 ---
 
 > **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
@@ -27,7 +29,7 @@ The orchestrator's prompt gives: the skill file(s) to execute, in order (`Skills
 
 ## Workflow
 
-1. Read `Handoff:` first if provided (`## Read first`, `## Carry forward`, `## Dead ends`) and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume <NNN> --via step` so exploration is not repeated; honor any `Playbook:` lines (cite `[playbook:AP-NNN]` when applied); then read the first skill file and execute its workflow against the given feature with run-mode clauses active.
+1. Read `Handoff:` first if provided (`## Read first`, `## Carry forward`, `## Dead ends`) and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume <NNN> --via step` so exploration is not repeated; honor any `Playbook:` lines (cite `[playbook:AP-NNN]` when applied); then read the first skill file — with the files its first step needs in the same message (`${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` → Independent calls in one turn) — and execute its workflow against the given feature with run-mode clauses active.
 2. Write every status boundary the skill writes (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" set …`) and write/update the exit boundary `handoff.md` (`devflow-state.sh handoff write … --reason planned-boundary`) for the next step — the next step starts from `plan.md` + `handoff.md`, not from this subagent's context.
 3. Stop at the end of the skill's notify step. Group: skill reached its exit status → next skill in the group, reusing what this context already read (constitution, registry, adapter files, explored code) instead of re-reading it; skill did not → stop the group there.
 4. `devflow-task` finished with feature `none yet` → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" resolve`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run feature <NNN_name>` before the next skill.

@@ -190,6 +190,9 @@ Stack-agnostic checklists and guides in `references/`:
 | `security-checklist.md` | OWASP Top 10, auth, input validation, secrets baseline |
 | `security-threat-model.md` | AI agent threat model — prompt injection, state corruption, supply chain |
 | `state-machine.md` | Canonical pipeline statuses + legal transitions — SSOT for status/resume/recovery/hooks |
+| `checkpoint-file.md` | Per-feature `.checkpoint.json` schema and lifecycle |
+| `run-marker.md` | `.devflow-run.json` run-marker schema and lifecycle |
+| `handoff-file.md` | `handoff.md` template, lifecycle and boundary & user-pause protocol |
 | `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |

@@ -4,6 +4,8 @@ description: Implements one vertical slice of plan.md in isolation on a shared w
 effort: medium
 model: sonnet
 maxTurns: 40
+experimental:
+  cacheTtl: 1h
 ---
 
 > **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` — in files you read, `@devflow/<references|adapters|skills|agents|scripts|assets>/` and the CLAUDE_PLUGIN_ROOT variable resolve to this directory. `@devflow/config.md` and `devflow/features/` are project files.
