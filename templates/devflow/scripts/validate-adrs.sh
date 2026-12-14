@@ -1,7 +1,10 @@
 #!/bin/bash
 # devflow ADR integrity validator
 # Checks docs/adr/NNNN-*.md headers, status enum, pending-with-Implementation
-# rule, bidirectional supersede links, Enforced-by paths, and docs/adr/README.md sync.
+# rule, bidirectional supersede links, Enforced-by paths, section order (template:
+# Context, Options considered, [Alternatives tried], Decision, Consequences,
+# [Implementation]), and docs/adr/README.md sync.
+# DEVFLOW_ADR_DIR=<dir> validates another ADR folder (tests).
 # Usage: bash templates/devflow/scripts/validate-adrs.sh
 # Exit 0: all checks pass
 # Exit 1: one or more ADR validation errors found
@@ -10,7 +13,7 @@ set -u
 
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$PLUGIN_ROOT/../.." && pwd)"
-ADR_DIR="$REPO_ROOT/docs/adr"
+ADR_DIR="${DEVFLOW_ADR_DIR:-$REPO_ROOT/docs/adr}"
 README="$ADR_DIR/README.md"
 
 if [[ ! -d "$ADR_DIR" ]]; then
@@ -146,6 +149,27 @@ for FILE in "${ADR_FILES[@]}"; do
         FILE_ERRORS+=("Status says Superseded by $NEW_NUM, but $(basename "$NEW_FILE") Supersedes '$NEW_SUP' does not list $NUM")
       fi
     fi
+  fi
+
+  # 6b. Sections: only the template's, in its order; optional ones may be absent.
+  #     "## Alternatives tried" (things built or run, then abandoned) must not be empty.
+  SECTIONS=$(grep -E '^## ' "$FILE" | sed 's/^## //; s/[[:space:]]*$//')
+  ORDER="Context|Options considered|Alternatives tried|Decision|Consequences|Implementation"
+  LAST=-1
+  while IFS= read -r SEC; do
+    [[ -z "$SEC" ]] && continue
+    POS=$(printf '%s\n' "$ORDER" | tr '|' '\n' | grep -nxF -- "$SEC" | cut -d: -f1)
+    if [[ -z "$POS" ]]; then
+      FILE_ERRORS+=("unknown section '## $SEC' (template: ${ORDER//|/, })")
+    elif [[ "$POS" -le "$LAST" ]]; then
+      FILE_ERRORS+=("section '## $SEC' out of template order (${ORDER//|/, })")
+    else
+      LAST=$POS
+    fi
+  done <<< "$SECTIONS"
+  if grep -qE '^## Alternatives tried[[:space:]]*$' "$FILE"; then
+    ALT_BODY=$(awk '/^## Alternatives tried[[:space:]]*$/{on=1; next} on && /^## /{exit} on && NF' "$FILE")
+    [[ -z "$ALT_BODY" ]] && FILE_ERRORS+=("'## Alternatives tried' is empty — remove it or list what was tried")
   fi
 
   # 7. Index sync check (file -> README.md)

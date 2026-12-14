@@ -240,7 +240,7 @@ Trigger list (ADR required when changing):
 - public `devflow.*` commands added or removed (every `feat!` commit)
 - telemetry schema
 
-Not required for: rules inside a single skill, bugfixes, adapter technology skills, or documentation-only edits. Validate with `bash templates/devflow/scripts/validate-adrs.sh`.
+Not required for: rules inside a single skill, bugfixes, adapter technology skills, or documentation-only edits. Validate with `bash templates/devflow/scripts/validate-adrs.sh` (sections only from the template, in its order). When an approach was actually built or run and then abandoned, record it in the optional `## Alternatives tried` section (tried → result → why dropped), so nobody re-runs a dead end; options weighed only on paper stay in `## Options considered`.
 
 ## Keeping Documentation Current
 

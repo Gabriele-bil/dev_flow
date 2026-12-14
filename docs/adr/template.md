@@ -17,6 +17,12 @@ The problem and its constraints, 3–6 lines. Name the files involved.
 1. **Chosen option** — concrete mechanism; its strongest limitation.
 2. **Alternative** — concrete mechanism; why it was rejected.
 
+## Alternatives tried
+
+Optional. Only what was actually built or run and then abandoned (not options weighed on paper — those go above): what was tried, what happened, why it was dropped. Keeps the next person from re-running a dead end. Remove the section when nothing was tried.
+
+- **Tried:** … → **Result:** … → **Dropped because:** …
+
 ## Decision
 
 One or two sentences, present tense.
