@@ -132,7 +132,7 @@ After successful writes, install deps from adapter `Setup dependencies`, from co
 
 ### Step 8 - Notify user
 
-Respond with `assets/notify-template.md`. Claude Code + adapter `ADAPTER.md` names a **Language server** plugin not yet installed → one line suggesting `/plugin install <it>`. `--mcp` in `$ARGUMENTS` → emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
+Respond with `assets/notify-template.md`. Claude Code + adapter `ADAPTER.md` names a **Language server** plugin not yet installed → one line suggesting `/plugin install <it>`. Team plans `devflow.run`/`devflow.auto` → one line on `bash-allowlist` and Claude Code `sandbox.enabled` (`@devflow/references/run-mode.md` → Unattended shell). `--mcp` in `$ARGUMENTS` → emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
 
 ## Output quality checklist
 

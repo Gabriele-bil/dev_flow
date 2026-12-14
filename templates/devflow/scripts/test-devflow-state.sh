@@ -816,7 +816,7 @@ teardown
 
 # ── AC fingerprint (ADR 0045) ────────────────────────────────────────────────
 setup
-feature 030_ac done implemented
+feature 030_ac "done" implemented
 printf '\n## Acceptance Criteria\n\n- [ ] **AC-1:** GIVEN a WHEN b THEN c\n' >> devflow/features/030_ac/task.md
 st set plan ready 030_ac >/dev/null
 FP=$(grep -m1 '^\*\*AC fingerprint:\*\*' devflow/features/030_ac/plan.md | awk '{print $3}')

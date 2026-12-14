@@ -128,7 +128,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PreToolUse | `pre-config-protect.sh` | Blocks edits to linter/analyzer config files (common list + `## Commands` → `protected-configs`) |
 | PreToolUse | `pre-scope-guard.sh` | Soft-warns when writing/editing a file not listed in active `plan.md`; denies edits to `.test-owned` tests in run mode and `test-author` reads of protected implementation files |
 | PreToolUse | `pre-bash-destructive-guard.sh` | Blocks catastrophic `rm -rf`, hard-reset/clean/discard, force-push to main/master, `commit --no-verify`/`--no-gpg-sign`; the deny reports what the command would have destroyed (files, `git clean -n` paths, remote commits lost) |
-| PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh` |
+| PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh`; with `bash-allowlist` set, denies programs not on it and unreadable constructs (`$(…)`, `eval`, `bash -c`) |
 | PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when the origin answers a conditional HEAD with `304` (network call, see below) |
 | PreToolUse | `pre-agent-fanout-cap.sh` | Caps concurrent subagent fan-out per turn |
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |

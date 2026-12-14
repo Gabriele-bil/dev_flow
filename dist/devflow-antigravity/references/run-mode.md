@@ -96,3 +96,10 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 ## Disarm
 
 Owning orchestrator deletes `.devflow-run.json` on **every** exit path — complete, contract failure, major discrepancy, handoff. Stale marker next session → `devflow.resume` asks; never silently re-armed.
+
+## Unattended shell (P3-8)
+
+An armed run executes shell commands with nobody watching. Two optional layers, both off by default:
+
+- **Bash allowlist** — `devflow/config.md` `## Commands` → `bash-allowlist` (comma-separated programs, globs allowed: `git, pnpm, node, npx*`), or `DEVFLOW_BASH_ALLOWLIST` (space-separated). While `.devflow-run.json` exists, `pre-bash-stamp-guard.sh` denies any command whose program is not listed, and anything it cannot read safely (`$(…)`, backticks, `eval`, `source`, `bash -c`). `verify-stamp.sh` wrappers stay allowed. Interactive sessions are never affected.
+- **Claude Code sandbox** — `"sandbox": {"enabled": true}` in `.claude/settings.json` confines file and network access at the OS level for every command, allowlisted or not. Suggested by `devflow.setup` for teams that plan unattended runs; DevFlow never writes the setting itself.

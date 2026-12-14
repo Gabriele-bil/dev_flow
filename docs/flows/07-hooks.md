@@ -318,6 +318,7 @@ flowchart TD
 ```
 
 #### `pre-bash-stamp-guard.sh` — **guard bloccante (solo run mode)**
+- **Allowlist Bash (P3-8, opzionale):** con `.devflow-run.json` presente e `bash-allowlist` in `## Commands` (o `DEVFLOW_BASH_ALLOWLIST`), ogni segmento del comando deve iniziare con un programma della lista (glob ammessi); sostituzioni di comando, backtick, `eval`, `source`, `bash -c` vengono negati (fail-safe); i wrapper `verify-stamp.sh` restano ammessi e non servono a far passare altri segmenti. Valutata prima del controllo stamp e indipendente da `DEVFLOW_STAMP_GUARD=off`.
 - **Matcher**: `Bash` (agy: `run_command`).
 - **R**: `DEVFLOW_STAMP_GUARD` (`off` lo disattiva), `DF_CMD`, presenza di `.devflow-run.json` nel workspace (lo crea `scripts/devflow-state.sh` per `devflow.run`/`devflow.auto`).
 - **Blocca** i comandi di check lanciati "raw": script `pnpm|npm|yarn|bun [run] test|t|lint|typecheck|tsc|analyze|build|format|e2e|<x>:<scope>`, `exec`/`dlx`/`npx`/`bunx` di `tsc|eslint|prettier|biome|jest|vitest|cypress|playwright test`, `ng|nx|turbo test|lint|build|e2e|run|run-many|affected`, `flutter test|analyze|build`, `dart analyze|format|test`. Il motivo del deny dice di usare `bash scripts/verify-stamp.sh run <name> -- <cmd>`.

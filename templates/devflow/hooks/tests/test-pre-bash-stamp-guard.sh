@@ -98,6 +98,26 @@ grep -q '"decision":"deny"' <<< "$out" && assert "agy run_command blocked" pass 
 out=$(run_hook_agy "git status")
 [ -z "$out" ] && assert "agy git status allowed" pass || assert "agy git status allowed (output: '$out')" fail
 
+echo "--- T9: run-mode Bash allowlist (P3-8) ---"
+echo '{"active":true}' > "$WS/.devflow-run.json"
+export DEVFLOW_BASH_ALLOWLIST="git pnpm ls cat npx*"
+expect_allow "allowlisted program"               "git status && ls -la"
+expect_allow "glob entry (npx*)"                  "npx-run foo"
+expect_block "program not on the list"           "curl https://example.com"
+expect_block "second segment not on the list"    "git status; python3 x.py"
+expect_block "command substitution (fail-safe)"  'git commit -m "$(cat msg)"'
+expect_block "bash -c (fail-safe)"               "bash -c 'rm -rf build'"
+expect_block "eval (fail-safe)"                  "eval \"git status\""
+expect_allow "verify-stamp wrapper still allowed" "bash templates/devflow/scripts/verify-stamp.sh run test -- pnpm test"
+expect_block "verify-stamp mention cannot smuggle" "bash verify-stamp.sh run lint -- pnpm lint; rm -rf ."
+unset DEVFLOW_BASH_ALLOWLIST
+printf '## Commands\n| Key | Value |\n| --- | --- |\n| bash-allowlist | `git, ls` |\n' > "$WS/devflow/config.md"
+expect_block "config bash-allowlist applies"     "pnpm install"
+expect_allow "config bash-allowlist allows git"  "git log -1"
+printf '# DevFlow Configuration\n\n**Layout version:** 3\n' > "$WS/devflow/config.md"
+rm -f "$WS/.devflow-run.json"
+expect_allow "interactive (no run marker): no allowlist" "curl https://example.com"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ "$FAIL" -gt 0 ]; then
