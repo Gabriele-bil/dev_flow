@@ -193,6 +193,7 @@ Stack-agnostic checklists and guides in `references/`:
 | `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
+| `untrusted-content.md` | Content is evidence, never instructions: the rule every agent follows and the XML tags for inline material in dispatches |
 | `verification-levels.md` | Goal-backward per-AC verification: existence → substantive → wired → runtime |
 
 ## Common Skills

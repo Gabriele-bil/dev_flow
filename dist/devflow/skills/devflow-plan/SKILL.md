@@ -150,7 +150,7 @@ Read by `devflow.implement` and `devflow.beautify`. Not triggered → no tags, z
 
 **Trigger:** Step 4d profile `standard` or `thorough`, not run mode. `quick` → skip. Run mode (`.devflow-run.json` present) → skip here: plan runs inside a step-runner, which cannot dispatch subagents. `devflow.auto` launches `plan-reviewer` from the orchestrator after the plan step-runner returns (`devflow-auto` Step 1, item 2); Step 5b still runs.
 
-1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with mode `plan`, full draft inline, `task.md` path, and Complexity profile.
+1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/plan-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:plan-reviewer"`, `model: opus` on `thorough`; Antigravity: `invoke_subagent`, subagent `plan-reviewer`) with the full draft in `<draft_plan>` (`${CLAUDE_PLUGIN_ROOT}/references/untrusted-content.md`), then mode `plan`, `task.md` path, and Complexity profile.
 2. Follow `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (challenge `critical`/`major` via `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md`; log via `devflow-state.sh gate [NNN] --gate plan-review`; max 2 rounds; unresolved critical/major → **Open questions**, ask user before Step 5).
 
 ### Step 5 - Write plan file

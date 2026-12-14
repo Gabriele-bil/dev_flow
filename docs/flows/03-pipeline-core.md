@@ -740,7 +740,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 
 ### Reference caricate
 
-`skills/devflow-ship/references/{gate-and-fix-loop,anti-patterns}.md`, `skills/devflow-ship/assets/ship-gate-report.md`; globali: `security-threat-model.md`, `complexity-scoring.md`, `adapter-resolution.md`, `token-economy.md`, `model-selection.md`, `run-mode.md`, `escalation-ladder.md`.
+`skills/devflow-ship/references/{gate-and-fix-loop,anti-patterns}.md`, `skills/devflow-ship/assets/ship-gate-report.md`; globali: `security-threat-model.md`, `untrusted-content.md`, `complexity-scoring.md`, `adapter-resolution.md`, `token-economy.md`, `model-selection.md`, `run-mode.md`, `escalation-ladder.md`.
 
 ---
 

@@ -21,6 +21,7 @@ Allowlisted exceptions:
   - references/project-layout.md (v2 -> v3 migration mapping table)
   - skills/devflow-setup/* (legacy detection & atomic migration instructions/tests)
   - skills/devflow-doctor/scripts/doctor.sh & SKILL.md (legacy clutter detection)
+  - references/risk-policy.default.json (agent_instruction_paths: consumer agent files)
   - CONTRIBUTING.md / scripts/validate-* / scripts/inventory-* / scripts/test-consumer-paths.sh
   - lines carrying explicit '# legacy-ok' or '<!-- legacy-ok -->' marker (for migration fixtures)
 EOF
@@ -55,6 +56,10 @@ is_allowlisted_file() {
     skills/devflow-setup/scripts/*) return 0 ;;
     skills/devflow-doctor/SKILL.md) return 0 ;;
     skills/devflow-doctor/scripts/doctor.sh) return 0 ;;
+    # agent_instruction_paths lists the consumer's own agent files (CLAUDE.md,
+    # GEMINI.md) as critical review areas, not legacy DevFlow paths; JSON has
+    # no comment syntax for a per-line marker
+    references/risk-policy.default.json) return 0 ;;
     *) return 1 ;;
   esac
 }

@@ -559,7 +559,7 @@ flowchart TD
     S2 --> S3["Step 3 - Grafo dipendenze<br/>(tabella + ASCII, dependency-dag.md)"]
     S3 --> S4["Step 4 - Marca [parallel-safe]<br/>(default no)"]
     S4 --> S5["Step 5 - Context brief autosufficiente per step"]
-    S5 --> S6["Step 6 - Dispatch plan-reviewer<br/>(mode blueprint, model opus, draft inline)"]
+    S5 --> S6["Step 6 - Dispatch plan-reviewer<br/>(mode blueprint, model opus,<br/>draft inline in &lt;draft_plan&gt;)"]
     S6 --> S6R{"PLAN REVIEW<br/>(senza subagent: inline)"}
     S6R -- "LGTM" --> S7
     S6R -- "solo minor" --> S6M["Fix inline, annotati in ## Review notes"] --> S7
@@ -575,6 +575,7 @@ flowchart TD
 - **Step 2 — Regole di decomposizione:** ogni step è un incremento testabile e mergeabile, possiede un set di file delimitato, titolo `[NNN] Title`; granularità min = un'unità logica, max = PR revisionabile in < 2 ore; **contracts first** (contratti condivisi da ≥2 step in uno step bloccante dedicato); **lane ownership** (`lane: <name>`, step concorrenti mai su directory sovrapposte).
 - **Step 4 — Parallelizzabile se:** nessun blocker non mergiato, nessuno step concorrente tocca gli stessi file, nessuno step concorrente cambia contratti condivisi.
 - **Step 5 — Campi del brief:** Objective, Why now, State of codebase at start, Lane & Owned paths (+ `Out of scope:`), Files to touch (`create`/`modify`/`delete`), Acceptance criteria (2–5 + comando di verifica), Blockers, Parallel-safe & Route (`[route: light | mid | strong]`).
+- **Step 6 — Dispatch:** la bozza passa inline dentro `<draft_plan>`, con il materiale in alto e la richiesta in fondo (`references/untrusted-content.md`).
 - **Step 6 — Assi `blueprint` del plan-reviewer:** Missing dependencies, Wrong parallelization, Incomplete briefs, Scope inflation, Sequencing risk, Naming. Output `PLAN REVIEW: <LGTM | ISSUES> · C critical · M major · m minor`; `LGTM` solo con zero critical e zero major; ogni critical/major ha citazione verificabile.
 
 ```mermaid
