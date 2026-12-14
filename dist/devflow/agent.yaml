@@ -164,6 +164,19 @@ agents:
       devflow.auto (or one step group: task → plan, implement --fix → test) and
       returns a RESULT line + short report
     invoked_by: devflow.run, devflow.auto, devflow.ship
+  - id: silent-failure-hunter
+    path: agents/silent-failure-hunter.md
+    description: >-
+      Narrow ship review lens for errors the diff hides — empty or
+      log-and-continue catch blocks, swallowed rejections, fallbacks masking
+      failures, ignored error results
+    invoked_by: devflow.ship (thorough)
+  - id: test-analyzer
+    path: agents/test-analyzer.md
+    description: >-
+      Narrow ship review lens for tests in the diff — tests that cannot fail,
+      mocks of the unit under test, unprotected acceptance-criteria edge cases
+    invoked_by: devflow.ship (thorough)
   - id: code-reviewer
     path: agents/code-reviewer.md
     description: >-

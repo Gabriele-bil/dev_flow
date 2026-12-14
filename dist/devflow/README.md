@@ -102,7 +102,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.blueprint` | Large idea → multi-PR blueprint with dependency graph + adversarial review |
 | `devflow.implement` | Execute `plan.md` vertical slice by slice — disjoint slices in parallel via `slice-implementer` (`--sequential` to opt out), `doc-keeper` syncs declared docs; at exit offers the optional beautify step (`devflow-beautify`) (readability, conventions, design tokens, layout, a11y basics — not a slash command; default off in `quick` profile) |
 | `devflow.test` | `test-author` writes tests from a spec-only brief; unit + integration + smoke E2E (each spec once, quarantine after 3 failed fixes); optional mutation on `thorough`; goal-backward per-AC verification (`verification.md`) |
-| `devflow.ship` | Pre-merge gate: `code-reviewer` (+ `security-auditor` from `standard` up) in parallel → `finding-validator` on blocking findings → Ship Gate Report → route to PR |
+| `devflow.ship` | Pre-merge gate: `code-reviewer` (+ `security-auditor` from `standard` up; + `silent-failure-hunter` / `test-analyzer` lenses on `thorough` when the diff touches error handling or tests) in parallel → `finding-validator` on blocking findings → Ship Gate Report → route to PR |
 | `devflow.pr` | Commit, push branch, open PR to main; risk score + `pr-risk-assessor`, `risk:*` labels, native `gh pr merge --auto` for low-risk types |
 | `devflow.status` | Show current pipeline state (active feature, next step, progress) |
 | `devflow.doctor` | Diagnose environment readiness, MCP servers reachability, CLI toolchains, and pipeline state integrity |

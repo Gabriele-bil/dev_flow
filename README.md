@@ -142,9 +142,11 @@ dev_flow/
 │       │   ├── plan-reviewer.md
 │       │   ├── pr-risk-assessor.md
 │       │   ├── security-auditor.md
+│       │   ├── silent-failure-hunter.md
 │       │   ├── slice-implementer.md
 │       │   ├── step-runner.md
 │       │   ├── task-reviewer.md
+│       │   ├── test-analyzer.md
 │       │   └── test-author.md
 │       ├── references/
 │       │   ├── adapter-resolution.md
@@ -373,6 +375,8 @@ Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agent
 | Task Reviewer | [`agents/task-reviewer.md`](templates/devflow/agents/task-reviewer.md) | Product-manager second read of a draft `task.md` (≥ 3 use cases or file/ticket input): source fidelity, product overlap, INVEST, BDD criteria, async states, scope boundaries |
 | Plan Reviewer | [`agents/plan-reviewer.md`](templates/devflow/agents/plan-reviewer.md) | Engineering-lead critique of a draft `plan.md` (`standard`/`thorough`) or blueprint before it is written: codebase fit, reuse, contracts-first slicing, dependencies, risks, over-engineering |
 | Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity, and `devflow/playbook.md` compliance |
+| Silent Failure Hunter | [`agents/silent-failure-hunter.md`](templates/devflow/agents/silent-failure-hunter.md) | `thorough` ship lens: empty or log-and-continue catch blocks, swallowed rejections, fallbacks that mask failures, ignored error results |
+| Test Analyzer | [`agents/test-analyzer.md`](templates/devflow/agents/test-analyzer.md) | `thorough` ship lens: tests that cannot fail, mocks of the unit under test, unprotected acceptance-criteria edge cases |
 | Security Auditor | [`agents/security-auditor.md`](templates/devflow/agents/security-auditor.md) | Exploitable vulnerabilities, threat modeling, secure coding |
 | PR Risk Assessor | [`agents/pr-risk-assessor.md`](templates/devflow/agents/pr-risk-assessor.md) | Read-only PR risk assessment for `devflow.pr` Step 5b (blast radius, `WHY` / `REVIEW FOCUS`, one-way risk escalation; paired with `risk:*` labels and native `gh pr merge --auto` for `docs`) |
 | Slice Implementer | [`agents/slice-implementer.md`](templates/devflow/agents/slice-implementer.md) | Implements one disjoint `plan.md` vertical slice inside wave orchestration (`devflow.implement` / run mode), returning structured `SLICE:` results |

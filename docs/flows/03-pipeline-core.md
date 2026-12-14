@@ -632,7 +632,7 @@ flowchart TD
     IC -->|"no"| STOP0(["Stop → devflow.test"])
     IC -->|"sì"| RAT["Check di stack --warn (advisory)<br/>Ratchet: devflow.learn check in background (cond.)<br/>handoff.md non consumato → consume"]
     RAT --> P1["Step 1 - review-packet.sh NNN --profile p --roster agenti<br/>→ .devflow-review-packet.md, tree hash"]
-    P1 --> FAN["Dispatch parallelo: code-reviewer (+ security-auditor)"]
+    P1 --> FAN["Dispatch parallelo: code-reviewer (+ security-auditor)<br/>thorough: + silent-failure-hunter / test-analyzer se il diff li giustifica"]
     FAN --> S2["Step 2 - Collect report + ratchet"]
     S2 --> S3["Step 3 - Synthesize: merge, dedupe file:line,<br/>Rework più alto, Reviewer Disagreements,<br/>Open Decision Flags"]
     S3 --> BLK{"Critical o Required?"}
@@ -734,7 +734,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 
 ### Agenti, script, adapter, routing
 
-- **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), `finding-validator` (mode `ship`), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
+- **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), le lenti `silent-failure-hunter` (diff con gestione degli errori) e `test-analyzer` (diff con test) solo su `thorough`, `finding-validator` (mode `ship`), `test-author` (prove mode, Step 3c), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
 - **Prova (Step 3c, [ADR 0044](../adr/0044-blocking-correctness-findings-are-proven-by-a-failing-test.md)):** i Critical/Required di correttezza confermati dal validator vanno a `test-author` in modalità prove (serve un comando `test` in `## Commands`), che scrive un test black-box dall'input e dal risultato atteso del finding e lo esegue sotto `red on`. Se fallisce sull'asserzione il finding è **proven**, resta bloccante e il test diventa la regressione del fix (`test-brief.sh register`); altrimenti è **suspected**: compare nel report, in interattivo decide l'utente, in run mode non blocca e finisce in `## Decision flags`. Gli altri assi seguono l'ADR 0009.
 - **Sintesi (Step 3):** un finding bloccante senza citazione verbatim della riga o con confidence sotto 80 non blocca il gate e finisce tra gli FYI insieme agli `### Unsure` dei reviewer. Nelle re-review dello Step 4b il dispatch passa i finding corretti in `<findings>` e dice che "nessun nuovo finding" è una risposta valida.
 - **Script:** `review-packet.sh` (anche `--since <tree>`), `verify-stamp.sh check|run|tree`, `devflow-state.sh review-log` (con `--by-reviewer` e `--discarded-categories` per la precisione dei reviewer) `| run bump | set plan shipped | set plan blocked | handoff`, `metrics.sh --retro`, `playbook.sh add|seen|recurrence`, `validate-mermaid.sh`, `check-<adapter>.sh --warn`.

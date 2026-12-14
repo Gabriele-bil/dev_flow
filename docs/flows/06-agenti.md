@@ -11,7 +11,7 @@ Gli agenti si dividono in quattro famiglie:
 
 | Famiglia | Agenti | Scrive file? |
 | --- | --- | --- |
-| Revisori di ship / rischio PR | `code-reviewer`, `security-auditor`, `finding-validator`, `pr-risk-assessor` | no |
+| Revisori di ship / rischio PR | `code-reviewer`, `security-auditor`, `silent-failure-hunter`, `test-analyzer`, `finding-validator`, `pr-risk-assessor` | no |
 | Revisori della spec | `task-reviewer`, `plan-reviewer`, `brainstormer` | no |
 | Esecuzione orchestrata / docs / test | `slice-implementer`, `doc-keeper`, `test-author` | sì (scope confinato) |
 | Esecutore di step | `step-runner` | sì (tutto ciò che scrive lo step) |
@@ -28,6 +28,8 @@ Modalità di dispatch (identica in tutte le skill): su Claude Code tool `Agent` 
 | --- | --- | --- | --- | --- | --- | --- |
 | `code-reviewer` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `security-auditor` | `sonnet` | high | 40 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
+| `silent-failure-hunter` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
+| `test-analyzer` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `finding-validator` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `pr-risk-assessor` | `sonnet` | medium | 20 | Read, Grep, Glob, Bash | Write, Edit, MultiEdit, NotebookEdit | 1h |
 | `task-reviewer` | `sonnet` | medium | 15 | Read, Grep, Glob (niente Bash) | Write, Edit, MultiEdit, NotebookEdit | 1h |
@@ -175,6 +177,19 @@ Ogni Critical/High richiede proof of concept, fix specifico e `Rework:`. Mai pro
 `devflow-ship` Step 1 sui profili `standard` e `thorough` (`thorough`: `model: opus`); invocazione diretta.
 
 ---
+
+## silent-failure-hunter e test-analyzer
+
+### Ruolo
+
+Due **lenti strette** che `devflow-ship` aggiunge al roster solo sul profilo `thorough`, e solo quando il diff le giustifica: `silent-failure-hunter` se le righe aggiunte contengono gestione degli errori (`catch`, `except`, `rescue`, `.catch(`, `err != nil`, `Result`, `onError`), `test-analyzer` se cambiano file di test. Su `quick` e `standard` il roster non cambia, quindi non costano nulla.
+
+- `silent-failure-hunter`: catch vuoti o che si limitano a loggare, rejection ingoiate e promise non attese, fallback (`??`, `||`) che fanno passare un errore per un valore valido, risultati di errore letti e ignorati, retry che finiscono senza far emergere l'ultimo errore, UI che mostra uno stato vuoto per un caricamento fallito. Categoria per la telemetria: `correctness`.
+- `test-analyzer`: test che non possono fallire, mock dell'unità sotto test, asserzioni su dettagli interni, casi limite e di errore degli AC senza test. Un AC scoperto è Required con `Rework: implement`. Categoria: `tests`.
+
+### Vincoli e output
+
+Read-only come gli altri revisori (Bash solo per `git diff|show|blame`, `grep`/`rg`, `sed -n`, `wc`), leggono lo stesso `.devflow-review-packet.md` e seguono la stessa disciplina dei finding di `code-reviewer` (confidence ≥ 80, riga citata, lista "do NOT flag", ≤ 60 parole). Output `## Lens Review — <nome>` con `### Critical Issues` / `### Required` / `### Unsure`, oppure una sola riga quando non trovano nulla; ogni agente resta sotto i 3 KB.
 
 ## finding-validator
 
@@ -512,7 +527,7 @@ L'orchestratore verifica `ok` con `devflow-state.sh status`; senza riga `RESULT:
 - **Il contesto principale usa il modello della sessione.** Un `model:` su una skill core provocherebbe un cambio di modello e quindi un cache miss totale; le skill impostano solo `effort` (`validate-skills.sh --strict` rifiuta `model:` sulle skill core).
 - **Un modello diverso = un subagent:** revisori di ship, agenti di pipeline e spec, e lo step-runner di `devflow.run`/`devflow.auto` e del fix loop di `devflow-ship` Step 4b. Solo alias (`opus`, `sonnet`, `haiku`, `fable`), mai ID completi.
 - **Decision Table** (colonna `devflow.run`/`devflow.auto`): step-runner `sonnet` per task, plan (complessità ancora ignota), beautify e test; `devflow-implement` nel contesto dell'orchestratore (slice via `slice-implementer` per tier `[route:]` + `doc-keeper`; il `--fix` dello Step 4b in uno step-runner `sonnet`); `test-author` dispatchato dall'orchestratore (`sonnet`, `thorough` → `opus`, `light` → `haiku`); `devflow-ship` e `devflow-pr` restano nel contesto dell'orchestratore.
-- **Revisori di ship:** `code-reviewer`/`security-auditor` `sonnet` high (per-call `opus` su `thorough`); `finding-validator` `sonnet` medium. Mai sotto `sonnet` (`pre-model-switch.sh` lo blocca).
+- **Revisori di ship:** `code-reviewer`/`security-auditor` `sonnet` high (per-call `opus` su `thorough`); `finding-validator` `sonnet` medium; le lenti `silent-failure-hunter` e `test-analyzer` (solo `thorough`) `sonnet` medium. Mai sotto `sonnet` (`pre-model-switch.sh` lo blocca).
 - **Agenti di pipeline e spec** (dalla skill in interattivo o dall'orchestratore di `devflow.run`/`devflow.auto`): `brainstormer` high, `task-reviewer` medium, `plan-reviewer` high (`opus` su `thorough`, blueprint sempre `opus`), `slice-implementer` medium (tier `[route:]`), `doc-keeper` medium (`haiku` su `quick`), `test-author` medium (`opus` su `thorough`, `haiku` su `light`), `pr-risk-assessor` medium (`haiku` su PR solo `docs`/`tests`).
 - **Tier di routing per slice** `[route: light | mid | strong]` → `haiku` / `sonnet` / `opus` quando la slice gira in un subagent; `light` richiede brief in 4 parti + comando di test esatto, verificato da `check-plan.sh` (violazione, oppure `--fix` che promuove la voce a `mid`). Auto-escalation di un tier dopo l'esaurimento dei retry di Level 1 (`escalation-ladder.md`).
 - **Antigravity:** il build rimuove `effort`/`maxTurns`/`experimental`, traduce i tier e imposta `mainAgent: false` sugli agenti interni e `mainAgent: true` sui revisori di ship `code-reviewer` e `security-auditor` (documentato in `model-selection.md`); `invoke_subagent` può passare `Model: 'pro'` o `'flash_lite'`.

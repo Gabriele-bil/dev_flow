@@ -26,7 +26,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Core skills | 24 | `templates/devflow/skills/devflow-*` |
 | Stack adapters | 4 | `templates/devflow/adapters/<stack>/` |
 | Adapter skills (stack + common) | 39 | `templates/devflow/adapters/*/skills/*` |
-| Agents | 11 | `templates/devflow/agents/` |
+| Agents | 13 | `templates/devflow/agents/` |
 | Hook scripts | 26 | `templates/devflow/hooks/*.sh` |
 | Hook handlers in `hooks.json` | 34 | `templates/devflow/hooks/hooks.json` |
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |

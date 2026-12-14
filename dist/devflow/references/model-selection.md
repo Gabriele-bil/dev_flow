@@ -31,6 +31,7 @@ Skills not listed run on the session model with the effort in their frontmatter 
 | `code-reviewer` | `sonnet` | high | per-call `model: opus` |
 | `security-auditor` | `sonnet` | high | per-call `model: opus` |
 | `finding-validator` (Step 3b, blocking findings only) | `sonnet` | medium | `sonnet` |
+| `silent-failure-hunter`, `test-analyzer` (`thorough` lenses, only when the diff calls for them) | `sonnet` | medium | `sonnet` |
 
 **Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner cannot dispatch subagents). Every agent sets `experimental.cacheTtl: 1h`: the same system prompt is dispatched again and again (one `step-runner` per step, one `slice-implementer` per slice, a `test-author` per test step), often more than 5 minutes apart, so the default 5-minute cache would expire between calls. Check the effect in `devflow.metrics` (cache read vs creation tokens per agent):
 
