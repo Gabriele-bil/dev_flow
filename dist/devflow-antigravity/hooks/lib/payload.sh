@@ -28,6 +28,33 @@
 # exit 0. DEVFLOW_HOOK_SCOPE=global (user opt-in) or DF_ALLOW_UNCONFIGURED=1
 # (set by a hook that must run anywhere, e.g. session-start.sh) disables it.
 
+# df_apply_plugin_options — Claude Code plugin options (plugin.json userConfig,
+# exported as CLAUDE_PLUGIN_OPTION_<KEY>) become the DEVFLOW_* toggles hooks
+# already read. An explicit DEVFLOW_* env var always wins, so CI, tests and
+# Antigravity (no userConfig) behave as before.
+df_apply_plugin_options() {
+  local key var on off val up
+  while IFS=: read -r key var on off; do
+    up=$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')
+    eval "val=\"\${CLAUDE_PLUGIN_OPTION_${up}:-\${CLAUDE_PLUGIN_OPTION_${key}:-}}\""
+    [ -n "$val" ] || continue
+    eval "[ -z \"\${${var}:-}\" ]" || continue
+    case "$val" in
+      true|1|on|yes) [ "$on" = "-" ] || export "$var=$on" ;;
+      false|0|off|no) [ "$off" = "-" ] || export "$var=$off" ;;
+      *) [ "$on" = "=" ] && export "$var=$val" ;;
+    esac
+  done <<'OPTS'
+notify:DEVFLOW_NOTIFY:on:off
+fetch_cache:DEVFLOW_FETCH_CACHE:on:off
+stamp_guard:DEVFLOW_STAMP_GUARD:on:off
+telemetry:DEVFLOW_METRICS_DIR:-:off
+hook_scope:DEVFLOW_HOOK_SCOPE:=:=
+OPTS
+  return 0
+}
+df_apply_plugin_options
+
 df_read_input() {
   DF_RAW="$(cat 2>/dev/null || true)"
   DF_HOST="${DEVFLOW_HOST:-}"

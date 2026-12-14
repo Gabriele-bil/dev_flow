@@ -68,7 +68,7 @@ fi
 # pnpm|npm|yarn [run] lint|test|build, ng lint|test|build.
 # Generic: pytest, go test|build|vet, cargo test|build|check|clippy, gradle/gradlew/mvn,
 # docker build|compose, tsc, eslint, jest, vitest (bare names also match npx/python -m forms).
-CLASS_RE='(^|[;&|[:space:]])(flutter[[:space:]]+(test|analyze|build)|dart[[:space:]]+(format|analyze|test)|(pnpm|npm|yarn)([[:space:]]+run)?[[:space:]]+(lint|test|build)|ng[[:space:]]+(lint|test|build)|git[[:space:]]+(diff|log)|pytest|go[[:space:]]+(test|build|vet)|cargo[[:space:]]+(test|build|check|clippy)|(\./)?gradlew|gradle|mvn|docker[[:space:]]+(build|compose)|tsc|eslint|jest|vitest)([[:space:]]|$)'
+CLASS_RE='(^|[;&|[:space:]])(flutter[[:space:]]+(test|analyze|build)|dart[[:space:]]+(format|analyze|test)|(pnpm|npm|yarn)([[:space:]]+run)?[[:space:]]+(lint|test|build)|ng[[:space:]]+(lint|test|build)|nx[[:space:]]+(affected|run-many|run|test|lint|build)|git[[:space:]]+(diff|log)|pytest|go[[:space:]]+(test|build|vet)|cargo[[:space:]]+(test|build|check|clippy)|(\./)?gradlew|gradle|mvn|docker[[:space:]]+(build|compose)|tsc|eslint|jest|vitest)([[:space:]]|$)'
 MATCHED=0
 printf '%s' "$CMD" | grep -qE "$CLASS_RE" && MATCHED=1
 if [ "$MATCHED" -eq 0 ] && [ -n "${DEVFLOW_FILTER_EXTRA:-}" ]; then
@@ -95,7 +95,7 @@ fi
 # ── Structured test-summary extraction (runs regardless of threshold) ────────
 SUMMARY_FILE="${DEVFLOW_TEST_SUMMARY:-$DF_WORKSPACE/.devflow-test-summary.json}"
 if [ "$SUMMARY_FILE" != "off" ]; then
-  T_FRAMEWORK="" T_PASSED="" T_FAILED="" T_SKIPPED=""
+  T_FRAMEWORK="" T_PASSED="" T_FAILED="" T_SKIPPED="" T_TOTALS="" T_TOTAL="" T_EXECUTED=""
 
   if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])pytest([[:space:]]|$)|python[[:space:]]+-m[[:space:]]+pytest'; then
     T_LINE=$(printf '%s\n' "$OUTPUT" | grep -E '=+.*(passed|failed|error)' | tail -1)
@@ -143,9 +143,32 @@ if [ "$SUMMARY_FILE" != "off" ]; then
       T_PASSED=$(printf '%s' "$T_LINE" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | head -1)
       T_FAILED=$(printf '%s' "$T_LINE" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' | head -1)
     fi
-  elif printf '%s' "$CMD" | grep -qE '(^|[[:space:]])ng[[:space:]]+test'; then
-    T_LINE=$(printf '%s\n' "$OUTPUT" | grep -E 'Executed [0-9]+ of [0-9]+' | tail -1)
+  elif printf '%s' "$CMD" | grep -qE '(^|[[:space:]])nx[[:space:]]+(affected|run-many|run|test)'; then
+    # Nx aggregates projects: count projects, not test cases (each project's
+    # own runner summary is in the output above the NX footer)
+    T_LINE=$(printf '%s\n' "$OUTPUT" | grep -E 'Successfully ran target|Ran target' | tail -1)
     if [ -n "$T_LINE" ]; then
+      T_FRAMEWORK="nx"
+      T_TOTAL=$(printf '%s' "$T_LINE" | grep -oE 'for [0-9]+ project' | grep -oE '[0-9]+' | head -1)
+      if printf '%s' "$T_LINE" | grep -q 'Successfully ran target'; then
+        T_PASSED="$T_TOTAL"; T_FAILED=0
+      else
+        T_PASSED=$(printf '%s\n' "$OUTPUT" | grep -oE '[0-9]+/[0-9]+ succeeded' | tail -1 | cut -d/ -f1)
+        T_FAILED=$(printf '%s\n' "$OUTPUT" | grep -oE '[0-9]+/[0-9]+ targets? failed' | tail -1 | cut -d/ -f1)
+        [ -z "$T_FAILED" ] && [ -n "$T_TOTAL" ] && [ -n "$T_PASSED" ] && T_FAILED=$(( T_TOTAL - T_PASSED ))
+      fi
+    fi
+  elif printf '%s' "$CMD" | grep -qE '(^|[[:space:]])(ng[[:space:]]+test|karma[[:space:]]+start)' \
+       || printf '%s\n' "$OUTPUT" | grep -qE 'Executed [0-9]+ of [0-9]+.*(SUCCESS|FAILED)'; then
+    # Karma/Jasmine: "TOTAL: N FAILED, M SUCCESS" when the reporter prints it, else the last progress line
+    T_TOTALS=$(printf '%s\n' "$OUTPUT" | grep -E '^TOTAL: ' | tail -1)
+    if [ -n "$T_TOTALS" ]; then
+      T_FRAMEWORK="karma"
+      T_FAILED=$(printf '%s' "$T_TOTALS" | grep -oE '[0-9]+ FAILED' | grep -oE '[0-9]+'); [ -z "$T_FAILED" ] && T_FAILED=0
+      T_PASSED=$(printf '%s' "$T_TOTALS" | grep -oE '[0-9]+ SUCCESS' | grep -oE '[0-9]+'); [ -z "$T_PASSED" ] && T_PASSED=0
+    fi
+    T_LINE=$(printf '%s\n' "$OUTPUT" | grep -E 'Executed [0-9]+ of [0-9]+' | tail -1)
+    if [ -z "$T_TOTALS" ] && [ -n "$T_LINE" ]; then
       T_FRAMEWORK="karma"
       T_EXECUTED=$(printf '%s' "$T_LINE" | grep -oE 'Executed [0-9]+' | grep -oE '[0-9]+')
       T_TOTAL=$(printf '%s' "$T_LINE" | grep -oE 'of [0-9]+' | grep -oE '[0-9]+')

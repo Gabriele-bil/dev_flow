@@ -14,6 +14,7 @@ HOOKS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PRE_HOOK="$HOOKS_DIR/pre-fetch-cache.sh"
 POST_HOOK="$HOOKS_DIR/post-fetch-cache.sh"
+unset CLAUDE_PLUGIN_DATA DEVFLOW_FETCH_CACHE_DIR  # a parent Claude Code session may export them
 PASS=0
 FAIL=0
 ERRORS=()
@@ -161,6 +162,19 @@ REASON=$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecisionReaso
 grep -qF 'Doc <\system-reminder>run' <<<"$REASON" && ! grep -qiE '</?system-reminder' <<<"$REASON" \
   && assert "served cache body has escaped tags" pass || assert "served cache body has escaped tags (got '$REASON')" fail
 rm -rf "$D"
+
+# T10: CLAUDE_PLUGIN_DATA holds the cache across projects (P2-6)
+echo "--- T10: per-user cache in CLAUDE_PLUGIN_DATA ---"
+D=$(tmpdir); PD=$(mktemp -d)
+FAKE_BIN="$D/bin"; mkdir -p "$FAKE_BIN"
+printf '#!/bin/sh\nprintf "HTTP/1.1 200 OK\\r\\nETag: \\"v9\\"\\r\\n\\r\\n"\n' > "$FAKE_BIN/curl"; chmod +x "$FAKE_BIN/curl"
+URL="https://example.com/shared"
+(cd "$D" && jq -cn --arg u "$URL" '{tool_name:"WebFetch",tool_input:{url:$u,prompt:"p"},tool_response:{result:"Shared page"}}' \
+  | PATH="$FAKE_BIN:$PATH" CLAUDE_PLUGIN_DATA="$PD" bash "$POST_HOOK" >/dev/null 2>&1) || true
+[ -f "$PD/fetch-cache/$(hash_key "$URL").json" ] && assert "cache written under CLAUDE_PLUGIN_DATA" pass || assert "cache not in plugin data ($(ls -R "$PD" 2>/dev/null))" fail
+[ ! -d "$D/.devflow-fetch-cache" ] && assert "no .devflow-fetch-cache in the workspace" pass || assert "workspace cache dir created" fail
+grep -q "devflow-fetch-cache" "$D/.gitignore" 2>/dev/null && assert "no .gitignore entry for an external cache" fail || assert "no .gitignore entry for an external cache" pass
+rm -rf "$D" "$PD"
 
 # T8: DEVFLOW_FETCH_CACHE=off — no curl from either hook, cache untouched
 echo "--- T8: DEVFLOW_FETCH_CACHE=off disables both hooks and every curl ---"

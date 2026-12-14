@@ -48,7 +48,11 @@ emit_fetch_cache() {
 }
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
-CACHE_DIR="${DEVFLOW_FETCH_CACHE_DIR:-$WORKSPACE_ROOT/.devflow-fetch-cache}"
+# Per-user cache (P2-6): the same URL is the same page in every project, so
+# Claude Code's per-plugin data dir holds it when available; else the workspace.
+if [ -n "${DEVFLOW_FETCH_CACHE_DIR:-}" ]; then CACHE_DIR="$DEVFLOW_FETCH_CACHE_DIR"
+elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then CACHE_DIR="$CLAUDE_PLUGIN_DATA/fetch-cache"
+else CACHE_DIR="$WORKSPACE_ROOT/.devflow-fetch-cache"; fi
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 if [ ! -f "$CACHE_FILE" ]; then
   emit_fetch_cache false "miss" 0

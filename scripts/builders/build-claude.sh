@@ -115,6 +115,7 @@ jq -n \
   --arg repository  "${REPOSITORY:-}" \
   --arg homepage    "${HOMEPAGE:-}" \
   --argjson keywords "${KEYWORDS_JSON:-[]}" \
+  --argjson userConfig "${USER_CONFIG_JSON:-{\}}" \
   '{
     name:        $name,
     version:     $version,
@@ -125,6 +126,7 @@ jq -n \
   + (if $repository != "" then { repository: $repository } else {} end)
   + (if $homepage   != "" then { homepage:   $homepage }   else {} end)
   + (if ($keywords | length) > 0 then { keywords: $keywords } else {} end)
+  + (if ($userConfig | length) > 0 then { userConfig: $userConfig } else {} end)
   ' > "$DIST_DIR/.claude-plugin/plugin.json" || fail "jq: generazione plugin.json fallita"
 
 ok "plugin.json generato (v$VERSION)"

@@ -146,7 +146,7 @@ dist/devflow-antigravity/   ← Antigravity CLI build output, committed
 scripts/build-plugin.sh     ← manifest-driven build for Claude Code / Antigravity CLI
 ```
 
-`build-plugin.sh` reads `templates/devflow/manifest.json` (identity, description, optional `marketplace` block for `displayName` / `category` / `tags`) and writes `plugin.json` for both hosts plus `.claude-plugin/marketplace.json` (with its `$schema`).
+`build-plugin.sh` reads `templates/devflow/manifest.json` (identity, description, optional `marketplace` block for `displayName` / `category` / `tags`, and the Claude Code plugin options in `userConfig`) and writes `plugin.json` for both hosts plus `.claude-plugin/marketplace.json` (with its `$schema`).
 
 Quality tooling on the plugin itself:
 

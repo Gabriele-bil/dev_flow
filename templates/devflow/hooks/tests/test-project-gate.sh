@@ -35,6 +35,8 @@ assert() {
 # developer shell may export DEVFLOW_*).
 while IFS= read -r v; do unset "$v"; done < <(env | sed -n 's/^\(DEVFLOW_[A-Z_]*\)=.*/\1/p')
 unset DF_ALLOW_UNCONFIGURED
+while IFS= read -r v; do unset "$v"; done < <(env | sed -n 's/^\(CLAUDE_PLUGIN_OPTION_[A-Za-z_]*\)=.*/\1/p')
+unset CLAUDE_PLUGIN_DATA
 
 WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P)
 SHIMS=$(mktemp -d); SHIMS=$(cd "$SHIMS" && pwd -P)
@@ -157,6 +159,16 @@ out=$(fixture "$FIX/claude/pre-bash.json" | (cd "$WS" && DEVFLOW_HOOK_SCOPE=glob
 grep -q '"deny"' <<<"$out" && assert "global scope: guard blocks" pass \
   || assert "global scope: guard inert ($out)" fail
 (cd "$WS" && git clean -qfdx && git checkout -q -- .gitignore) 2>/dev/null
+
+echo "--- T6b: plugin options (userConfig) map to the DEVFLOW_* toggles (P1-6) ---"
+out=$(fixture "$FIX/claude/pre-bash.json" | (cd "$WS" && CLAUDE_PLUGIN_OPTION_HOOK_SCOPE=global bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") 2>/dev/null)
+grep -q '"deny"' <<<"$out" && assert "hook_scope=global option opts in" pass || assert "hook_scope option ignored ($out)" fail
+(cd "$WS" && git clean -qfdx && git checkout -q -- .gitignore) 2>/dev/null
+opt() { env -i PATH="$PATH" HOME="$HOME" "$@" bash -c '. "$1/lib/payload.sh"; printf "%s|%s|%s|%s|%s" "${DEVFLOW_NOTIFY:-}" "${DEVFLOW_FETCH_CACHE:-}" "${DEVFLOW_STAMP_GUARD:-}" "${DEVFLOW_METRICS_DIR:-}" "${DEVFLOW_HOOK_SCOPE:-}"' _ "$HOOKS_DIR"; }
+[ "$(opt CLAUDE_PLUGIN_OPTION_NOTIFY=false CLAUDE_PLUGIN_OPTION_FETCH_CACHE=false CLAUDE_PLUGIN_OPTION_STAMP_GUARD=false CLAUDE_PLUGIN_OPTION_TELEMETRY=false)" = "off|off|off|off|" ] \
+  && assert "false options → off toggles" pass || assert "false options ($(opt CLAUDE_PLUGIN_OPTION_NOTIFY=false CLAUDE_PLUGIN_OPTION_TELEMETRY=false))" fail
+[ "$(opt CLAUDE_PLUGIN_OPTION_TELEMETRY=true)" = "||||" ] && assert "telemetry=true leaves the default" pass || assert "telemetry=true ($(opt CLAUDE_PLUGIN_OPTION_TELEMETRY=true))" fail
+[ "$(opt CLAUDE_PLUGIN_OPTION_NOTIFY=false DEVFLOW_NOTIFY=on)" = "on||||" ] && assert "explicit DEVFLOW_* env wins over the option" pass || assert "env precedence ($(opt CLAUDE_PLUGIN_OPTION_NOTIFY=false DEVFLOW_NOTIFY=on))" fail
 
 echo "--- T7: skill scripts sourcing payload.sh are not gated ---"
 out=$(cd "$WS" && bash -c '. "$1/lib/payload.sh"; DF_WORKSPACE="$PWD"; df_gitignore ".devflow-state.json"; grep -c devflow-state .gitignore' _ "$HOOKS_DIR")

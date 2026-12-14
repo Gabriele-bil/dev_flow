@@ -45,7 +45,11 @@ hash_key() {
 }
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
-CACHE_DIR="${DEVFLOW_FETCH_CACHE_DIR:-$WORKSPACE_ROOT/.devflow-fetch-cache}"
+# Per-user cache (P2-6): the same URL is the same page in every project, so
+# Claude Code's per-plugin data dir holds it when available; else the workspace.
+if [ -n "${DEVFLOW_FETCH_CACHE_DIR:-}" ]; then CACHE_DIR="$DEVFLOW_FETCH_CACHE_DIR"
+elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then CACHE_DIR="$CLAUDE_PLUGIN_DATA/fetch-cache"
+else CACHE_DIR="$WORKSPACE_ROOT/.devflow-fetch-cache"; fi
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
 # Capture validators from the origin, following redirects so they match what
@@ -76,7 +80,7 @@ if [ -z "$ETAG" ] && [ -z "$LAST_MOD" ]; then
 fi
 
 mkdir -p "$CACHE_DIR" 2>/dev/null || exit 0
-df_gitignore ".devflow-fetch-cache/"
+[ "$CACHE_DIR" = "$WORKSPACE_ROOT/.devflow-fetch-cache" ] && df_gitignore ".devflow-fetch-cache/"
 
 NOW=$(date +%s)
 TMP="${CACHE_FILE}.$$.tmp"

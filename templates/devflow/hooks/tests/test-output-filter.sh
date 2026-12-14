@@ -221,6 +221,23 @@ SUM=$(run_hook_summary "cargo test --workspace" "test result: FAILED. 7 passed; 
 echo "$SUM" | jq -e '.framework == "cargo_test" and .passed == 7 and .failed == 1' >/dev/null 2>&1 \
   && assert "cargo test summary parsed" pass || assert "cargo test summary parsed (got: $SUM)" fail
 
+# Q5: Karma/Jasmine and Nx
+SUM=$(run_hook_summary "ng test --watch=false" "Chrome Headless 120: Executed 12 of 14 (2 FAILED) (skipped 2) (0.4 secs / 0.3 secs)
+TOTAL: 2 FAILED, 10 SUCCESS")
+echo "$SUM" | jq -e '.framework == "karma" and .passed == 10 and .failed == 2' >/dev/null 2>&1 \
+  && assert "karma TOTAL line parsed" pass || assert "karma TOTAL line parsed (got: $SUM)" fail
+SUM=$(run_hook_summary "pnpm test" "Chrome Headless 120: Executed 5 of 5 SUCCESS (0.2 secs / 0.1 secs)")
+echo "$SUM" | jq -e '.framework == "karma" and .passed == 5 and .failed == 0' >/dev/null 2>&1 \
+  && assert "karma detected from output under pnpm test" pass || assert "karma via pnpm test (got: $SUM)" fail
+SUM=$(run_hook_summary "npx nx affected -t test" " NX   Ran target test for 5 projects (12s)
+    ✔  3/5 succeeded [0 read from cache]
+    ✖  2/5 targets failed, including the following:")
+echo "$SUM" | jq -e '.framework == "nx" and .passed == 3 and .failed == 2' >/dev/null 2>&1 \
+  && assert "nx run summary parsed (projects)" pass || assert "nx run summary parsed (got: $SUM)" fail
+SUM=$(run_hook_summary "nx run-many -t test" " NX   Successfully ran target test for 4 projects (8s)")
+echo "$SUM" | jq -e '.framework == "nx" and .passed == 4 and .failed == 0' >/dev/null 2>&1 \
+  && assert "nx success footer parsed" pass || assert "nx success footer (got: $SUM)" fail
+
 SUM=$(run_hook_summary "ng test" "Executed 10 of 12 (2 FAILED) (0 secs / 1.2 secs)")
 echo "$SUM" | jq -e '.framework == "karma" and .passed == 8 and .failed == 2' >/dev/null 2>&1 \
   && assert "ng test summary parsed" pass || assert "ng test summary parsed (got: $SUM)" fail

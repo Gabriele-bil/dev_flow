@@ -133,7 +133,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PreToolUse | `pre-agent-fanout-cap.sh` | Caps concurrent subagent fan-out per turn |
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |
 | PostToolUse / PostToolUseFailure | `observe.sh post` | Logs tool results to `.devflow-observe.jsonl`; one telemetry row per call (duration, output size, skill/MCP/subagent, exit code, error category) to `.devflow-metrics/tools.jsonl` |
-| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail; escapes `<system-reminder>` tags in any command output |
+| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/nx/git diff) past 2k chars: head + error/warning lines + tail; escapes `<system-reminder>` tags in any command output |
 | PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check and refreshes `devflow/**/README.md` indexes |
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
@@ -151,6 +151,8 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | SessionStart · UserPromptSubmit · PreCompact · SubagentStop · SessionEnd | `metrics-collect.sh` | Lifecycle telemetry (sessions, prompt size + slash command, compactions, subagent cost) → `.devflow-metrics/` |
 
 Antigravity only: `pre-invocation.sh` (PreInvocation, registered by the builder) flushes context queued by other hooks.
+
+**Settings.** On Claude Code the plugin options (`/plugin` → DevFlow → configure) set `notify`, `fetch_cache`, `stamp_guard`, `telemetry` and `hook_scope` (`project` | `global`). The equivalent environment variables (`DEVFLOW_NOTIFY=off`, `DEVFLOW_FETCH_CACHE=off`, `DEVFLOW_STAMP_GUARD=off`, `DEVFLOW_METRICS_DIR=off`, `DEVFLOW_HOOK_SCOPE=global`) work on both hosts and win over the options.
 
 **Network calls.** The only hooks that reach the network are the WebFetch cache pair on Claude Code: after a `WebFetch`, `post-fetch-cache.sh` sends a `HEAD` request (`curl -sI -L`, 5 s) to the same URL to read its validators, and before a later `WebFetch` of that URL `pre-fetch-cache.sh` sends a conditional `HEAD` (`If-None-Match` / `If-Modified-Since`). Nothing else is sent, and nothing goes to DevFlow. Set `DEVFLOW_FETCH_CACHE=off` to disable the cache and both requests.
 
