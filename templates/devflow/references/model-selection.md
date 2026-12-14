@@ -24,7 +24,7 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 
 Skills not listed run on the session model with the effort in their frontmatter (or the session's).
 
-**Ship reviewers** (`agents/*.md`, `maxTurns: 40`, `experimental.cacheTtl: 1h` so Step 4b re-runs hit the cache):
+**Ship reviewers** (`agents/*.md`, `maxTurns: 40`, `experimental.cacheTtl: 1h` so Step 4b re-runs hit the cache). The cheap path is the roster, not the model: `review-packet.sh --precheck` stops on an empty diff, skips a tree already shipped, and sends a docs-only diff (no agent instruction file) to `code-reviewer` alone — still on `sonnet`. `pr-risk-assessor` is the only review-side agent that drops to `haiku`, and only for docs/tests-only PRs:
 
 | Agent | Model | Effort | `thorough` profile |
 | --- | --- | --- | --- |

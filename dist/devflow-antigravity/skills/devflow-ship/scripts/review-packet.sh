@@ -12,6 +12,10 @@
 #   review-packet.sh [feature] [--base BRANCH] [--profile P] [--roster "a b c"] [--max-diff-kb N] [--since TREE]
 # --since TREE: incremental packet — diff from that tree (the "Tree:" a previous
 # packet printed) to now, for ship fix-loop re-reviews.
+# --precheck: write nothing, print one decision line for devflow.ship Step 0b:
+#   PRECHECK: stop (empty diff) | skip (already shipped at this tree) |
+#   light (docs only) | review — "light" never applies when an agent
+#   instruction file (AGENTS.md, CLAUDE.md, GEMINI.md, .claude/, .agents/…) changed.
 # Writes .devflow-review-packet.md (gitignored) and prints one summary line.
 # Diff over --max-diff-kb (default 80) is cut; the packet names the files to
 # open instead. Generated code and lockfiles (lib/payload.sh
@@ -30,7 +34,7 @@ DF_WORKSPACE="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$DF_WORKSPACE" || exit 1
 OUT=".devflow-review-packet.md"
 
-FEATURE_ARG="" BASE="" PROFILE="" ROSTER="" MAX_KB=80 SINCE=""
+FEATURE_ARG="" BASE="" PROFILE="" ROSTER="" MAX_KB=80 SINCE="" PRECHECK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) BASE="$2"; shift 2 ;;
@@ -38,6 +42,7 @@ while [ $# -gt 0 ]; do
     --roster) ROSTER="$2"; shift 2 ;;
     --max-diff-kb) MAX_KB="$2"; shift 2 ;;
     --since) SINCE="$2"; shift 2 ;;
+    --precheck) PRECHECK=1; shift ;;
     -h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) FEATURE_ARG="$1"; shift ;;
   esac
@@ -69,7 +74,7 @@ RULES_REV=""
 git cat-file -e "$MB^{commit}" 2>/dev/null && RULES_REV="$MB"
 
 # ── Diff: base → working tree, untracked files included (throwaway index) ────
-df_gitignore "$OUT"  # first, so the .gitignore edit is not part of the next incremental diff
+[ "$PRECHECK" -eq 1 ] || df_gitignore "$OUT"  # first, so the .gitignore edit is not part of the next incremental diff
 IDX=$(mktemp "${TMPDIR:-/tmp}/devflow-index.XXXXXX")
 REAL_IDX=$(git rev-parse --git-path index 2>/dev/null)
 if [ -n "$REAL_IDX" ] && [ -f "$REAL_IDX" ]; then cp -p "$REAL_IDX" "$IDX"; else rm -f "$IDX"; fi
@@ -89,6 +94,22 @@ fi
 NAMES=$(GIT_INDEX_FILE="$IDX" git diff --cached --name-status "$MB" "${PATHSPEC[@]}" 2>/dev/null)
 SUMMARY=$(GIT_INDEX_FILE="$IDX" git diff --cached --shortstat "$MB" "${PATHSPEC[@]}" 2>/dev/null | sed 's/^ *//')
 REVIEWED=$(GIT_INDEX_FILE="$IDX" git diff --cached --name-only "$MB" "${PATHSPEC[@]}" "${GEN_SPEC[@]}" 2>/dev/null)
+
+# ── Precheck (P2-9): decide before paying for a fan-out ──────────────────────
+if [ "$PRECHECK" -eq 1 ]; then
+  if [ -z "$NAMES" ]; then
+    echo "PRECHECK: stop (empty diff vs ${BASE_REF:-HEAD})"
+  elif grep -q '^\*\*Shipped tree:\*\*' "$FDIR/plan.md" 2>/dev/null \
+       && bash "$PLUGIN_ROOT/scripts/devflow-state.sh" check-shipped "$FEATURE" >/dev/null 2>&1; then
+    echo "PRECHECK: skip (already shipped at this tree — no re-review needed)"
+  elif [ -n "$REVIEWED" ] && ! printf '%s\n' "$REVIEWED" | grep -vE '\.(md|mdx|txt|rst)$|^docs/' | grep -q . \
+       && ! printf '%s\n' "$REVIEWED" | grep -qE '(^|/)(AGENTS|CLAUDE|GEMINI)\.md$|^\.(claude|agents|gemini|cursor|github)/'; then
+    echo "PRECHECK: light (docs only — code-reviewer alone)"
+  else
+    echo "PRECHECK: review ($(printf '%s\n' "$NAMES" | grep -c .) files)"
+  fi
+  exit 0
+fi
 # Diff order: source first, then tests, then docs/config — when the cap cuts,
 # it cuts what reviewers need least
 printf '%s\n' "$REVIEWED" | awk 'NF {

@@ -38,6 +38,10 @@ Stop and report the failed check if any item is unmet.
 
 ## Workflow
 
+### Step 0b - Precheck (cheap, before any fan-out)
+
+Run `bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh" [NNN] --precheck` (writes nothing): `stop` (empty diff) → nothing to ship, tell the user and end · `skip` (already shipped at this tree) → no re-review, go to Step 5 · `light` (docs only, no agent instruction file) → Step 1 with `code-reviewer` alone, whatever the profile, on its usual model (never below `sonnet`: `${DEVFLOW_PLUGIN_ROOT}/references/model-selection.md` → Anti-patterns) · `review` → Step 1 as below.
+
 ### Step 1 - Fan-out (parallel)
 
 | Profile | Roster |

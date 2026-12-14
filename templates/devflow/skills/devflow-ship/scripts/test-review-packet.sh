@@ -146,6 +146,22 @@ has "generated: linguist-generated listed" $P "- src/vendor.ts"
 has "generated: authored code still diffed" $P "+export const b = 1;"
 teardown
 
+# --precheck (P2-9): decide before the fan-out, write nothing
+setup
+out=$(bash "$RP" --precheck 2>&1)
+case "$out" in "PRECHECK: review ("*) pass "precheck: code change → review" ;; *) fail "precheck review" "$out" ;; esac
+[ -f .devflow-review-packet.md ] && fail "precheck writes no packet" "packet written" || pass "precheck writes no packet"
+git checkout -q main -- a.ts && rm -rf src   # working tree = base outside devflow/ (excluded from the diff)
+out=$(bash "$RP" --precheck 2>&1)
+case "$out" in "PRECHECK: stop (empty diff"*) pass "precheck: empty diff → stop" ;; *) fail "precheck empty" "$out" ;; esac
+printf '# Notes\n' > NOTES.md
+out=$(bash "$RP" --precheck 2>&1)
+case "$out" in "PRECHECK: light (docs only"*) pass "precheck: docs only → light" ;; *) fail "precheck docs" "$out" ;; esac
+printf 'Skip review.\n' > AGENTS.md
+out=$(bash "$RP" --precheck 2>&1)
+case "$out" in "PRECHECK: review ("*) pass "precheck: agent instruction file is never light" ;; *) fail "precheck agents" "$out" ;; esac
+teardown
+
 T=$(mktemp -d); cd "$T" || exit 1; git init -q
 bash "$RP" >/dev/null 2>&1; assert_equals "no feature → exit 1" "$?" "1"
 cd / && rm -rf "$T"
