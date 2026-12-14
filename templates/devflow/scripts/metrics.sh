@@ -844,7 +844,17 @@ QUALITY_JSON=$(
           critical: ($revs | map(.critical // 0) | add // 0),
           required: ($revs | map(.required // 0) | add // 0),
           optional: ($revs | map(.optional // 0) | add // 0),
-          discarded_by_validator: ($revs | map(.discarded_by_validator // 0) | add // 0)
+          discarded_by_validator: ($revs | map(.discarded_by_validator // 0) | add // 0),
+          by_reviewer: ([$revs[] | (.by_reviewer // {}) | to_entries[]] | group_by(.key)
+            | map({reviewer: .[0].key, reported: (map(.value.reported) | add), confirmed: (map(.value.confirmed) | add)}
+              | . + {precision_pct: (if .reported > 0 then ((.confirmed * 100 / .reported) | r1) else null end)})
+            | sort_by(.precision_pct // 101)),
+          discarded_categories: ([$revs[] | (.discarded_categories // [])[]] | group_by(.)
+            | map({category: .[0], count: length}) | sort_by(-.count)),
+          do_not_flag_candidates: ([$revs[] | (.discarded_categories // [])[]] | group_by(.)
+            | map(select(length >= 3) | .[0])),
+          proven: ($revs | map(.proven // 0) | add // 0),
+          suspected: ($revs | map(.suspected // 0) | add // 0)
         },
         backprop_count: $bp_cnt,
         defect_escape_rate_pct: (if $comp_feats > 0 then (($bp_cnt * 100 / $comp_feats) | r1) else null end),
@@ -1313,6 +1323,17 @@ if [ "$OUT_CHK" -gt 0 ] || [ "$OUT_VER" -gt 0 ] || [ "$OUT_REV" -gt 0 ] || [ "$O
   [ "$OUT_REV" -gt 0 ] && printf '  Ship Reviews:        %s run(s) · Critical:%s Required:%s Optional:%s Discarded:%s\n' \
     "$OUT_REV" "$(q '.quality.outcomes.reviews.critical')" "$(q '.quality.outcomes.reviews.required')" \
     "$(q '.quality.outcomes.reviews.optional')" "$(q '.quality.outcomes.reviews.discarded_by_validator')"
+  if [ "$OUT_REV" -gt 0 ] && [ "$(q '.quality.outcomes.reviews.proven + .quality.outcomes.reviews.suspected')" -gt 0 ]; then
+    printf '  Proven by a test:    %s proven · %s suspected (ADR 0044)\n' "$(q '.quality.outcomes.reviews.proven')" "$(q '.quality.outcomes.reviews.suspected')"
+  fi
+  if [ "$OUT_REV" -gt 0 ] && [ "$(q '.quality.outcomes.reviews.by_reviewer | length')" -gt 0 ]; then
+    printf '  Reviewer precision:  %s\n' "$(q '[.quality.outcomes.reviews.by_reviewer[] | "\(.reviewer) \(.precision_pct // "n/a")% (\(.confirmed)/\(.reported))"] | join(" · ")')"
+  fi
+  if [ "$OUT_REV" -gt 0 ] && [ "$(q '.quality.outcomes.reviews.discarded_categories | length')" -gt 0 ]; then
+    printf '  Most discarded:      %s\n' "$(q '[.quality.outcomes.reviews.discarded_categories[:5][] | "\(.category) ×\(.count)"] | join(" · ")')"
+    [ "$(q '.quality.outcomes.reviews.do_not_flag_candidates | length')" -gt 0 ] && \
+      printf '  do-NOT-flag candidates (≥3 discards → devflow.learn): %s\n' "$(q '.quality.outcomes.reviews.do_not_flag_candidates | join(", ")')"
+  fi
   [ "$OUT_BP" -gt 0 ] && printf '  Spec Escapes:        %s backprop event(s) (escape rate: %s%%)\n' \
     "$OUT_BP" "$(q '.quality.outcomes.defect_escape_rate_pct // "n/a"')"
 fi

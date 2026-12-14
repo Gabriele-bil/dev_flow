@@ -2,6 +2,7 @@
 covers:
   - templates/devflow/hooks/**
   - templates/devflow/references/state-machine.md
+  - templates/devflow/references/handoff-file.md
   - "!templates/devflow/hooks/tests/**"
 ---
 # 07 — Hook lifecycle
@@ -12,12 +13,13 @@ Questo documento descrive gli hook di DevFlow in `templates/devflow/hooks/`: la 
 
 ## Principi comuni
 
+- **Solo nei progetti DevFlow** (ADR 0043): `df_read_input` restituisce 3 se `$DF_WORKSPACE/devflow/config.md` non esiste, e ogni hook esce con il suo `df_read_input || exit 0`. In un repository senza DevFlow gli hook non scrivono file, non toccano `.gitignore`, non riscrivono output, non bloccano comandi e non notificano. Unica eccezione: `session-start.sh`, che imposta `DF_ALLOW_UNCONFIGURED=1` e stampa solo la riga di suggerimento per `/devflow.setup`. `DEVFLOW_HOOK_SCOPE=global` ripristina gli hook ovunque, per scelta esplicita.
 - **Fail-open**: ogni script fa `df_read_input || exit 0`. Se manca `jq` o lo stdin non è un oggetto JSON, l'hook esce 0 senza bloccare. Unica eccezione: `session-start.sh`, che senza `jq` stampa comunque una riga di avviso in plain text.
 - **Nessun hook usa exit code 2.** I blocchi passano tutti da JSON su stdout con exit 0: `df_deny` (PreToolUse) oppure `{"decision":"block"}` (`pre-model-switch.sh`).
 - **Workspace**: viene risolto da `hooks/lib/payload.sh`: `DEVFLOW_WORKSPACE` › `cwd` del payload (Claude Code) / `workspacePaths[0]` (Antigravity) › `$PWD`, poi `git rev-parse --show-toplevel`. Lo script poi fa `cd` lì. `CLAUDE_PROJECT_DIR` volutamente **non** è usato.
 - **Concorrenza**: ogni read-modify-write su file condivisi passa da `df_lock` (lock tramite `mkdir`, rottura dopo ~3 s) + `mktemp` + `mv` (`df_json_update`, `df_append`, `df_rotate`).
-- **Artefatti runtime**: gli hook li aggiungono a `.gitignore` con `df_gitignore`, solo se `.gitignore` esiste e la voce manca.
-- **Telemetria**: va tutta in `.devflow-metrics/` (`DEVFLOW_METRICS_DIR=<path>` la sposta, `=off` la disabilita).
+- **Artefatti runtime**: gli hook li aggiungono a `.gitignore` con `df_gitignore`, solo dentro un progetto DevFlow, se `.gitignore` esiste e la voce manca.
+- **Telemetria**: va tutta in `.devflow-metrics/` (`DEVFLOW_METRICS_DIR=<path>` la sposta, `=off` la disabilita). Fuori da un progetto DevFlow `df_metrics_dir` non crea la cartella.
 
 ## `hooks.json` — eventi, matcher, timeout, async
 
@@ -45,6 +47,7 @@ Tutti i comandi hanno la forma `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.sh" [
 | PostToolUse | `Write\|Edit\|MultiEdit` | `post-task-create.sh` | yes | 5 |
 | PostToolUse | `Write\|Edit\|MultiEdit` | `post-check-artifacts.sh` | yes | 10 |
 | PostToolUse | `WebFetch` | `post-fetch-cache.sh` | yes | 10 |
+| PostToolUse | `*` | `post-turn-budget.sh` | no | 5 |
 | PostToolUseFailure | `*` | `observe.sh post` | yes | 5 |
 | PreModelSwitch | — | `pre-model-switch.sh` | no | 5 |
 | PostModelSwitch | — | `post-model-switch.sh` | yes | 5 |
@@ -138,7 +141,7 @@ Nota: Claude Code esegue in parallelo gli hook che corrispondono allo stesso eve
 
 ### `hooks/lib/payload.sh`
 
-`df_read_input` legge lo stdin una volta sola (`DF_RAW`) e normalizza i due formati di host:
+`df_read_input` legge lo stdin una volta sola (`DF_RAW`) e normalizza i due formati di host. Dopo il parsing applica il gate di progetto (ADR 0043): restituisce 1 senza `jq` e 3 quando `$DF_WORKSPACE/devflow/config.md` manca, a meno che `DEVFLOW_HOOK_SCOPE=global` o `DF_ALLOW_UNCONFIGURED=1` (impostato dall'hook prima della chiamata). Lo stdin è sempre consumato e le variabili `DF_*` sono valorizzate in entrambi i casi.
 
 | Variabile | Claude Code | Antigravity |
 | --- | --- | --- |
@@ -153,7 +156,11 @@ Nota: Claude Code esegue in parallelo gli hook che corrispondono allo stesso eve
 | `DF_CALL_ID` | `tool_use_id` | `conversationId-stepIdx` |
 | `DF_AGENT_TYPE`, `DF_SKILL`, `DF_SUBAGENT_TYPE`, `DF_MCP_SERVER`, `DF_RESPONSE_CHARS` | campi telemetria (`mcp__<server>__…` → server) | `call_mcp_tool` → `ServerName`, `mcp_<server>_…` |
 
-Helper: `df_rel_path`, `df_is_edit`, `df_lock`/`df_unlock`, `df_json_update`, `df_append`, `df_rotate` (default 1 MiB → `<file>.1`), `df_gitignore`, `df_generated_pathspecs`, `df_metrics_dir` (crea `.devflow-metrics/` e migra una volta sola i vecchi log `.devflow-metrics.jsonl`, `.devflow-timings.jsonl`, `.devflow-filter-stats.jsonl`, `.devflow-model-switch.jsonl`), `df_metric <name> <json>` (append con rotazione a 2 MiB), `df_now_ms`, `df_plugin_version` (da `agent.yaml`), `df_estimate_cost` (tabella USD/MTok per Fable/Opus/Sonnet/Haiku/Gemini; override con `DEVFLOW_PRICING_JSON`).
+`df_apply_plugin_options` (eseguita al `source` di `payload.sh`): le opzioni del plugin su Claude Code (`userConfig` → `CLAUDE_PLUGIN_OPTION_<KEY>`) diventano gli interruttori che gli hook già leggono — `notify` → `DEVFLOW_NOTIFY`, `fetch_cache` → `DEVFLOW_FETCH_CACHE`, `stamp_guard` → `DEVFLOW_STAMP_GUARD`, `telemetry=false` → `DEVFLOW_METRICS_DIR=off`, `hook_scope` → `DEVFLOW_HOOK_SCOPE`; una variabile `DEVFLOW_*` già impostata vince sempre.
+
+`hooks/lib/rules.sh` (fonte dei due guard): `df_user_rules <event> <subject>` valuta le regole di `devflow/rules/*.md` (frontmatter `event`, `pattern` ERE, `action`, `enabled`) e restituisce 0 se una ha bloccato; `df_rules_flush` emette gli avvisi raccolti.
+
+Helper: `DF_JQ_NEUTRALIZE` (definizione jq `neutralize`, che fa l'escape di `<system-reminder` e `</system-reminder` senza distinguere maiuscole) e `df_has_control_tag`, usati da `post-bash-output-filter.sh` e dalla fetch-cache; `df_in_devflow_project` (vero se `devflow/config.md` esiste nel workspace o se `DEVFLOW_HOOK_SCOPE=global`), `df_may_write` (seconda linea di difesa: dopo `df_read_input`, che imposta `DF_HOOK_INPUT=1`, vale `df_in_devflow_project`, anche con `DF_ALLOW_UNCONFIGURED=1`; gli script delle skill che fanno source di `payload.sh` senza `df_read_input` non hanno gate), `df_rel_path`, `df_is_edit`, `df_lock`/`df_unlock`, `df_json_update`, `df_append`, `df_rotate` (default 1 MiB → `<file>.1`), `df_gitignore` (no-op negli hook fuori da un progetto DevFlow, via `df_may_write`), `df_generated_pathspecs`, `df_metrics_dir` (restituisce 1 negli hook fuori da un progetto DevFlow, via `df_may_write`; altrimenti crea `.devflow-metrics/` e migra una volta sola i vecchi log `.devflow-metrics.jsonl`, `.devflow-timings.jsonl`, `.devflow-filter-stats.jsonl`, `.devflow-model-switch.jsonl`), `df_metric <name> <json>` (append con rotazione a 2 MiB), `df_now_ms`, `df_plugin_version` (da `agent.yaml`), `df_estimate_cost` (tabella USD/MTok per Fable/Opus/Sonnet/Haiku/Gemini; override con `DEVFLOW_PRICING_JSON`).
 
 ### `hooks/lib/emit.sh`
 
@@ -182,7 +189,8 @@ Legenda: **R** = legge, **W** = scrive/crea, **D** = cancella. "Può bloccare" v
 #### `session-start.sh`
 - **Evento**: SessionStart (sync, 15 s), due voci: matcher `startup|resume|clear` e matcher `compact` con argomento `--compact`. Anche `source == "compact"` nel payload (`DF_SOURCE`) attiva la modalità compact. Su Antigravity: SessionStart (la voce `compact` viene scartata dal builder).
 - **R**: payload (workspace e `source`); `devflow/config.md` (`DEVFLOW_CONFIG_FILE`); `.devflow-state.json` (`DEVFLOW_STATE_FILE`: `next_step`, `feature`/`active_feature`, `saved_at`, `plan_status`, `progress`, `pending_files`); `devflow/features/<feature>/handoff.md` e `plan.md`; `.devflow-run.json`; `devflow/playbook.md`; `references/orientation.md` (`DEVFLOW_META_SKILL`).
-- **W**: nessun file (solo la metrica `context.jsonl` via `df_context`).
+- **W**: nessun file (solo la metrica `context.jsonl` via `df_context`, e solo dentro un progetto DevFlow).
+- **Gate**: è l'unico hook con `DF_ALLOW_UNCONFIGURED=1` (ADR 0043), per poter suggerire il setup in un repository senza `devflow/config.md`; su quel percorso non scrive nulla, nemmeno telemetria.
 - **Può bloccare**: no.
 - **Output nel contesto**:
   - progetto non attivo (niente `devflow/`, niente state, `config.md` assente o con `[TODO`, nessun file legacy 2.x come `constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, .devflow/config.md) → una riga "dev-flow available but not set up…";
@@ -269,6 +277,9 @@ flowchart TD
 ```
 
 #### `pre-bash-destructive-guard.sh` — **guard bloccante**
+- **Regole di progetto (P2-11):** prima delle regole built-in valuta `devflow/rules/*.md` (`hooks/lib/rules.sh`, `event: bash`): una regola `block` nega con il nome del file e il suo messaggio, una `warn` aggiunge contesto; gli avvisi sono raccolti e stampati una volta sola (dentro il deny se poi scatta una regola built-in), così stdout resta un solo JSON. `pre-config-protect.sh` fa lo stesso con `event: edit` sul path relativo al workspace. Le regole si scrivono a mano o con `devflow.learn rule`.
+- **Impatto misurato:** prima di negare, il messaggio riporta cosa il comando avrebbe distrutto, con sonde in sola lettura limitate a 2 s ciascuna (`timeout`, `gtimeout` o `perl alarm`): per `reset --hard` e checkout/restore il numero di file modificati e lo `git diff HEAD --shortstat`; per `git clean -f` l'output di `git clean -n` con gli stessi flag (fino a 5 path); per il force push i commit di `origin/<branch>` che HEAD non contiene. Il messaggio chiude con "Do not retry it, or a variant of it, unless the user asks you to."
+- **Fast path:** ogni regola richiede la parola `rm`, `git` o `gh`; un comando che non ne contiene nessuna esce subito dopo `df_read_input`, senza la normalizzazione (≈ 21 ms invece di ≈ 54 ms per chiamata, misurati su macOS).
 - **Matcher**: `Bash` (agy: `run_command`).
 - **R**: `DF_CMD`; `git branch --show-current` (oppure `DEVFLOW_CURRENT_BRANCH`).
 - **Normalizzazione**: toglie le virgolette e le opzioni globali di git (`-C`, `-c`, `--no-pager`, `--git-dir`, `--work-tree`), poi spezza il comando in segmenti su `; && || | &`. Esiste anche una variante con le stringhe quotate sostituite da `Q`, usata per non leggere come flag il testo dei messaggi di commit.
@@ -280,6 +291,7 @@ flowchart TD
   5. force-push (`--force`, `--force-with-lease`, `-f` anche combinato, `+refspec`) verso `main`/`master`, o un push "nudo" mentre si è su main/master;
   6. bypass di hook o firma su commit: `--no-verify`, `-n`, `--no-gpg-sign`, `-c commit.gpgsign=false`, `-c core.hooksPath=` con commit/push/merge/rebase;
   7. `gh pr merge` senza `--auto` (ADR 0037; consentiti `-h`/`--help`): il merge diretto salterebbe branch protection e check richiesti.
+  8. `glab mr merge` senza `--auto-merge` / `--when-pipeline-succeeds`: la stessa regola su GitLab.
 
 ```mermaid
 flowchart TD
@@ -306,6 +318,7 @@ flowchart TD
 ```
 
 #### `pre-bash-stamp-guard.sh` — **guard bloccante (solo run mode)**
+- **Allowlist Bash (P3-8, opzionale):** con `.devflow-run.json` presente e `bash-allowlist` in `## Commands` (o `DEVFLOW_BASH_ALLOWLIST`), ogni segmento del comando deve iniziare con un programma della lista (glob ammessi); sostituzioni di comando, backtick, `eval`, `source`, `bash -c` vengono negati (fail-safe); i wrapper `verify-stamp.sh` restano ammessi e non servono a far passare altri segmenti. Valutata prima del controllo stamp e indipendente da `DEVFLOW_STAMP_GUARD=off`.
 - **Matcher**: `Bash` (agy: `run_command`).
 - **R**: `DEVFLOW_STAMP_GUARD` (`off` lo disattiva), `DF_CMD`, presenza di `.devflow-run.json` nel workspace (lo crea `scripts/devflow-state.sh` per `devflow.run`/`devflow.auto`).
 - **Blocca** i comandi di check lanciati "raw": script `pnpm|npm|yarn|bun [run] test|t|lint|typecheck|tsc|analyze|build|format|e2e|<x>:<scope>`, `exec`/`dlx`/`npx`/`bunx` di `tsc|eslint|prettier|biome|jest|vitest|cypress|playwright test`, `ng|nx|turbo test|lint|build|e2e|run|run-many|affected`, `flutter test|analyze|build`, `dart analyze|format|test`. Il motivo del deny dice di usare `bash scripts/verify-stamp.sh run <name> -- <cmd>`.
@@ -328,8 +341,8 @@ flowchart TD
 
 #### `pre-fetch-cache.sh` — deny come "cache hit"
 - **Matcher**: `WebFetch`. Su agy non è registrato, come `post-fetch-cache.sh` (vedi Differenze per host).
-- **R**: `DF_URL`; `.devflow-fetch-cache/<sha256(url)[0:32]>.json` (`DEVFLOW_FETCH_CACHE_DIR`). Fa una richiesta di rete con `curl -sI` condizionale (`If-None-Match`/`If-Modified-Since`, `--max-time 5`).
-- **Blocca** (in senso tecnico) solo quando l'origine risponde `304` e la cache ha un body. In quel caso il deny porta il contenuto in cache dentro `permissionDecisionReason`, così il modello lo legge al posto del fetch.
+- **R**: `DF_URL`; la cache `<sha256(url)[0:32]>.json` in `DEVFLOW_FETCH_CACHE_DIR`, altrimenti in `$CLAUDE_PLUGIN_DATA/fetch-cache/` quando Claude Code fornisce la cartella dati del plugin (cache per utente, condivisa tra progetti, nessuna voce in `.gitignore`), altrimenti in `.devflow-fetch-cache/` nel workspace. Fa una richiesta di rete con `curl -sI` condizionale (`If-None-Match`/`If-Modified-Since`, `--max-time 5`), dichiarata nella description del plugin e nel README. `DEVFLOW_FETCH_CACHE=off` disattiva la cache e ogni richiesta.
+- **Blocca** (in senso tecnico) solo quando l'origine risponde `304` e la cache ha un body. In quel caso il deny porta il contenuto in cache dentro `permissionDecisionReason`, così il modello lo legge al posto del fetch. Il body e il prompt originale passano da `neutralize`, quindi un `<system-reminder>` nella pagina arriva al modello come testo (`<\system-reminder>`).
 - **Dipendenze**: `jq`, `curl`, `shasum`/`sha256sum`. Se ne manca una, il fetch procede normalmente.
 - **Perché è sincrono**: deve poter negare il fetch, quindi è un'eccezione voluta alla regola sull'I/O async; la HEAD condizionale è limitata a 5 s.
 
@@ -389,9 +402,10 @@ flowchart TD
 - **Matcher**: `Bash`. Su agy non è registrato (lo script esce comunque subito con `DF_HOST != claude`).
 - **R**: `DF_CMD`, `tool_response` (stringa, oppure `stdout`/`stderr`/`output`). Env: `DEVFLOW_FILTER_THRESHOLD` (2000), `_HEAD` (15), `_TAIL` (10), `_SIGNALS` (40), `DEVFLOW_FILTER_EXTRA`, `DEVFLOW_FILTER_STATS`, `DEVFLOW_TEST_SUMMARY`.
 - **W**:
-  - `.devflow-test-summary.json`, sovrascritto ad ogni run con la sintesi pytest/vitest/jest/flutter test/go test/cargo test/karma; lo scrive anche sotto soglia;
+  - `.devflow-test-summary.json`, sovrascritto ad ogni run con la sintesi pytest/vitest/jest/flutter test/go test/cargo test/karma (`ng test`, `karma start`, o qualunque comando il cui output abbia la riga `Executed N of M`; preferisce la riga `TOTAL: N FAILED, M SUCCESS` di Jasmine) e Nx (`nx affected|run-many|run`, contati per progetto dal footer `NX`); lo scrive anche sotto soglia;
   - una riga in `.devflow-metrics/filter-stats.jsonl` per ogni comando filtrato.
 - **Output**: per i comandi delle classi note con output oltre la soglia → `hookSpecificOutput.updatedToolOutput {stdout, stderr:"", interrupted, isImage:false}`. Il nuovo output contiene head, le righe di errore/warning, tail e un marker `[devflow-filter] kept N of M lines`, con un cap di 9000 caratteri.
+- **Tag di controllo**: se l'output di **qualsiasi** comando contiene `<system-reminder>` (per esempio un file o una pagina scritti per sembrare un messaggio dell'harness), l'output viene sempre riscritto con il tag neutralizzato (`<\system-reminder>`, `<\/system-reminder>`), filtrato o no; stdout e stderr restano separati. Senza tag e fuori dalle classi note l'output resta intatto.
 - **Può bloccare**: no.
 
 #### `post-edit-accumulate.sh` (async)
@@ -415,6 +429,14 @@ flowchart TD
   - riga `start` in `.devflow-metrics/features.jsonl`;
   - sync della board se presente.
 
+#### `post-turn-budget.sh` (sync, 5 s — solo Claude Code)
+- **Matcher**: `*`. Su agy non è registrato (il build toglie `maxTurns`).
+- **Scopo** (P2-8): dentro un subagent DevFlow, un solo avviso all'80% (`DEVFLOW_TURN_BUDGET_PCT`) del suo `maxTurns`, così chiude e scrive il blocco di risultato invece di essere interrotto ("Missing RESULT").
+- **R**: `agent_type` / `agent_id` del payload (senza `agent_type` è il thread principale ed esce subito; best-effort se l'host non li manda), `maxTurns` dal frontmatter di `agents/<nome>.md` (agenti non DevFlow ignorati).
+- **W**: `.devflow-turn-budget.json` (`DEVFLOW_TURN_BUDGET_FILE`): conteggio delle chiamate per agente (una chiamata ≈ un turno), ultimi 50 agenti, flag `warned`.
+- **Output**: `additionalContext` una sola volta per agente.
+- **Può bloccare**: no.
+
 #### `post-check-artifacts.sh` (async)
 - **Matcher**: `Write|Edit|MultiEdit` (agy: `edit_file|write_file`, incapsulato in `async-run.sh`).
 - **Esegue** i validator deterministici delle skill, in base al file:
@@ -427,8 +449,8 @@ flowchart TD
 
 #### `post-fetch-cache.sh` (async)
 - **Matcher**: `WebFetch` (async, 10 s).
-- **R**: `tool_input.prompt`, `tool_response` (`.result`/`.output`/`.text`/`.content`/`.body`). Fa una richiesta di rete con `curl -sI -L` per leggere `ETag`/`Last-Modified` dell'ultimo hop.
-- **W**: `.devflow-fetch-cache/<hash>.json` `{url, prompt, etag, last_modified, content, fetched_at}`, scritto via tmp + mv.
+- **R**: `tool_input.prompt`, `tool_response` (`.result`/`.output`/`.text`/`.content`/`.body`). Fa una richiesta di rete con `curl -sI -L` per leggere `ETag`/`Last-Modified` dell'ultimo hop (dichiarata come sopra; `DEVFLOW_FETCH_CACHE=off` la disattiva).
+- **W**: `.devflow-fetch-cache/<hash>.json` `{url, prompt, etag, last_modified, content, fetched_at}`, scritto via tmp + mv, con `content` già neutralizzato. Essendo async non riscrive l'output live di WebFetch: la neutralizzazione copre solo il contenuto servito dalla cache.
 - **D**: la voce in cache quando l'origine non fornisce validatori.
 
 ### PreModelSwitch / PostModelSwitch (solo Claude Code)
@@ -459,7 +481,7 @@ flowchart TD
 
 #### `pre-compact.sh`
 - **R**: `.devflow-state.json` (`feature_path`, `feature`), il `plan.md` attivo (in fallback il più recente per mtime), le directory `devflow/features/NNN_*`.
-- **W**: merge atomico in `.devflow-state.json` di `saved_at`, `plan_path`, `feature`, `feature_path`, `plan_status`, `progress{done,pending,total}`, `done_files`, `pending_files`, `next_step` e `next_feature_number` (non scende mai); `del(.active_feature)`. `next_step` è mappato dallo status del plan: `ready|implementing→implement`, `implemented|beautified→test`, `tested→ship`, `shipped→pr`, `pr-opened→task` (pipeline completa: "—" in `references/state-machine.md`, prossima feature come in `references/orientation.md`), `blocked→resume`, status ignoto → resta quello già presente. `test-pre-compact.sh` (T3b) confronta la mappa riga per riga con la tabella "plan.md statuses" di `references/state-machine.md`.
+- **W**: merge atomico in `.devflow-state.json` di `saved_at`, `plan_path`, `feature`, `feature_path`, `plan_status`, `progress{done,pending,total}`, `done_files`, `pending_files`, `next_step` e `next_feature_number` (non scende mai); `del(.active_feature)`. `next_step` è mappato dallo status del plan: `ready|implementing→implement`, `implemented|beautified→test`, `tested→ship`, `shipped→pr`, `pr-opened→task` (pipeline completa: "—" in `references/state-machine.md`, prossima feature come in `references/orientation.md`), `blocked→resume`, status ignoto → resta quello già presente. `test-pre-compact.sh` (T3b) confronta la mappa riga per riga con la tabella "plan.md statuses" di `references/state-machine.md`. Non copia `**AC fingerprint:**` (ADR 0045): l'impronta degli acceptance criteria vive solo in `plan.md` e la legge `devflow-state.sh` alle transizioni `tested`/`shipped`.
 - **Output**: `df_notify` (solo utente) "DevFlow state saved before compaction…" con al massimo 10 file pendenti.
 
 #### `metrics-collect.sh pre-compact` (async)
@@ -468,16 +490,18 @@ flowchart TD
 
 ### Stop
 
-#### `stop-format-typecheck.sh` (sync, 90 s)
+#### `stop-format-typecheck.sh` (asyncRewake su Claude Code, 90 s)
+- **asyncRewake (ADR 0047):** su Claude Code gira in background dopo la fine del turno (`asyncRewake: true`, `rewakeMessage`, `rewakeSummary`); un run pulito non dice nulla, con problemi `df_rewake` scrive il report su stderr ed esce con 2, così Claude viene risvegliato e corregge (o spiega perché no); su stdout `decision: block` + `reason` per il fallback sincrono di `claude -p`. Su Antigravity resta sincrono e il report arriva all'utente con `df_notify`.
 - **R/D**: legge `.devflow-changed-files.tmp` sotto lock (scartando `devflow/*`, `.devflow-*` e i file non più esistenti) e poi lo **cancella**.
 - **Esce in silenzio** se esiste `.devflow-run.json` o se `scripts/verify-stamp.sh check` passa.
 - **R**: `devflow/config.md` (`DEVFLOW_CONFIG_FILE`), tabella `## Commands`, chiavi `format`, `lint`, `analyze` (ADR 0024). In monorepo (`## Apps`) i file vengono raggruppati per prefisso di `Path` e ogni gruppo usa i comandi della propria app, eseguiti nella cartella dell'app. Chiave mancante o placeholder → quel check viene saltato; nessun comando è hardcoded e l'adapter non viene più auto-rilevato. Legge anche `.husky/pre-commit`, `lefthook.yml` e `.lefthook.yml` per saltare i check che coprono già (`DEVFLOW_FORCE_TYPECHECK` forza l'esecuzione).
 - **Esegue**, in ordine, `format`, `lint`, `analyze`: il token `{files}` viene sostituito con i file cambiati del gruppo, `{files:<glob>,…}` solo con quelli che corrispondono ai glob (nessun file → comando saltato). Se il primo token non è nel PATH, il comando viene saltato.
   - Usa `timeout`/`gtimeout 60` se disponibile e, oltre 2500 caratteri, mantiene head 20 + tail 15 righe (`DEVFLOW_TYPECHECK_MAX_CHARS`, `_HEAD`, `_TAIL`).
-- **Output**: `df_notify` solo quando c'è almeno un `⚠`.
-- **Perché è sincrono**: è un'eccezione voluta alla regola "I/O pesante → `async: true`" (lo dice l'intestazione dello script): il report deve arrivare all'utente come `systemMessage` dello stesso Stop. È limitato da `timeout 60` per comando e dal timeout di 90 s, e salta tutto in run mode o con stamp di verifica fresco.
+- **Output**: solo quando c'è almeno un `⚠` — Claude Code: `df_rewake` (report su stderr, exit 2, `decision`/`reason` su stdout); Antigravity: `df_notify`.
+- **Perché asyncRewake**: prima era l'eccezione sincrona alla regola "I/O pesante → `async: true`" (ADR 0013), perché il report doveva arrivare a fine turno; con `asyncRewake` (ADR 0047) il turno non aspetta più e il report arriva al modello, che può correggere.
 
 #### `stop-notify.sh` (async)
+- **Gate**: esce con `df_read_input || exit 0` come gli altri hook, quindi non notifica fuori da un progetto DevFlow (ADR 0043).
 - **R**: `.devflow-state.json` (`feature`, `next_step`; senza `jq` usa grep/sed).
 - **Effetto**: notifica desktop macOS con `osascript`, in background; il testo passa come argv. Su un sistema non-Darwin, o con `DEVFLOW_NOTIFY=off` (CI, test, run headless), non fa nulla.
 
@@ -511,7 +535,7 @@ flowchart TD
   - sync della board.
 
 #### `stop-handoff-state.sh` (sync, 5 s)
-- **Scopo** (ADR 0031, D10): fallback che tiene aggiornata la sezione `## State` di `devflow/features/<feature>/handoff.md` quando la sessione finisce dopo un cambio di stato senza un handoff narrativo più recente.
+- **Scopo** (ADR 0031, D10; contratto del file in `references/handoff-file.md`): fallback che tiene aggiornata la sezione `## State` di `devflow/features/<feature>/handoff.md` quando la sessione finisce dopo un cambio di stato senza un handoff narrativo più recente.
 - **R**: `.devflow-state.json` (`DEVFLOW_STATE_FILE`: `feature`/`active_feature`, `saved_at`, `next_step`); `devflow/config.md` (`DEVFLOW_CONFIG_FILE`) `## Sessions` → `handoff`; `plan.md`/`task.md` della feature; header `**Written:**`, `**Refreshed:**`, `**Consumed:**` di `handoff.md`.
 - **Esce senza fare nulla** se: `handoff: off` in `## Sessions`; manca `feature` o `saved_at`; la feature è terminale (plan `pr-opened` o task `done`); l'handoff esistente è più recente o con lo stesso timestamp di `saved_at`; manca `scripts/devflow-state.sh`.
 - **W** (tramite `scripts/devflow-state.sh`):
@@ -531,7 +555,7 @@ flowchart TD
 ### PreInvocation (solo Antigravity)
 
 #### `pre-invocation.sh`
-- Esce subito se `DF_HOST != antigravity`.
+- Esce subito se `DF_HOST != antigravity` o fuori da un progetto DevFlow (gate di `df_read_input`, ADR 0043).
 - **R/W**: legge e svuota `pending_agy_context` / `pending_agy_notices` da `.devflow-observe-state.json`.
 - **Output**: `{"injectSteps":[…]}`. I messaggi di contesto diventano `systemMessage`, le notifiche diventano `metadata.user_markdown`.
 
@@ -605,6 +629,8 @@ flowchart TD
 - T4: uno smoke test "ogni hook × ogni fixture" (exit 0, JSON o nulla, nessun echo dell'input, nessuna scrittura nella cwd dell'hook) su tutti i 25 script di `hooks.json` più `pre-invocation.sh`, con `metrics-collect.sh` in tutte e cinque le modalità e `DEVFLOW_NOTIFY=off`;
 - T5: il dedup di `post-edit-accumulate`.
 
+`hooks/tests/test-project-gate.sh` verifica ADR 0043: esegue ogni comando registrato in `hooks/hooks.json` e nel `hooks.json` Antigravity generato in un repository git senza `devflow/config.md` e con un `.gitignore`, e controlla che nessun file venga creato, che `.gitignore` resti invariato, che nessuna chiamata venga bloccata e che lo stdout sia vuoto tranne la riga di setup di `session-start.sh`. Con `DEVFLOW_HOOK_SCOPE=global` controlla che gli hook tornino attivi. Le altre suite creano un `devflow/config.md` minimo con l'helper di `hooks/tests/fixtures/`, così testano il percorso con gate attivo.
+
 `hooks/tests/test-antigravity-build.sh` verifica ADR 0025 e ADR 0026: `async-run.sh` torna subito e consegna lo stdin al comando in background; il build Antigravity in una cartella temporanea incapsula in `async-run.sh` gli hook async, non registra gli hook inerti, non incapsula le guard sincrone, preserva il bit eseguibile degli script e usa path del plugin risolti a runtime.
 
 ---
@@ -639,7 +665,7 @@ flowchart TD
 | `stop-metrics.sh` | `test-stop-metrics.sh` | test-host-payloads (T4) |
 | `pre-invocation.sh` | — | test-host-payloads (T3b, T4) |
 | `stop-notify.sh` | `test-stop-notify.sh` (shim di `uname`/`osascript`) | test-host-payloads (T4) |
-| `hooks/lib/payload.sh`, `hooks/lib/emit.sh` | — | test-host-payloads (T1–T3b) e indirettamente tutte le altre |
+| `hooks/lib/payload.sh`, `hooks/lib/emit.sh` | — | test-host-payloads (T1–T3b), test-project-gate (gate ADR 0043) e indirettamente tutte le altre |
 
 Tutti gli hook hanno almeno un test comportamentale. Senza una suite dedicata, coperti solo da altre suite: `session-start-learnings.sh`, `post-edit-accumulate.sh`, `pre-invocation.sh`.
 
@@ -652,8 +678,8 @@ bash templates/devflow/scripts/run-hook-tests.sh
 Lo script esegue, nell'ordine:
 
 1. `bash -n` su tutti gli `hooks/*.sh`;
-2. tutte le suite `hooks/tests/test-*.sh` (oggi 25: antigravity-build, compact-counter, fetch-cache, host-payloads, metrics-collect, output-filter, post-check-artifacts, post-edit-instinct-context, post-model-switch, post-task-create, pre-agent-fanout-cap, pre-bash-destructive-guard, pre-bash-stamp-guard, pre-compact, pre-config-protect, pre-model-switch, pre-scope-guard, retry-loop, revert-decay, session-start, stop-debug-check, stop-format-typecheck, stop-handoff-state, stop-metrics, stop-notify);
-3. le suite in `templates/devflow/scripts/`: `test-learning-hooks.sh`, `test-metrics.sh`, `test-devflow-state.sh`, `test-verify-stamp.sh`, `test-shared-scripts.sh`, `test-docs-index.sh`, `test-consumer-paths.sh`, `test-mermaid.sh`, `test-pr-risk.sh`, `test-playbook.sh`, `test-docs-packet.sh`, `test-docs-drift.sh`, `test-test-brief.sh`, `test-run-mode.sh`, `test-doc-tooling.sh`;
+2. tutte le suite `hooks/tests/test-*.sh` (oggi 26: antigravity-build, compact-counter, fetch-cache, host-payloads, metrics-collect, output-filter, post-check-artifacts, post-edit-instinct-context, post-model-switch, post-task-create, pre-agent-fanout-cap, pre-bash-destructive-guard, pre-bash-stamp-guard, pre-compact, pre-config-protect, pre-model-switch, pre-scope-guard, project-gate, retry-loop, revert-decay, session-start, stop-debug-check, stop-format-typecheck, stop-handoff-state, stop-metrics, stop-notify);
+3. le suite in `templates/devflow/scripts/`: `test-learning-hooks.sh`, `test-metrics.sh`, `test-devflow-state.sh`, `test-verify-stamp.sh`, `test-shared-scripts.sh`, `test-docs-index.sh`, `test-consumer-paths.sh`, `test-mermaid.sh`, `test-pr-risk.sh`, `test-playbook.sh`, `test-docs-packet.sh`, `test-docs-drift.sh`, `test-test-brief.sh`, `test-run-mode.sh`, `test-doc-tooling.sh`, `test-validate-skills.sh`, `test-validate-adrs.sh`, `test-live-trigger-evals.sh`, `test-follow-ups.sh`;
 4. tutte le `skills/*/scripts/test-*.sh`, `adapters/*/scripts/test-*.sh` e `adapters/*/skills/*/scripts/test-*.sh`.
 
 Esce con 0 e "✅ All hook tests passed" solo se tutto passa. Il numero di asserzioni cambia a ogni modifica: per il dato corrente va eseguito lo script, non letto da questo documento. Lo stesso comando gira in CI (`build-verify.yml`, job `quality-gates`).

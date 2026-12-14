@@ -10,6 +10,7 @@ PLUGIN_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 BOARD_SH="$SCRIPT_DIR/board.sh"
 TEMPLATE_HTML="$PLUGIN_ROOT/skills/devflow-board/assets/board-template.html"
 HOOKS_DIR="$PLUGIN_ROOT/hooks"
+. "$HOOKS_DIR/tests/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 
 PASS=0
 FAIL=0
@@ -196,6 +197,7 @@ cat > "$T/devflow/features/004_notifications/task.md" <<'MD'
 **Branch:** feat/004_notifications
 MD
 HOOK_PAYLOAD=$(jq -cn --arg fp "$T/devflow/features/004_notifications/task.md" '{tool_use:{name:"Write",input:{file_path:$fp}}}')
+df_fixture_project "$T"  # hooks act only in a DevFlow project
 (cd "$T" && printf '%s' "$HOOK_PAYLOAD" | bash "$HOOKS_DIR/post-task-create.sh")
 assert_equals "T4a: post-task-create.sh auto-synced TASK-004 into board-data.json" "$(jq -r '.project.total_tasks' "$DATA")" "4"
 assert_equals "T4b: post-task-create.sh recorded initial task timing entry" "$(jq -r 'select(.active_feature=="004_notifications") | .command' "$T/.devflow-metrics/timings.jsonl")" "task"
@@ -246,6 +248,15 @@ assert_equals "T6d: TASK-001 status_timeline has 3 events" "$(jq -r '.tasks[] | 
 if grep -qF "velocity-summary" "$T/devflow/board/index.html"; then pass "T6e: board HTML renders velocity-summary container"; else fail "T6e: board HTML renders velocity-summary container" "not found"; fi
 if grep -qF "Lifecycle Status Timeline" "$T/devflow/board/index.html"; then pass "T6f: board HTML renders Lifecycle Status Timeline"; else fail "T6f: board HTML renders Lifecycle Status Timeline" "not found"; fi
 
+teardown
+
+# Follow-ups in board data (ADR 0049)
+setup
+mkdir -p devflow/features/001_core
+printf '# Task\n**Status:** draft\n' > devflow/features/001_core/task.md
+bash "$PLUGIN_ROOT/scripts/follow-ups.sh" add --title "Retry webhooks" --from manual --what "retry 3x" --why "lost events" --deferred out-of-scope >/dev/null
+DEVFLOW_WORKSPACE_ROOT="$T" bash "$BOARD_SH" >/dev/null 2>&1
+assert_equals "T9: open follow-ups stored in board-data.json" "$(jq -r '.follow_ups[0].id // empty' devflow/board/board-data.json 2>/dev/null)" "FU-001"
 teardown
 
 echo ""

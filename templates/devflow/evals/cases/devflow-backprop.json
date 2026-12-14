@@ -4,7 +4,7 @@
     "positive": [
       { "prompt": "A bug slipped through, backpropagate it into the task spec", "top_k": 3 },
       { "prompt": "This failing test revealed a gap in the acceptance criteria", "top_k": 3 },
-      { "prompt": "Found a bug after implementing — update the spec and add a regression test", "top_k": 3 }
+      { "prompt": "Found a bug after implementing — update the spec and add a regression test", "top_k": 3, "split": "holdout" }
     ],
     "negative": [
       { "prompt": "Log this quirk as a project instinct", "owner": "devflow-learn" },

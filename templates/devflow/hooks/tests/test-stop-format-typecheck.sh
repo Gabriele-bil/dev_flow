@@ -49,7 +49,8 @@ run_hook_with() {
   printf '%s' "$PAYLOAD" | PATH="${RUN_PATH:-$STUB_PATH}" bash "$HOOK"
 }
 
-msg() { printf '%s' "$1" | jq -r '.systemMessage // empty' 2>/dev/null; }
+# asyncRewake (ADR 0047): the report is the decision/reason fallback on stdout
+msg() { printf '%s' "$1" | jq -r '.reason // .systemMessage // empty' 2>/dev/null; }
 
 echo "=== test-stop-format-typecheck.sh ==="
 echo ""
@@ -237,6 +238,25 @@ echo "changed" > src/a.ts; printf '%s\n' "$WORKDIR/src/a.ts" > .devflow-changed-
 m=$(msg "$(printf '%s' "$PAYLOAD" | PATH="$STUB_PATH" bash "$HOOK")")
 grep -q "STUB pnpm lint" <<< "$m" && assert "stale stamp: checks run" pass || assert "stale stamp: checks run (got '$m')" fail
 rm -rf devflow src .git .devflow-verify .devflow-verify.json .gitignore
+
+echo "--- T-rewake: issues → exit 2, body on stderr (ADR 0047) ---"
+cd "$WORKDIR" || exit 1   # an earlier case leaves the shell in a removed directory
+rm -rf .devflow-verify* .devflow-run.json   # a fresh stamp or a run marker would skip the checks
+mkdir -p devflow
+cat > devflow/config.md <<'EOF'
+## Commands
+| Key | Value |
+| --- | --- |
+| lint | `stub-lint {files}` |
+EOF
+mkdir -p rwbin; printf '#!/bin/sh\necho "lint error in $1"; exit 1\n' > rwbin/stub-lint; chmod +x rwbin/stub-lint
+: > .devflow-changed-files.tmp; mkdir -p src; : > src/x.ts; printf '%s\n' "$WORKDIR/src/x.ts" > .devflow-changed-files.tmp
+ERR=$(printf '%s' "$PAYLOAD" | PATH="$WORKDIR/rwbin:$STUB_PATH" bash "$HOOK" 2>&1 >/dev/null); rc=$?
+[ "$rc" = "2" ] && assert "issues: exit 2 wakes Claude" pass || assert "issues: exit 2 (got $rc)" fail
+grep -q "lint error" <<<"$ERR" && assert "issues: report on stderr" pass || assert "issues: stderr report (got '$ERR')" fail
+printf '%s' "$PAYLOAD" | DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop PATH="$WORKDIR/rwbin:$STUB_PATH" bash "$HOOK" >/dev/null 2>&1; rc=$?
+[ "$rc" = "0" ] && assert "antigravity: no exit 2 (sync notice)" pass || assert "antigravity exit (got $rc)" fail
+rm -rf rwbin
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

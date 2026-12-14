@@ -220,7 +220,11 @@ check_cli() {
 }
 
 check_cli "git" "true" "--version"
-check_cli "gh" "false" "--version"
+# ~~vcs CLI for the origin host (references/connectors.md): glab on GitLab, gh otherwise
+case "$(git remote get-url origin 2>/dev/null)" in
+  *gitlab*) check_cli "glab" "false" "--version" ;;
+  *) check_cli "gh" "false" "--version" ;;
+esac
 check_cli "jq" "true" "--version"
 
 # Optional tools: each silently disables a feature when absent — say which
@@ -310,6 +314,17 @@ if [[ "$_HAS_UI_APP" == true ]]; then
     REMEDIATIONS+=("Run devflow.setup (auto-installs impeccable for UI adapters) or install manually (/plugin marketplace add pbakaus/impeccable, then /plugin install impeccable@impeccable — or npx impeccable install)")
   fi
 fi
+
+# Optional language server plugin (P3-3): Claude Code code intelligence for the
+# adapter's language. INFO only — never a warning.
+case "$DETECTED_ADAPTER" in
+  angular|nestjs|nextjs)
+    if grep -q '"typescript-lsp@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
+      CLI_RESULTS+=("typescript-lsp|OK|Claude Code plugin")
+    else
+      CLI_RESULTS+=("typescript-lsp|INFO|Not installed — /plugin install typescript-lsp@claude-plugins-official adds go-to-definition and diagnostics for TypeScript")
+    fi ;;
+esac
 
 # Optional Mermaid renderer (mmdc) — bash fallback always active; never inflates warnings
 if command -v mmdc >/dev/null 2>&1; then
@@ -1097,6 +1112,9 @@ for res in "${CLI_RESULTS[@]}"; do
       ;;
     OPTIONAL)
       echo -e "  ${C_YELLOW}⚠${C_RESET} ${C_BOLD}$bin${C_RESET} — ${C_YELLOW}Not found in PATH (optional)${C_RESET}"
+      ;;
+    INFO)
+      echo -e "  ${C_GRAY}ℹ${C_RESET} ${C_BOLD}$bin${C_RESET} — ${C_GRAY}$detail${C_RESET}"
       ;;
   esac
 done

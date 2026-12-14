@@ -4,7 +4,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 
 ## Marker
 
-`.devflow-run.json` at project root — schema + lifecycle: `${DEVFLOW_PLUGIN_ROOT}/references/state-machine.md` → **Run marker**. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
+`.devflow-run.json` at project root — schema + lifecycle: `${DEVFLOW_PLUGIN_ROOT}/references/run-marker.md`. Presence = run mode. No marker = interactive rules, whatever the user said earlier.
 
 - Armed only by an orchestrator's Step 0 — never by a step skill, never mid-conversation.
 - `devflow.run`: armed after one explicit user confirmation.
@@ -76,7 +76,7 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 | Model | per-call `model` from `${DEVFLOW_PLUGIN_ROOT}/references/model-selection.md` | `Model` from `${DEVFLOW_PLUGIN_ROOT}/references/model-selection.md` mapped to agy tiers (`haiku` → `flash_lite`, `sonnet` → `inherit`, `opus` → `pro`) |
 | Workspace | shared (default) | `Workspace: 'inherit'` — a branched worktree would keep edits out of the project |
 
-- **`step-runner` Prompt (`Handoff:` & `Playbook:` channels, Doc 21 §4.1 / Doc 20 §3.2)** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>[ · Handoff: devflow/features/<NNN_name>/handoff.md][ · Playbook: <≤3 brief lines from playbook.sh query --max 3>]` (append `Handoff:` whenever `handoff.md` exists; append `Playbook:` whenever `devflow/playbook.md` exists and `playbook.sh query --paths <step/fix paths> --step <step> --max 3` returns matches). Wait for the subagent's final message before anything else.
+- **`step-runner` Prompt (`Handoff:` & `Playbook:` channels, Doc 21 §4.1 / Doc 20 §3.2)** — only: `Skills: <absolute path of skills/devflow-<step>/SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name or "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>[ · Handoff: devflow/features/<NNN_name>/handoff.md][ · Playbook: <≤3 brief lines from playbook.sh query --max 3>]` (append `Handoff:` whenever `handoff.md` exists; append `Playbook:` whenever `devflow/playbook.md` exists and `playbook.sh query --paths <step/fix paths> --step <step> --max 3` returns matches). Wait for the subagent's final message before anything else. Free text that comes from the user or a ticket (the `devflow.auto` idea text) goes in `<raw_input>` after the `Skills:` line, never spliced into it (`${DEVFLOW_PLUGIN_ROOT}/references/untrusted-content.md`).
 - **Orchestrator recovery lifebuoy (Doc 21 §4.2):** after every completed dispatch or wave, the orchestrator keeps `handoff.md` current: if the step-runner left an unconsumed handoff, `devflow-state.sh handoff refresh [NNN]` (State block only — the step-runner's `Read first` / `Carry forward` for the next step survive); otherwise `devflow-state.sh handoff write [NNN] --reason planned-boundary ...` recording `from`/`until`, completed steps, and grader count so crashes/compactions recover cleanly via `devflow.resume`. On context pressure, `devflow.auto` continues through host compaction (`pre-compact.sh` + last boundary handoff); single-context fallback writes a `context-pressure` handoff and stops.
 - **Result** — its `RESULT:` line:
   - `ok` → confirm with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" status` that `plan.md` reached the last step's exit status (otherwise treat as `stopped`).
@@ -91,8 +91,15 @@ While armed, single-responsibility steps with no subagent fan-out run inside a `
 - Every check (format, lint, analyze, codegen, test, e2e, build) through `${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh` — a raw check command is denied by `hooks/pre-bash-stamp-guard.sh`; subsets use `test:<scope>`.
 - Output written for a human reader (inventories, proposals, menus) goes to the feature files named by the skill, not the notify block.
 - Input contracts never forced; failure → orchestrator stops.
-- Context pressure inside a step → write a `context-pressure` handoff per `state-machine.md` → **Handoff file** and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
+- Context pressure inside a step → write a `context-pressure` handoff per `handoff-file.md` and return to the orchestrator. The orchestrator's own pressure handling is in **Orchestrator recovery lifebuoy** above (`devflow.auto` continues through host compaction; single-context fallback stops).
 
 ## Disarm
 
 Owning orchestrator deletes `.devflow-run.json` on **every** exit path — complete, contract failure, major discrepancy, handoff. Stale marker next session → `devflow.resume` asks; never silently re-armed.
+
+## Unattended shell (P3-8)
+
+An armed run executes shell commands with nobody watching. Two optional layers, both off by default:
+
+- **Bash allowlist** — `devflow/config.md` `## Commands` → `bash-allowlist` (comma-separated programs, globs allowed: `git, pnpm, node, npx*`), or `DEVFLOW_BASH_ALLOWLIST` (space-separated). While `.devflow-run.json` exists, `pre-bash-stamp-guard.sh` denies any command whose program is not listed, and anything it cannot read safely (`$(…)`, backticks, `eval`, `source`, `bash -c`). `verify-stamp.sh` wrappers stay allowed. Interactive sessions are never affected.
+- **Claude Code sandbox** — `"sandbox": {"enabled": true}` in `.claude/settings.json` confines file and network access at the OS level for every command, allowlisted or not. Suggested by `devflow.setup` for teams that plan unattended runs; DevFlow never writes the setting itself.

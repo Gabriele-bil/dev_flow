@@ -17,7 +17,17 @@ Subcommands:
                                     Clean session files, stage expected paths, commit if dirty
   push [--branch B]                 Push current/named branch only if no remote or ahead
   open --base B --title T --body-file F
-                                    Idempotent gh pr create via --body-file
+                                    Idempotent PR (GitHub, gh) or MR (GitLab, glab) creation
+  host                              Print the ~~vcs host: github | gitlab | unknown
+  number                            Print the open PR/MR number for the current branch (empty if none)
+  labels --pr N [--add a,b] [--remove c,d]
+                                    Add/remove labels on the PR/MR
+  automerge --pr N [--method squash|merge|rebase]
+                                    Native auto-merge (never a direct merge, ADR 0037)
+  comment --pr N --body-file F      Post a comment on the PR/MR
+  review-comment --pr N --file P --line L [--end-line E] --body-file F
+                                    Inline finding on a diff line (GitHub review comment at
+                                    HEAD; GitLab: MR note with a permalink to the line)
   finalize <feature> [--no-push]    Set plan pr-opened + task done, commit & push status update
   clean-tree                        Exit 0 if working tree clean, 1 with dirty list otherwise
   -h, --help                        Show this help
@@ -33,6 +43,11 @@ command -v git >/dev/null 2>&1 || { echo "ERROR: git not installed" >&2; exit 2;
 
 SUBCMD="$1"
 shift
+
+# ~~vcs helpers (vcs_host, need_cli) live at plugin level, shared with devflow-ship
+# shellcheck source=../../../scripts/vcs.sh
+VCS_SH="$PLUGIN_ROOT/scripts/vcs.sh"
+eval "$(sed -n '/^vcs_host() {/,/^}/p; /^need_cli() {/,/^}/p' "$VCS_SH")"
 
 case "$SUBCMD" in
   commit)
@@ -113,8 +128,12 @@ case "$SUBCMD" in
     fi
     ;;
 
+  host|number|labels|automerge|comment|review-comment)
+    exec bash "$VCS_SH" "$SUBCMD" "$@"
+    ;;
+
   open)
-    command -v gh >/dev/null 2>&1 || { echo "ERROR: gh CLI not installed. Install GitHub CLI (brew install gh)" >&2; exit 2; }
+    HOST=$(vcs_host); need_cli "$HOST"
     BASE="" TITLE="" BODY_FILE=""
     while [[ $# -gt 0 ]]; do
       case "$1" in
@@ -128,6 +147,13 @@ case "$SUBCMD" in
     [ -n "$BODY_FILE" ] && [ -f "$BODY_FILE" ] || { echo "ERROR: open requires existing --body-file" >&2; exit 2; }
     [ -n "$BASE" ] || BASE=$(bash "$DEVFLOW_STATE" base)
 
+    if [ "$HOST" = gitlab ]; then
+      BRANCH=$(git branch --show-current)
+      EXISTING_URL=$(glab mr view "$BRANCH" -F json 2>/dev/null | jq -r '.web_url // empty' 2>/dev/null || true)
+      if [ -n "$EXISTING_URL" ]; then echo "$EXISTING_URL"; exit 0; fi
+      glab mr create --source-branch "$BRANCH" --target-branch "$BASE" --title "$TITLE" --description "$(cat "$BODY_FILE")" --yes
+      exit 0
+    fi
     EXISTING_URL=$(gh pr view --json url -q .url 2>/dev/null || true)
     if [ -n "$EXISTING_URL" ]; then
       echo "$EXISTING_URL"
@@ -149,7 +175,7 @@ case "$SUBCMD" in
     [ -n "$FEATURE" ] || { echo "ERROR: feature not resolved" >&2; exit 1; }
 
     bash "$DEVFLOW_STATE" set plan pr-opened "$FEATURE"
-    bash "$DEVFLOW_STATE" set task done "$FEATURE"
+    bash "$DEVFLOW_STATE" set task "done" "$FEATURE"
     bash "$DEVFLOW_STATE" product-status "$FEATURE" implemented >/dev/null 2>&1 || true
 
     FDIR="devflow/features/$FEATURE"

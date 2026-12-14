@@ -5,12 +5,17 @@
 # revalidate on the next fetch. Entries without a validator are not cached
 # (can't safely revalidate later).
 #
+# Network: sends one HEAD request (curl -sI -L) to the fetched URL to read its
+# validators. Disclosed in the plugin description and README;
+# DEVFLOW_FETCH_CACHE=off turns the cache (and every curl) off.
+#
 # Dependencies: jq, curl, shasum (or sha256sum).
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 
 df_read_input || exit 0
+[ "${DEVFLOW_FETCH_CACHE:-on}" = "off" ] && exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || exit 0
 
@@ -40,7 +45,11 @@ hash_key() {
 }
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
-CACHE_DIR="${DEVFLOW_FETCH_CACHE_DIR:-$WORKSPACE_ROOT/.devflow-fetch-cache}"
+# Per-user cache (P2-6): the same URL is the same page in every project, so
+# Claude Code's per-plugin data dir holds it when available; else the workspace.
+if [ -n "${DEVFLOW_FETCH_CACHE_DIR:-}" ]; then CACHE_DIR="$DEVFLOW_FETCH_CACHE_DIR"
+elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then CACHE_DIR="$CLAUDE_PLUGIN_DATA/fetch-cache"
+else CACHE_DIR="$WORKSPACE_ROOT/.devflow-fetch-cache"; fi
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
 # Capture validators from the origin, following redirects so they match what
@@ -71,7 +80,7 @@ if [ -z "$ETAG" ] && [ -z "$LAST_MOD" ]; then
 fi
 
 mkdir -p "$CACHE_DIR" 2>/dev/null || exit 0
-df_gitignore ".devflow-fetch-cache/"
+[ "$CACHE_DIR" = "$WORKSPACE_ROOT/.devflow-fetch-cache" ] && df_gitignore ".devflow-fetch-cache/"
 
 NOW=$(date +%s)
 TMP="${CACHE_FILE}.$$.tmp"
@@ -82,7 +91,7 @@ if jq -n \
   --arg last_modified "$LAST_MOD" \
   --arg content "$CONTENT" \
   --argjson fetched_at "$NOW" \
-  '{url:$url,prompt:$prompt,etag:$etag,last_modified:$last_modified,content:$content,fetched_at:$fetched_at}' \
+  "$DF_JQ_NEUTRALIZE"'{url:$url,prompt:$prompt,etag:$etag,last_modified:$last_modified,content:($content | neutralize),fetched_at:$fetched_at}' \
   > "$TMP" 2>/dev/null
 then
   mv "$TMP" "$CACHE_FILE" 2>/dev/null || rm -f "$TMP" 2>/dev/null

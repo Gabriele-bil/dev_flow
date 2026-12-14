@@ -29,8 +29,14 @@ LICENSE_ID=$(jq -er '.license' "$MANIFEST")      || fail "manifest.json: license
 REPOSITORY=$(jq -r '.repository // empty' "$MANIFEST")
 HOMEPAGE=$(jq -r '.homepage // empty' "$MANIFEST")
 KEYWORDS_JSON=$(jq -c '.keywords // []' "$MANIFEST")
+# Marketplace-only metadata (optional): category, tags, displayName
+MARKETPLACE_CATEGORY=$(jq -r '.marketplace.category // empty' "$MANIFEST")
+MARKETPLACE_TAGS_JSON=$(jq -c '.marketplace.tags // []' "$MANIFEST")
+MARKETPLACE_DISPLAY_NAME=$(jq -r '.marketplace.displayName // empty' "$MANIFEST")
+# Claude Code plugin options (userConfig): hooks read CLAUDE_PLUGIN_OPTION_<KEY>
+USER_CONFIG_JSON=$(jq -c '.userConfig // {}' "$MANIFEST")
 ANTIGRAVITY_SUPPORT=$(jq -r '.antigravity_support // false' "$MANIFEST")
-export NAME DESCRIPTION VERSION AUTHOR LICENSE_ID REPOSITORY HOMEPAGE KEYWORDS_JSON
+export NAME DESCRIPTION VERSION AUTHOR LICENSE_ID REPOSITORY HOMEPAGE KEYWORDS_JSON MARKETPLACE_CATEGORY MARKETPLACE_TAGS_JSON MARKETPLACE_DISPLAY_NAME USER_CONFIG_JSON
 
 step "Build plugin: $NAME v$VERSION"
 
@@ -38,7 +44,7 @@ bash "$BUILDERS_DIR/build-claude.sh"
 
 # Ship runtime scripts in dist/devflow/scripts/ (the rest of scripts/ is dev-only)
 mkdir -p "$DIST_DIR/scripts"
-for RUNTIME_SH in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh docs-index.sh validate-mermaid.sh pr-risk.sh playbook.sh docs-packet.sh docs-drift.sh test-brief.sh; do
+for RUNTIME_SH in metrics.sh devflow-state.sh verify-stamp.sh next-adr-number.sh check-dag.sh docs-index.sh validate-mermaid.sh pr-risk.sh playbook.sh docs-packet.sh docs-drift.sh test-brief.sh vcs.sh follow-ups.sh; do
   if [ -f "$TEMPLATE_DIR/scripts/$RUNTIME_SH" ]; then
     cp "$TEMPLATE_DIR/scripts/$RUNTIME_SH" "$DIST_DIR/scripts/$RUNTIME_SH"
     chmod +x "$DIST_DIR/scripts/$RUNTIME_SH" 2>/dev/null || true

@@ -6,12 +6,15 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-model-switch.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
 
 tmpdir() {
-  mktemp -d 2>/dev/null || mktemp -d -t devflow-test
+  local d; d=$(mktemp -d 2>/dev/null || mktemp -d -t devflow-test)
+  df_fixture_project "$d"
+  printf '%s\n' "$d"
 }
 
 assert() {

@@ -6,6 +6,7 @@
 set -uo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-scope-guard.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
@@ -19,7 +20,7 @@ assert() {
   fi
 }
 
-D=$(mktemp -d); D=$(cd "$D" && pwd -P)
+D=$(mktemp -d); D=$(cd "$D" && pwd -P); df_fixture_project "$D"
 trap 'rm -rf "$D"' EXIT
 (cd "$D" && git init -q 2>/dev/null) || true
 mkdir -p "$D/devflow/features/001_login"

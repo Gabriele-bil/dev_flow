@@ -12,6 +12,10 @@
 # Deliberately synchronous (exception to the async-I/O hook rule): it must be
 # able to deny the fetch, so the conditional HEAD is capped with --max-time 5.
 #
+# Network: sends one conditional HEAD request (curl -sI) to the fetched URL
+# when a cache entry exists. Disclosed in the plugin description and README;
+# DEVFLOW_FETCH_CACHE=off turns the cache (and every curl) off.
+#
 # Dependencies: jq, curl, shasum (or sha256sum).
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +23,7 @@ HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/emit.sh"
 
 df_read_input || exit 0
+[ "${DEVFLOW_FETCH_CACHE:-on}" = "off" ] && exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || exit 0
 
@@ -43,7 +48,11 @@ emit_fetch_cache() {
 }
 
 WORKSPACE_ROOT="$DF_WORKSPACE"
-CACHE_DIR="${DEVFLOW_FETCH_CACHE_DIR:-$WORKSPACE_ROOT/.devflow-fetch-cache}"
+# Per-user cache (P2-6): the same URL is the same page in every project, so
+# Claude Code's per-plugin data dir holds it when available; else the workspace.
+if [ -n "${DEVFLOW_FETCH_CACHE_DIR:-}" ]; then CACHE_DIR="$DEVFLOW_FETCH_CACHE_DIR"
+elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then CACHE_DIR="$CLAUDE_PLUGIN_DATA/fetch-cache"
+else CACHE_DIR="$WORKSPACE_ROOT/.devflow-fetch-cache"; fi
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 if [ ! -f "$CACHE_FILE" ]; then
   emit_fetch_cache false "miss" 0
@@ -56,7 +65,7 @@ AGE_SEC=0
 if [[ "$FETCHED_AT" =~ ^[0-9]+$ ]] && [ "$FETCHED_AT" -gt 0 ] && [[ "$NOW_EPOCH" =~ ^[0-9]+$ ]] && [ "$NOW_EPOCH" -ge "$FETCHED_AT" ]; then
   AGE_SEC=$(( NOW_EPOCH - FETCHED_AT ))
 fi
-ORIGINAL_PROMPT=$(jq -r '.prompt // empty' "$CACHE_FILE" 2>/dev/null || true)
+ORIGINAL_PROMPT=$(jq -r "$DF_JQ_NEUTRALIZE"' .prompt // empty | neutralize' "$CACHE_FILE" 2>/dev/null || true)
 ETAG=$(jq -r '.etag // empty' "$CACHE_FILE" 2>/dev/null || true)
 LAST_MOD=$(jq -r '.last_modified // empty' "$CACHE_FILE" 2>/dev/null || true)
 
@@ -76,7 +85,9 @@ if [ "$STATUS" != "304" ]; then
   exit 0
 fi
 
-CONTENT=$(jq -r '.content // empty' "$CACHE_FILE" 2>/dev/null || true)
+# Control tags in the page are escaped before the body reaches the model
+# (entries cached before the escape existed are covered too).
+CONTENT=$(jq -r "$DF_JQ_NEUTRALIZE"' .content // empty | neutralize' "$CACHE_FILE" 2>/dev/null || true)
 if [ -z "$CONTENT" ]; then
   emit_fetch_cache false "empty" "$AGE_SEC"
   exit 0

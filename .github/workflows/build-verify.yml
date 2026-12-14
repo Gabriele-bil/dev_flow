@@ -96,3 +96,33 @@ jobs:
 
       - name: Benchmark harness smoke test (offline, --dry-run)
         run: bash scripts/test-benchmark-headless.sh
+
+      - name: Policy scan harness test (offline)
+        run: bash scripts/test-policy-scan.sh
+
+      - name: Tier 3 eval harness test (offline, stub claude)
+        run: bash scripts/test-eval-tier3.sh
+
+  # Anthropic directory policy self-scan (scripts/policy/, Apache-2.0) on the
+  # built plugin. Advisory: never blocks the PR, skipped without an API key.
+  policy-scan:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install jq and Claude Code
+        if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq jq
+          npm install -g @anthropic-ai/claude-code
+
+      - name: Scan dist/devflow against the directory policy
+        if: env.ANTHROPIC_API_KEY != ''
+        run: bash scripts/policy-scan.sh --plugin-dir dist/devflow --bare
+
+      - name: Skipped
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::ANTHROPIC_API_KEY not set — policy scan skipped"

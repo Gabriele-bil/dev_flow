@@ -35,6 +35,8 @@ Platform files inside `.github/` (e.g. `.github/SECURITY.md`, issue/PR templates
     ├── README.md                    ← root index: one row per section
     ├── config.md                    ← includes **Layout version:** 3
     ├── playbook.md                  ← AI anti-pattern playbook (ADR 0036; queried via playbook.sh)
+    ├── follow-ups.md                ← deferred work registry: what / why / why deferred, one FU-NNN per entry (ADR 0049; follow-ups.sh)
+    ├── rules/                       ← optional project guard rules, one per file (event bash|edit, pattern, action warn|block; read by the Bash/Edit guard hooks; `devflow.learn rule`)
     ├── docs-audit.md                ← generated doc-drift report (ADR 0035; devflow.docs audit)
     ├── test-quarantine.md           ← E2E specs failing after 3 fixes + pre-existing flakes (path | reason | date | feature)
     ├── context/

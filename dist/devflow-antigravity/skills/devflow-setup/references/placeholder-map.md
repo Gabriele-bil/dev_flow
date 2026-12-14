@@ -2,7 +2,18 @@
 
 Used by `devflow.setup` Step 4 (adapter defaults for constitution fields) and Step 5 (required placeholder fields).
 
-**Monorepo mode:** `project-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule` + `naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see SKILL.md Step 6).
+**Monorepo mode:** `project-name`, `product-domain`, `target-users`, `primary-outcome`, and `feature-[N]-*` fields are collected **once, globally**. `format-cmd`, `analyze-cmd`, `test-cmd`, `naming-rule` + `naming-conventions`, `pattern-N-*`, `layer-order`, `layer-N-*`, `import-conventions`, `key-decisions` are collected **once per declared app** — same field names, one full set per app, rendered into that app's own `constitution-<app-name>` block (see `monorepo.md` § Step 6).
+
+## Step 4 sources
+
+| Source | Extract | Required |
+| --- | --- | :---: |
+| `devflow/context/constitution.md` | architecture/layering, naming, default commands | no |
+| existing `devflow/context/product.md` | product/app hints for continuity | no |
+| Adapter-defined project manifests (language/package manifests) | package/project name | no |
+| `@devflow/config.md` | adapter id (single-app) or Apps table (monorepo) | yes |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` + `steps/setup.md` | stack commands, key rules — per app in monorepo | yes |
+| **Mandatory questionnaire answers** | all unresolved placeholders | yes |
 
 ## Constitution field adapter defaults
 

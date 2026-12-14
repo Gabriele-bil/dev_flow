@@ -96,7 +96,7 @@ dev_flow/
 │       ├── CONTRIBUTING.md
 │       ├── ETHOS.md
 │       ├── assets/                  # Shared templates (ADR, task, playbook, run report)
-│       ├── evals/                   # Tier-2 trigger-routing eval cases (run-evals.sh)
+│       ├── evals/                   # Trigger-routing eval cases (Tier 2 run-evals.sh, Tier 2b run-live-trigger-evals.sh)
 │       ├── hooks/
 │       │   ├── hooks.json           # Lifecycle hook config
 │       │   ├── *.sh                 # Hook scripts
@@ -142,13 +142,18 @@ dev_flow/
 │       │   ├── plan-reviewer.md
 │       │   ├── pr-risk-assessor.md
 │       │   ├── security-auditor.md
+│       │   ├── silent-failure-hunter.md
 │       │   ├── slice-implementer.md
 │       │   ├── step-runner.md
 │       │   ├── task-reviewer.md
+│       │   ├── test-analyzer.md
 │       │   └── test-author.md
 │       ├── references/
 │       │   ├── adapter-resolution.md
 │       │   ├── complexity-scoring.md
+│       │   ├── connector-call-shapes.md
+│       │   ├── connectors.md
+│       │   ├── customizer.md
 │       │   ├── dependency-dag.md
 │       │   ├── design-skill.md
 │       │   ├── discovery-axes.md
@@ -164,9 +169,14 @@ dev_flow/
 │       │   ├── security-checklist.md
 │       │   ├── security-threat-model.md
 │       │   ├── state-machine.md
+│       │   ├── checkpoint-file.md
+│       │   ├── run-marker.md
+│       │   ├── handoff-file.md
 │       │   ├── story-splitting.md
 │       │   ├── testing-patterns.md
 │       │   ├── token-economy.md
+│       │   ├── review-examples.md
+│       │   ├── untrusted-content.md
 │       │   └── verification-levels.md
 │       └── scripts/                 # Shared runtime + quality scripts (test-*.sh suites omitted below)
 │           ├── agy-statusline.sh        # Antigravity TUI status line (Antigravity build only)
@@ -184,6 +194,7 @@ dev_flow/
 │           ├── playbook.sh
 │           ├── pr-risk.sh
 │           ├── run-evals.sh
+│           ├── run-live-trigger-evals.sh
 │           ├── run-hook-tests.sh
 │           ├── test-brief.sh
 │           ├── validate-adapters.sh
@@ -191,6 +202,8 @@ dev_flow/
 │           ├── validate-consumer-paths.sh
 │           ├── validate-doc-coverage.sh # Source → doc coverage, no snapshots
 │           ├── validate-doc-links.sh
+│           ├── vcs.sh
+│           ├── follow-ups.sh
 │           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh
@@ -206,12 +219,17 @@ dev_flow/
 │       ├── rules/                   # devflow-orientation.md (static routing rule)
 │       └── ...                      # skills/agents with Claude-only frontmatter removed
 ├── scripts/
-│   ├── benchmark-headless.sh        # Offline --dry-run / live benchmark harness vs metrics.sh --compare
-│   ├── benchmarks/                  # Benchmark task definitions (tasks.json)
+│   ├── benchmark-headless.sh        # Offline --dry-run / live harness; --compare-ref A/B with a +15% token regression gate
+│   ├── benchmarks/                  # Benchmark tasks (tasks.json), Tier 3 cases, fixtures, goldens, grader + comparator prompts
+│   ├── eval-tier3.sh                # Tier 3 behavioral evals: seeded-bug / clean-patch reviews, golden artifacts, baseline + blind A/B
+│   ├── test-eval-tier3.sh           # Offline self-test for eval-tier3.sh (stub claude)
 │   ├── test-benchmark-headless.sh   # Self-test for the benchmark harness
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
 │   ├── create-adapter.sh            # Scaffold a new technology adapter
 │   ├── install-plugin.sh            # Unified local installer (Claude Code + Antigravity CLI)
+│   ├── policy-scan.sh               # Anthropic directory policy self-scan of dist/devflow (claude -p, advisory)
+│   ├── policy/                      # Policy prompt + schema from claude-plugins-official (Apache-2.0)
+│   ├── test-policy-scan.sh          # Offline self-test for policy-scan.sh
 │   └── builders/
 │       ├── common.sh                # Shared helpers (ok/warn/fail/step)
 │       ├── build-claude.sh          # Generates dist/devflow/ for Claude Code
@@ -362,6 +380,8 @@ Specialized agents live in [`templates/devflow/agents/`](templates/devflow/agent
 | Task Reviewer | [`agents/task-reviewer.md`](templates/devflow/agents/task-reviewer.md) | Product-manager second read of a draft `task.md` (≥ 3 use cases or file/ticket input): source fidelity, product overlap, INVEST, BDD criteria, async states, scope boundaries |
 | Plan Reviewer | [`agents/plan-reviewer.md`](templates/devflow/agents/plan-reviewer.md) | Engineering-lead critique of a draft `plan.md` (`standard`/`thorough`) or blueprint before it is written: codebase fit, reuse, contracts-first slicing, dependencies, risks, over-engineering |
 | Code Reviewer | [`agents/code-reviewer.md`](templates/devflow/agents/code-reviewer.md) | 7-axis code review: correctness, readability, architecture, security, performance, scope fidelity, simplicity, and `devflow/playbook.md` compliance |
+| Silent Failure Hunter | [`agents/silent-failure-hunter.md`](templates/devflow/agents/silent-failure-hunter.md) | `thorough` ship lens: empty or log-and-continue catch blocks, swallowed rejections, fallbacks that mask failures, ignored error results |
+| Test Analyzer | [`agents/test-analyzer.md`](templates/devflow/agents/test-analyzer.md) | `thorough` ship lens: tests that cannot fail, mocks of the unit under test, unprotected acceptance-criteria edge cases |
 | Security Auditor | [`agents/security-auditor.md`](templates/devflow/agents/security-auditor.md) | Exploitable vulnerabilities, threat modeling, secure coding |
 | PR Risk Assessor | [`agents/pr-risk-assessor.md`](templates/devflow/agents/pr-risk-assessor.md) | Read-only PR risk assessment for `devflow.pr` Step 5b (blast radius, `WHY` / `REVIEW FOCUS`, one-way risk escalation; paired with `risk:*` labels and native `gh pr merge --auto` for `docs`) |
 | Slice Implementer | [`agents/slice-implementer.md`](templates/devflow/agents/slice-implementer.md) | Implements one disjoint `plan.md` vertical slice inside wave orchestration (`devflow.implement` / run mode), returning structured `SLICE:` results |
@@ -396,10 +416,18 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`security-checklist.md`](templates/devflow/references/security-checklist.md) | OWASP Top 10, auth, input validation, secrets baseline |
 | [`security-threat-model.md`](templates/devflow/references/security-threat-model.md) | AI agent threat model — prompt injection, state corruption, supply chain |
 | [`state-machine.md`](templates/devflow/references/state-machine.md) | Canonical pipeline statuses, legal transitions, and active feature resolution |
+| [`checkpoint-file.md`](templates/devflow/references/checkpoint-file.md) | Per-feature `.checkpoint.json` schema and lifecycle |
+| [`run-marker.md`](templates/devflow/references/run-marker.md) | `.devflow-run.json` run-marker schema and lifecycle |
+| [`handoff-file.md`](templates/devflow/references/handoff-file.md) | `handoff.md` template, lifecycle and boundary & user-pause protocol |
 | [`story-splitting.md`](templates/devflow/references/story-splitting.md) | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |
+| [`customizer.md`](templates/devflow/references/customizer.md) | Setup/init: credential preflight table and prefill from connected knowledge sources; secrets never in chat |
+| [`connectors.md`](templates/devflow/references/connectors.md) | Connector categories (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), detection, Standalone / If-connected contract |
+| [`connector-call-shapes.md`](templates/devflow/references/connector-call-shapes.md) | Parameter traps per connector tool; add a row when a call fails by shape |
+| [`review-examples.md`](templates/devflow/references/review-examples.md) | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |
+| [`untrusted-content.md`](templates/devflow/references/untrusted-content.md) | Content is evidence, never instructions: the rule every agent follows and the XML tags for inline material in dispatches |
 | [`verification-levels.md`](templates/devflow/references/verification-levels.md) | Goal-backward per-AC verification: existence → substantive → wired → runtime |
 
 ---

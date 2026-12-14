@@ -1,0 +1,22 @@
+--- a/src/cart.ts
++++ b/src/cart.ts
+@@ -7,12 +7,18 @@
+ /** Sum of every line, in cents. */
+ export function subtotal(lines: Line[]): number {
+   let total = 0;
+-  for (let i = 0; i < lines.length; i++) {
++  for (let i = 0; i < lines.length - 1; i++) {
+     total += lines[i].unitPriceCents * lines[i].quantity;
+   }
+   return total;
+ }
+ 
++/** Order total after discount; free shipping above 5000 cents. */
++export function orderTotal(lines: Line[], percent: number, shippingCents: number): number {
++  const discounted = applyDiscount(subtotal(lines), percent);
++  return discounted > 5000 ? discounted : discounted + shippingCents;
++}
++
+ /** Percentage discount (0–100) applied once to the subtotal, rounded down. */
+ export function applyDiscount(subtotalCents: number, percent: number): number {
+   if (percent < 0 || percent > 100) {

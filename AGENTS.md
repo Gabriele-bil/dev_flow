@@ -88,6 +88,12 @@ bash templates/devflow/scripts/docs-inventory.sh
 
 # Benchmark harness offline smoke test (--dry-run)
 bash scripts/test-benchmark-headless.sh
+
+# Tier 3 behavioral evals vs a baseline ref (uses tokens; dev only)
+bash scripts/eval-tier3.sh --base-ref origin/main --runs 3 --compare-blind
+
+# Anthropic directory policy self-scan on dist/devflow (uses tokens; advisory)
+bash scripts/policy-scan.sh
 ```
 
 ## What NOT to do

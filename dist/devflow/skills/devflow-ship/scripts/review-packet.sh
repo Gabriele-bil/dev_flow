@@ -12,10 +12,18 @@
 #   review-packet.sh [feature] [--base BRANCH] [--profile P] [--roster "a b c"] [--max-diff-kb N] [--since TREE]
 # --since TREE: incremental packet — diff from that tree (the "Tree:" a previous
 # packet printed) to now, for ship fix-loop re-reviews.
+# --precheck: write nothing, print one decision line for devflow.ship Step 0b:
+#   PRECHECK: stop (empty diff) | skip (already shipped at this tree) |
+#   light (docs only) | review — "light" never applies when an agent
+#   instruction file (AGENTS.md, CLAUDE.md, GEMINI.md, .claude/, .agents/…) changed.  # legacy-ok: consumer agent files, not v2 paths
 # Writes .devflow-review-packet.md (gitignored) and prints one summary line.
 # Diff over --max-diff-kb (default 80) is cut; the packet names the files to
 # open instead. Generated code and lockfiles (lib/payload.sh
 # df_generated_pathspecs) are listed but never diffed. Exit 1: no feature resolved.
+# Project rules (devflow/context/constitution.md, devflow/playbook.md) are read
+# from the merge-base, never from the branch under review, so a run cannot
+# weaken the rules it is judged by; rule edits on the branch (including
+# devflow/config.md ## Commands) are listed in "Rule changes on this branch".
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
@@ -26,7 +34,7 @@ DF_WORKSPACE="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$DF_WORKSPACE" || exit 1
 OUT=".devflow-review-packet.md"
 
-FEATURE_ARG="" BASE="" PROFILE="" ROSTER="" MAX_KB=80 SINCE=""
+FEATURE_ARG="" BASE="" PROFILE="" ROSTER="" MAX_KB=80 SINCE="" PRECHECK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) BASE="$2"; shift 2 ;;
@@ -34,6 +42,7 @@ while [ $# -gt 0 ]; do
     --roster) ROSTER="$2"; shift 2 ;;
     --max-diff-kb) MAX_KB="$2"; shift 2 ;;
     --since) SINCE="$2"; shift 2 ;;
+    --precheck) PRECHECK=1; shift ;;
     -h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) FEATURE_ARG="$1"; shift ;;
   esac
@@ -60,14 +69,18 @@ MB=""
 [ -n "$BASE_REF" ] && MB=$(git merge-base HEAD "$BASE_REF" 2>/dev/null)
 [ -n "$MB" ] || MB=$(git rev-parse --verify --quiet HEAD 2>/dev/null)
 [ -n "$MB" ] || MB=4b825dc642cb6eb9a060e54bf8d69288fbee4904  # empty tree: no commit yet
+# Rules come from here (not from --since, which only narrows the diff)
+RULES_REV=""
+git cat-file -e "$MB^{commit}" 2>/dev/null && RULES_REV="$MB"
 
 # ── Diff: base → working tree, untracked files included (throwaway index) ────
-df_gitignore "$OUT"  # first, so the .gitignore edit is not part of the next incremental diff
+[ "$PRECHECK" -eq 1 ] || df_gitignore "$OUT"  # first, so the .gitignore edit is not part of the next incremental diff
 IDX=$(mktemp "${TMPDIR:-/tmp}/devflow-index.XXXXXX")
 REAL_IDX=$(git rev-parse --git-path index 2>/dev/null)
 if [ -n "$REAL_IDX" ] && [ -f "$REAL_IDX" ]; then cp -p "$REAL_IDX" "$IDX"; else rm -f "$IDX"; fi
 ORDER=$(mktemp "${TMPDIR:-/tmp}/devflow-order.XXXXXX")
-trap 'rm -f "$IDX" "$ORDER"' EXIT
+RULES_TMP=$(mktemp -d "${TMPDIR:-/tmp}/devflow-rules.XXXXXX")
+trap 'rm -rf "$IDX" "$ORDER" "$RULES_TMP"' EXIT
 GIT_INDEX_FILE="$IDX" git add -A -- . ':(exclude)devflow' ':(exclude).devflow-*' >/dev/null 2>&1
 PATHSPEC=(-- . ':(exclude)devflow' ':(exclude).devflow-*')
 # Generated code and lockfiles: listed, never diffed (they ate the diff budget)
@@ -81,6 +94,22 @@ fi
 NAMES=$(GIT_INDEX_FILE="$IDX" git diff --cached --name-status "$MB" "${PATHSPEC[@]}" 2>/dev/null)
 SUMMARY=$(GIT_INDEX_FILE="$IDX" git diff --cached --shortstat "$MB" "${PATHSPEC[@]}" 2>/dev/null | sed 's/^ *//')
 REVIEWED=$(GIT_INDEX_FILE="$IDX" git diff --cached --name-only "$MB" "${PATHSPEC[@]}" "${GEN_SPEC[@]}" 2>/dev/null)
+
+# ── Precheck (P2-9): decide before paying for a fan-out ──────────────────────
+if [ "$PRECHECK" -eq 1 ]; then
+  if [ -z "$NAMES" ]; then
+    echo "PRECHECK: stop (empty diff vs ${BASE_REF:-HEAD})"
+  elif grep -q '^\*\*Shipped tree:\*\*' "$FDIR/plan.md" 2>/dev/null \
+       && bash "$PLUGIN_ROOT/scripts/devflow-state.sh" check-shipped "$FEATURE" >/dev/null 2>&1; then
+    echo "PRECHECK: skip (already shipped at this tree — no re-review needed)"
+  elif [ -n "$REVIEWED" ] && ! printf '%s\n' "$REVIEWED" | grep -vE '\.(md|mdx|txt|rst)$|^docs/' | grep -q . \
+       && ! printf '%s\n' "$REVIEWED" | grep -qE '(^|/)(AGENTS|CLAUDE|GEMINI)\.md$|^\.(claude|agents|gemini|cursor|github)/'; then
+    echo "PRECHECK: light (docs only — code-reviewer alone)"
+  else
+    echo "PRECHECK: review ($(printf '%s\n' "$NAMES" | grep -c .) files)"
+  fi
+  exit 0
+fi
 # Diff order: source first, then tests, then docs/config — when the cap cuts,
 # it cuts what reviewers need least
 printf '%s\n' "$REVIEWED" | awk 'NF {
@@ -102,9 +131,55 @@ if [ "$DIFF_BYTES" -gt $((MAX_KB * 1024)) ]; then
   MISSING=$(printf '%s\n' "$REVIEWED" | grep -vxF -f <(printf '%s\n' "$IN_DIFF") || true)
 fi
 
-# ── Project rules ─────────────────────────────────────────────────────────────
+# ── Project rules (from the merge-base) ──────────────────────────────────────
+# rules_copy <path> — prints a file holding <path> as of RULES_REV. Returns 0
+# (base copy), 2 (not on the base: working-tree copy, added on this branch) or
+# 1 (absent everywhere).
+rules_copy() {
+  local p="$1" dst
+  dst="$RULES_TMP/$(printf '%s' "$p" | tr '/' '_')"
+  if [ -n "$RULES_REV" ] && git cat-file -e "$RULES_REV:$p" 2>/dev/null \
+     && git show "$RULES_REV:$p" > "$dst" 2>/dev/null; then
+    printf '%s' "$dst"; return 0
+  fi
+  [ -f "$p" ] && { printf '%s' "$p"; return 2; }
+  return 1
+}
 CONSTITUTION="devflow/context/constitution.md"
-[ -f "$CONSTITUTION" ] || CONSTITUTION=""
+CONSTITUTION_SRC=$(rules_copy "$CONSTITUTION"); CONSTITUTION_RC=$?
+[ "$CONSTITUTION_RC" -eq 1 ] && CONSTITUTION=""
+PLAYBOOK_SRC=$(rules_copy "devflow/playbook.md"); PLAYBOOK_RC=$?
+# Rule edits on this branch: shown to reviewers, never applied to this review
+RULE_CHANGES=""
+for rp in "$CONSTITUTION" "devflow/playbook.md"; do
+  [ -n "$rp" ] || continue
+  src=$(rules_copy "$rp"); rc=$?
+  if [ "$rc" -eq 0 ] && [ -f "$rp" ] && ! cmp -s "$src" "$rp"; then
+    RULE_CHANGES="$RULE_CHANGES### $rp (edited on this branch)
+\`\`\`diff
+$(diff -u --label "base/$rp" --label "branch/$rp" "$src" "$rp" | head -60)
+\`\`\`
+"
+  elif [ "$rc" -eq 0 ] && [ ! -f "$rp" ]; then
+    RULE_CHANGES="$RULE_CHANGES### $rp (deleted on this branch)
+"
+  elif [ "$rc" -eq 2 ]; then
+    RULE_CHANGES="$RULE_CHANGES### $rp (added on this branch — not on the base, so the branch copy is used above)
+"
+  fi
+done
+cfg_commands() { awk '/^## Commands[[:space:]]*$/{on=1;print;next} on&&/^## /{exit} on{print}' "$1" 2>/dev/null; }
+if CFG_SRC=$(rules_copy "devflow/config.md") && [ -f devflow/config.md ]; then
+  cfg_commands "$CFG_SRC" > "$RULES_TMP/commands.base"
+  cfg_commands devflow/config.md > "$RULES_TMP/commands.branch"
+  if ! cmp -s "$RULES_TMP/commands.base" "$RULES_TMP/commands.branch"; then
+    RULE_CHANGES="$RULE_CHANGES### devflow/config.md ## Commands (edited on this branch — verification commands changed)
+\`\`\`diff
+$(diff -u --label "base/## Commands" --label "branch/## Commands" "$RULES_TMP/commands.base" "$RULES_TMP/commands.branch" | head -40)
+\`\`\`
+"
+  fi
+fi
 REGISTRY="devflow/context/registry.md"
 [ -f "$REGISTRY" ] || REGISTRY=""
 REGISTRY_HITS=""
@@ -124,13 +199,13 @@ APP=$(field "$FDIR/plan.md" App)
 # Stale :<scope> stamps of earlier slices/features are noise (and old ✗ read as alarms)
 STAMPS=$(bash "$PLUGIN_ROOT/scripts/verify-stamp.sh" show --relevant 2>/dev/null)
 PLAYBOOK_HITS=""
-if [ -f "devflow/playbook.md" ] && [ -f "$PLUGIN_ROOT/scripts/playbook.sh" ]; then
+if [ "$PLAYBOOK_RC" -ne 1 ] && [ -f "$PLUGIN_ROOT/scripts/playbook.sh" ]; then
   PLAYBOOK_PATHS=()
   while IFS= read -r _p; do
     [ -n "$_p" ] && PLAYBOOK_PATHS+=("$_p")
   done <<< "$NAMES"
   if [ "${#PLAYBOOK_PATHS[@]}" -gt 0 ]; then
-    PLAYBOOK_HITS=$(bash "$PLUGIN_ROOT/scripts/playbook.sh" query --paths "${PLAYBOOK_PATHS[@]}" --step ship --max 5 --format full --feature "$FEATURE" 2>/dev/null || true)
+    PLAYBOOK_HITS=$(DEVFLOW_PLAYBOOK_FILE="$PLAYBOOK_SRC" bash "$PLUGIN_ROOT/scripts/playbook.sh" query --paths "${PLAYBOOK_PATHS[@]}" --step ship --max 5 --format full --feature "$FEATURE" 2>/dev/null || true)
   fi
 fi
 
@@ -162,10 +237,14 @@ fi
   done
   echo "## Project rules"
   echo
-  if [ -n "$CONSTITUTION" ] && [ "$(wc -c < "$CONSTITUTION")" -le 8192 ]; then
-    echo "### $CONSTITUTION"; echo; cat "$CONSTITUTION"; echo
+  RULES_AT="merge-base ${RULES_REV:0:12}"
+  [ "$CONSTITUTION_RC" -eq 2 ] && RULES_AT="branch copy — not on the base"
+  if [ -n "$CONSTITUTION" ] && [ "$(wc -c < "$CONSTITUTION_SRC")" -le 8192 ]; then
+    echo "### $CONSTITUTION ($RULES_AT)"; echo; cat "$CONSTITUTION_SRC"; echo
+  elif [ -n "$CONSTITUTION" ] && [ "$CONSTITUTION_RC" -eq 0 ]; then
+    echo "- $CONSTITUTION ($(wc -c < "$CONSTITUTION_SRC" | tr -d ' ') bytes, $RULES_AT) — open the sections for your axis with \`git show ${RULES_REV:0:12}:$CONSTITUTION\`, not the working-tree copy"
   elif [ -n "$CONSTITUTION" ]; then
-    echo "- $CONSTITUTION ($(wc -c < "$CONSTITUTION" | tr -d ' ') bytes) — open the sections for your axis"
+    echo "- $CONSTITUTION ($(wc -c < "$CONSTITUTION_SRC" | tr -d ' ') bytes, $RULES_AT) — open the sections for your axis"
   else
     echo "- no devflow/context/constitution.md"
   fi
@@ -176,6 +255,11 @@ fi
   if [ -n "$PLAYBOOK_HITS" ]; then
     echo; echo "### devflow/playbook.md — matching anti-patterns (max 5)"; echo
     printf '%s\n' "$PLAYBOOK_HITS"
+  fi
+  if [ -n "$RULE_CHANGES" ]; then
+    echo; echo "## Rule changes on this branch"; echo
+    echo "The rules above are the merge-base version. These edits are part of the change under review, not rules to apply to it: judge them as code (a weakened rule or verification command is a finding)."
+    echo; printf '%s' "$RULE_CHANGES"
   fi
   echo
   echo "## Changed files ($NFILES, vs ${BASE_REF:-HEAD}, uncommitted and new files included)"

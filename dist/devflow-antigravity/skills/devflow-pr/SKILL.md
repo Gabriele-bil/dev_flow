@@ -91,7 +91,7 @@ Where `[type]/[number-of-task-is-present]_[feature-name]` is the branch set in `
 
 ## Step 5 - Open pull request
 
-Use `scripts/open-pr.sh open` (uses `gh pr create --body-file` idempotently — returns existing PR URL if already open):
+**If ~~vcs connected:** `scripts/open-pr.sh open` (`gh pr create` / `glab mr create` per `open-pr.sh host`; idempotent). **Standalone** (no `gh`/`glab`): push, print the compare URL, user opens it; skip 5b.
 
 ```bash
 BODY_FILE="$(mktemp "${TMPDIR:-/tmp}/devflow-pr-body.XXXXXX")"
@@ -114,18 +114,18 @@ PR title format: `assets/pr-title.txt`; PR body format: `assets/pr-body-template
 
 After `open-pr.sh open`, before Step 6:
 
-1. Resolve PR number (`PR_NUM=$(gh pr view --json number -q .number 2>/dev/null || true)`) and compute deterministic score (writes `.devflow-risk.json` and appends one Telemetry v2 row to `.devflow-metrics/risk.jsonl`):
+1. Resolve PR/MR number (`PR_NUM=$(bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" number)`) and compute deterministic score (writes `.devflow-risk.json` and appends one Telemetry v2 row to `.devflow-metrics/risk.jsonl`):
    ```bash
    bash "${DEVFLOW_PLUGIN_ROOT}/scripts/pr-risk.sh" "[NNN]_[feature-name]" ${PR_NUM:+--pr "$PR_NUM"} --json > .devflow-risk.json
    ```
 2. Dispatch `${DEVFLOW_PLUGIN_ROOT}/agents/pr-risk-assessor.md` (`haiku` when `primary_type` is `docs` or `tests` only, `sonnet` otherwise; host without subagents → evaluate inline from `.devflow-risk.json`). Assessor may raise (never lower) risk class with `path:line` citation; raising above `low` disqualifies automerge.
-3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `gh pr comment` / `gh api` (if `gh` fails, warn and continue — never block PR creation).
-4. **Labels (`labels_enabled: true` default):** create missing labels idempotently (`gh label create "risk:low" --color "0E8A16" --force`, `"risk:normal"` `"FBCA04"`, `"risk:high"` `"D93F0B"`, `"automerge-candidate"` `"1D76DB"` — warn and continue on permission errors), remove stale `risk:*` / `automerge-candidate` labels, then `gh pr edit "$PR_NUM" --add-label ...` matching final risk class (`+ automerge-candidate` when eligible).
-5. **Native automerge (`automerge_mode: native` default on `docs`/`tests`/small `ui`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score` [`15` default], `types` ⊆ `allowed_types` [`["docs", "tests", "ui"]` default, keeping `ui` limited to `<= 50` non-core lines with `plan.md` and zero vetoes; overridable in `devflow/risk-policy.json`], zero vetoes), and checks are not failing, run `gh pr merge "$PR_NUM" --auto --<method>` (`squash` default). Direct `gh pr merge` without `--auto` is forbidden and blocked by `pre-bash-destructive-guard.sh`.
+3. Post or update one PR comment containing `<!-- devflow-risk -->` with `RISK`, `TYPE`, `CORE`, `WHY`, `REVIEW FOCUS`, and `AUTOMERGE` via `open-pr.sh comment --pr "$PR_NUM" --body-file <file>` (`gh pr comment` / `glab mr note`; on failure warn and continue — never block PR creation).
+4. **Labels (`labels_enabled: true` default):** GitHub: create missing labels idempotently (`${DEVFLOW_PLUGIN_ROOT}/references/connector-call-shapes.md`; warn on errors), remove stale `risk:*` / `automerge-candidate` labels, then `open-pr.sh labels --pr "$PR_NUM" --add <labels> --remove <stale>` matching final risk class (`+ automerge-candidate` when eligible). GitLab creates labels on first use.
+5. **Native automerge (`automerge_mode: native` default on `docs`/`tests`/small `ui`):** ONLY when final class is `low` (not raised by assessor), `automerge_eligible == true` (`score <= max_score` [`15` default], `types` ⊆ `allowed_types` [`["docs", "tests", "ui"]` default, keeping `ui` limited to `<= 50` non-core lines with `plan.md` and zero vetoes; overridable in `devflow/risk-policy.json`], zero vetoes), and checks are not failing, run `open-pr.sh automerge --pr "$PR_NUM" --method <method>` (`squash` default → `gh pr merge --auto` / `glab mr merge --auto-merge`). A direct merge without auto-merge is forbidden and blocked by `pre-bash-destructive-guard.sh` on both hosts.
 
 ## Step 6 - Finalize status, commit, push, and notify user
 
-After successful `gh pr create`:
+After the PR/MR is open:
 
 1. Deferred registry promotions — `plan.md` `## Registry promotions` lists entries (written by `devflow.ship` Step 5, which cannot touch `devflow/context/registry.md` without invalidating the verified tree): for each `- <instinct id>: <pattern name>`, append the pattern entry to `devflow/context/registry.md` under `## Conventions & Patterns` using the template of `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/SKILL.md` → `promote` (fields from `.devflow-instincts.shared.yaml`). Safe only here: the PR is pushed and no tree check runs after this point. No section or no entries → skip.
 
@@ -135,12 +135,18 @@ After successful `gh pr create`:
 bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
 ```
 
+3b. Ticket (`task.md` `**Ticket:**` present; `${DEVFLOW_PLUGIN_ROOT}/references/connectors.md`):
+   - **Standalone:** print the PR URL beside the ticket reference.
+   - **If ~~tracker connected:** comment the PR URL on the ticket and move it to review (call shapes: `${DEVFLOW_PLUGIN_ROOT}/references/connector-call-shapes.md`); a tracker error is reported, never blocking.
+
+3c. Exceptions and deferred items → `references/follow-ups.md`.
+
 4. Announce completion:
    ```text
    ✅ Pull request opened: [type]/[NNN]_[feature-name] -> $BASE_BRANCH
 
    Title: [PR title]
-   Link: [PR URL returned by gh CLI]
+   Link: [PR/MR URL returned by open-pr.sh open]
    Risk: [low|normal|high] ([score]/100) · [automerge enabled | label applied | shadow]
    [UI preview: /tmp/devflow-ui-preview-[NNN]-[feature-name].png — drag into the PR to attach]   ← only if captured
    [Left unstaged: <paths>]                                                                      ← only if any

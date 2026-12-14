@@ -1,7 +1,7 @@
 ---
 name: devflow-learn
 description: "Manages local/team instincts (.devflow-instincts*.yaml) and the AI anti-pattern playbook (devflow/playbook.md): logs, searches, lists, checks, prunes, boosts, promotes and reviews playbook entries. Use when logging findings, searching learnings, running rigor checks, managing instincts, or reviewing anti-pattern playbook rules."
-argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire]]"
+argument-hint: "[log, search <query>, list, check [--promote-enforced], prune [--stale], boost <id>, promote <id> [--force] [--registry|--no-registry] [--playbook] [--rule], playbook [add|list|review|enforce|retire], rule <id|text>, review-noise]"
 ---
 
 
@@ -160,6 +160,14 @@ Manage project AI anti-patterns in `devflow/playbook.md` (seeded from `${DEVFLOW
 - **`playbook enforce <AP-NNN> --detect "<cmd>" [--ratchet <N>]`**: attach/verify `Detect:` (recommended when `Seen >= 3` or post-injection recurrence > 0) and promote `Status: enforced` via `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh" enforce "<AP-NNN>" --detect "<cmd>" [--ratchet <N>]`.
 - **`playbook retire <AP-NNN> [--reason <R>]`**: run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh" status "<AP-NNN>" retired [--reason "<R>"]`.
 
+### Sub-command: rule
+
+Promote a learning into a deterministic guard: `rule <instinct-id | description>` drafts `devflow/rules/<slug>.md` — frontmatter `event: bash` (shell command) or `edit` (workspace-relative path), `pattern:` (POSIX ERE, quoted), `action: warn | block`, optional `enabled: false`; body = why, and what to do instead (≤ 5 lines). Test the pattern against two examples it must match and one it must not (`printf '%s' "<example>" | grep -qE '<pattern>'`), show them to the user, write only after confirmation. `block` is for commands or paths that must never be touched; everything advisory is `warn`. The Bash and Edit guard hooks read the folder on every call (`hooks/lib/rules.sh`).
+
+### Sub-command: review-noise
+
+Turn repeatedly discarded review findings into reviewer guidance. Run `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/metrics.sh" --json | jq '.quality.outcomes.reviews | {by_reviewer, discarded_categories, do_not_flag_candidates}'`. For each category in `do_not_flag_candidates` (discarded by `finding-validator` ≥ 3 times), read the discarded findings' evidence in recent ship reports, draft one rule — what not to flag and when it IS still a finding (e.g. "readability: do not flag naming that follows `devflow/context/constitution.md`; flag only names that contradict it") — and ask the user. Confirmed rules go under `## Review: do NOT flag` in `devflow/context/constitution.md` (create the section if missing); reviewers read them from the merge-base, so they apply from the next branch. Report reviewer precision (`by_reviewer`) alongside, lowest first.
+
 ---
 
 ## Anti-Patterns
@@ -176,7 +184,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `${DEVFLOW_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` |
+| Reads | `metrics.sh --json` → `quality.outcomes.reviews` (`review-noise`), `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/playbook.md`, `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `.devflow-metrics/{instincts,playbook}.jsonl` (`prune --stale`), `devflow/features/*/plan.md` (`prune --stale`), `references/instinct-schema.md`, `references/rigor-ratchet.md`, `assets/{instincts.yaml,registry-pattern.md}`, `${DEVFLOW_PLUGIN_ROOT}/assets/PLAYBOOK.template.md` |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/skills/devflow-learn/scripts/instincts.sh` (`init`, `log`, `search`, `list`, `promote`, `prune`, `boost`, `check`), `${DEVFLOW_PLUGIN_ROOT}/scripts/playbook.sh` (`add`, `match`, `status`, `enforce`, `check`, `prune`, `stats`, `lint`, `query`) |
-| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
+| Writes | `.devflow-instincts.yaml`, `.devflow-instincts.shared.yaml`, `devflow/playbook.md`, `devflow/context/constitution.md` `## Review: do NOT flag` (`review-noise`, user-confirmed), `devflow/rules/<slug>.md` (`rule`, user-confirmed), `devflow/context/registry.md` (or, under the verified-tree guard, `plan.md` `## Registry promotions`), `.agents/rules/<id>.md` (with `--rule`) |
 | Related | `stop-learn-distill` hook (auto-detects churn), `session-start-learnings` hook (injects instincts) |

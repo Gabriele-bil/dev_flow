@@ -553,6 +553,14 @@ st review-log 020 --reviewers code-reviewer,security-auditor --critical 1 --requ
 rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
 assert_equals "reviews.jsonl required=2" "$(printf '%s' "$rrow" | jq -r '.required')" "2"
 assert_equals "reviews.jsonl discarded=1" "$(printf '%s' "$rrow" | jq -r '.discarded_by_validator')" "1"
+st review-log 020 --reviewers code-reviewer --critical 0 --required 2 --optional 0 --discarded 1 \
+  --by-reviewer "code-reviewer=3/2,security-auditor=1/1,bogus" --discarded-categories "readability, scope" >/dev/null
+rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
+assert_equals "reviews.jsonl by_reviewer parsed (malformed entry dropped)" "$(printf '%s' "$rrow" | jq -c '.by_reviewer')" '{"code-reviewer":{"reported":3,"confirmed":2},"security-auditor":{"reported":1,"confirmed":1}}'
+assert_equals "reviews.jsonl discarded_categories trimmed" "$(printf '%s' "$rrow" | jq -c '.discarded_categories')" '["readability","scope"]'
+st review-log 020 --reviewers code-reviewer --critical 0 --required 2 --optional 0 --proven 1 --suspected 1 >/dev/null
+rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
+assert_equals "reviews.jsonl proven/suspected (ADR 0044)" "$(printf '%s' "$rrow" | jq -c '[.proven, .suspected]')" "[1,1]"
 
 st backprop 020 --ac AC-2 --gap edge_case >/dev/null
 assert_equals "backprop event in features.jsonl" "$(grep '"event":"backprop"' .devflow-metrics/features.jsonl | tail -1 | jq -r '.ac_id')" "AC-2"
@@ -804,6 +812,25 @@ assert_equals "red on: marker carries epoch" "$(jq -r '.epoch | type' .devflow-r
 assert_contains "red status: on" "$(st red status)" "red: on"
 st red off >/dev/null
 assert_equals "red off: marker removed" "$([ -f .devflow-red ] && echo yes || echo no)" "no"
+teardown
+
+# ── AC fingerprint (ADR 0045) ────────────────────────────────────────────────
+setup
+feature 030_ac "done" implemented
+printf '\n## Acceptance Criteria\n\n- [ ] **AC-1:** GIVEN a WHEN b THEN c\n' >> devflow/features/030_ac/task.md
+st set plan ready 030_ac >/dev/null
+FP=$(grep -m1 '^\*\*AC fingerprint:\*\*' devflow/features/030_ac/plan.md | awk '{print $3}')
+[ -n "$FP" ] && pass "ac: plan ready records **AC fingerprint:**" || fail "ac: fingerprint recorded" "$(cat devflow/features/030_ac/plan.md)"
+assert_contains "ac-check: ok right after plan ready" "$(st ac-check 030_ac)" "ac-check: ok"
+sed -i.bak 's/- \[ \] \*\*AC-1/- [x] **AC-1/' devflow/features/030_ac/task.md && rm -f devflow/features/030_ac/task.md.bak
+assert_contains "ac-check: ticking a checkbox is not a change" "$(st ac-check 030_ac)" "ac-check: ok"
+sed -i.bak 's/THEN c/THEN d/' devflow/features/030_ac/task.md && rm -f devflow/features/030_ac/task.md.bak
+st ac-check 030_ac >/dev/null; assert_equals "ac-check: changed AC → exit 2" "$?" "2"
+st set plan implementing 030_ac >/dev/null; st set plan implemented 030_ac >/dev/null
+out=$(st set plan tested 030_ac); rc=$?
+assert_contains "set tested refused on changed ACs" "$out" "acceptance criteria changed since plan ready"
+st backprop 030_ac --ac AC-1 --gap wording >/dev/null
+assert_contains "backprop re-records the fingerprint" "$(st ac-check 030_ac)" "ac-check: ok"
 teardown
 
 echo ""

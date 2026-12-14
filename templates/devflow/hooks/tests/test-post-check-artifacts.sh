@@ -3,13 +3,14 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$SCRIPT_DIR/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 HOOK_SH="$SCRIPT_DIR/../post-check-artifacts.sh"
 
 PASS=0 FAIL=0 T=""
 pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL: $1"; echo "        $2"; FAIL=$((FAIL + 1)); }
 
-setup() { T=$(mktemp -d); mkdir -p "$T/devflow/features/001_demo"; }
+setup() { T=$(mktemp -d); mkdir -p "$T/devflow/features/001_demo"; df_fixture_project "$T"; }
 teardown() { rm -rf "$T"; }
 
 echo "── post-check-artifacts.sh ─────────────────────────────"
@@ -48,6 +49,7 @@ teardown
 # scope check (path filter is workspace-relative and exact-prefix)
 T=$(mktemp -d); T=$(cd "$T" && pwd -P); W="$T/devflow-app"
 mkdir -p "$W/devflow/features/001_demo" "$W/src" "$W/docs"
+df_fixture_project "$W"
 printf '# Plan - Demo\n\n**Status:** implementing\n\n## File List\n\n### 001. `src/a.ts` - create [pending]\n' \
   > "$W/devflow/features/001_demo/plan.md"
 echo "x" > "$W/src/docsearch.ts"

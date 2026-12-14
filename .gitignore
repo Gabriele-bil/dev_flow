@@ -113,3 +113,6 @@ devflow/features/
 # devflow local telemetry
 .devflow-metrics/
 .devflow-learnings.jsonl.migrated
+
+# Directory policy self-scan verdict (scripts/policy-scan.sh)
+.policy-scan.json

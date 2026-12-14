@@ -49,6 +49,8 @@ If any item fails → stop, report which check failed, do not write files.
 
 ### Step 0 — Upfront Long-Process Notice & Pre-Flight
 
+Credentials + prefill: `${CLAUDE_PLUGIN_ROOT}/references/customizer.md`.
+
 1. Immediately display `assets/banner.txt` before asking questions.
 
 2. Parse `$ARGUMENTS` for optional project name/brief and `--mcp` flag.

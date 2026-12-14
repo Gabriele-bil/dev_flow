@@ -1,7 +1,7 @@
 {
   "name": "devflow",
   "version": "3.2.0",
-  "description": "Spec-driven development pipeline: idea → task → plan → implement → beautify → test → ship → PR. Adapter-based architecture — supports Angular, Flutter, NestJS and Next.js.",
+  "description": "Spec-driven development pipeline: idea → task → plan → implement → beautify → test → ship → PR. Adapter-based architecture — supports Angular, Flutter, NestJS and Next.js. Hooks act only in DevFlow projects; telemetry stays local. Network: the WebFetch cache (Claude Code) sends a HEAD request to each fetched URL to revalidate it — DEVFLOW_FETCH_CACHE=off disables it.",
   "author": {
     "name": "DevFlow"
   },
@@ -14,5 +14,41 @@
     "spec-driven-development",
     "devflow",
     "pipeline"
-  ]
+  ],
+  "userConfig": {
+    "notify": {
+      "type": "boolean",
+      "title": "Desktop notifications",
+      "description": "Show a macOS notification when Claude finishes a turn in a DevFlow project (stop-notify.sh).",
+      "default": true
+    },
+    "fetch_cache": {
+      "type": "boolean",
+      "title": "WebFetch cache",
+      "description": "Cache WebFetch pages and revalidate them with a HEAD request to the fetched URL (pre/post-fetch-cache.sh). Off: no cache and no extra request.",
+      "default": true
+    },
+    "stamp_guard": {
+      "type": "boolean",
+      "title": "Stamp guard in run mode",
+      "description": "While devflow.run or devflow.auto is armed, deny test/lint/build commands not wrapped by verify-stamp.sh (pre-bash-stamp-guard.sh).",
+      "default": true
+    },
+    "telemetry": {
+      "type": "boolean",
+      "title": "Local telemetry",
+      "description": "Write usage, cost and timing logs to .devflow-metrics/ in the project. Local only, never sent anywhere.",
+      "default": true
+    },
+    "hook_scope": {
+      "type": "string",
+      "title": "Hook scope",
+      "description": "project: hooks act only where devflow/config.md exists (ADR 0043). global: guards, telemetry and notifications in every repository.",
+      "default": "project",
+      "options": [
+        "project",
+        "global"
+      ]
+    }
+  }
 }

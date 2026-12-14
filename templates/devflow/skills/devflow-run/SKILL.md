@@ -72,7 +72,7 @@ Chain rules:
 - `RESULT: human` → stop run, disarm, surface `Action required:` as a decision needed (not a failure).
 - Step input contract fails mid-chain → stop run (Step 2), report failed check; never force a step.
 - Failures inside a step follow `@devflow/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
-- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`@devflow/references/state-machine.md` → **Handoff file**), stop run, tell user: restart + `devflow.resume`.
+- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "@devflow/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`@devflow/references/handoff-file.md`), stop run, tell user: restart + `devflow.resume`.
 
 ### Step 2 - Disarm + consolidated report
 
@@ -92,7 +92,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `plan.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/ADAPTER.md` |
-| Reads | `@devflow/references/run-mode.md` (run-mode contract), `@devflow/references/state-machine.md` (handoff format), `@devflow/references/escalation-ladder.md` (failure bounds), `@devflow/assets/run-report.md` |
+| Reads | `@devflow/references/run-mode.md` (run-mode contract), `@devflow/references/handoff-file.md` (handoff format), `@devflow/references/escalation-ladder.md` (failure bounds), `@devflow/assets/run-report.md` |
 | Writes | `.devflow-run.json` — armed Step 0 (`run arm` also appends it to `.gitignore`), deleted Step 2 (every exit path); recovery `handoff.md` between dispatches |
 | Writes | `plan.md` — `## Decision flags` entries |
 | Dispatches / Executes | `implement` in orchestrator (`slice-implementer`, `doc-keeper`), `test-author`, `step-runner` (`devflow-beautify`, `devflow-test`), optional `devflow-ship` (`--until ship`) |

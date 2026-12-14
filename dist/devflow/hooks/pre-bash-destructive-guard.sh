@@ -19,14 +19,57 @@
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 . "$HOOK_DIR/lib/emit.sh"
+. "$HOOK_DIR/lib/rules.sh"
 
 df_read_input || exit 0
 CMD="$DF_CMD"
 [[ -z "$CMD" ]] && exit 0
+# Project rules (devflow/rules/*.md, event: bash) run before the built-in ones
+df_user_rules bash "$CMD" && exit 0
+# Fast path: every rule below needs the word rm, git, gh or glab; most Bash calls
+# have none, so skip the normalisation pipeline (T8 — hooks with the same
+# matcher run in parallel, so this guard's own cost is the Bash latency).
+[[ "$CMD" =~ (^|[^A-Za-z0-9_-])(rm|git|gh|glab)([^A-Za-z0-9_-]|$) ]] || { df_rules_flush; exit 0; }
 
 block() {
-  df_deny "$1"
+  df_deny "$1${DF_RULE_WARN:+
+
+$DF_RULE_WARN}"
   exit 0
+}
+
+# ── Impact measurement (P2-7) ──────────────────────────────────────────────────
+# Dry-run what the blocked command would have destroyed, each probe capped at
+# 2 s, so the deny tells the model and the user the real stakes.
+t2() {
+  if command -v timeout >/dev/null 2>&1; then timeout 2 "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then gtimeout 2 "$@"
+  elif command -v perl >/dev/null 2>&1; then perl -e 'alarm shift; exec @ARGV' 2 "$@"
+  else "$@"; fi
+}
+NO_RETRY="Do not retry it, or a variant of it, unless the user asks you to."
+impact_worktree() {
+  local n stat
+  n=$(t2 git status --porcelain 2>/dev/null | grep -vc '^??' || true)
+  stat=$(t2 git diff HEAD --shortstat 2>/dev/null | sed 's/^ *//')
+  printf 'It would have discarded: %s modified/staged file(s)%s.' "${n:-0}" "${stat:+ ($stat)}"
+}
+impact_clean() {
+  # same flags as the blocked command, with -n instead of -f
+  local seg flags out n
+  seg=$(printf '%s\n' "$SEGMENTS" | grep -E '\bgit[[:space:]]+clean\b' | head -1)
+  flags=$(printf '%s' "${seg#*clean}" | tr ' ' '\n' | grep -E '^-' | sed -E 's/f//g; s/--force//' | grep -vE '^-$' | tr '\n' ' ')
+  # shellcheck disable=SC2086
+  out=$(t2 git clean -n $flags 2>/dev/null)
+  n=$(printf '%s' "$out" | grep -c . || true)
+  printf 'It would have deleted %s untracked path(s)%s' "${n:-0}" "$( [ "${n:-0}" -gt 0 ] && printf ', e.g.: %s' "$(printf '%s' "$out" | sed 's/^Would remove //' | head -5 | tr '\n' ' ')")."
+}
+impact_force_push() {
+  local branch="$1" n
+  [ -n "$branch" ] || branch=$(current_branch)
+  n=$(t2 git rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo "")
+  if [ -n "$n" ]; then printf 'It would have dropped %s commit(s) on origin/%s that HEAD does not contain.' "$n" "$branch"
+  else printf 'origin/%s could not be compared (no remote-tracking ref).' "$branch"; fi
 }
 
 current_branch() {
@@ -99,16 +142,18 @@ done <<< "$SEGMENTS"
 # ── git reset --hard ───────────────────────────────────────────────────────────
 if echo "$NORM" | grep -qE '\bgit\s+reset\s+.*--hard\b'; then
   block "Blocked: 'git reset --hard' discards uncommitted work irreversibly.
+$(impact_worktree)
 
 Ask the user to confirm and run it manually, or use a reversible alternative
-(git stash, git reset --soft/--mixed)."
+(git stash, git reset --soft/--mixed). $NO_RETRY"
 fi
 
 # ── git clean -f(d)(x) ──────────────────────────────────────────────────────────
 if echo "$NORM" | grep -qE '\bgit\s+clean\s+(.*\s)?(-[A-Za-z]*f|--force)'; then
   block "Blocked: 'git clean -f' permanently deletes untracked files.
+$(impact_clean)
 
-Ask the user to confirm and run it manually. Use 'git clean -n' to preview first."
+Ask the user to confirm and run it manually. $NO_RETRY"
 fi
 
 # ── git checkout/restore discarding all local changes ──────────────────────────
@@ -116,8 +161,9 @@ if echo "$NORM" | grep -qE '\bgit\s+(checkout|restore)\s+(--\s+)?\.(/)?(\s|$)' \
   || echo "$NORM" | grep -qE '\bgit\s+restore\s+--staged\s+\.(\s|$)' \
   || echo "$NORM" | grep -qE '\bgit\s+checkout\s+(-f|--force)(\s|$)'; then
   block "Blocked: discards all local changes in the working tree.
+$(impact_worktree)
 
-Ask the user to confirm and run it manually, or scope the command to specific files."
+Ask the user to confirm and run it manually, or scope the command to specific files. $NO_RETRY"
 fi
 
 # ── force-push to a protected branch ────────────────────────────────────────────
@@ -135,9 +181,10 @@ while IFS= read -r SEG; do
   POS_COUNT="$(echo "$POSITIONAL" | wc -w | tr -d ' ')"
   if [[ -n "$TARGET_BRANCH" ]] || { [[ "$POS_COUNT" -le 1 ]] && [[ "$(current_branch)" =~ ^(main|master)$ ]]; }; then
     block "Blocked: force-push to a protected branch (main/master).
+$(impact_force_push "$(printf '%s' "$TARGET_BRANCH" | tr -d ' +:')")
 
 Per DevFlow Git Safety Protocol (AGENTS.md): never force-push to main/master without
-explicit user confirmation. Ask the user to confirm and run it manually."
+explicit user confirmation. Ask the user to confirm and run it manually. $NO_RETRY"
   fi
 done <<< "$SEGMENTS"
 
@@ -174,4 +221,15 @@ Use 'gh pr merge <PR> --auto --squash' only when PR risk policy allows native au
   fi
 done <<< "$BLANKED"
 
+# ── glab mr merge without --auto-merge (GitLab twin of the gh rule, ADR 0037) ──
+while IFS= read -r SEG; do
+  echo "$SEG" | grep -qE '(^|[[:space:]])glab[[:space:]]+mr[[:space:]]+merge([[:space:]]|$)' || continue
+  if ! echo "$SEG" | grep -qE '(^|[[:space:]])(--auto-merge|--when-pipeline-succeeds|-h|--help)([[:space:]]|$)'; then
+    block "Blocked (ADR 0037): direct 'glab mr merge' without '--auto-merge' bypasses GitLab merge checks and required pipelines.
+
+Use 'bash open-pr.sh automerge --pr <MR>' (glab mr merge <MR> --auto-merge --squash) only when PR risk policy allows native auto-merge, or let a human merge on GitLab. $NO_RETRY"
+  fi
+done <<< "$BLANKED"
+
+df_rules_flush
 exit 0

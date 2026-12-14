@@ -24,15 +24,16 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 
 Skills not listed run on the session model with the effort in their frontmatter (or the session's).
 
-**Ship reviewers** (`agents/*.md`, `maxTurns: 40`, `experimental.cacheTtl: 1h` so Step 4b re-runs hit the cache):
+**Ship reviewers** (`agents/*.md`, `maxTurns: 40`, `experimental.cacheTtl: 1h` so Step 4b re-runs hit the cache). The cheap path is the roster, not the model: `review-packet.sh --precheck` stops on an empty diff, skips a tree already shipped, and sends a docs-only diff (no agent instruction file) to `code-reviewer` alone — still on `sonnet`. `pr-risk-assessor` is the only review-side agent that drops to `haiku`, and only for docs/tests-only PRs:
 
 | Agent | Model | Effort | `thorough` profile |
 | --- | --- | --- | --- |
 | `code-reviewer` | `sonnet` | high | per-call `model: opus` |
 | `security-auditor` | `sonnet` | high | per-call `model: opus` |
 | `finding-validator` (Step 3b, blocking findings only) | `sonnet` | medium | `sonnet` |
+| `silent-failure-hunter`, `test-analyzer` (`thorough` lenses, only when the diff calls for them) | `sonnet` | medium | `sonnet` |
 
-**Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner cannot dispatch subagents):
+**Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner cannot dispatch subagents). Every agent sets `experimental.cacheTtl: 1h`: the same system prompt is dispatched again and again (one `step-runner` per step, one `slice-implementer` per slice, a `test-author` per test step), often more than 5 minutes apart, so the default 5-minute cache would expire between calls. Check the effect in `devflow.metrics` (cache read vs creation tokens per agent):
 
 | Agent | Model | Effort | `thorough` / notes |
 | --- | --- | --- | --- |
@@ -52,7 +53,7 @@ In `plan.md` and `devflow.blueprint`, individual slices or File List entries can
 
 | Tier | Subagent model | When to Use | Mandatory Brief Gate |
 | --- | --- | --- | --- |
-| `light` | `haiku` | Mechanical work: wiring a field across 2–3 files, adding a CLI/switch case next to an existing one, writing a test for a stated case, renaming | Must have all 4 brief parts (`Change`, `Contract`, `Test`, `Out of scope`) + exact test command; refuse `light` routing if brief requires design judgment |
+| `light` | `haiku` | Mechanical work: wiring a field across 2–3 files, adding a CLI/switch case next to an existing one, writing a test for a stated case, renaming | Must have all 4 brief parts (`Change`, `Contract`, `Test`, `Out of scope`) + exact test command; refuse `light` routing if brief requires design judgment. Enforced by `skills/devflow-plan/scripts/check-plan.sh` (also on every `plan.md` edit via `post-check-artifacts.sh`): an incomplete light brief is a violation, `--fix` promotes the entry to `[route: mid]` |
 | `mid` | `sonnet` | Standard feature slice, UI component with state, bug fix with known cause | Standard `plan.md` File List entry + mapped AC |
 | `strong` | `opus` | Shared contracts (`Slice 1`), DB migrations, auth/security boundaries, subtle concurrency or edge trade-offs | Full architectural context + ADR alignment |
 

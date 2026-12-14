@@ -51,5 +51,12 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0040](0040-risk-labels-and-automerge-on-by-default.md) | Risk labels and native automerge are on by default (amends 0037) | Accepted | 2026-12-06 | autonomy |
 | [0041](0041-adapters-declare-ui-capability.md) | Adapters declare their UI capability in `ADAPTER.md` | Accepted | 2026-12-06 | adapters |
 | [0042](0042-antigravity-skips-inert-hooks.md) | The Antigravity build does not register hooks that are inert on agy | Accepted | 2026-12-06 | hosts |
+| [0043](0043-hooks-act-only-in-devflow-projects.md) | Hooks act only in DevFlow projects | Accepted | 2026-12-14 | hooks |
+| [0044](0044-blocking-correctness-findings-are-proven-by-a-failing-test.md) | Blocking correctness findings are proven by a failing test | Accepted | 2026-12-14 | quality |
+| [0045](0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md) | Acceptance criteria fingerprint locked at plan ready | Accepted | 2026-12-14 | state |
+| [0046](0046-project-guard-rules-in-devflow-rules.md) | Project guard rules in devflow/rules/ | Accepted | 2026-12-14 | hooks |
+| [0047](0047-format-typecheck-stop-hook-wakes-claude-asynchronously.md) | Format/typecheck Stop hook wakes Claude asynchronously | Accepted | 2026-12-14 | hooks |
+| [0048](0048-connectors-by-category.md) | Connectors by category | Accepted | 2026-12-14 | foundation |
+| [0049](0049-follow-ups-registry.md) | Versioned follow-ups registry | Accepted | 2026-12-14 | state |
 
-All ADRs `0000`–`0042` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0049` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

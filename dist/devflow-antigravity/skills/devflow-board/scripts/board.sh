@@ -921,6 +921,10 @@ if [[ "$SYNC_ONLY" -eq 0 || ! -f "$INDEX_HTML" ]]; then
   cp "$TEMPLATE_HTML" "$INDEX_HTML"
 fi
 
+# Open follow-ups (ADR 0049) ride along in the board data
+FU_JSON=$(bash "$PLUGIN_ROOT/scripts/follow-ups.sh" list --json 2>/dev/null || echo '[]')
+FINAL_PAYLOAD=$(printf '%s' "$FINAL_PAYLOAD" | jq --argjson fu "${FU_JSON:-[]}" '. + {follow_ups: $fu}' 2>/dev/null || printf '%s' "$FINAL_PAYLOAD")
+
 # Atomically write board-data.json and board-data.js
 printf '%s\n' "$FINAL_PAYLOAD" > "${DATA_JSON}.tmp" && mv "${DATA_JSON}.tmp" "$DATA_JSON"
 {

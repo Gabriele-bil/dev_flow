@@ -74,7 +74,7 @@ Chain rules:
 - `RESULT: human` → stop run, disarm, surface `Action required:` as a decision needed (not a failure).
 - Step input contract fails mid-chain → stop run (Step 2), report failed check; never force a step.
 - Failures inside a step follow `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`; Level 5 block → stop run, keep flags, write consolidated report with stuck-report.
-- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Handoff file**), stop run, tell user: restart + `devflow.resume`.
+- Context pressure (single-context mode, or a step-runner reporting a handoff) → write handoff via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff write [F] --step <step> --next <step> --reason context-pressure --body -` (`${CLAUDE_PLUGIN_ROOT}/references/handoff-file.md`), stop run, tell user: restart + `devflow.resume`.
 
 ### Step 2 - Disarm + consolidated report
 
@@ -94,7 +94,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `devflow/features/[NNN]_[feature-name]/task.md`, `plan.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md` |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md` (run-mode contract), `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure bounds), `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md` |
+| Reads | `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md` (run-mode contract), `${CLAUDE_PLUGIN_ROOT}/references/handoff-file.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md` (failure bounds), `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md` |
 | Writes | `.devflow-run.json` — armed Step 0 (`run arm` also appends it to `.gitignore`), deleted Step 2 (every exit path); recovery `handoff.md` between dispatches |
 | Writes | `plan.md` — `## Decision flags` entries |
 | Dispatches / Executes | `implement` in orchestrator (`slice-implementer`, `doc-keeper`), `test-author`, `step-runner` (`devflow-beautify`, `devflow-test`), optional `devflow-ship` (`--until ship`) |

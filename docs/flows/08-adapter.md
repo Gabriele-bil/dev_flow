@@ -48,7 +48,7 @@ Motivazione dichiarata nello schema: invece di un `ADAPTER.md` monolitico in ogn
 
 | File | Sezione / chiave obbligatoria | Opzionali |
 | --- | --- | --- |
-| `ADAPTER.md` | riga `**Verified against:** <pkg>@<x.y>, … (YYYY-MM-DD)`; riga `**UI adapter:** yes\|no`; `## Technology skills`; `## MCP`; `## Step files` | `## Caveman response rules` (presente in tutti e 4 gli adapter) |
+| `ADAPTER.md` | riga `**Verified against:** <pkg>@<x.y>, … (YYYY-MM-DD)`; riga `**UI adapter:** yes\|no`; riga opzionale `**Language server (Claude Code, optional):**` con il plugin LSP ufficiale suggerito (`typescript-lsp@claude-plugins-official` per Angular, NestJS e Next.js; nessuno per Flutter), che `devflow.setup` propone allo Step 8 e `devflow.doctor` segnala come info; `## Technology skills`; `## MCP`; `## Step files` | `## Caveman response rules` (presente in tutti e 4 gli adapter) |
 | `setup.md` | `## Setup: templates`; `## Setup: config commands` con le chiavi `format`, `lint`, `analyze`, `test`, `debug-pattern`, `protected-configs`, `dev-port` | `## Setup dependencies` (solo warning se manca) |
 | `plan.md` | `## Plan: extra sections and templates`; `### … dependency ordering` | `### State plan`, `### Forms plan`, `### Data model`, `### Localization` |
 | `implement.md` | `## Implement: skill load decision matrix`; `## Implement: commands and checklist`; `### Pre-handoff checklist (implement)` | `### CLI conventions`, `### Codegen` |

@@ -16,7 +16,8 @@
       },
       {
         "prompt": "How much context window and how many tokens does each devflow command use?",
-        "top_k": 3
+        "top_k": 3,
+        "split": "holdout"
       }
     ],
     "negative": [

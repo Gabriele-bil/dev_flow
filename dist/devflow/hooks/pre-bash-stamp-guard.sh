@@ -11,7 +11,8 @@
 # Scope is intentionally narrow: run mode only (interactive sessions are never
 # blocked), Node package managers + common JS tooling + flutter/dart. Anything
 # wrapped by verify-stamp.sh, --help/--version, and quoted strings are allowed.
-# DEVFLOW_STAMP_GUARD=off disables the hook.
+# DEVFLOW_STAMP_GUARD=off disables the stamp check (not the run-mode Bash
+# allowlist, which applies only when DEVFLOW_BASH_ALLOWLIST / bash-allowlist is set).
 #
 # Triggered by: Bash (Claude Code), run_command (Antigravity CLI)
 # Input: host payload, parsed by lib/payload.sh (DF_CMD)
@@ -23,11 +24,50 @@ HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 . "$HOOK_DIR/lib/emit.sh"
 
-[ "${DEVFLOW_STAMP_GUARD:-on}" = "off" ] && exit 0
 df_read_input || exit 0
 CMD="$DF_CMD"
 [ -z "$CMD" ] && exit 0
 [ -f "$DF_WORKSPACE/.devflow-run.json" ] || exit 0
+
+# ── Optional Bash allowlist in run mode (P3-8) ─────────────────────────────────
+# DEVFLOW_BASH_ALLOWLIST="git pnpm node ls cat" or devflow/config.md ## Commands
+# `bash-allowlist` (comma-separated). When set, every command of an autonomous
+# run must start with an allowlisted program (globs allowed: "npx*"); anything
+# the hook cannot read safely ($(...), backticks, eval, bash -c / sh -c) is
+# denied — fail-safe. Unset → no allowlist, today's behavior.
+ALLOW="${DEVFLOW_BASH_ALLOWLIST:-$(df_config_cmd bash-allowlist 2>/dev/null | tr ',' ' ')}"
+if [ -n "$ALLOW" ]; then
+  allow_deny() {
+    df_deny "Blocked by the run-mode Bash allowlist (P3-8): $1
+Allowed programs: $ALLOW
+Use an allowed program, or stop and report the command you need in your result block. Do not retry it, or a variant of it, unless the user asks you to."
+    exit 0
+  }
+  case "$CMD" in
+    *'$('*|*'`'*) allow_deny "command substitution cannot be checked" ;;
+  esac
+  while IFS= read -r seg || [ -n "$seg" ]; do
+    # shellcheck disable=SC2086
+    set -f; set -- $seg; set +f
+    while [ $# -gt 0 ] && [[ "$1" =~ ^([A-Za-z_][A-Za-z0-9_]*=.*|sudo|command|env|nohup|time)$ ]]; do shift; done
+    [ $# -gt 0 ] || continue
+    prog="${1##*/}"
+    case "$prog" in eval|exec|source|.) allow_deny "'$prog' runs code the hook cannot see" ;; esac
+    if [[ "$prog" =~ ^(ba|z|da)?sh$ ]]; then
+      case "${2:-}" in -c|-lc|-ic) allow_deny "'$prog ${2}' runs a string the hook cannot see" ;; esac
+      case "$*" in *verify-stamp.sh*) continue ;; esac
+    fi
+    ok=false
+    for pat in $ALLOW; do
+      # shellcheck disable=SC2254
+      case "$prog" in $pat) ok=true; break ;; esac
+    done
+    [ "$ok" = true ] || allow_deny "'$prog' is not on the allowlist"
+  done < <(printf '%s' "$CMD" | sed -E 's/"[^"]*"/Q/g; s/'"'"'[^'"'"']*'"'"'/Q/g' | sed -E 's/(\&\&|\|\||;|\||&)/\
+/g')
+fi
+
+[ "${DEVFLOW_STAMP_GUARD:-on}" = "off" ] && exit 0
 case "$CMD" in *verify-stamp.sh*) exit 0 ;; esac
 
 STAMP="$(cd "$HOOK_DIR/../scripts" 2>/dev/null && pwd)/verify-stamp.sh"

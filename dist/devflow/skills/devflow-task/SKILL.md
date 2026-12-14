@@ -34,7 +34,9 @@ Turn raw idea into a lean, product-focused Agile task. Acts as Requirements Arch
 ## Input
 
 - Free text in user message, OR
-- File provided by user (markdown, text, pdf)
+- File provided by user (markdown, text, pdf), OR
+- A ticket reference (URL, `KEY-12`, `#12`) — `${CLAUDE_PLUGIN_ROOT}/references/connectors.md` → Ticket references. **Standalone:** user pastes it. **If ~~tracker connected:** fetch it (`${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`) as `<raw_input>`. `task.md` gets `**Ticket:**`.
+- `FU-NNN` → `references/follow-up-input.md`.
 
 ## Workflow
 
@@ -59,7 +61,7 @@ Read in order:
 | **`devflow/adr/`** (if present) | Architecture Decision Records — read `devflow/adr/README.md` first (index-first), then open relevant `Accepted` ADRs (ignore `Superseded`/`Deprecated`); record matches in `**ADRs:**` (or `none`) |
 | **`DESIGN.md`** (if present) | Design system — UI ideas inherit tokens |
 
-Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only. On chat pause mid-step, follow `${CLAUDE_PLUGIN_ROOT}/references/state-machine.md` → **Boundary & user-pause protocol**.
+Monorepo (`## Apps` present): scope `devflow/context/constitution.md` to shared managed block plus resolved app's `constitution-<app-name>` block only. On chat pause mid-step, follow `${CLAUDE_PLUGIN_ROOT}/references/handoff-file.md` → **Boundary & user-pause protocol**.
 
 ### Step 3 - Classify input & Anti-hallucination check
 
@@ -79,7 +81,7 @@ Stop and ask before writing task if:
 
 Structured elicitation rules — sort every behavior-changing unknown into three buckets before asking:
 
-- **`evidence-resolved`:** search repo first (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, code) — never make user re-investigate repository facts; record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
+- **`evidence-resolved`:** search repo first (`devflow/context/product.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, code) — never make user re-investigate repository facts; code questions beyond a quick lookup go to one delegated read-only subagent that returns a ≤ 60-line map (`${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` → Delegated exploration); record in `## Assumptions & Risks` (`[evidence-resolved] ...`)
 - **`safe-default`:** sensible, cheap-to-reverse default exists — record in `## Assumptions & Risks` (`[safe-default] ...`) instead of asking
 - **`user-decision`:** changes user-visible behavior, scope, safety, or data/cost boundaries with no repo evidence or safe default — batch independent questions in one call (max 3 per round; dependent ones after answer)
 - Use **`AskUserQuestion`**: offer 2–4 options with first option marked `(Recommended)` and a 1-sentence rationale; fallback to chat prompt if tool unavailable
@@ -108,7 +110,7 @@ Load only on need — default path reads none:
 
 **Trigger:** draft has ≥ 3 use cases, or input came from an attached file or ticket — and not run mode. Otherwise skip. Run mode (`.devflow-run.json` present) → skip here: task runs inside a step-runner, which cannot dispatch subagents. `devflow.auto` launches `task-reviewer` from the orchestrator after the task step-runner returns (`devflow-auto` Step 1, item 1).
 
-1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with raw input, full draft inline, and resolved app.
+1. Dispatch `${CLAUDE_PLUGIN_ROOT}/agents/task-reviewer.md` once (Claude Code: Agent, `subagent_type: "devflow:task-reviewer"`; Antigravity: `invoke_subagent`, subagent `task-reviewer`) with the raw input in `<raw_input source="…">` and the full draft in `<draft_task>` (material first, request last — `${CLAUDE_PLUGIN_ROOT}/references/untrusted-content.md`), and resolved app.
 2. Follow `${CLAUDE_PLUGIN_ROOT}/references/lead-review.md` (`LGTM` → Step 6; any `required` → challenge via `${CLAUDE_PLUGIN_ROOT}/agents/finding-validator.md`; log via `devflow-state.sh gate --gate task-review`).
 
 ### Step 6 - Resolve feature name & branch automatically (NEVER ask user)

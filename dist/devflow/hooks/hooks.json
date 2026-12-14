@@ -179,6 +179,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/post-turn-budget.sh\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -244,7 +254,10 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-format-typecheck.sh\"",
-            "timeout": 90
+            "timeout": 90,
+            "asyncRewake": true,
+            "rewakeMessage": "DevFlow format/lint/analyze check of the files changed this turn reported issues — fix them, or tell the user why not, then continue with the user's request:",
+            "rewakeSummary": "DevFlow checks found issues"
           }
         ]
       },

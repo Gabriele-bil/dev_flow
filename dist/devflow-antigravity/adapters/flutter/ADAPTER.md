@@ -2,6 +2,8 @@
 
 **Verified against:** sdk:flutter@3.47, sdk:dart@3.13, pub:flutter_riverpod@3.4, pub:hooks_riverpod@3.4, pub:riverpod_generator@4.0, pub:freezed@4.0 (2026-10-30)
 
+**Language server (Claude Code, optional):** none in the official marketplace yet — `dart analyze` (stamped `analyze`) stays the source of diagnostics
+
 **UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
 
 Single source of truth for Flutter behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.

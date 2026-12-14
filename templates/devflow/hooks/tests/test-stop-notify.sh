@@ -7,6 +7,7 @@
 set -uo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/stop-notify.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
@@ -20,7 +21,7 @@ assert() {
   fi
 }
 
-D=$(mktemp -d); D=$(cd "$D" && pwd -P)
+D=$(mktemp -d); D=$(cd "$D" && pwd -P); df_fixture_project "$D"
 SHIM="$D/.shim"
 trap 'rm -rf "$D"' EXIT
 mkdir -p "$SHIM"

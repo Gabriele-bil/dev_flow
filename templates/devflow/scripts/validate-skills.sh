@@ -100,6 +100,7 @@ for FILE in "${SKILL_FILES[@]}"; do
 
   FILE_ERRORS=()
   FILE_WARNINGS=()
+  NAME_VALUE=""
 
   # ── skip-validation check ────────────────────────────────────────────────────
   if grep -qE '^skip-validation:[[:space:]]*true' "$FILE"; then
@@ -173,8 +174,43 @@ for FILE in "${SKILL_FILES[@]}"; do
       fi
     fi
 
-
+    # ── Agent Skills spec limits (agentskills.io; skill-creator quick_validate) ──
+    # name ≤ 64 and equal to the skill folder; description ≤ 1024 chars without
+    # < or > (the full value, folded/literal blocks included); frontmatter keys
+    # limited to the spec plus the Claude Code keys DevFlow uses, so a typo
+    # (disable-model-invokation) fails instead of being silently ignored.
+    if [[ -n "${NAME_VALUE:-}" ]]; then
+      [[ ${#NAME_VALUE} -gt 64 ]] && FILE_ERRORS+=("frontmatter 'name' is ${#NAME_VALUE} chars (spec max 64)")
+      SKILL_DIR=$(basename "$(dirname "$FILE")")
+      [[ "$NAME_VALUE" != "$SKILL_DIR" ]] && FILE_ERRORS+=("frontmatter 'name' ($NAME_VALUE) differs from its folder ($SKILL_DIR)")
+    fi
+    DESC_FULL=$(printf '%s\n' "$FRONTMATTER" | awk '
+      /^description:/ {
+        v = $0; sub(/^description:[[:space:]]*/, "", v)
+        if (v ~ /^[>|][-+]?[[:space:]]*$/) { blk = 1; next }
+        print v; exit
+      }
+      blk && /^[[:space:]]+/ { l = $0; sub(/^[[:space:]]+/, "", l); out = out (out == "" ? "" : " ") l; next }
+      blk { exit }
+      END { if (blk) print out }' | sed -E "s/^[\"']//; s/[\"']$//")
+    if [[ -n "$DESC_FULL" ]]; then
+      [[ ${#DESC_FULL} -gt 1024 ]] && FILE_ERRORS+=("frontmatter 'description' is ${#DESC_FULL} chars (spec max 1024)")
+      [[ "$DESC_FULL" == *"<"* || "$DESC_FULL" == *">"* ]] && FILE_ERRORS+=("frontmatter 'description' contains < or > (not allowed by the Agent Skills spec)")
+    fi
+    ALLOWED_KEYS=" name description license allowed-tools metadata compatibility argument-hint disable-model-invocation user-invocable disallowed-tools model effort context agent background hooks skip-validation "
+    while IFS= read -r key; do
+      [[ -n "$key" ]] || continue
+      [[ "$ALLOWED_KEYS" == *" $key "* ]] || FILE_ERRORS+=("frontmatter key '$key' is not an Agent Skills or Claude Code skill key (typo?) — allowed:$ALLOWED_KEYS")
+    done < <(printf '%s\n' "$FRONTMATTER" | sed -nE 's/^([A-Za-z0-9_-]+):.*/\1/p')
   fi
+
+  # ── Connector contract (references/connectors.md) ─────────────────────────────
+  # A skill that names a ~~category must say what it does without it and with it.
+  while IFS= read -r CAT; do
+    [[ -z "$CAT" ]] && continue
+    grep -qF "**Standalone:**" "$FILE" || FILE_ERRORS+=("uses $CAT but has no **Standalone:** line (references/connectors.md → Skill contract)")
+    grep -qF "**If $CAT connected:**" "$FILE" || FILE_ERRORS+=("uses $CAT but has no **If $CAT connected:** line (references/connectors.md → Skill contract)")
+  done < <(grep -v '^\*\*If ~~' "$FILE" | grep -oE '~~(tracker|vcs|chat|monitoring)' | sort -u)
 
   # ── Required sections check ──────────────────────────────────────────────────
   # Adapter skills (adapters/*/skills/) use numbered-section reference format:
@@ -256,10 +292,15 @@ for FILE in "${SKILL_FILES[@]}"; do
 
     # Byte-size check: Antigravity preloaded body cap is 24,000 bytes
     BODY_BYTES=$(awk '/^---/{c++; if(c==2){p=1; next}} p{print}' "$FILE" | wc -c | tr -d ' ')
+    # Core skills load whole into the main context on every invocation (T1):
+    # warn above 14 KB, fail above 20 KB, so the 24 KB Antigravity cap is a
+    # margin, not a ceiling. Mode-specific branches belong in references/.
     if [[ "$BODY_BYTES" -ge 24000 ]]; then
       FILE_ERRORS+=("SKILL.md body is $BODY_BYTES bytes (>=24,000 byte Antigravity cap) — extract detail to references/")
-    elif [[ "$BODY_BYTES" -ge 22500 ]]; then
-      FILE_WARNINGS+=("style: SKILL.md body is $BODY_BYTES bytes (near 24,000 byte Antigravity cap)")
+    elif ! echo "$REL" | grep -q "^adapters/" && [[ "$BODY_BYTES" -gt 20000 ]]; then
+      FILE_ERRORS+=("core SKILL.md body is $BODY_BYTES bytes (>20,000) — move mode-specific branches to references/ and route to them")
+    elif ! echo "$REL" | grep -q "^adapters/" && [[ "$BODY_BYTES" -gt 14000 ]]; then
+      FILE_WARNINGS+=("style: core SKILL.md body is $BODY_BYTES bytes (>14,000) — keep the happy path, route branches to references/")
     fi
 
     # Dead-reference check: every @devflow/<path> must resolve to a real file/dir

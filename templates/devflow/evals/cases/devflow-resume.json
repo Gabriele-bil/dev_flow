@@ -5,7 +5,7 @@
       { "prompt": "Resume the devflow session where we left off", "top_k": 3 },
       { "prompt": "Continue the interrupted pipeline from the last saved state", "top_k": 3 },
       { "prompt": "I restarted the session mid feature, pick up the pipeline where it stopped", "top_k": 3 },
-      { "prompt": "The pipeline is blocked after repeated failures, unblock it and continue", "top_k": 3 }
+      { "prompt": "The pipeline is blocked after repeated failures, unblock it and continue", "top_k": 3, "split": "holdout" }
     ],
     "negative": [
       { "prompt": "Just show me the current pipeline state without continuing", "owner": "devflow-status" },

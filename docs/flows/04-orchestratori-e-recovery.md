@@ -32,7 +32,7 @@ Tutti e cinque gli skill richiedono nell'input contract `devflow/config.md` con 
 
 ### Run marker `.devflow-run.json`
 
-La **presenza** del file nella root del progetto attiva la *run mode*; in assenza valgono le regole interattive, qualunque cosa l'utente abbia detto prima. Schema (`state-machine.md` → **Run marker**, generato da `devflow-state.sh run arm`):
+La **presenza** del file nella root del progetto attiva la *run mode*; in assenza valgono le regole interattive, qualunque cosa l'utente abbia detto prima. Schema (`run-marker.md`, generato da `devflow-state.sh run arm`):
 
 ```json
 {
@@ -140,7 +140,8 @@ Gli step a responsabilità singola senza fan-out girano in uno `step-runner`; gl
 
 - **Nodo `implement` coordinato:** l'orchestratore non apre mai i corpi dei sorgenti (solo File List, contratti di Slice 1, riepiloghi `SLICE:`/`DOCS:`). Slice 1 gira nell'orchestratore o in uno `slice-implementer` `strong`; le slice a valle si schedulano con `devflow-state.sh waves --json` — coda per disponibilità `.ready_slices` di default (ogni slice si sblocca appena i suoi `deps:` diretti sono `[done]`), barriera `wave` se `## Parallelism` imposta `scheduling: wave` (`skills/devflow-implement/references/orchestration.md`, ADR 0032). Lo Step 7c dispatcha `doc-keeper` (`docs-packet.sh`) come nodo di chiusura prima dello stamp `format` finale e di `set plan implemented`.
 - **Dispatch `test-author` coordinato (ADR 0034):** prima dello step-runner di `devflow-test` l'orchestratore costruisce `.devflow-test-brief.md` (`test-brief.sh`), dispatcha `test-author`, registra i path scritti (`test-brief.sh register`), poi lancia lo step-runner (`devflow-test`: suite, `test-brief.sh audit`, Step 6b `verification.md`). Le dispute su test falliti si arbitrano nell'orchestratore / `finding-validator` (max 2 round/test); `pre-scope-guard.sh` nega le modifiche ai file `.test-owned` mentre il run è armato.
-- Prompt dello step-runner: `Skills: <path assoluto SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name | "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>[ · Handoff: devflow/features/<NNN>/handoff.md][ · Playbook: <≤3 righe da playbook.sh query --max 3>]` (`Handoff:` quando `handoff.md` esiste; `Playbook:` quando `devflow/playbook.md` esiste e `playbook.sh query --paths … --step … --max 3` trova regole).
+- **Shell non presidiata (P3-8):** con `bash-allowlist` in `## Commands` (o `DEVFLOW_BASH_ALLOWLIST`) e il run armato, `pre-bash-stamp-guard.sh` nega i programmi fuori lista e i costrutti illeggibili (`$(…)`, backtick, `eval`, `bash -c`); il sandbox di Claude Code (`sandbox.enabled`) è il livello successivo, suggerito da setup. Entrambi opzionali (`references/run-mode.md` → Unattended shell).
+- Prompt dello step-runner: `Skills: <path assoluto SKILL.md> [<args>] [→ <next path> [<args>]] · Feature: <NNN_name | "none yet"> · Orchestrator: <devflow.run | devflow.auto | devflow.ship fix loop>[ · Handoff: devflow/features/<NNN>/handoff.md][ · Playbook: <≤3 righe da playbook.sh query --max 3>]` (`Handoff:` quando `handoff.md` esiste; `Playbook:` quando `devflow/playbook.md` esiste e `playbook.sh query --paths … --step … --max 3` trova regole). Il testo libero che viene dall'utente o da un ticket (l'idea di `devflow.auto`) va in un blocco `<raw_input>` dopo la riga `Skills:`, mai dentro la riga (`references/untrusted-content.md`).
 - Claude Code: Agent `subagent_type: "devflow:<agent>"` con `model` per-call; Antigravity: `invoke_subagent` subagent `<agent>`, `Workspace: 'inherit'`, tier (`haiku` → `flash_lite`, `sonnet` → `inherit`, `opus` → `pro`).
 - Host senza subagent → step inline, in ordine (rispettando la barriera di `.devflow-test-brief.md`), report con `Mode: single context` (`verification.md`: `Mode: single context — test author not separated`).
 - Lo step-runner: mai domande all'utente, mai dispatch di subagent, mai skill non nominate; check solo via `verify-stamp.sh` (i comandi raw sono negati da `hooks/pre-bash-stamp-guard.sh`); consuma l'eventuale `Handoff:` (`handoff consume --via step`), scrive ogni status boundary via `devflow-state.sh set` e l'handoff di uscita `planned-boundary`; output finale:
@@ -552,12 +553,15 @@ flowchart TD
     S2BQ -- "no" --> X2["STOP: propone devflow.plan<br/>o devflow.backprop"]
     S2BQ -- "sì" --> S2BF["set plan status --force"] --> S3
     S2A -- "no" --> S2S["sync su drift; drift codice"]
-    S2S --> S3["Step 3 - Resume position<br/>(resume-position.md)"]
+    S2S --> S2C["Step 2c - smoke di regressione (da implementing in poi)<br/>ac-check · stamp stale rieseguiti · test centrale<br/>regressione → hand-off implement --fix / backprop"]
+    S2C --> S3["Step 3 - Resume position<br/>(resume-position.md)"]
     S3 --> S3C{"Utente conferma?<br/>(yes / no / different step)"}
     S3C -- "no" --> X4["Fine"]
     S3C -- "yes / different step" --> S4["Step 4 - handoff consume --via resume<br/>run disarm (salvo ri-armo)"]
     S4 --> S4P["Stampa il comando da lanciare:<br/>/devflow.implement [--fix], /devflow.test,<br/>/devflow.run|auto, /devflow.<step>"]
 ```
+
+**Step 2c — smoke di regressione:** da `implementing` in poi, prima di proporre la ripresa, `devflow.resume` controlla gli AC (`devflow-state.sh ac-check`), riesegue con `verify-stamp.sh` gli stamp che erano passati e ora sono stale (prima `analyze`, mai `e2e`) e lancia una volta il test più centrale (il file della prima riga di `## Test plan`). Un check che prima passava e ora fallisce è una regressione: l'hand-off diventa `devflow.implement --fix` (o `devflow.backprop` se cambiano gli AC) invece del prossimo step salvato.
 
 ### Unblock reset table (`state-machine.md`, usata dallo Step 2b)
 
@@ -706,6 +710,7 @@ flowchart TD
 | `devflow/features/[NNN]_[name]/task.md` | letto; AC (e Use Case `UC-N` se manca il requisito) + `## Notes` **scritti** | 2 / 4 |
 | `skills/devflow-backprop/references/backprop-patterns.md`, `skills/devflow-backprop/assets/gap-log-entry.md`, `skills/devflow-backprop/assets/report-template.md` | letti | 3, 4, 7 |
 | `.devflow-metrics/features.jsonl` | evento `backprop` via `devflow-state.sh backprop` | 4 |
+| `plan.md` `**AC fingerprint:**` | riscritto da `devflow-state.sh backprop`: il backprop è il modo previsto per cambiare un AC dopo `plan ready` (ADR 0045), così `set plan tested`/`shipped` non lo rifiutano | 4 |
 | `@devflow/adapters/<adapter>/steps/test.md` | letto | 5 |
 | file di test di regressione | **scritto** | 5 |
 | file sorgente del fix | scritto (inline o via `devflow.implement --fix`) | 5 |

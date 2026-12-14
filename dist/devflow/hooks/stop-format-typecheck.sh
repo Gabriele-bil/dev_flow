@@ -1,12 +1,12 @@
 #!/bin/bash
 # Stop hook: runs format/lint/analyze from devflow/config.md ## Commands on
 # files accumulated in .devflow-changed-files.tmp (ADR 0024 — missing key = skip).
-# Results reach the user as one systemMessage (lib/emit.sh df_notify), only when
-# a check reports issues — stderr from a Stop hook is never shown.
+# Registered with asyncRewake (ADR 0047): it runs in the background after the
+# turn ends and wakes Claude only when a check reports issues (lib/emit.sh
+# df_rewake: body on stderr, exit 2); a clean run says nothing. Antigravity
+# registers it synchronously and gets the report as a notice (df_notify).
 # Silent when a run is armed (run-mode steps verify themselves) or when the
 # skills already stamped lint/analyze on this exact tree (scripts/verify-stamp.sh).
-# Deliberately synchronous (exception to the async-I/O hook rule): the report
-# must reach the user as a Stop systemMessage at the end of this same turn.
 # Bounded by timeout/gtimeout 60 per command and the 90 s hook timeout,
 # and skipped entirely in run mode or when the verify stamp is fresh.
 
@@ -183,7 +183,7 @@ else
 fi
 
 if printf '%s' "$REPORT" | grep -q '⚠'; then
-  df_notify "devflow format/typecheck:
-$REPORT"
+  df_rewake "devflow format/typecheck found issues in the files you changed — fix them (or tell the user why not):
+$REPORT" && exit 2
 fi
 exit 0

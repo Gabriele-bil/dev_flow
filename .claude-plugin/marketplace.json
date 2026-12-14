@@ -1,4 +1,5 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "devflow",
   "owner": {
     "name": "Gabriele Bilello"
@@ -7,9 +8,21 @@
   "plugins": [
     {
       "name": "devflow",
-      "description": "Spec-driven development pipeline: idea → task → plan → implement → beautify → test → ship → PR. Adapter-based architecture — supports Angular, Flutter, NestJS and Next.js.",
+      "description": "Spec-driven development pipeline: idea → task → plan → implement → beautify → test → ship → PR. Adapter-based architecture — supports Angular, Flutter, NestJS and Next.js. Hooks act only in DevFlow projects; telemetry stays local. Network: the WebFetch cache (Claude Code) sends a HEAD request to each fetched URL to revalidate it — DEVFLOW_FETCH_CACHE=off disables it.",
       "source": "./dist/devflow",
-      "version": "3.2.0"
+      "version": "3.2.0",
+      "author": {
+        "name": "DevFlow"
+      },
+      "homepage": "https://github.com/Gabriele-bil/dev_flow",
+      "displayName": "DevFlow",
+      "category": "development",
+      "tags": [
+        "workflow",
+        "spec-driven-development",
+        "code-review",
+        "testing"
+      ]
     }
   ]
 }

@@ -12,6 +12,7 @@
 set -uo pipefail
 
 HOOKS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 FIX="$HOOKS_DIR/tests/fixtures"
 PASS=0
 FAIL=0
@@ -26,7 +27,7 @@ assert() {
   fi
 }
 
-WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P)
+WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P); df_fixture_project "$WS"
 trap 'rm -rf "$WS"' EXIT
 (cd "$WS" && git init -q 2>/dev/null) || true
 
@@ -132,7 +133,7 @@ out2=$(fixture antigravity/pre-invocation.json | (cd /tmp && DEVFLOW_EVENT=PreIn
   || assert "Antigravity PreInvocation queue not cleared ($out2)" fail
 
 echo "--- T4: every hook × every fixture: exit 0, no echo, JSON or nothing ---"
-rm -rf "$WS/devflow"
+rm -rf "$WS/devflow"; df_fixture_project "$WS"
 HOOK_ARGS=(
   "session-start.sh" "session-start-learnings.sh" "pre-config-protect.sh" "pre-scope-guard.sh"
   "pre-bash-destructive-guard.sh" "pre-fetch-cache.sh" "pre-agent-fanout-cap.sh" "pre-invocation.sh"
@@ -194,7 +195,7 @@ jq -cn --arg cwd "$WS" --arg f "$WS/devflow/docs/runbooks/deploy.md" '{hook_even
   || assert "post-edit-accumulate index regeneration failed" fail
 
 echo "--- T7: DEVFLOW_HOOK_PROFILE opt-in telemetry + DF_MCP_TOOL ---"
-HOOK_WS=$(mktemp -d); HOOK_WS=$(cd "$HOOK_WS" && pwd -P)
+HOOK_WS=$(mktemp -d); HOOK_WS=$(cd "$HOOK_WS" && pwd -P); df_fixture_project "$HOOK_WS"
 printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"Bash","tool_input":{"command":"echo hi"}}' "$HOOK_WS" \
   | (cd /tmp && bash "$HOOKS_DIR/pre-bash-destructive-guard.sh") >/dev/null
 [ ! -f "$HOOK_WS/.devflow-metrics/hooks.jsonl" ] \

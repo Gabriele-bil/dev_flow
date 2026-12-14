@@ -6,8 +6,8 @@
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 
-# Consume stdin and resolve the workspace (works without jq too)
-df_read_input || cat >/dev/null 2>&1
+# Consume stdin and resolve the workspace; no jq or not a DevFlow project → silent
+df_read_input || exit 0
 
 [ "${DEVFLOW_NOTIFY:-on}" = "off" ] && exit 0
 

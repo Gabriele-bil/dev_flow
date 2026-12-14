@@ -156,6 +156,8 @@ rank_of() {
 
 TOTAL_POS=0
 PASSED_POS=0
+TOTAL_HOLD=0
+PASSED_HOLD=0
 
 for CASE_FILE in "$CASES_DIR"/*.json; do
   [[ -f "$CASE_FILE" ]] || continue
@@ -170,8 +172,18 @@ for CASE_FILE in "$CASES_DIR"/*.json; do
   for ((k = 0; k < POS_COUNT; k++)); do
     PROMPT=$(jq -r ".trigger.positive[$k].prompt" "$CASE_FILE")
     TOP_K=$(jq -r ".trigger.positive[$k].top_k // 3" "$CASE_FILE")
+    SPLIT=$(jq -r ".trigger.positive[$k].split // \"train\"" "$CASE_FILE")
     PTMP=$(mktemp)
     normalize "$PROMPT" > "$PTMP"
+    # Anti-copy: a prompt that restates most of the description gates the eval instead of testing it
+    DTOK=$(wc -l < "$(desc_file_for "$SKILL")" | tr -d ' ')
+    if [[ "$DTOK" -gt 0 ]]; then
+      COPIED=$(comm -12 "$PTMP" "$(desc_file_for "$SKILL")" | wc -l | tr -d ' ')
+      if [[ $((COPIED * 100)) -gt $((DTOK * 60)) ]]; then
+        echo "  WARN:  [$SKILL] positive prompt copies $((COPIED * 100 / DTOK))% of the description's words (>60%) — paraphrase how a user would ask: \"$PROMPT\""
+        WARNINGS=$((WARNINGS + 1))
+      fi
+    fi
     RANKED=$(score_against_all "$PTMP" | sort -t"$(printf '\t')" -k2,2nr -k1,1)
     RANK=$(rank_of "$RANKED" "$SKILL")
     rm -f "$PTMP"
@@ -181,8 +193,10 @@ for CASE_FILE in "$CASES_DIR"/*.json; do
       ERRORS=$((ERRORS + 1))
       continue
     fi
+    [[ "$SPLIT" == "holdout" ]] && TOTAL_HOLD=$((TOTAL_HOLD + 1))
     if [[ "$RANK" -le "$TOP_K" ]]; then
       PASSED_POS=$((PASSED_POS + 1))
+      [[ "$SPLIT" == "holdout" ]] && PASSED_HOLD=$((PASSED_HOLD + 1))
     else
       echo "  ERROR: [$SKILL] positive prompt ranked #$RANK (want top-$TOP_K): \"$PROMPT\""
       ERRORS=$((ERRORS + 1))
@@ -221,6 +235,10 @@ echo ""
 if [[ $TOTAL_POS -gt 0 ]]; then
   RANK1_RATE=$(awk -v p="$PASSED_POS" -v t="$TOTAL_POS" 'BEGIN { printf "%.0f", (p/t)*100 }')
   echo "Trigger top-k pass rate: $PASSED_POS/$TOTAL_POS ($RANK1_RATE%)"
+  if [[ $TOTAL_HOLD -gt 0 ]]; then
+    TRAIN_T=$((TOTAL_POS - TOTAL_HOLD)) TRAIN_P=$((PASSED_POS - PASSED_HOLD))
+    echo "  train:   $TRAIN_P/$TRAIN_T · held-out: $PASSED_HOLD/$TOTAL_HOLD (prompts marked \"split\": \"holdout\" — never tune a description against them)"
+  fi
 fi
 echo ""
 

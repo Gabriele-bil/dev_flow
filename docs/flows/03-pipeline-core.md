@@ -24,7 +24,7 @@ Convenzioni usate nei diagrammi:
 - **Run mode** = presenza di `.devflow-run.json` nella root del progetto (armato solo da `devflow.run` / `devflow.auto`, vedi `references/run-mode.md`). In run mode le skill non attendono l'utente: scelgono un default difendibile e lo registrano in `plan.md` → `## Decision flags`.
 - Tutti i cambi di `**Status:**` passano da `bash "@devflow/scripts/devflow-state.sh" set plan|task <status> [F]`, che rifiuta (exit 2) le transizioni illegali.
 - Tutti i check (format, lint, analyze, codegen, test, e2e, build) passano da `scripts/verify-stamp.sh run <name> -- <cmd>`: un pass viene "timbrato" sull'hash dell'albero di lavoro e lo step successivo lo salta finché l'albero non cambia.
-- **Handoff di confine (ADR 0031):** a fine step `task`, `plan`, `implement`, `beautify`, `test` e `ship` scrivono `handoff.md` con `devflow-state.sh handoff write [NNN] --step <step> --next <next> --reason planned-boundary` (salvo `## Sessions` `handoff: off|pressure` in `config.md`) e suggeriscono `/clear` secondo `suggest_clear` (default `heavy`). Lo step successivo, se trova un handoff con `**Consumed:** —`, lo legge per primo (`## Read first`, `## Carry forward`) e lo marca con `handoff consume [NNN] --via step`. Pausa a metà step → `state-machine.md` → **Boundary & user-pause protocol**.
+- **Handoff di confine (ADR 0031):** a fine step `task`, `plan`, `implement`, `beautify`, `test` e `ship` scrivono `handoff.md` con `devflow-state.sh handoff write [NNN] --step <step> --next <next> --reason planned-boundary` (salvo `## Sessions` `handoff: off|pressure` in `config.md`) e suggeriscono `/clear` secondo `suggest_clear` (default `heavy`). Lo step successivo, se trova un handoff con `**Consumed:** —`, lo legge per primo (`## Read first`, `## Carry forward`) e lo marca con `handoff consume [NNN] --via step`. Pausa a metà step → `handoff-file.md` → **Boundary & user-pause protocol**.
 - **Input contract comune:** ogni skill verifica `devflow/config.md` con `**Layout version:** 3` (altrimenti stop → `/devflow.setup`).
 
 ## Panoramica della pipeline
@@ -52,6 +52,8 @@ flowchart TD
     BEAU -.->|"Escalation Level 5"| BLK
 ```
 
+Impronta degli AC ([ADR 0045](../adr/0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md)): `set plan ready` registra in `plan.md` `**AC fingerprint:**`, l'hash della sezione `## Acceptance Criteria` di `task.md` (le spunte non contano); `set plan tested` e `set plan shipped` rifiutano se gli AC sono cambiati, e i contratti d'ingresso di `devflow.test` e `devflow.ship` lo controllano con `devflow-state.sh ac-check`. Un AC si cambia solo con `devflow.backprop` (che riscrive l'impronta) o con `devflow.plan --revise`.
+
 Transizioni legali (da `references/state-machine.md` e funzione `legal()` di `devflow-state.sh`):
 
 ```text
@@ -70,7 +72,7 @@ task.md: draft → done   (clarified = legacy, solo lettura)
 ### Scopo, trigger, quando NON usarla
 
 - **Scopo:** trasformare un'idea grezza in un `task.md` Agile orientato al prodotto (Goal, user story Connextra, use case verticali con Read/Write separati, acceptance criteria BDD Gherkin, stati async espliciti). Primo step della pipeline.
-- **Trigger:** `/devflow.task`, richiesta di scrivere una task spec / user story per una nuova feature, avvio di una nuova pipeline. Non per richieste dirette di modifica codice ("aggiungi X al file Y").
+- **Trigger:** `/devflow.task`, richiesta di scrivere una task spec / user story per una nuova feature, avvio di una nuova pipeline. L'input può essere anche un riferimento a un ticket (URL, `KEY-12`, `#12`): Standalone l'utente incolla il testo, con `~~tracker` connesso lo si legge dal tracker come `<raw_input>`; in entrambi i casi `task.md` riceve `**Ticket:**` (ADR 0048). Non per richieste dirette di modifica codice ("aggiungi X al file Y").
 - **Quando NON usarla:** esiste già un `task.md` non `done` per la feature (modificarlo); l'idea coincide con una feature già **implemented** in `devflow/context/product.md`; l'utente fornisce direttamente un piano/dettagli implementativi (→ `devflow.plan`); l'idea non ha ancora attore o problema concreto (→ `devflow.brainstorm`).
 
 ### Contratto di input
@@ -277,13 +279,16 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 ### Agenti, script, adapter, routing
 
 - **Agenti (condizionali, solo interattivo):** `plan-reviewer` (Step 4f, profilo `standard`/`thorough`, max 2 round, `model: opus` su `thorough`; protocollo `lead-review.md`, log `gate --gate plan-review`), `finding-validator` in mode `plan`.
-- **Script:** `skills/devflow-plan/scripts/check-plan.sh`; `devflow-state.sh resolve | set plan ready | lint plan | waves | gate | sync | handoff`; `playbook.sh query` (se esiste `devflow/playbook.md`); `gh pr list --search` (overlap check, se `gh` disponibile).
+- **Follow-up ([ADR 0049](../adr/0049-follow-ups-registry.md)):** ciò che il piano lascia fuori va in `devflow/follow-ups.md` con `scripts/follow-ups.sh add --from plan` (Step 6); ship registra i finding Suspected e gli Optional da tenere (Step 5), pr le eccezioni documentate (Step 6, `skills/devflow-pr/references/follow-ups.md`); `devflow.task FU-NNN` parte da una voce e la promuove.
+- **Bozze alternative (Step 4d+, solo `thorough`):** due File List con vincoli opposti — A minimo diff, B massimo riuso del registry — confrontate in una tabella di al massimo 10 righe; sceglie l'utente (o un mix), l'alternativa scartata resta come una riga in `## Architecture decisions`; in run mode si prende A e si registra B in `## Decision flags`. `plan-reviewer` rivede solo la bozza scelta.
+- **Esplorazione:** domande strutturali index-first; senza MCP di indice e con più di un paio di ricerche, un subagent read-only restituisce una mappa ≤ 60 righe e il contesto principale apre solo le righe citate (`references/token-economy.md` → Delegated exploration).
+- **Script:** `skills/devflow-plan/scripts/check-plan.sh` (lint strutturale; ogni voce `[route: light]`, propria o ereditata dalla slice, deve avere il brief in 4 parti con file o comando di test esatto tra backtick, altrimenti violazione; `--fix` la promuove a `[route: mid]`, così haiku non riceve brief ambigui); `devflow-state.sh resolve | set plan ready | lint plan | waves | gate | sync | handoff`; `playbook.sh query` (se esiste `devflow/playbook.md`); `gh pr list --search` (overlap check, se `gh` disponibile).
 - **Adapter:** `ADAPTER.md` (Technology skills, MCP), `adapters/<stack>/steps/plan.md` (sezioni extra, dependency ordering, localization).
 - **Routing:** `devflow.task` (marker di chiarimento), `devflow.implement`.
 
 ### Reference caricate
 
-`skills/devflow-plan/assets/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/{constitution-gate,planning-rules,anti-patterns}.md`, `skills/devflow-plan/assets/notify-template.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `lead-review.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`, `state-machine.md` (handoff).
+`skills/devflow-plan/assets/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/{constitution-gate,planning-rules,revise-and-run-mode,conditional-steps,anti-patterns}.md`, `skills/devflow-plan/assets/notify-template.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `lead-review.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`, `state-machine.md` (handoff).
 
 ---
 
@@ -407,7 +412,7 @@ Codegen/format/analyze: max 3 tentativi materialmente diversi (Level 1) → Leve
 
 ### Reference caricate
 
-`skills/devflow-implement/assets/notify-template.md`, `skills/devflow-implement/assets/registry-update-template.md`, `skills/devflow-implement/references/{context-loading,build-discipline,reentry-and-docs,orchestration,anti-patterns}.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
+`skills/devflow-implement/assets/notify-template.md`, `skills/devflow-implement/assets/registry-update-template.md`, `skills/devflow-implement/references/{context-loading,build-discipline,reentry-and-docs,orchestration,branch-setup,ui-batches,anti-patterns}.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
 
 ---
 
@@ -564,7 +569,7 @@ Profondità per profilo: `quick` → L1–L3; `standard` → L1–L3 + L4 se def
 
 | Tipo | Path | Step |
 | --- | --- | --- |
-| Letto | file del summary implement/beautify, `plan.md` (Complexity, Traceability), `task.md` (Acceptance criteria) | 2, 3, 6b |
+| Letto | file del summary implement/beautify, `plan.md` (Complexity, Traceability), `task.md` (Acceptance criteria); allo Step 6b i file nominati dalla Traceability in un unico batch di letture parallele | 2, 3, 6b |
 | Letto | `adapter-resolution.md`, `ADAPTER.md`, `adapters/<stack>/steps/test.md` | 0 |
 | Letto | `devflow/context/constitution.md`, `devflow/context/registry.md`; `handoff.md` se non consumato | 1 |
 | Letto (opt.) | `@devflow/references/testing-patterns.md`, `.devflow-test-summary.json` (solo cross-check) | 2, 3 |
@@ -593,7 +598,7 @@ Profondità per profilo: `quick` → L1–L3; `standard` → L1–L3 + L4 se def
 
 ### Reference caricate
 
-`skills/devflow-test/references/{goal-backward-verification,anti-patterns}.md`, `skills/devflow-test/assets/report-template.md`; globali: `verification-levels.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `complexity-scoring.md`, `token-economy.md`, `testing-patterns.md`, `adapter-resolution.md`, `run-mode.md`.
+`skills/devflow-test/references/{goal-backward-verification,e2e-policy,failure-handling,anti-patterns}.md`, `skills/devflow-test/assets/report-template.md`; globali: `verification-levels.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `complexity-scoring.md`, `token-economy.md`, `testing-patterns.md`, `adapter-resolution.md`, `run-mode.md`.
 
 ---
 
@@ -631,14 +636,20 @@ flowchart TD
     S0(["/devflow.ship [note]"]) --> IC{"Input contract OK?<br/>(tested, stamp test*, verification.md + Tree, analyze)"}
     IC -->|"no"| STOP0(["Stop → devflow.test"])
     IC -->|"sì"| RAT["Check di stack --warn (advisory)<br/>Ratchet: devflow.learn check in background (cond.)<br/>handoff.md non consumato → consume"]
-    RAT --> P1["Step 1 - review-packet.sh NNN --profile p --roster agenti<br/>→ .devflow-review-packet.md, tree hash"]
-    P1 --> FAN["Dispatch parallelo: code-reviewer (+ security-auditor)"]
+    RAT --> PRE{"Step 0b - review-packet.sh --precheck"}
+    PRE -->|"stop: diff vuoto"| STOPE(["Niente da spedire"])
+    PRE -->|"skip: già shipped a questo tree"| S5
+    PRE -->|"light: solo docs"| P1
+    PRE -->|"review"| P1
+    P1["Step 1 - review-packet.sh NNN --profile p --roster agenti<br/>→ .devflow-review-packet.md, tree hash<br/>(light: solo code-reviewer)"]
+    P1 --> FAN["Dispatch parallelo: code-reviewer (+ security-auditor)<br/>thorough: + silent-failure-hunter / test-analyzer se il diff li giustifica"]
     FAN --> S2["Step 2 - Collect report + ratchet"]
     S2 --> S3["Step 3 - Synthesize: merge, dedupe file:line,<br/>Rework più alto, Reviewer Disagreements,<br/>Open Decision Flags"]
     S3 --> BLK{"Critical o Required?"}
     BLK -->|"no"| S5
     BLK -->|"sì"| S3b["Step 3b - finding-validator<br/>DISCARDED → Discarded by validator<br/>CONFIRMED → mantiene Rework"]
-    S3b --> S4{"Step 4 - Gate (gate-and-fix-loop.md, review-log):<br/>Rework più alto confermato"}
+    S3b --> S3c["Step 3c - test-author prove mode (ADR 0044)<br/>correttezza confermata → test che fallisce?<br/>sì = proven (blocca) · no = suspected"]
+    S3c --> S4{"Step 4 - Gate (gate-and-fix-loop.md, review-log):<br/>Rework più alto confermato"}
     S4 -->|"spec"| BP(["Stop → devflow.backprop<br/>(run mode: major → hard stop)"])
     S4 -->|"plan"| RV{"Run mode e Plan reworks ≥ 1?"}
     RV -->|"sì"| BLKD(["set plan blocked + stuck-report"])
@@ -716,6 +727,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 | Letto | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`, `**Plan reworks:**`), `verification.md` | contract, 3, 4 |
 | Letto (cond.) | `.devflow-instincts.shared.yaml`, `.devflow-run.json`, `DESIGN.md` / `PRODUCT.md` (`owner:` per l'advisory UI) | contract, 4b, 5 |
 | Scritto | `.devflow-review-packet.md` (gitignored, via `review-packet.sh`) | 1, 4b |
+| Letto (merge-base) | `devflow/context/constitution.md`, `devflow/playbook.md`, `devflow/config.md` `## Commands`, con `git show <merge-base>:<path>`: le regole del pacchetto sono quelle del base branch, le modifiche fatte sul branch finiscono in `## Rule changes on this branch` come codice da revisionare | 1, 4b |
 | Scritto | `.devflow-run.json` (`ship_grader_iteration_count`, run mode) | 4b |
 | Scritto | `plan.md`: `## Decision flags` (eccezioni), `**Lessons:**`, `## Registry promotions`, `**Status:** shipped` + `**Shipped tree:**` | 4, 5 |
 | Scritto (cond.) | `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Lessons `run`, `promote`) — **mai** `devflow/context/registry.md`, che fa parte dell'albero verificato (lo scrive `devflow.pr` Step 6) | 5 |
@@ -732,14 +744,18 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 
 ### Agenti, script, adapter, routing
 
-- **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), `finding-validator` (mode `ship`), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
-- **Script:** `review-packet.sh` (anche `--since <tree>`), `verify-stamp.sh check|run|tree`, `devflow-state.sh review-log | run bump | set plan shipped | set plan blocked | handoff`, `metrics.sh --retro`, `playbook.sh add|seen|recurrence`, `validate-mermaid.sh`, `check-<adapter>.sh --warn`.
+- **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), le lenti `silent-failure-hunter` (diff con gestione degli errori) e `test-analyzer` (diff con test) solo su `thorough`, `finding-validator` (mode `ship`), `test-author` (prove mode, Step 3c), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
+- **Prova (Step 3c, [ADR 0044](../adr/0044-blocking-correctness-findings-are-proven-by-a-failing-test.md)):** i Critical/Required di correttezza confermati dal validator vanno a `test-author` in modalità prove (serve un comando `test` in `## Commands`), che scrive un test black-box dall'input e dal risultato atteso del finding e lo esegue sotto `red on`. Se fallisce sull'asserzione il finding è **proven**, resta bloccante e il test diventa la regressione del fix (`test-brief.sh register`); altrimenti è **suspected**: compare nel report, in interattivo decide l'utente, in run mode non blocca e finisce in `## Decision flags`. Gli altri assi seguono l'ADR 0009.
+- **`--comment` (P2-12):** se il branch ha già una PR/MR aperta (`scripts/vcs.sh number`), dopo lo Step 3c ogni finding Critical/Required confermato (mai suspected, Nit o scartati) diventa un commento inline con `scripts/vcs.sh review-comment`: review comment sulla riga a HEAD su GitHub, nota con permalink `blob/<sha>/<path>#L…` su GitLab; blocco `suggestion` solo per fix che sostituiscono esattamente le righe commentate; un errore di pubblicazione non blocca il gate.
+- **Precheck (Step 0b):** `review-packet.sh --precheck` non scrive nulla e decide prima del fan-out: `stop` con diff vuoto, `skip` (si va allo Step 5) se `plan.md` è già `shipped` allo stesso tree (`devflow-state.sh check-shipped`), `light` per un diff di sola documentazione senza file di istruzione per agenti (solo `code-reviewer`, sempre almeno `sonnet`), `review` altrimenti.
+- **Sintesi (Step 3):** un finding bloccante senza citazione verbatim della riga o con confidence sotto 80 non blocca il gate e finisce tra gli FYI insieme agli `### Unsure` dei reviewer. Nelle re-review dello Step 4b il dispatch passa i finding corretti in `<findings>` e dice che "nessun nuovo finding" è una risposta valida.
+- **Script:** `review-packet.sh` (anche `--since <tree>`), `verify-stamp.sh check|run|tree`, `devflow-state.sh review-log` (con `--by-reviewer` e `--discarded-categories` per la precisione dei reviewer) `| run bump | set plan shipped | set plan blocked | handoff`, `metrics.sh --retro`, `playbook.sh add|seen|recurrence`, `validate-mermaid.sh`, `check-<adapter>.sh --warn`.
 - **Skill concatenate:** `devflow-implement --fix`, `devflow-test --changed`, `devflow-learn log/promote/check`, `devflow-pr`; propone `devflow.backprop`, `devflow.plan --revise`.
 - **Adapter:** adapter + working dir passati ai reviewer (`adapter-resolution.md`).
 
 ### Reference caricate
 
-`skills/devflow-ship/references/{gate-and-fix-loop,anti-patterns}.md`, `skills/devflow-ship/assets/ship-gate-report.md`; globali: `security-threat-model.md`, `complexity-scoring.md`, `adapter-resolution.md`, `token-economy.md`, `model-selection.md`, `run-mode.md`, `escalation-ladder.md`.
+`skills/devflow-ship/references/{gate-and-fix-loop,anti-patterns}.md`, `skills/devflow-ship/assets/ship-gate-report.md`; globali: `security-threat-model.md`, `untrusted-content.md`, `complexity-scoring.md`, `adapter-resolution.md`, `token-economy.md`, `model-selection.md`, `run-mode.md`, `escalation-ladder.md`.
 
 ---
 
@@ -747,7 +763,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 
 ### Scopo, trigger, quando NON usarla
 
-- **Scopo:** committare le modifiche, pushare il feature branch e aprire una PR verso il branch di default del repo. Ultimo step.
+- **Scopo:** committare le modifiche, pushare il feature branch e aprire una PR verso il branch di default del repo. Ultimo step. Con `**Ticket:**` in `task.md`, lo Step 6 (3b) collega la PR al ticket: Standalone stampa i due riferimenti insieme, con `~~tracker` connesso commenta l'URL della PR sul ticket e lo sposta nello stato di review; un errore del tracker non blocca.
 - **Trigger:** passo finale della pipeline (eseguito da ship) o `/devflow.pr`.
 - **Quando NON usarla:** test unit/integration ancora rossi; analyze con warning/errori; branch non ribasato sul base aggiornato; voci di checklist non verificabili; codice cambiato dopo lo ship gate (`check-shipped` exit 2 → rilanciare `devflow.test` + `devflow.ship`).
 
@@ -814,11 +830,13 @@ flowchart TD
 ### Agenti, script, adapter, routing
 
 - **Agenti:** `pr-risk-assessor` (Step 5b; `haiku` se il tipo primario è solo `docs`/`tests`, altrimenti `sonnet`; senza subagent → valutazione inline da `.devflow-risk.json`). La skill resta nel contesto dell'orchestratore anche in run mode.
-- **Script:** `skills/devflow-pr/scripts/open-pr.sh commit|push|open|finalize`; `devflow-state.sh base | check-shipped | resolve | set plan pr-opened | set task done | product-status | feedback`; `verify-stamp.sh run lint|analyze|test|build`; `pr-risk.sh`; `gh pr comment | edit --add-label | merge --auto`.
+- **Script:** `skills/devflow-pr/scripts/open-pr.sh commit|push|open|finalize|host|number|labels|automerge|comment|review-comment`; `devflow-state.sh base | check-shipped | resolve | set plan pr-opened | set task done | product-status | feedback`; `verify-stamp.sh run lint|analyze|test|build`; `pr-risk.sh`; `gh pr comment | edit --add-label | merge --auto`.
+- **GitHub o GitLab ([ADR 0048](../adr/0048-connectors-by-category.md), `~~vcs`):** `open-pr.sh host` sceglie l'host da `DEVFLOW_VCS`, da `## Connectors` → `vcs` o dal remote `origin`; `open` crea la PR (`gh pr create`) o la MR (`glab mr create --yes`), e `number`, `labels`, `automerge` (`gh pr merge --auto` / `glab mr merge --auto-merge`) e `comment` (`gh pr comment` / `glab mr note`) rendono lo Step 5b uguale sui due host. Senza CLI (Standalone) si pusha e si stampa l'URL di confronto.
+- **File di istruzione per agenti:** `pr-risk.sh` tratta come area critica (`core`, tag `agent-instructions`) e mai auto-mergiabile ogni diff sui path di `agent_instruction_paths` nella policy (default in `templates/devflow/references/risk-policy.default.json`: constitution, config, playbook e risk policy di DevFlow, i file AGENTS/CLAUDE/GEMINI, le cartelle di configurazione degli agenti come .claude e .agents, le istruzioni di Cursor e Copilot, la configurazione MCP e gli hook git come Husky, pre-commit e lefthook): il rischio sale almeno a `normal`.
 - **Policy di rischio (ADR 0037/0040):** label attive di default; automerge nativo solo per classe `low` non alzata, `score <= max_score` (default 15), tipi ⊆ `allowed_types` (default `["docs", "tests", "ui"]`, `ui` limitato a ≤ 50 righe non-core) e zero veti; `+10` di penalità se `test-author` ha registrato `barrier_reads`. `gh pr merge` senza `--auto` è bloccato da `pre-bash-destructive-guard.sh`.
 - **Adapter:** `adapters/<stack>/steps/pr.md` (comandi pre-push, voci della checklist PR).
 - **Routing:** fine pipeline.
 
 ### Reference caricate
 
-`skills/devflow-pr/references/{commit-types,ui-screenshots,anti-patterns}.md`, `skills/devflow-pr/assets/{pr-title.txt,pr-body-template.md}`; globali: `adapter-resolution.md`, `risk-policy.default.json`, `state-machine.md` (Checkpoint/Handoff file).
+`skills/devflow-pr/references/{commit-types,ui-screenshots,anti-patterns}.md`, `skills/devflow-pr/assets/{pr-title.txt,pr-body-template.md}`; globali: `adapter-resolution.md`, `risk-policy.default.json`, `checkpoint-file.md`, `handoff-file.md`.

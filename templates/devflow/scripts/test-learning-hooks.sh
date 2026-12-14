@@ -4,6 +4,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOOKS_DIR="$(dirname "$SCRIPT_DIR")/hooks"
+. "$HOOKS_DIR/tests/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ORIG_DIR="$PWD"
@@ -60,6 +61,7 @@ assert_yaml_field() {
 setup() {
   T=$(mktemp -d)
   cd "$T" || { echo "ERROR: cd to tmpdir failed"; exit 1; }
+  df_fixture_project "$T"
 }
 
 teardown() {

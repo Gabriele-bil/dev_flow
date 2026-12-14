@@ -130,8 +130,11 @@ flowchart TD
 
 ### Dettaglio dei punti chiave
 
+- **Step 8 — run non presidiati:** se il team pensa di usare `devflow.run`/`devflow.auto`, una riga suggerisce `bash-allowlist` in `## Commands` e `sandbox.enabled` di Claude Code (`references/run-mode.md` → Unattended shell); setup non scrive mai quell'impostazione.
+- **Step 8 — LSP:** su Claude Code, se l'`ADAPTER.md` nomina un plugin di language server (`typescript-lsp@claude-plugins-official` per Angular, NestJS e Next.js) non ancora installato, la notifica finale aggiunge una riga con `/plugin install`.
+- **Fase 0a/0b (interattivo, `references/customizer.md`):** una tabella "procurati questi mentre preparo" con le sole credenziali che il progetto userà (`gh`/`glab` loggati, MCP del tracker, credenziali E2E come nomi di variabili), controllate con i comandi di stato e mai chieste o scritte in chat; poi, se ci sono MCP di conoscenza connessi (Slack, Notion, Confluence, tracker), poche ricerche in sola lettura precompilano convenzioni di branch, stati del board, comandi e termini di dominio, l'utente conferma e risponde solo a ciò che manca, e si chiude con un riepilogo per fonte. `devflow.init` fa gli stessi due passaggi.
 - **Step 0 — Modalità:** `devflow/config.md` con `**Layout version:** 3` → *Refresh*; config `< 3` o file legacy (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `CLAUDE.md`, `GEMINI.md`, .devflow/config.md) → *Migration* (`skills/devflow-setup/references/migration.md`: conferma unica, preview completa, `git mv`, rewrite dei link, rimozione di `CLAUDE.md`/`GEMINI.md`; rifiuto → STOP); nessuno dei due → *Fresh install*. In run mode la migrazione è sempre un hard stop.
-- **Step 1 — `config.md`:** `## Commands` da `adapters/<stack>/steps/setup.md` → **Setup: config commands**, più default opzionali `## Risk policy` / `## Sessions` / `## Docs` (`CHANGELOG.md` → `off` se rileva release-please/`.changeset`/`.releaserc*`).
+- **Step 1 — `config.md`:** `## Commands` da `adapters/<stack>/steps/setup.md` → **Setup: config commands**, più default opzionali `## Risk policy` / `## Sessions` / `## Docs` (`CHANGELOG.md` → `off` se rileva release-please/`.changeset`/`.releaserc*`). La sezione `## Connectors` (`tracker`, `vcs`: `auto`; `chat`, `monitoring`: `none`) dice quali connettori usare (`references/connectors.md`, ADR 0048): `auto` li rileva, `none` lavora Standalone senza sondare.
 - **Step 1 — Rilevamento stack (single app):** `pubspec.yaml` → `flutter`; `angular.json` o `analog`/`@angular/core` in `package.json` → `angular`; `next.config.{js,mjs,ts}` o `next` in `package.json` → `nextjs`; `nest-cli.json` o `@nestjs/core` → `nestjs`.
 - **Monorepo:** le app sono **dichiarate esplicitamente dall'utente** (kebab-case + path relativo); mai auto-scan dell'albero. Si costruisce una lista di tuple `(app, adapter, adapter_root)` e gli Step 2–7c si ripetono per app.
 - **Step 3 — Questionario:** sempre eseguito, anche se i valori sono inferibili. Preferire `AskUserQuestion` / `ask_question` per scelte strutturate; domande brevi in chat per testo libero. In monorepo i campi di prodotto (`project-name`, `product-domain`, `target-users`, `primary-outcome`, righe feature) sono chiesti una volta, quelli adapter-scoped (`layer-order`, `layer-N-*`, `naming-conventions`, `import-conventions`, `key-decisions`, `format-cmd`, `analyze-cmd`, `test-cmd`, `pattern-1/2`) una volta per app.
@@ -159,6 +162,7 @@ flowchart TD
 | `@devflow/config.md` | **scritto** (sovrascritto) | 1 |
 | `@devflow/adapters/<adapter>/ADAPTER.md`, `adapters/<stack>/steps/setup.md` | letti | 2 |
 | `@devflow/references/project-layout.md`, `skills/devflow-setup/references/migration.md` | letti (rilevamento/migrazione) | 0 |
+| `skills/devflow-setup/references/{monorepo,codebase-scan,design-context}.md` | letti solo nei rami che li richiedono (monorepo, scan del codice allo Step 3b, contesto di design allo Step 7d): il body di `SKILL.md` tiene il percorso principale e li instrada (T1) | 1–7d |
 | file legacy v2 (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, .devflow/config.md) | **spostati** con `git mv` (solo Migration mode) | 0 |
 | `@devflow/adapters/<adapter>/templates/*.template.md` oppure `skills/devflow-setup/assets/*.template.md` (`AGENTS`, `ARCHITECTURE`, `REGISTRY`, `PRODUCT`, `CONSTITUTION`) | letti | 2 |
 | sorgenti del progetto (feature dir + 5–10 file) | letti | 3b |
@@ -559,7 +563,7 @@ flowchart TD
     S2 --> S3["Step 3 - Grafo dipendenze<br/>(tabella + ASCII, dependency-dag.md)"]
     S3 --> S4["Step 4 - Marca [parallel-safe]<br/>(default no)"]
     S4 --> S5["Step 5 - Context brief autosufficiente per step"]
-    S5 --> S6["Step 6 - Dispatch plan-reviewer<br/>(mode blueprint, model opus, draft inline)"]
+    S5 --> S6["Step 6 - Dispatch plan-reviewer<br/>(mode blueprint, model opus,<br/>draft inline in &lt;draft_plan&gt;)"]
     S6 --> S6R{"PLAN REVIEW<br/>(senza subagent: inline)"}
     S6R -- "LGTM" --> S7
     S6R -- "solo minor" --> S6M["Fix inline, annotati in ## Review notes"] --> S7
@@ -575,6 +579,7 @@ flowchart TD
 - **Step 2 — Regole di decomposizione:** ogni step è un incremento testabile e mergeabile, possiede un set di file delimitato, titolo `[NNN] Title`; granularità min = un'unità logica, max = PR revisionabile in < 2 ore; **contracts first** (contratti condivisi da ≥2 step in uno step bloccante dedicato); **lane ownership** (`lane: <name>`, step concorrenti mai su directory sovrapposte).
 - **Step 4 — Parallelizzabile se:** nessun blocker non mergiato, nessuno step concorrente tocca gli stessi file, nessuno step concorrente cambia contratti condivisi.
 - **Step 5 — Campi del brief:** Objective, Why now, State of codebase at start, Lane & Owned paths (+ `Out of scope:`), Files to touch (`create`/`modify`/`delete`), Acceptance criteria (2–5 + comando di verifica), Blockers, Parallel-safe & Route (`[route: light | mid | strong]`).
+- **Step 6 — Dispatch:** la bozza passa inline dentro `<draft_plan>`, con il materiale in alto e la richiesta in fondo (`references/untrusted-content.md`).
 - **Step 6 — Assi `blueprint` del plan-reviewer:** Missing dependencies, Wrong parallelization, Incomplete briefs, Scope inflation, Sequencing risk, Naming. Output `PLAN REVIEW: <LGTM | ISSUES> · C critical · M major · m minor`; `LGTM` solo con zero critical e zero major; ogni critical/major ha citazione verificabile.
 
 ```mermaid

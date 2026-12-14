@@ -26,15 +26,15 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Core skills | 24 | `templates/devflow/skills/devflow-*` |
 | Stack adapters | 4 | `templates/devflow/adapters/<stack>/` |
 | Adapter skills (stack + common) | 39 | `templates/devflow/adapters/*/skills/*` |
-| Agents | 11 | `templates/devflow/agents/` |
-| Hook scripts | 26 | `templates/devflow/hooks/*.sh` |
-| Hook handlers in `hooks.json` | 34 | `templates/devflow/hooks/hooks.json` |
+| Agents | 13 | `templates/devflow/agents/` |
+| Hook scripts | 27 | `templates/devflow/hooks/*.sh` |
+| Hook handlers in `hooks.json` | 35 | `templates/devflow/hooks/hooks.json` |
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
-| Hook test suites | 25 | `templates/devflow/hooks/tests/` |
-| Shared references | 21 | `templates/devflow/references/` |
-| Shared scripts (excl. tests) | 24 | `templates/devflow/scripts/` |
+| Hook test suites | 27 | `templates/devflow/hooks/tests/` |
+| Shared references | 29 | `templates/devflow/references/` |
+| Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 43 | `docs/adr/` |
+| Plugin ADRs | 50 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti

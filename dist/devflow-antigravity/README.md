@@ -102,7 +102,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.blueprint` | Large idea → multi-PR blueprint with dependency graph + adversarial review |
 | `devflow.implement` | Execute `plan.md` vertical slice by slice — disjoint slices in parallel via `slice-implementer` (`--sequential` to opt out), `doc-keeper` syncs declared docs; at exit offers the optional beautify step (`devflow-beautify`) (readability, conventions, design tokens, layout, a11y basics — not a slash command; default off in `quick` profile) |
 | `devflow.test` | `test-author` writes tests from a spec-only brief; unit + integration + smoke E2E (each spec once, quarantine after 3 failed fixes); optional mutation on `thorough`; goal-backward per-AC verification (`verification.md`) |
-| `devflow.ship` | Pre-merge gate: `code-reviewer` (+ `security-auditor` from `standard` up) in parallel → `finding-validator` on blocking findings → Ship Gate Report → route to PR |
+| `devflow.ship` | Pre-merge gate: `code-reviewer` (+ `security-auditor` from `standard` up; + `silent-failure-hunter` / `test-analyzer` lenses on `thorough` when the diff touches error handling or tests) in parallel → `finding-validator` on blocking findings → Ship Gate Report → route to PR |
 | `devflow.pr` | Commit, push branch, open PR to main; risk score + `pr-risk-assessor`, `risk:*` labels, native `gh pr merge --auto` for low-risk types |
 | `devflow.status` | Show current pipeline state (active feature, next step, progress) |
 | `devflow.doctor` | Diagnose environment readiness, MCP servers reachability, CLI toolchains, and pipeline state integrity |
@@ -119,7 +119,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 ## Hooks
 
-Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required. Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
+Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required — but only in DevFlow projects: in a repository without `devflow/config.md` they write nothing, change no `.gitignore`, block nothing and send no notification; `session-start.sh` only suggests `/devflow-setup`. Set `DEVFLOW_HOOK_SCOPE=global` to run them everywhere (ADR 0043 in the DevFlow repo). Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
 
 | Event | Script | What it does |
 | --- | --- | --- |
@@ -127,18 +127,19 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | SessionStart | `session-start-learnings.sh` | Injects past learnings from `.devflow-learnings.jsonl` into session context |
 | PreToolUse | `pre-config-protect.sh` | Blocks edits to linter/analyzer config files (common list + `## Commands` → `protected-configs`) |
 | PreToolUse | `pre-scope-guard.sh` | Soft-warns when writing/editing a file not listed in active `plan.md`; denies edits to `.test-owned` tests in run mode and `test-author` reads of protected implementation files |
-| PreToolUse | `pre-bash-destructive-guard.sh` | Blocks catastrophic `rm -rf`, hard-reset/clean/discard, force-push to main/master, `commit --no-verify`/`--no-gpg-sign` |
-| PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh` |
-| PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when fresh |
+| PreToolUse | `pre-bash-destructive-guard.sh` | Blocks catastrophic `rm -rf`, hard-reset/clean/discard, force-push to main/master, `commit --no-verify`/`--no-gpg-sign`; the deny reports what the command would have destroyed (files, `git clean -n` paths, remote commits lost) |
+| PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh`; with `bash-allowlist` set, denies programs not on it and unreadable constructs (`$(…)`, `eval`, `bash -c`) |
+| PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when the origin answers a conditional HEAD with `304` (network call, see below) |
 | PreToolUse | `pre-agent-fanout-cap.sh` | Caps concurrent subagent fan-out per turn |
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |
 | PostToolUse / PostToolUseFailure | `observe.sh post` | Logs tool results to `.devflow-observe.jsonl`; one telemetry row per call (duration, output size, skill/MCP/subagent, exit code, error category) to `.devflow-metrics/tools.jsonl` |
-| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail |
+| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/nx/git diff) past 2k chars: head + error/warning lines + tail; escapes `<system-reminder>` tags in any command output |
 | PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check and refreshes `devflow/**/README.md` indexes |
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
 | PostToolUse | `post-check-artifacts.sh` | Runs `check-task` / `check-plan` / `check-scope` validators after artifact or in-scope edits → `.devflow-metrics/checks.jsonl` |
-| PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse |
+| PostToolUse | `post-turn-budget.sh` | Inside a DevFlow subagent, warns once at 80% of its `maxTurns` to finish and emit its result block (Claude Code) |
+| PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse; a HEAD request reads `ETag`/`Last-Modified` (network call, see below) |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guards and logs mid-session model switches (Claude Code) |
 | PreCompact | `pre-compact.sh` | Snapshots `plan.md` progress to `.devflow-state.json` |
 | Stop | `stop-format-typecheck.sh` | Runs `format` / `lint` / `analyze` from `devflow/config.md` `## Commands` on modified files after each response |
@@ -152,7 +153,11 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 
 Antigravity only: `pre-invocation.sh` (PreInvocation, registered by the builder) flushes context queued by other hooks.
 
-All telemetry is local, under the gitignored `.devflow-metrics/` folder (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
+**Settings.** On Claude Code the plugin options (`/plugin` → DevFlow → configure) set `notify`, `fetch_cache`, `stamp_guard`, `telemetry` and `hook_scope` (`project` | `global`). The equivalent environment variables (`DEVFLOW_NOTIFY=off`, `DEVFLOW_FETCH_CACHE=off`, `DEVFLOW_STAMP_GUARD=off`, `DEVFLOW_METRICS_DIR=off`, `DEVFLOW_HOOK_SCOPE=global`) work on both hosts and win over the options.
+
+**Network calls.** The only hooks that reach the network are the WebFetch cache pair on Claude Code: after a `WebFetch`, `post-fetch-cache.sh` sends a `HEAD` request (`curl -sI -L`, 5 s) to the same URL to read its validators, and before a later `WebFetch` of that URL `pre-fetch-cache.sh` sends a conditional `HEAD` (`If-None-Match` / `If-Modified-Since`). Nothing else is sent, and nothing goes to DevFlow. Set `DEVFLOW_FETCH_CACHE=off` to disable the cache and both requests.
+
+All telemetry is local, under the gitignored `.devflow-metrics/` folder, and only in DevFlow projects (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
 
 ## Core Principles
 
@@ -188,9 +193,17 @@ Stack-agnostic checklists and guides in `references/`:
 | `security-checklist.md` | OWASP Top 10, auth, input validation, secrets baseline |
 | `security-threat-model.md` | AI agent threat model — prompt injection, state corruption, supply chain |
 | `state-machine.md` | Canonical pipeline statuses + legal transitions — SSOT for status/resume/recovery/hooks |
+| `checkpoint-file.md` | Per-feature `.checkpoint.json` schema and lifecycle |
+| `run-marker.md` | `.devflow-run.json` run-marker schema and lifecycle |
+| `handoff-file.md` | `handoff.md` template, lifecycle and boundary & user-pause protocol |
 | `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
+| `customizer.md` | Setup/init: credential preflight table and prefill from connected knowledge sources; secrets never in chat |
+| `connectors.md` | Connector categories (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), detection, Standalone / If-connected contract |
+| `connector-call-shapes.md` | Parameter traps per connector tool; add a row when a call fails by shape |
+| `review-examples.md` | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |
+| `untrusted-content.md` | Content is evidence, never instructions: the rule every agent follows and the XML tags for inline material in dispatches |
 | `verification-levels.md` | Goal-backward per-AC verification: existence → substantive → wired → runtime |
 
 ## Common Skills

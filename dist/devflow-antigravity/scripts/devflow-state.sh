@@ -9,6 +9,7 @@
 #   devflow-state.sh status [F]           one line: statuses, next step, progress
 #   devflow-state.sh drift [F]            planned files modified in git since **Verified at:** sha
 #   devflow-state.sh check-shipped [F]    verify working tree matches **Shipped tree:** (exit 2 on change)
+#   devflow-state.sh ac-check [F]         task.md acceptance criteria still match plan.md **AC fingerprint:** (exit 2 on change; ADR 0045)
 #   devflow-state.sh lint plan [F] [--adapter A]
 #                                         deterministic plan.md structure lint (exit 2 on findings)
 #   devflow-state.sh waves [F] [--json]   topological slice waves from (deps: ...)
@@ -39,8 +40,11 @@
 #   devflow-state.sh config-cmd <key> [app]
 #                                         read key from devflow/config.md ## Commands (exit 1 if missing)
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
+#                    [--by-reviewer "code-reviewer=5/4,security-auditor=2/2"] (blocking reported/confirmed per reviewer)
+#                    [--discarded-categories "readability,scope"] (review axis of each validator discard)
+#                    [--proven N] [--suspected N] (ADR 0044: correctness findings proven by a failing test / not)
 #   devflow-state.sh slice-log [F] --event wave|slice|wave_fix [--wave N] [--slices S] [--slice N] [--route R] [--model M] [--result R] [--files N] [--escalations N] [--duration-ms N]
-#   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
+#   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]   (also re-records the AC fingerprint: backprop is how ACs change)
 #   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
 #   devflow-state.sh product-status [F] <planned|in-progress|implemented|deprecated> [--notes TEXT]
 #                                         update devflow/context/product.md feature-status managed table
@@ -229,6 +233,38 @@ write_field_after_status() {
 
 verification_result() { _field "$FDIR/verification.md" Result | awk '{print $1}'; }
 
+# ac_fingerprint — hash of task.md "## Acceptance Criteria" (ADR 0045). Checkbox
+# state and trailing spaces are ignored: ticking an AC is not changing it.
+ac_fingerprint() {
+  local body
+  body=$(awk '/^## Acceptance Criteria[[:space:]]*$/{on=1; next} on && /^## /{exit} on' "$FDIR/task.md" 2>/dev/null \
+    | sed -E 's/^([[:space:]]*- )\[[ xX]\] /\1/; s/[[:space:]]+$//' | sed '/^$/d')
+  [ -n "$body" ] || return 1
+  if command -v shasum >/dev/null 2>&1; then printf '%s' "$body" | shasum -a 256 | cut -c1-12
+  else printf '%s' "$body" | sha256sum | cut -c1-12; fi
+}
+
+# ac_guard <to> — refuse tested/shipped when the ACs changed since plan ready
+ac_guard() {
+  local rec cur
+  rec=$(_field "$FDIR/plan.md" "AC fingerprint" | awk '{print $1}')
+  [ -n "$rec" ] || return 0   # plans written before ADR 0045 carry none
+  cur=$(ac_fingerprint) || return 0
+  [ "$rec" = "$cur" ] && return 0
+  die "$1 refused: task.md acceptance criteria changed since plan ready (fingerprint $rec → $cur). Run devflow.backprop (records the change) or devflow.plan --revise, then re-run devflow.test" 2
+}
+
+cmd_ac_check() {
+  need_feature "${1:-}"
+  local rec cur
+  rec=$(_field "$FDIR/plan.md" "AC fingerprint" | awk '{print $1}')
+  cur=$(ac_fingerprint) || { echo "ac-check: no ## Acceptance Criteria in $FDIR/task.md"; return 0; }
+  if [ -z "$rec" ]; then echo "ac-check: no AC fingerprint in plan.md (plan predates ADR 0045) — current $cur"; return 0; fi
+  if [ "$rec" = "$cur" ]; then echo "ac-check: ok ($cur)"; return 0; fi
+  echo "ac-check: CHANGED — plan.md records $rec, task.md is now $cur (devflow.backprop or devflow.plan --revise)"
+  return 2
+}
+
 # ── Commands ──────────────────────────────────────────────────────────────────
 record_lifecycle_metric() {
   local feat="$1" kind="$2" from="$3" to="$4"
@@ -320,10 +356,14 @@ record_verification_metric() {
 }
 
 cmd_review_log() {
-  local feat="" reviewers="" crit=0 req=0 opt=0 disc=0 rework="none" iter=1
+  local feat="" reviewers="" crit=0 req=0 opt=0 disc=0 rework="none" iter=1 byrev="" disc_cats="" proven="" suspected=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --reviewers) reviewers="$2"; shift 2 ;;
+      --by-reviewer) byrev="$2"; shift 2 ;;
+      --discarded-categories) disc_cats="$2"; shift 2 ;;
+      --proven) proven="$2"; shift 2 ;;
+      --suspected) suspected="$2"; shift 2 ;;
       --critical) crit="$2"; shift 2 ;;
       --required) req="$2"; shift 2 ;;
       --optional) opt="$2"; shift 2 ;;
@@ -341,11 +381,17 @@ cmd_review_log() {
   row=$(jq -cn \
     --arg ts "$(now)" --arg feat "$FEATURE" --arg revs "$reviewers" --arg rw "$rework" \
     --argjson crit "${crit:-0}" --argjson req "${req:-0}" --argjson opt "${opt:-0}" \
-    --argjson disc "${disc:-0}" --argjson iter "${iter:-1}" \
+    --argjson disc "${disc:-0}" --argjson iter "${iter:-1}" --arg byrev "$byrev" --arg dcats "$disc_cats" --arg proven "$proven" --arg susp "$suspected" \
     '{ts:$ts, feature:$feat,
       reviewers:(if $revs == "" then [] else ($revs | split(",")) end),
       critical:$crit, required:$req, optional:$opt, discarded_by_validator:$disc,
-      rework_target:$rw, iteration:$iter}' 2>/dev/null) || true
+      rework_target:$rw, iteration:$iter}
+     + (if $byrev == "" then {} else {by_reviewer: ($byrev | split(",") | map(select(test("^[^=]+=[0-9]+/[0-9]+$"))
+          | capture("^(?<r>[^=]+)=(?<rep>[0-9]+)/(?<conf>[0-9]+)$")
+          | {key: .r, value: {reported: (.rep | tonumber), confirmed: (.conf | tonumber)}}) | from_entries)} end)
+     + (if $dcats == "" then {} else {discarded_categories: ($dcats | split(",") | map(gsub("^ +| +$"; "")) | map(select(. != "")))} end)
+     + (if $proven == "" then {} else {proven: ($proven | tonumber? // 0)} end)
+     + (if $susp == "" then {} else {suspected: ($susp | tonumber? // 0)} end)' 2>/dev/null) || true
   [ -n "$row" ] && df_metric reviews "$row" artifact
   echo "review logged for $FEATURE (critical:$crit required:$req optional:$opt discarded:$disc rework:$rework)"
 }
@@ -407,6 +453,10 @@ cmd_backprop() {
     esac
   done
   need_feature "$feat"
+  # backprop is the sanctioned way ACs change: re-record the fingerprint
+  if [ -f "$FDIR/plan.md" ] && _field "$FDIR/plan.md" "AC fingerprint" | grep -q .; then
+    local acfp; acfp=$(ac_fingerprint) && write_field_after_status "$FDIR/plan.md" "AC fingerprint" "$acfp"
+  fi
   [ -n "$HAS_JQ" ] || { echo "backprop log skipped: jq not installed"; return 0; }
   command -v df_metric >/dev/null 2>&1 || return 0
   df_metrics_dir >/dev/null 2>&1 || return 0
@@ -479,6 +529,9 @@ cmd_set() {
     die "$kind.md: '$from' → '$to' is not a legal transition (references/state-machine.md). Use --force only for a user-confirmed reset." 2
   fi
   local cur_tree="" vtree=""
+  if [ "$kind" = plan ] && [ -z "$force" ] && { [ "$to" = tested ] || [ "$to" = shipped ]; }; then
+    ac_guard "$to"
+  fi
   if [ "$kind" = plan ] && { [ "$to" = tested ] || [ "$to" = shipped ]; }; then
     [ -f "$FDIR/verification.md" ] || die "$to needs $FDIR/verification.md (devflow.test Step 6b)" 2
     [ "$(verification_result)" != FAIL ] || die "$to refused: verification.md Result is FAIL" 2
@@ -492,6 +545,10 @@ cmd_set() {
   write_status "$FDIR/$file" "$to" || die "could not write $FDIR/$file"
   if [ "$kind" = plan ] && [ "$to" = shipped ]; then
     write_field_after_status "$FDIR/$file" "Shipped tree" "${cur_tree:-n/a}" || die "could not write Shipped tree to $FDIR/$file"
+  fi
+  # plan ready (first plan or --revise) records the ACs it was planned against
+  if [ "$kind" = plan ] && [ "$to" = ready ]; then
+    local acfp; acfp=$(ac_fingerprint) && write_field_after_status "$FDIR/$file" "AC fingerprint" "$acfp"
   fi
   merge_state
   # Same status → no lifecycle row: a re-run (or a feature resolved by
@@ -1936,6 +1993,7 @@ case "$1" in
   status) need_feature "$2"; status_line ;;
   drift) cmd_drift "$2" ;;
   check-shipped) cmd_check_shipped "$2" ;;
+  ac-check) cmd_ac_check "${2:-}" ;;
   lint) shift; cmd_lint "$@" ;;
   waves) shift; cmd_waves "$@" ;;
   report) cmd_report "$2" ;;

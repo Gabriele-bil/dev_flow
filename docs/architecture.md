@@ -2,6 +2,9 @@
 covers:
   - templates/devflow/hooks/hooks.json
   - templates/devflow/references/state-machine.md
+  - templates/devflow/references/checkpoint-file.md
+  - templates/devflow/references/run-marker.md
+  - templates/devflow/references/handoff-file.md
   - templates/devflow/references/escalation-ladder.md
   - templates/devflow/references/verification-levels.md
   - templates/devflow/adapters/ADAPTER.schema.md
@@ -69,9 +72,9 @@ Every feature lives in `devflow/features/NNN_name/`:
 | `.devflow-test-brief.md` · `.test-owned` | test (`test-brief.sh`) | Spec-only brief for `test-author`; list of test files implement `--fix` must not edit ([ADR 0034](adr/0034-test-author-separation.md)) |
 | `docs-proposals.md` | implement Step 7c (`doc-keeper`) | Out-of-map documentation proposals, surfaced in the PR body |
 
-Project-level files written by the pipeline: `devflow/playbook.md` (AI anti-patterns `AP-NNN`, [ADR 0036](adr/0036-ai-anti-pattern-playbook.md)), `devflow/test-quarantine.md` (E2E specs still failing after 3 fixes, [ADR 0039](adr/0039-e2e-run-once-quarantine-after-three-fixes.md)), `devflow/docs-audit.md` (`devflow.docs audit`), `devflow/risk-policy.json` (optional override of `references/risk-policy.default.json`).
+Project-level files written by the pipeline: `devflow/follow-ups.md` (deferred work, one `FU-NNN` per entry, written only through `scripts/follow-ups.sh`, [ADR 0049](adr/0049-follow-ups-registry.md)), `devflow/rules/*.md` (project guard rules, [ADR 0046](adr/0046-project-guard-rules-in-devflow-rules.md)), `devflow/playbook.md` (AI anti-patterns `AP-NNN`, [ADR 0036](adr/0036-ai-anti-pattern-playbook.md)), `devflow/test-quarantine.md` (E2E specs still failing after 3 fixes, [ADR 0039](adr/0039-e2e-run-once-quarantine-after-three-fixes.md)), `devflow/docs-audit.md` (`devflow.docs audit`), `devflow/risk-policy.json` (optional override of `references/risk-policy.default.json`).
 
-**`plan.md` is the authoritative state.** `.devflow-state.json` at the consumer root is a derived cache written by hooks and by skills at step boundaries. Statuses and legal transitions are defined once in [`references/state-machine.md`](../templates/devflow/references/state-machine.md):
+**`plan.md` is the authoritative state.** `.devflow-state.json` at the consumer root is a derived cache written by hooks and by skills at step boundaries. Statuses and legal transitions are defined once in [`references/state-machine.md`](../templates/devflow/references/state-machine.md); the per-feature checkpoint, the run marker and the session handoff have their own contracts in [`checkpoint-file.md`](../templates/devflow/references/checkpoint-file.md), [`run-marker.md`](../templates/devflow/references/run-marker.md) and [`handoff-file.md`](../templates/devflow/references/handoff-file.md), so a step loads only the one it needs:
 
 ```text
 task.md: draft → done          (legacy `clarified` still read)
@@ -80,7 +83,7 @@ plan.md: ready → implementing → implemented → [beautified] → tested → 
          implemented+ → implementing (implement --fix) · implemented+ → ready (plan --revise, user-confirmed)
 ```
 
-`tested` and `shipped` are refused by `devflow-state.sh set plan` unless `verification.md` has zero FAIL verdicts and its `**Tree:**` matches the current tree ([ADR 0005](adr/0005-verification-and-ship-bound-to-tree-hash.md)).
+`tested` and `shipped` are refused by `devflow-state.sh set plan` unless `verification.md` has zero FAIL verdicts and its `**Tree:**` matches the current tree ([ADR 0005](adr/0005-verification-and-ship-bound-to-tree-hash.md)). They are also refused when `task.md`'s acceptance criteria no longer match the `**AC fingerprint:**` recorded at `plan ready` ([ADR 0045](adr/0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md)); `devflow.backprop` and `plan --revise` re-record it.
 
 Failure handling is a single bounded ladder ([`references/escalation-ladder.md`](../templates/devflow/references/escalation-ladder.md)): 3 retries → debug mode (max 2 hypotheses) → re-approach the plan → decompose the slice → block with a structured stuck-report.
 
@@ -99,7 +102,7 @@ Forward-looking and goal-backward checks are deliberately separate:
 
 ## Hook map
 
-Hooks are automation the agent doesn't have to remember. All in `templates/devflow/hooks/`, registered in `hooks.json`:
+Hooks are automation the agent doesn't have to remember. All in `templates/devflow/hooks/`, registered in `hooks.json`. They act only in DevFlow projects ([ADR 0043](adr/0043-hooks-act-only-in-devflow-projects.md)): without `devflow/config.md` in the workspace every hook exits through `df_read_input`, except the one-line `/devflow.setup` hint from `session-start.sh`; `DEVFLOW_HOOK_SCOPE=global` opts back in.
 
 | Event | Hook | Role |
 | --- | --- | --- |
@@ -112,9 +115,10 @@ Hooks are automation the agent doesn't have to remember. All in `templates/devfl
 | PreToolUse / PostToolUse / PostToolUseFailure | `observe.sh` | Tool-call log (`.devflow-observe.jsonl`: edited and read paths, Bash commands), retry-loop detection, tool-call telemetry (durations, exit codes, error categories) |
 | PostToolUse | `post-bash-output-filter.sh` · `post-edit-accumulate.sh` · `post-edit-instinct-context.sh` · `post-task-create.sh` | Compress verbose CLI output, track modified files (+ refresh indexes and board), inject matching instincts and playbook rules, maintain feature-number counter & feature lifecycle start |
 | PostToolUse | `post-check-artifacts.sh` | Run deterministic `check-task` / `check-plan` / `check-scope` validators after `task.md`, `plan.md` or in-scope source edits → `.devflow-metrics/checks.jsonl` |
+| PostToolUse | `post-turn-budget.sh` | Inside a DevFlow subagent, warns once at 80% of the agent's `maxTurns` to wrap up and emit its result block (Claude Code only) |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guard and audit mid-session model switches |
 | PreCompact | `pre-compact.sh` | Snapshot plan progress → `.devflow-state.json` + resume reminder |
-| Stop | `stop-format-typecheck.sh` · `stop-debug-check.sh` · `stop-notify.sh` · `stop-learn-distill.sh` · `stop-metrics.sh` | Format/lint/analyze and debug-print scan from `devflow/config.md` `## Commands`, notification, churn-based learning distillation, per-turn token/cost/timing telemetry |
+| Stop | `stop-format-typecheck.sh` · `stop-debug-check.sh` · `stop-notify.sh` · `stop-learn-distill.sh` · `stop-metrics.sh` | Format/lint/analyze (asyncRewake on Claude Code: wakes the model only on issues, ADR 0047) and debug-print scan from `devflow/config.md` `## Commands`, notification, churn-based learning distillation, per-turn token/cost/timing telemetry |
 | Stop | `stop-handoff-state.sh` | Fallback: refresh `handoff.md` `## State` after a state change, never overwriting a newer narrative handoff |
 | Lifecycle events | `metrics-collect.sh` · `devflow-state.sh` | Session, prompt, compaction, subagent telemetry, feature funnel completion, and workflow feedback (`.devflow-metrics/`) |
 | PreInvocation (Antigravity only) | `pre-invocation.sh` | Flush context queued by other hooks into the next turn (registered by `build-antigravity.sh`, not in `hooks.json`) |
@@ -143,6 +147,8 @@ dist/devflow-antigravity/   ← Antigravity CLI build output, committed
 scripts/build-plugin.sh     ← manifest-driven build for Claude Code / Antigravity CLI
 ```
 
+`build-plugin.sh` reads `templates/devflow/manifest.json` (identity, description, optional `marketplace` block for `displayName` / `category` / `tags`, and the Claude Code plugin options in `userConfig`) and writes `plugin.json` for both hosts plus `.claude-plugin/marketplace.json` (with its `$schema`). Runtime scripts that skills call at plugin level (`templates/devflow/scripts/`, e.g. `devflow-state.sh`, `verify-stamp.sh`, `vcs.sh`) are copied into `dist/devflow/scripts/`; a script a skill references but the build does not ship fails the build.
+
 Quality tooling on the plugin itself:
 
 | Check | Command |
@@ -158,3 +164,4 @@ Quality tooling on the plugin itself:
 | Trigger routing + description collisions (Tier-2 evals) | `bash templates/devflow/scripts/run-evals.sh` |
 | Hook behavioral tests | `bash templates/devflow/scripts/run-hook-tests.sh` |
 | Rebuild | `bash scripts/build-plugin.sh` |
+| Anthropic directory policy self-scan (advisory, uses tokens) | `bash scripts/policy-scan.sh` |

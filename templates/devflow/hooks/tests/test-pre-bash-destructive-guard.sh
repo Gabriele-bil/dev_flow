@@ -6,6 +6,10 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-bash-destructive-guard.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
+GUARD_WS=$(mktemp -d); df_fixture_project "$GUARD_WS"
+trap 'rm -rf "$GUARD_WS"' EXIT
+export DEVFLOW_WORKSPACE="$GUARD_WS"
 PASS=0
 FAIL=0
 ERRORS=()
@@ -119,6 +123,47 @@ out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "empty stdin allowed" pass || assert "empty stdin allowed" fail
 out=$(printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "missing command allowed" pass || assert "missing command allowed" fail
+
+echo "--- T5c: glab mr merge without --auto-merge blocked (ADR 0037, P2-2) ---"
+expect_block "glab mr merge"                  "glab mr merge 12 --squash"
+expect_allow "glab mr merge --auto-merge"     "glab mr merge 12 --auto-merge --squash --yes"
+expect_allow "glab mr view"                   "glab mr view 12"
+
+echo "--- T7: deny messages measure the impact (P2-7) ---"
+IMP=$(mktemp -d)
+(cd "$IMP" && git init -q -b main && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init \
+  && printf 'a\n' > a.txt && printf 'b\n' > b.txt && git add . && git -c user.name=t -c user.email=t@t commit -qm files \
+  && printf 'changed\n' >> a.txt && printf 'changed\n' >> b.txt && touch new1.tmp new2.tmp)
+df_fixture_project "$IMP"
+reason() { jq -cn --arg c "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c}}' \
+  | DEVFLOW_WORKSPACE="$IMP" DEVFLOW_CURRENT_BRANCH="${2:-}" bash "$HOOK" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecisionReason // empty'; }
+R=$(reason "git reset --hard")
+grep -qF "It would have discarded: 2 modified/staged file(s)" <<<"$R" && assert "reset --hard: modified files counted" pass || assert "reset --hard impact ($R)" fail
+grep -qF "2 files changed" <<<"$R" && assert "reset --hard: shortstat included" pass || assert "reset --hard shortstat ($R)" fail
+grep -qF "Do not retry it" <<<"$R" && assert "deny ends with do-not-retry" pass || assert "do-not-retry ($R)" fail
+R=$(reason "git clean -fd")
+grep -qE "It would have deleted [0-9]+ untracked path" <<<"$R" && grep -qF "new1.tmp" <<<"$R" && assert "clean -fd: dry-run with same flags lists paths" pass || assert "clean impact ($R)" fail
+R=$(reason "git push --force origin main" main)
+grep -qE "origin/main (could not be compared|.*commit)" <<<"$R" && assert "force push: remote comparison reported" pass || assert "force push impact ($R)" fail
+[ -f "$IMP/a.txt" ] && grep -q changed "$IMP/a.txt" && assert "probes changed nothing" pass || assert "probes modified the tree" fail
+rm -rf "$IMP"
+
+echo "--- T8: project rules in devflow/rules/*.md (P2-11) ---"
+RW=$(mktemp -d); df_fixture_project "$RW"; mkdir -p "$RW/devflow/rules"
+printf -- '---\nevent: bash\npattern: "prisma migrate reset"\naction: block\n---\nResets the shared dev database. Use prisma migrate dev.\n' > "$RW/devflow/rules/no-db-reset.md"
+printf -- '---\nevent: bash\npattern: "npm install"\naction: warn\n---\nThis repo uses pnpm.\n' > "$RW/devflow/rules/use-pnpm.md"
+printf -- '---\nevent: bash\npattern: "echo"\naction: block\nenabled: false\n---\nDisabled.\n' > "$RW/devflow/rules/off.md"
+rr() { jq -cn --arg c "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c}}' | DEVFLOW_WORKSPACE="$RW" bash "$HOOK" 2>/dev/null; }
+O=$(rr "npx prisma migrate reset --force")
+jq -e '.hookSpecificOutput.permissionDecision == "deny" and (.hookSpecificOutput.permissionDecisionReason | test("no-db-reset.md"))' <<<"$O" >/dev/null 2>&1 \
+  && assert "block rule denies with its file and message" pass || assert "block rule ($O)" fail
+O=$(rr "npm install lodash")
+jq -e '.hookSpecificOutput.additionalContext | test("uses pnpm")' <<<"$O" >/dev/null 2>&1 && assert "warn rule adds context, no deny" pass || assert "warn rule ($O)" fail
+[ -z "$(rr 'echo hi')" ] && assert "enabled: false rule ignored" pass || assert "disabled rule fired" fail
+O=$(rr "npm install x && git reset --hard")
+[ "$(printf '%s' "$O" | jq -s 'length')" = "1" ] && jq -e '(.hookSpecificOutput.permissionDecisionReason | test("reset --hard")) and (.hookSpecificOutput.permissionDecisionReason | test("uses pnpm"))' <<<"$O" >/dev/null 2>&1 \
+  && assert "warn + built-in block → one JSON, warning inside the deny" pass || assert "warn+block ($O)" fail
+rm -rf "$RW"
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
