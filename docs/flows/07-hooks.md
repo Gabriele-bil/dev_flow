@@ -272,6 +272,8 @@ flowchart TD
 ```
 
 #### `pre-bash-destructive-guard.sh` — **guard bloccante**
+- **Impatto misurato:** prima di negare, il messaggio riporta cosa il comando avrebbe distrutto, con sonde in sola lettura limitate a 2 s ciascuna (`timeout`, `gtimeout` o `perl alarm`): per `reset --hard` e checkout/restore il numero di file modificati e lo `git diff HEAD --shortstat`; per `git clean -f` l'output di `git clean -n` con gli stessi flag (fino a 5 path); per il force push i commit di `origin/<branch>` che HEAD non contiene. Il messaggio chiude con "Do not retry it, or a variant of it, unless the user asks you to."
+- **Fast path:** ogni regola richiede la parola `rm`, `git` o `gh`; un comando che non ne contiene nessuna esce subito dopo `df_read_input`, senza la normalizzazione (≈ 21 ms invece di ≈ 54 ms per chiamata, misurati su macOS).
 - **Matcher**: `Bash` (agy: `run_command`).
 - **R**: `DF_CMD`; `git branch --show-current` (oppure `DEVFLOW_CURRENT_BRANCH`).
 - **Normalizzazione**: toglie le virgolette e le opzioni globali di git (`-C`, `-c`, `--no-pager`, `--git-dir`, `--work-tree`), poi spezza il comando in segmenti su `; && || | &`. Esiste anche una variante con le stringhe quotate sostituite da `Q`, usata per non leggere come flag il testo dei messaggi di commit.

@@ -124,6 +124,25 @@ out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 out=$(printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "missing command allowed" pass || assert "missing command allowed" fail
 
+echo "--- T7: deny messages measure the impact (P2-7) ---"
+IMP=$(mktemp -d)
+(cd "$IMP" && git init -q -b main && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init \
+  && printf 'a\n' > a.txt && printf 'b\n' > b.txt && git add . && git -c user.name=t -c user.email=t@t commit -qm files \
+  && printf 'changed\n' >> a.txt && printf 'changed\n' >> b.txt && touch new1.tmp new2.tmp)
+df_fixture_project "$IMP"
+reason() { jq -cn --arg c "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c}}' \
+  | DEVFLOW_WORKSPACE="$IMP" DEVFLOW_CURRENT_BRANCH="${2:-}" bash "$HOOK" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecisionReason // empty'; }
+R=$(reason "git reset --hard")
+grep -qF "It would have discarded: 2 modified/staged file(s)" <<<"$R" && assert "reset --hard: modified files counted" pass || assert "reset --hard impact ($R)" fail
+grep -qF "2 files changed" <<<"$R" && assert "reset --hard: shortstat included" pass || assert "reset --hard shortstat ($R)" fail
+grep -qF "Do not retry it" <<<"$R" && assert "deny ends with do-not-retry" pass || assert "do-not-retry ($R)" fail
+R=$(reason "git clean -fd")
+grep -qE "It would have deleted [0-9]+ untracked path" <<<"$R" && grep -qF "new1.tmp" <<<"$R" && assert "clean -fd: dry-run with same flags lists paths" pass || assert "clean impact ($R)" fail
+R=$(reason "git push --force origin main" main)
+grep -qE "origin/main (could not be compared|.*commit)" <<<"$R" && assert "force push: remote comparison reported" pass || assert "force push impact ($R)" fail
+[ -f "$IMP/a.txt" ] && grep -q changed "$IMP/a.txt" && assert "probes changed nothing" pass || assert "probes modified the tree" fail
+rm -rf "$IMP"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 if [ ${#ERRORS[@]} -gt 0 ]; then
