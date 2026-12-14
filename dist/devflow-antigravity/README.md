@@ -119,7 +119,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 ## Hooks
 
-Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required. Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
+Hook registrations (`hooks/hooks.json`) activate automatically — no user invocation required — but only in DevFlow projects: in a repository without `devflow/config.md` they write nothing, change no `.gitignore`, block nothing and send no notification; `session-start.sh` only suggests `/devflow-setup`. Set `DEVFLOW_HOOK_SCOPE=global` to run them everywhere (ADR 0043 in the DevFlow repo). Behavioral tests: `hooks/tests/`, run via `scripts/run-hook-tests.sh`.
 
 | Event | Script | What it does |
 | --- | --- | --- |
@@ -129,16 +129,16 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PreToolUse | `pre-scope-guard.sh` | Soft-warns when writing/editing a file not listed in active `plan.md`; denies edits to `.test-owned` tests in run mode and `test-author` reads of protected implementation files |
 | PreToolUse | `pre-bash-destructive-guard.sh` | Blocks catastrophic `rm -rf`, hard-reset/clean/discard, force-push to main/master, `commit --no-verify`/`--no-gpg-sign` |
 | PreToolUse | `pre-bash-stamp-guard.sh` | Run mode only: denies test/lint/analyze/format/e2e/build commands not wrapped by `verify-stamp.sh` |
-| PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when fresh |
+| PreToolUse | `pre-fetch-cache.sh` | Serves cached `WebFetch` responses when the origin answers a conditional HEAD with `304` (network call, see below) |
 | PreToolUse | `pre-agent-fanout-cap.sh` | Caps concurrent subagent fan-out per turn |
 | PreToolUse | `observe.sh pre` | Logs tool calls to `.devflow-observe.jsonl`; marks tool-call start for timing |
 | PostToolUse / PostToolUseFailure | `observe.sh post` | Logs tool results to `.devflow-observe.jsonl`; one telemetry row per call (duration, output size, skill/MCP/subagent, exit code, error category) to `.devflow-metrics/tools.jsonl` |
-| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail |
+| PostToolUse | `post-bash-output-filter.sh` | Compresses verbose adapter command output (flutter/dart/pnpm/ng/git diff) past 2k chars: head + error/warning lines + tail; escapes `<system-reminder>` tags in any command output |
 | PostToolUse | `post-edit-accumulate.sh` | Tracks modified files for batch format check and refreshes `devflow/**/README.md` indexes |
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
 | PostToolUse | `post-check-artifacts.sh` | Runs `check-task` / `check-plan` / `check-scope` validators after artifact or in-scope edits → `.devflow-metrics/checks.jsonl` |
-| PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse |
+| PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse; a HEAD request reads `ETag`/`Last-Modified` (network call, see below) |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guards and logs mid-session model switches (Claude Code) |
 | PreCompact | `pre-compact.sh` | Snapshots `plan.md` progress to `.devflow-state.json` |
 | Stop | `stop-format-typecheck.sh` | Runs `format` / `lint` / `analyze` from `devflow/config.md` `## Commands` on modified files after each response |
@@ -152,7 +152,9 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 
 Antigravity only: `pre-invocation.sh` (PreInvocation, registered by the builder) flushes context queued by other hooks.
 
-All telemetry is local, under the gitignored `.devflow-metrics/` folder (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
+**Network calls.** The only hooks that reach the network are the WebFetch cache pair on Claude Code: after a `WebFetch`, `post-fetch-cache.sh` sends a `HEAD` request (`curl -sI -L`, 5 s) to the same URL to read its validators, and before a later `WebFetch` of that URL `pre-fetch-cache.sh` sends a conditional `HEAD` (`If-None-Match` / `If-Modified-Since`). Nothing else is sent, and nothing goes to DevFlow. Set `DEVFLOW_FETCH_CACHE=off` to disable the cache and both requests.
+
+All telemetry is local, under the gitignored `.devflow-metrics/` folder, and only in DevFlow projects (`DEVFLOW_METRICS_DIR=off` disables it). Schema: `skills/devflow-metrics/references/telemetry-schema.md`; dashboard: `devflow.metrics`.
 
 ## Core Principles
 

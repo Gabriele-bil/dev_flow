@@ -5,12 +5,17 @@
 # revalidate on the next fetch. Entries without a validator are not cached
 # (can't safely revalidate later).
 #
+# Network: sends one HEAD request (curl -sI -L) to the fetched URL to read its
+# validators. Disclosed in the plugin description and README;
+# DEVFLOW_FETCH_CACHE=off turns the cache (and every curl) off.
+#
 # Dependencies: jq, curl, shasum (or sha256sum).
 
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$HOOK_DIR/lib/payload.sh"
 
 df_read_input || exit 0
+[ "${DEVFLOW_FETCH_CACHE:-on}" = "off" ] && exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || exit 0
 
@@ -82,7 +87,7 @@ if jq -n \
   --arg last_modified "$LAST_MOD" \
   --arg content "$CONTENT" \
   --argjson fetched_at "$NOW" \
-  '{url:$url,prompt:$prompt,etag:$etag,last_modified:$last_modified,content:$content,fetched_at:$fetched_at}' \
+  "$DF_JQ_NEUTRALIZE"'{url:$url,prompt:$prompt,etag:$etag,last_modified:$last_modified,content:($content | neutralize),fetched_at:$fetched_at}' \
   > "$TMP" 2>/dev/null
 then
   mv "$TMP" "$CACHE_FILE" 2>/dev/null || rm -f "$TMP" 2>/dev/null

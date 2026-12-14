@@ -16,6 +16,10 @@ META_SKILL="${DEVFLOW_META_SKILL:-$PLUGIN_ROOT/references/orientation.md}"
 . "$SCRIPT_DIR/lib/payload.sh"
 . "$SCRIPT_DIR/lib/emit.sh"
 
+# The one hook allowed outside a DevFlow project (ADR 0043): it may only print
+# the setup pointer below and must never write a file.
+# shellcheck disable=SC2034  # read by df_read_input
+DF_ALLOW_UNCONFIGURED=1
 if ! df_read_input; then
   # No jq: plain stdout is still added as context on SessionStart (Claude Code)
   echo "dev-flow: jq required for session-start hook but not found. Install jq (brew install jq) to enable pipeline orientation. Skills remain available individually."

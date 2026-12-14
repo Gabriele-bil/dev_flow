@@ -30,11 +30,11 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Hook scripts | 26 | `templates/devflow/hooks/*.sh` |
 | Hook handlers in `hooks.json` | 34 | `templates/devflow/hooks/hooks.json` |
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
-| Hook test suites | 25 | `templates/devflow/hooks/tests/` |
+| Hook test suites | 26 | `templates/devflow/hooks/tests/` |
 | Shared references | 21 | `templates/devflow/references/` |
 | Shared scripts (excl. tests) | 24 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 43 | `docs/adr/` |
+| Plugin ADRs | 44 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti

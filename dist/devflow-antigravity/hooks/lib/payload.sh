@@ -21,7 +21,12 @@
 #   Telemetry: DF_CALL_ID (tool_use_id, or conversationId-stepIdx on agy)
 #   DF_AGENT_TYPE (set when a subagent made the call) DF_SKILL DF_SUBAGENT_TYPE DF_MCP_SERVER
 #   DF_RESPONSE_CHARS (size of the tool output fed back to the model)
+#   DF_HOOK_INPUT=1 (marks hook context for df_may_write)
 # Returns 1 when jq is missing — callers exit 0 (fail-open).
+# Returns 3 outside a DevFlow project (ADR 0043): no devflow/config.md in
+# DF_WORKSPACE. The payload is parsed first, so DF_* are still set; callers
+# exit 0. DEVFLOW_HOOK_SCOPE=global (user opt-in) or DF_ALLOW_UNCONFIGURED=1
+# (set by a hook that must run anywhere, e.g. session-start.sh) disables it.
 
 df_read_input() {
   DF_RAW="$(cat 2>/dev/null || true)"
@@ -32,6 +37,7 @@ df_read_input() {
   DF_ERROR_RAW="" DF_EXIT_CODE=""
   DF_HOOK_START_MS="" DF_HOOK_NAME="" _DF_PROFILING_DONE=0
   local cwd_in="" event_in="" agy_shape=""
+  DF_HOOK_INPUT=1
 
   command -v jq >/dev/null 2>&1 || return 1
 
@@ -108,12 +114,42 @@ df_read_input() {
   DF_WORKSPACE="$(cd "$base" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null || (cd "$base" 2>/dev/null && pwd))"
   [ -n "$DF_WORKSPACE" ] || DF_WORKSPACE="$PWD"
   cd "$DF_WORKSPACE" 2>/dev/null || true
+  if [ "${DF_ALLOW_UNCONFIGURED:-}" != "1" ] && ! df_in_devflow_project; then
+    return 3
+  fi
   if [ "${DEVFLOW_HOOK_PROFILE:-0}" = "1" ]; then
     DF_HOOK_START_MS=$(df_now_ms 2>/dev/null || echo "")
     DF_HOOK_NAME="${DEVFLOW_HOOK_NAME:-$(basename "$0" 2>/dev/null || echo hook)}"
     trap 'df_profile_hook_exit' EXIT
   fi
   return 0
+}
+
+# df_in_devflow_project — true when DF_WORKSPACE is a DevFlow project (it has
+# devflow/config.md) or DEVFLOW_HOOK_SCOPE=global.
+df_in_devflow_project() {
+  [ "${DEVFLOW_HOOK_SCOPE:-project}" = "global" ] && return 0
+  [ -n "${DF_WORKSPACE:-}" ] && [ -f "$DF_WORKSPACE/devflow/config.md" ]
+}
+
+# df_may_write — second line of defence for df_gitignore / df_metrics_dir: a
+# hook (it called df_read_input) writes only inside a DevFlow project, even when
+# it set DF_ALLOW_UNCONFIGURED. Skill scripts that source this file without
+# df_read_input are run by DevFlow skills on purpose and are not gated.
+df_may_write() {
+  [ "${DF_HOOK_INPUT:-}" = "1" ] || return 0
+  df_in_devflow_project
+}
+
+# DF_JQ_NEUTRALIZE — jq definition `neutralize`: escapes host control tags in
+# tool output so text fetched or printed by a tool cannot pose as a harness
+# message (<system-reminder> → <\system-reminder>, closing tag likewise).
+# Usage: jq "$DF_JQ_NEUTRALIZE"' .text | neutralize'
+DF_JQ_NEUTRALIZE='def neutralize: if type == "string" then gsub("<(?<c>/?)(?<t>system-reminder)"; "<\\\(.c)\(.t)"; "i") else . end;'
+
+# df_has_control_tag <text> — true when <text> contains a host control tag.
+df_has_control_tag() {
+  printf '%s' "$1" | grep -qiE '</?system-reminder' 2>/dev/null
 }
 
 # df_rel_path <path> — path relative to DF_WORKSPACE (unchanged if outside).
@@ -189,9 +225,11 @@ df_rotate() {
 }
 
 # df_gitignore <entry...> — append runtime artefacts to the workspace
-# .gitignore (only when one exists and the entry is missing).
+# .gitignore (only when one exists and the entry is missing; hooks only inside
+# a DevFlow project, see df_may_write).
 df_gitignore() {
   local gi="$DF_WORKSPACE/.gitignore" e
+  df_may_write || return 0
   [ -f "$gi" ] || return 0
   for e in "$@"; do
     grep -qxF "$e" "$gi" 2>/dev/null || printf '%s\n' "$e" >> "$gi" 2>/dev/null || true
@@ -222,10 +260,12 @@ df_generated_pathspecs() {
 # DEVFLOW_METRICS_DIR=<path> relocates it, =off disables all telemetry.
 
 # df_metrics_dir — sets DF_METRICS_DIR, creating the folder on first use.
-# Returns 1 when telemetry is off or the folder cannot be created.
+# Returns 1 when telemetry is off, the folder cannot be created, or a hook
+# runs outside a DevFlow project (df_may_write).
 df_metrics_dir() {
   DF_METRICS_DIR="${DEVFLOW_METRICS_DIR:-$DF_WORKSPACE/.devflow-metrics}"
   [ "$DF_METRICS_DIR" = "off" ] && return 1
+  df_may_write || return 1
   if [ ! -d "$DF_METRICS_DIR" ]; then
     # mkdir (not -p) is the race winner: only one concurrent hook migrates
     mkdir -p "$(dirname "$DF_METRICS_DIR")" 2>/dev/null || return 1

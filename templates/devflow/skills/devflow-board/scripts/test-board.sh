@@ -10,6 +10,7 @@ PLUGIN_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 BOARD_SH="$SCRIPT_DIR/board.sh"
 TEMPLATE_HTML="$PLUGIN_ROOT/skills/devflow-board/assets/board-template.html"
 HOOKS_DIR="$PLUGIN_ROOT/hooks"
+. "$HOOKS_DIR/tests/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 
 PASS=0
 FAIL=0
@@ -196,6 +197,7 @@ cat > "$T/devflow/features/004_notifications/task.md" <<'MD'
 **Branch:** feat/004_notifications
 MD
 HOOK_PAYLOAD=$(jq -cn --arg fp "$T/devflow/features/004_notifications/task.md" '{tool_use:{name:"Write",input:{file_path:$fp}}}')
+df_fixture_project "$T"  # hooks act only in a DevFlow project
 (cd "$T" && printf '%s' "$HOOK_PAYLOAD" | bash "$HOOKS_DIR/post-task-create.sh")
 assert_equals "T4a: post-task-create.sh auto-synced TASK-004 into board-data.json" "$(jq -r '.project.total_tasks' "$DATA")" "4"
 assert_equals "T4b: post-task-create.sh recorded initial task timing entry" "$(jq -r 'select(.active_feature=="004_notifications") | .command' "$T/.devflow-metrics/timings.jsonl")" "task"

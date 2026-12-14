@@ -6,6 +6,7 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-agent-fanout-cap.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
@@ -20,6 +21,7 @@ assert() {
 }
 
 TMPDIR="$(mktemp -d)"
+df_fixture_project "$TMPDIR"
 trap 'rm -rf "$TMPDIR"' EXIT
 export DEVFLOW_FANOUT_STATE_FILE="$TMPDIR/.devflow-fanout-state.json"
 export DEVFLOW_MAX_FANOUT=5

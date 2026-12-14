@@ -6,6 +6,7 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/post-edit-instinct-context.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 SKIP=0
@@ -25,6 +26,7 @@ skip() {
 }
 
 TMPDIR="$(mktemp -d)"
+df_fixture_project "$TMPDIR"
 trap 'rm -rf "$TMPDIR"' EXIT
 export CLAUDE_PROJECT_DIR="$TMPDIR"
 
@@ -133,6 +135,7 @@ out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 
 echo "--- T8: playbook.md rules surface without .devflow-instincts.yaml and once per session ---"
 PB_TMP=$(mktemp -d)
+df_fixture_project "$PB_TMP"
 mkdir -p "$PB_TMP/devflow"
 cat > "$PB_TMP/devflow/playbook.md" <<'EOF'
 ---
@@ -165,6 +168,7 @@ if ! command -v yq >/dev/null 2>&1; then
   skip "yq not installed — shared-store merge needs yq"
 else
   SH_TMP=$(mktemp -d)
+  df_fixture_project "$SH_TMP"
   cat > "$SH_TMP/.devflow-instincts.shared.yaml" <<'EOF'
 instincts:
   - id: team-only

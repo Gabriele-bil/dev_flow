@@ -6,7 +6,9 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-bash-stamp-guard.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 WS="$(mktemp -d)"
+df_fixture_project "$WS"
 trap 'rm -rf "$WS"' EXIT
 PASS=0
 FAIL=0

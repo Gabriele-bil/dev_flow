@@ -6,11 +6,12 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-config-protect.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
 
-WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P)
+WS=$(mktemp -d); WS=$(cd "$WS" && pwd -P); df_fixture_project "$WS"
 trap 'rm -rf "$WS"' EXIT
 
 assert() {
@@ -50,7 +51,7 @@ expect_allow() {
 echo "=== test-pre-config-protect.sh ==="
 echo ""
 
-echo "--- T1: common protected configs blocked without config.md ---"
+echo "--- T1: common protected configs blocked with a config.md without ## Commands ---"
 expect_block ".editorconfig"           ".editorconfig"
 expect_block "biome.json"              "biome.json"
 expect_block ".prettierrc"             ".prettierrc"
@@ -58,8 +59,8 @@ expect_block ".prettierrc.json"        ".prettierrc.json"
 expect_block "prettier.config.js"      "prettier.config.js"
 
 echo "--- T2: stack configs skipped when ## Commands / protected-configs absent (ADR 0024) ---"
-expect_allow "tsconfig.json without config.md"         "tsconfig.json"
-expect_allow "analysis_options.yaml without config.md" "analysis_options.yaml"
+expect_allow "tsconfig.json without protected-configs"         "tsconfig.json"
+expect_allow "analysis_options.yaml without protected-configs" "analysis_options.yaml"
 
 echo "--- T3: Flutter config.md protects analysis_options.yaml ---"
 mkdir -p "$WS/devflow"

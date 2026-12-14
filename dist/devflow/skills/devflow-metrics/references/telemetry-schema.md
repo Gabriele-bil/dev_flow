@@ -1,6 +1,6 @@
 # devflow-metrics — local telemetry schema
 
-All telemetry lives in `.devflow-metrics/` at the workspace root. It is local only: hooks append JSONL rows, nothing is sent anywhere, and the folder is gitignored (`devflow.init`, `devflow.setup` and the first hook write add `.devflow-metrics/` to `.gitignore`; `devflow.doctor --fix` repairs a missing entry).
+All telemetry lives in `.devflow-metrics/` at the workspace root. It is local only: hooks append JSONL rows, nothing is sent anywhere, and the folder is gitignored (`devflow.init`, `devflow.setup` and the first hook write add `.devflow-metrics/` to `.gitignore`; `devflow.doctor --fix` repairs a missing entry). Telemetry is written only in DevFlow projects: without `devflow/config.md` in the workspace no hook creates the folder (ADR 0043 in the DevFlow repo; `DEVFLOW_HOOK_SCOPE=global` opts back in).
 
 | Variable | Effect |
 | --- | --- |

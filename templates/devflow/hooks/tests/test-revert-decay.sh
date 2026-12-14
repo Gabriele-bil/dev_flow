@@ -7,6 +7,7 @@
 set -euo pipefail
 
 HOOKS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+. "$HOOKS_DIR/tests/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 OBSERVE="$HOOKS_DIR/observe.sh"
 DISTILL="$HOOKS_DIR/stop-learn-distill.sh"
 PASS=0
@@ -23,7 +24,9 @@ assert() {
 }
 
 tmpdir() {
-  mktemp -d 2>/dev/null || mktemp -d -t devflow-test
+  local d; d=$(mktemp -d 2>/dev/null || mktemp -d -t devflow-test)
+  df_fixture_project "$d"
+  printf '%s\n' "$d"
 }
 
 # Log N pre/post Edit events for a file (simulates churn), plus optionally a

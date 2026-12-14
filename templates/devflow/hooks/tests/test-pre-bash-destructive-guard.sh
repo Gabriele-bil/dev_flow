@@ -6,6 +6,10 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/pre-bash-destructive-guard.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
+GUARD_WS=$(mktemp -d); df_fixture_project "$GUARD_WS"
+trap 'rm -rf "$GUARD_WS"' EXIT
+export DEVFLOW_WORKSPACE="$GUARD_WS"
 PASS=0
 FAIL=0
 ERRORS=()

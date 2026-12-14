@@ -1,6 +1,6 @@
 # 0043 — Hooks act only in DevFlow projects
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Area:** hooks
 - **Deciders:** maintainers
@@ -12,7 +12,7 @@
   - `stop-notify.sh` shows a macOS notification after every turn.
   - `pre-bash-destructive-guard.sh` applies DevFlow workflow rules (for example `gh pr merge` without `--auto`).
   - Anthropic's directory policy (policy prompt in the `anthropics/claude-plugins-official` repository, file .github/policy/prompt.md) fails a plugin whose `PreToolUse` / `PostToolUse` / `UserPromptSubmit` hooks run without a project-relevance gate (`has_broad_scope_hooks`).
-- **Enforced by:** `pending: test-project-gate.sh` (new, in `templates/devflow/hooks/tests/`) — runs every command registered in `hooks/hooks.json` (and the generated Antigravity `hooks.json`) in a plain git repository that has a `.gitignore`, and asserts that no file is created, `.gitignore` is unchanged, no tool call is blocked, and stdout is empty except for the `session-start.sh` setup hint
+- **Enforced by:** `templates/devflow/hooks/tests/test-project-gate.sh` — runs every command registered in `hooks/hooks.json` (and the generated Antigravity `hooks.json`) in a plain git repository that has a `.gitignore`, and asserts that no file is created, `.gitignore` is unchanged, no tool call is blocked, no notification or `curl` call is made, and stdout is empty except for the `session-start.sh` setup hint
 
 ## Context
 
@@ -29,7 +29,7 @@ ADR 0013 (async vs sync) and ADR 0014 (local-only telemetry) assume the hooks ru
 
 1. **One gate in the shared library, opt-out per hook.**
    - `df_read_input` returns non-zero when `$DF_WORKSPACE/devflow/config.md` is missing, so every hook exits through its existing `df_read_input || exit 0`. A hook that must also run outside a project sets `DF_ALLOW_UNCONFIGURED=1` before the call.
-   - `df_gitignore` and `df_metrics_dir` refuse to act outside a project as a second line of defence.
+   - `df_gitignore` and `df_metrics_dir` refuse to act outside a project as a second line of defence (`df_may_write`). The check applies only after `df_read_input` (hook context), so it also covers a hook with `DF_ALLOW_UNCONFIGURED=1`, while skill scripts that source `payload.sh` without `df_read_input` (`devflow-state.sh`, `verify-stamp.sh`, `pr-risk.sh`) keep working when a skill runs them, for example during `devflow.init` before `devflow/config.md` exists.
    - `DEVFLOW_HOOK_SCOPE=global` restores today's behavior on purpose.
    - Limitation: the project root must be the git top level, or `DEVFLOW_WORKSPACE` must point at it, which is already true for consumer layout v3 (ADR 0029).
 2. **A check at the top of each hook.** Same behavior, but 27 copies, and a new hook without the check slips through until a test catches it. Rejected in favor of one central gate.
@@ -49,16 +49,3 @@ A DevFlow hook acts only when the workspace contains `devflow/config.md`, enforc
 - **Both hosts.** Claude Code and Antigravity (`workspacePaths[0]`, ADR 0026) resolve `DF_WORKSPACE` the same way, so one gate covers both. ADR 0042 is unaffected.
 - **Not covered here.** The undisclosed `curl` inside DevFlow projects is a separate decision (disclosure plus opt-out, `IMPROVEMENTS.md` P0-2).
 - **Accepted trade-off.** A nested DevFlow root below the git top level is not detected unless `DEVFLOW_WORKSPACE` is set, and repositories that do not use DevFlow lose the destructive-command guard unless the user opts into global scope.
-
-## Implementation
-
-Documentation was updated ahead of the code and has to land in the same PR: `templates/devflow/CONTRIBUTING.md` (Adding Hooks), `templates/devflow/README.md`, `templates/devflow/skills/devflow-metrics/references/telemetry-schema.md`, `docs/flows/07-hooks.md`, `docs/architecture.md`. Remaining changes:
-
-- `templates/devflow/hooks/lib/payload.sh`:
-  - `df_read_input` returns 3 when `DEVFLOW_HOOK_SCOPE` is not `global`, `DF_ALLOW_UNCONFIGURED` is unset and `$DF_WORKSPACE/devflow/config.md` is missing. The return code is set after `DF_*` parsing, so the stdin payload is always consumed.
-  - Add `df_in_devflow_project`.
-  - Guard `df_gitignore` and `df_metrics_dir` with it.
-- `templates/devflow/hooks/session-start.sh`: set `DF_ALLOW_UNCONFIGURED=1`; on the unconfigured path emit only the setup hint and skip every metrics or state write.
-- `templates/devflow/hooks/stop-notify.sh`: replace `df_read_input || cat >/dev/null` with `df_read_input || exit 0`.
-- New `test-project-gate.sh` in `templates/devflow/hooks/tests/`, plus a fixture helper creating `devflow/config.md` (`**Layout version:** 3`). Update the existing hook tests that lack the fixture.
-- Rebuild with `bash scripts/build-plugin.sh`. Then run `run-hook-tests.sh`, `shellcheck -S warning` on the changed scripts, `check-doc-impact.sh`, and `validate-adrs.sh`. Set the status to `Accepted`, replace `pending:` with the test path, and remove this section.

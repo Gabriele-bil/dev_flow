@@ -19,6 +19,9 @@
 # threshold check above (a short "all passed" run still gets recorded). Read by
 # devflow.test Step 3-6 as a structured signal instead of re-deriving pass/fail
 # counts from raw scrollback.
+# Control tags: output of ANY command that contains <system-reminder> (e.g. a
+# file or web page planted to pose as a harness message) is always rewritten
+# with the tag escaped (DF_JQ_NEUTRALIZE in lib/payload.sh), filtered or not.
 
 # ── Thresholds (single place — override via env) ─────────────────────────────
 THRESHOLD_CHARS="${DEVFLOW_FILTER_THRESHOLD:-2000}"  # below this: no filtering
@@ -35,7 +38,30 @@ df_read_input || exit 0
 [ "$DF_TOOL" = "shell" ] || exit 0
 RAW="$DF_RAW"
 CMD="$DF_CMD"
-[ -z "$CMD" ] && exit 0
+
+# emit_neutralized — original Bash output with control tags escaped, shape kept.
+emit_neutralized() {
+  printf '%s' "$RAW" | jq "$DF_JQ_NEUTRALIZE"' (.tool_response // .tool_result // "") as $r | {
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      updatedToolOutput: {
+        stdout: ((if ($r | type) == "string" then $r
+                  elif ($r | type) == "object" then ($r.stdout // $r.output // "")
+                  else "" end) | neutralize),
+        stderr: ((($r | objects | .stderr) // "") | neutralize),
+        interrupted: (($r | objects | .interrupted) // false),
+        isImage: false
+      }
+    }
+  }' 2>/dev/null
+}
+HAS_TAG=0
+df_has_control_tag "$RAW" && HAS_TAG=1
+
+if [ -z "$CMD" ]; then
+  [ "$HAS_TAG" -eq 1 ] && emit_neutralized
+  exit 0
+fi
 
 # Command classes: adapter Implement/Test/PR commands + git diff/log + generic dev tools.
 # Keyed to ADAPTER.md commands: flutter analyze|test|build, dart format|analyze|test,
@@ -48,7 +74,10 @@ printf '%s' "$CMD" | grep -qE "$CLASS_RE" && MATCHED=1
 if [ "$MATCHED" -eq 0 ] && [ -n "${DEVFLOW_FILTER_EXTRA:-}" ]; then
   printf '%s' "$CMD" | grep -qE "$DEVFLOW_FILTER_EXTRA" 2>/dev/null && MATCHED=1
 fi
-[ "$MATCHED" -eq 1 ] || exit 0
+if [ "$MATCHED" -eq 0 ]; then
+  [ "$HAS_TAG" -eq 1 ] && emit_neutralized
+  exit 0
+fi
 
 # Tool output may be a plain string or an object ({stdout, stderr, ...}).
 OUTPUT=$(printf '%s' "$RAW" | jq -r '
@@ -58,7 +87,10 @@ OUTPUT=$(printf '%s' "$RAW" | jq -r '
     ([$r.stdout?, $r.stderr?, $r.output?]
      | map(select(. != null and . != "")) | join("\n"))
   else "" end' 2>/dev/null)
-[ -z "$OUTPUT" ] && exit 0
+if [ -z "$OUTPUT" ]; then
+  [ "$HAS_TAG" -eq 1 ] && emit_neutralized
+  exit 0
+fi
 
 # ── Structured test-summary extraction (runs regardless of threshold) ────────
 SUMMARY_FILE="${DEVFLOW_TEST_SUMMARY:-$DF_WORKSPACE/.devflow-test-summary.json}"
@@ -138,7 +170,10 @@ if [ "$SUMMARY_FILE" != "off" ]; then
 fi
 
 CHARS=${#OUTPUT}
-[ "$CHARS" -le "$THRESHOLD_CHARS" ] && exit 0
+if [ "$CHARS" -le "$THRESHOLD_CHARS" ]; then
+  [ "$HAS_TAG" -eq 1 ] && emit_neutralized
+  exit 0
+fi
 
 TOTAL=$(printf '%s\n' "$OUTPUT" | wc -l | tr -d ' ')
 
@@ -185,11 +220,11 @@ if [ "$STATS_FILE" != "off" ]; then
 fi
 
 # Bash-shaped replacement: filtered text in stdout, interrupted carried over.
-printf '%s' "$RAW" | jq --arg out "$RESULT" '{
+printf '%s' "$RAW" | jq --arg out "$RESULT" "$DF_JQ_NEUTRALIZE"'{
   hookSpecificOutput: {
     hookEventName: "PostToolUse",
     updatedToolOutput: {
-      stdout: $out,
+      stdout: ($out | neutralize),
       stderr: "",
       interrupted: ((.tool_response | objects | .interrupted) // false),
       isImage: false

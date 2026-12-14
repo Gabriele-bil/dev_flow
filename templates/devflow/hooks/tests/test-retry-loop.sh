@@ -6,6 +6,7 @@
 set -euo pipefail
 
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/observe.sh"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 PASS=0
 FAIL=0
 ERRORS=()
@@ -13,7 +14,9 @@ ERRORS=()
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 tmpdir() {
-  mktemp -d 2>/dev/null || mktemp -d -t devflow-test
+  local d; d=$(mktemp -d 2>/dev/null || mktemp -d -t devflow-test)
+  df_fixture_project "$d"
+  printf '%s\n' "$d"
 }
 
 # Run observe.sh post in a temp workdir with a pre-populated observe log.

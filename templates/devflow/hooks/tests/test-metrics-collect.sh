@@ -8,6 +8,7 @@
 set -uo pipefail
 
 HOOKS="$(cd "$(dirname "$0")/.." && pwd)"
+. "$(cd "$(dirname "$0")" && pwd)/fixtures/project.sh"  # df_fixture_project (ADR 0043 gate)
 FIX="$HOOKS/tests/fixtures"
 PASS=0
 FAIL=0
@@ -21,6 +22,7 @@ check() { if eval "$2"; then assert "$1" pass; else assert "$1" fail; fi; }
 new_ws() {
   local d; d=$(mktemp -d 2>/dev/null || mktemp -d -t devflow-test)
   (cd "$d" && git init -q && printf 'node_modules/\n' > .gitignore)
+  df_fixture_project "$d"
   printf '%s' "$d"
 }
 fixture() { sed "s#__WS__#$1#g; s#__HOME__#$HOME#g" "$FIX/$2"; }
