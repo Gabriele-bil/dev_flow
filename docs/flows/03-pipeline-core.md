@@ -283,7 +283,7 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 
 ### Reference caricate
 
-`skills/devflow-plan/assets/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/{constitution-gate,planning-rules,anti-patterns}.md`, `skills/devflow-plan/assets/notify-template.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `lead-review.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`, `state-machine.md` (handoff).
+`skills/devflow-plan/assets/plan-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/{constitution-gate,planning-rules,revise-and-run-mode,conditional-steps,anti-patterns}.md`, `skills/devflow-plan/assets/notify-template.md`; globali: `adapter-resolution.md`, `token-economy.md`, `complexity-scoring.md`, `design-skill.md`, `lead-review.md`, `model-selection.md` (tag `[route:]`), `run-mode.md`, `state-machine.md` (handoff).
 
 ---
 
@@ -407,7 +407,7 @@ Codegen/format/analyze: max 3 tentativi materialmente diversi (Level 1) → Leve
 
 ### Reference caricate
 
-`skills/devflow-implement/assets/notify-template.md`, `skills/devflow-implement/assets/registry-update-template.md`, `skills/devflow-implement/references/{context-loading,build-discipline,reentry-and-docs,orchestration,anti-patterns}.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
+`skills/devflow-implement/assets/notify-template.md`, `skills/devflow-implement/assets/registry-update-template.md`, `skills/devflow-implement/references/{context-loading,build-discipline,reentry-and-docs,orchestration,branch-setup,ui-batches,anti-patterns}.md`; globali: `adapter-resolution.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `token-economy.md`, `design-skill.md`, `model-selection.md`, `run-mode.md`.
 
 ---
 
@@ -593,7 +593,7 @@ Profondità per profilo: `quick` → L1–L3; `standard` → L1–L3 + L4 se def
 
 ### Reference caricate
 
-`skills/devflow-test/references/{goal-backward-verification,anti-patterns}.md`, `skills/devflow-test/assets/report-template.md`; globali: `verification-levels.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `complexity-scoring.md`, `token-economy.md`, `testing-patterns.md`, `adapter-resolution.md`, `run-mode.md`.
+`skills/devflow-test/references/{goal-backward-verification,e2e-policy,failure-handling,anti-patterns}.md`, `skills/devflow-test/assets/report-template.md`; globali: `verification-levels.md`, `escalation-ladder.md`, `state-machine.md` (handoff), `complexity-scoring.md`, `token-economy.md`, `testing-patterns.md`, `adapter-resolution.md`, `run-mode.md`.
 
 ---
 

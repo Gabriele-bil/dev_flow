@@ -10,13 +10,7 @@ effort: medium
 
 ## Quick Start
 
-Run `/devflow.implement [optional plan path] [--slice <N>] [--sequential] [--fix <findings|files>]`.
-
-- If an argument is passed, use it as the `plan.md` path
-- `--slice <N>` → **slice-by-slice mode**: implement only `Slice <N>` (after confirming its `deps:` slices are `[done]`), run Step 5–6 checks and slice checkpoint, mark `Slice <N>` entries `[done]`, keep `plan.md` `**Status:** implementing` while `[pending]` slices remain, and stop for human review with a proposed commit subject (never commit automatically during implement)
-- `--sequential` → force classic linear Step 4 even when `waves` has parallel slices
-- `--fix` → **re-entry mode** (see below): targeted fixes only
-- If no argument is passed, resolve feature with `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask)
+`/devflow.implement [optional plan path] [--slice <N>] [--sequential] [--fix <findings|files>]`. Argument → `plan.md` path; none → `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask). Flags → **Situational references**.
 
 ## Purpose
 
@@ -30,170 +24,135 @@ Implement all files in `plan.md` per architecture conventions. Third DevFlow ste
 ## When NOT to Use
 
 - No `plan.md` exists — run `devflow.plan` first
-- The current branch was not created from the base branch (`bash "@devflow/scripts/devflow-state.sh" base`) — switch to it and re-branch before starting
-- There are uncommitted changes unrelated to this feature on the current branch — stash or commit them first
-- Unresolved errors from a previous partial implementation — fix before continuing
+- Branch not from base (`bash "@devflow/scripts/devflow-state.sh" base`) — re-branch first
+- Unrelated uncommitted changes — stash or commit first
+- Unresolved errors from previous partial run — fix first
 
-DevFlow artifacts (e.g. `devflow/features/*/task.md`, `devflow/features/*/plan.md`) are expected and do **not** block this step.
+DevFlow artifacts (`devflow/features/*/task.md`, `plan.md`) do **not** block.
 
 ## Input contract
 
-Before proceeding, verify:
+Any failure → stop, report it, touch no application code:
 
-- [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow.setup`)
+- [ ] `devflow/config.md` has `**Layout version:** 3` (via `adapter-resolution.md`; obsolete → stop, `/devflow.setup`)
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
-- [ ] `plan.md` **Status** ∈ `ready` | `implementing` (`implementing` = resume at first `[pending]` entry) — or any of `implemented` | `beautified` | `tested` | `shipped` **with** `--fix` (re-entry mode)
-- [ ] `plan.md` has a non-empty `## File List` section (at least one `###` file entry)
-- [ ] `plan.md` has a non-empty `## Traceability` table (every `task.md` subtask mapped to a file)
-- [ ] Plan structure clean: `bash "@devflow/scripts/devflow-state.sh" lint plan [NNN]` exits 0
-- [ ] Drift check (`bash "@devflow/scripts/devflow-state.sh" drift`): if planned files changed since `**Verified at:**`, re-verify only those entries (symbol present, contract unchanged) before editing — contradiction routes back to `devflow.plan` (interactive) or adds a `## Decision flags` entry / blocks (run mode per `@devflow/references/run-mode.md`)
+- [ ] `plan.md` **Status** ∈ `ready` | `implementing` (resume at first `[pending]` entry) — or `implemented` | `beautified` | `tested` | `shipped` **with** `--fix`
+- [ ] Non-empty `## File List` (≥1 `###` entry) and `## Traceability` table (every `task.md` subtask mapped to a file)
+- [ ] `bash "@devflow/scripts/devflow-state.sh" lint plan [NNN]` exits 0
+- [ ] Drift check (`bash "@devflow/scripts/devflow-state.sh" drift`): planned files changed since `**Verified at:**` → re-verify only those entries (symbol present, contract unchanged) before editing; contradiction → back to `devflow.plan` (interactive) or `## Decision flags` entry / block (run mode per `@devflow/references/run-mode.md`)
 
-If any item fails → stop, report which check failed, do not touch application code.
+## Situational references
 
-## Input
-
-`devflow/features/[NNN]_[feature-name]/plan.md` — if no arg, resolve feature with `bash "@devflow/scripts/devflow-state.sh" resolve` (exit 1 → ask).
-
-## Re-entry mode (`--fix`)
-
-Targeted rework on explicit findings/paths (from `devflow.ship` Step 4b, `devflow.backprop`, or user). Sets `Status: implementing`, edits only named files (+ callers on contract change), **never** edits `test-author` tests (`.test-owned`, ADR 0034), runs Steps 5–6 (+ delta Step 7c if public contracts changed), and exits via Step 8 (`implemented` → `devflow.test`). Full rules: `references/reentry-and-docs.md`.
+| Situation | Read |
+| --- | --- |
+| `--fix` re-entry (named files only, **never** `test-author` tests, ADR 0034); unconsumed `handoff.md`, resume, `slice_break_files`/`context-pressure`/`user-pause` handoffs; Step 7c | `references/reentry-and-docs.md` |
+| `--slice <N>`, `--sequential`, parallel waves | `references/orchestration.md` |
+| Not on feature branch (Step 3) | `references/branch-setup.md` |
+| `[ui]`-tagged batch | `references/ui-batches.md` |
+| Before code: lazy ladder, `[P]` leaves, `fix/` regression-first | `references/build-discipline.md` |
+| Before Step 4: reuse pre-check, context loading | `references/context-loading.md` |
+| Unsure / retry after failed contract | `references/anti-patterns.md` |
 
 ## Workflow
 
 ### Step 0 - Resolve adapter
 
-Resolve adapter, adapter root, and app working directory per `@devflow/references/adapter-resolution.md` (reads `plan.md`'s `**App:**` field in monorepo mode). Then read `@devflow/adapters/<adapter>/ADAPTER.md` (core: **Technology skills**, **MCP**) plus `@devflow/adapters/<adapter>/steps/implement.md` (skill load matrix, commands, checklist, UI/data rules). Follow those sections for the remainder of this skill.
+Resolve adapter, root, app dir per `@devflow/references/adapter-resolution.md` (monorepo: `plan.md` `**App:**`). Read `@devflow/adapters/<adapter>/ADAPTER.md` (**Technology skills**, **MCP**) + `@devflow/adapters/<adapter>/steps/implement.md` (skill matrix, commands, checklist, rules); follow throughout.
 
 ### Step 1 - Read docs
 
-Always read before starting:
+- `handoff.md` unconsumed (`**Consumed:** —`) → read first, then `handoff consume` per `references/reentry-and-docs.md`
+- `plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`
+- `devflow/playbook.md` exists → `bash "@devflow/scripts/playbook.sh" query --paths <batch File List paths> --step implement --max 5 --feature [NNN]` (slice subagents: `--max 3`); cite applied rules `[playbook:AP-NNN]`
+- `[ui]` batch → `references/ui-batches.md` (`@devflow/references/design-skill.md`)
+- `references/context-loading.md` (≥70% shared candidate stops before coding; index-first per `@devflow/references/token-economy.md`)
 
-- `devflow/features/[NNN]_[feature-name]/handoff.md` (if unconsumed `**Consumed:** —` — read first, load `## Read first` before general reads, honor `## Carry forward`, then `bash "@devflow/scripts/devflow-state.sh" handoff consume [NNN] --via step`)
-- `devflow/features/[NNN]_[feature-name]/plan.md`
-- `devflow/context/constitution.md`
-- `devflow/context/registry.md`
-- If `devflow/playbook.md` exists: run `bash "@devflow/scripts/playbook.sh" query --paths <batch File List paths> --step implement --max 5 --feature [NNN]` (slice subagents: `--max 3`) and cite applied rules as `[playbook:AP-NNN]`
+**Ambiguity:** conflict with code/registry → surface options, never pick silently. Unspecified behavior → repo precedent; none → ask; never invent product rules. **Run mode** (`.devflow-run.json` present): no pause — default + `## Decision flags` entry per `@devflow/references/run-mode.md` → **Decision flags**, continue.
 
-Conditional — current batch touches **File List** entries tagged `[ui]` (set by `devflow.plan`):
-
-- Read `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) for token locations, shared component library, mandatory async/a11y/i18n rules.
-- impeccable design skill available → invoke it per `@devflow/references/design-skill.md` → **Implement brief** (run mode → its **Run mode** section; monorepo → work in `<app-path>` cwd), passing `ui-guidelines.md` constraints; impeccable reads `DESIGN.md` itself
-- Not available → load `DESIGN.md` (monorepo: root `DESIGN.md` + `<app>/DESIGN.md`) alongside `devflow/design/ui-guidelines.md` and `devflow/context/constitution.md`
-
-Read `references/context-loading.md` for reuse pre-check (≥70% shared candidate stops before coding), minimal context loading, index-first exploration (`@devflow/references/token-economy.md`), and adapter `steps/implement.md` skill load matrix.
-
-**Ambiguity:** conflict with code/registry → surface options; do not pick silently. Unspecified behavior → find repo precedent; none found → ask; never invent product rules. **Run mode** (`.devflow-run.json` present): do not pause — default + `## Decision flags` entry per `@devflow/references/run-mode.md` → **Decision flags**, continue; still never invent product rules.
-
-**Large File Lists (>5 files):** emit a 3–5 bullet inline plan aligned with **File List** order before editing. On Antigravity (`update_steps` available), publish slices/steps live and update each from `in_progress` to `done`.
-
-**Long sessions, resume & handoff (ADR 0031):** checkpoint every slice (or every 5 files) with `bash "@devflow/scripts/devflow-state.sh" mark-done <paths...>`; follow `@devflow/references/state-machine.md` and `references/reentry-and-docs.md` for `slice_break_files`, `context-pressure`, and `user-pause` handoffs. Never re-implement `[done]` entries unless asked.
+**>5 files:** 3–5 bullet plan in File List order first (Antigravity: `update_steps` live). Never re-implement `[done]` entries unless asked; handoffs per `@devflow/references/state-machine.md`.
 
 ### Step 2 - MCP usage
 
-Follow the **MCP** section of the active `ADAPTER.md`.
+Follow **MCP** section of active `ADAPTER.md`.
 
 ### Step 3 - Create and switch branch
 
-Verify git branch against `task.md` `**Branch:**` or `.devflow-state.json` (convention: `<type>/<NNN>_<feature-name>`):
-
-- **Already on feature branch**: verify clean/allowed state and proceed directly to Step 4.
-- **On another branch**: switch to feature branch (`git switch <type>/<NNN>_<feature-name>`).
-- **Branch does not exist yet**: classify dirty changes (allowed: feature artifacts; blocking: unrelated app/source/config changes). If blocking changes exist, stop and ask user to stash/commit. Otherwise `bash "@devflow/scripts/devflow-state.sh" branch <type>/<NNN>_<feature-name>` — creates it from `origin/<base>` (base = repo default branch, not a hardcoded `main`). Use `<type>` matching `task.md` (`feat`, `fix`, `chore`, `perf`, or `doc`) and later `devflow.pr`. Its line says when it fell back to `HEAD` — tell the user.
+Verify branch vs `task.md` `**Branch:**` (`<type>/<NNN>_<feature-name>`). On it and clean/allowed → Step 4. Else (switch, create via `bash "@devflow/scripts/devflow-state.sh" branch`, dirty-change classification) → `references/branch-setup.md`.
 
 ### Step 4 - Implement files
 
-Before the first file (Status `ready` only — skip on `implementing` resume and re-entry): save git checkpoint tag (`git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`); `bash "@devflow/scripts/devflow-state.sh" set plan implementing`; `bash "@devflow/scripts/devflow-state.sh" product-status [NNN] in-progress`.
+Status `ready` only (skip on resume / re-entry), before first file: `git tag -f "devflow-checkpoint/$(git branch --show-current 2>/dev/null)/implement" HEAD 2>/dev/null || true`; `bash "@devflow/scripts/devflow-state.sh" set plan implementing`; `bash "@devflow/scripts/devflow-state.sh" product-status [NNN] in-progress`.
 
-**Mode selection (`--slice`, sequential, or wave-orchestrated, ADR 0032):**
-- **Orchestrated DAG mode** (default on `standard`/`thorough` interactive runs when `--sequential`/`--slice` are absent, host supports subagents, and `bash "@devflow/scripts/devflow-state.sh" waves [NNN] --json` has ≥2 slices in at least one wave): follow `references/orchestration.md` — confirm DAG once, implement `Slice 1` in main context, schedule `.ready_slices` via an availability queue (`scheduling: availability` default; `wave` barrier via `## Parallelism`) dispatching `@devflow/agents/slice-implementer.md`, mark each completed slice `[done]` to unlock dependents immediately, run final Step 5–6 checks on drain, and reconcile `DEVIATIONS:`/`FLAGS:`/`REGISTRY:` in the orchestrator.
-- **Sequential mode** (`quick` profile, `--sequential`, unsliced plan, single-slice waves, or host without subagents): implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
+**Mode (ADR 0032):** `--slice`, `--sequential`, or `waves [NNN] --json` with ≥2-slice wave → `references/orchestration.md` → **Mode selection** (orchestrated mode dispatches `@devflow/agents/slice-implementer.md`). Else sequential: File List order; `deps:` slice only after its deps `[done]`.
 
-**Verify-criteria first:** per subtask, before writing code, state the check that proves it done — test name, command, or observable behavior. Implement loop is self-verifying, not clarification-driven. For `fix/` features where `### 001.` is the regression test, enforce observe-fail → fix → observe-pass: run `### 001.` before editing production code — between `bash "@devflow/scripts/devflow-state.sh" red on --test <path>` and `red off` so the expected failure is not counted as a tool error — and confirm it fails **on its assertion** (compile/import/fixture errors do not count; if it passes or cannot fail on the assertion, stop before applying any fix).
+**Verify-criteria first:** per subtask, before code, state the check proving it done (test name, command, observable behavior). `fix/` feature → regression-first per `references/build-discipline.md` (`red on`/`red off`, must fail on assertion).
 
 Each file must:
 
-- Follow architecture and naming conventions from `devflow/context/constitution.md`
-- Reuse existing patterns from `devflow/context/registry.md` where applicable
-- **Shared components first (non-negotiable):** honour Step 1 reuse decisions. Confirm shared folder and `devflow/context/registry.md` were checked before writing any widget, component, or service class; extend or parameterise instead of duplicating. Write new generic elements directly to the shared folder and propose a `devflow/context/registry.md` entry in Step 7.
-- Use relative imports pointing to the nearest barrel file (or the import style mandated by `devflow/context/constitution.md`)
-- Be complete; do not leave placeholder comments such as `// TODO` or `// implement this`
-- **Trace to plan (scope fidelity):** every file and function traces to a **File List** or **Traceability** entry — build only what the acceptance criteria require. Urge to add a "while I'm here" improvement → log it via `devflow.learn`; do not write it
-- **Log deviations at settle time:** the moment a confined deviation from `plan.md` is settled, append `- \`[file]\`: [planned] → [actual] — [reason]` to `plan.md` `## Deviations` immediately (create heading on first entry; cite `[instinct:<id>]` when an injected instinct changed the decision); on resume, a logged deviation outranks the plan text it deviates from. Any **shape-changing** workaround (adds unplanned files/areas, alters a contract later slices/ACs rely on, delivers other than the 4-part brief, or abandons the prescribed approach) → stop immediately and escalate per `@devflow/references/escalation-ladder.md` Level 4/5
-- Satisfy **all implementation rules** in the adapter implement step file (responsive UI, localization, state architecture, accessibility, layout, contracts, data boundaries — load the referenced technology skills from the adapter table when touching those areas)
+- Follow `devflow/context/constitution.md` conventions
+- **Shared components first (non-negotiable):** honour Step 1 reuse decisions; registry + shared folder checked before any widget/component/service; extend or parameterise, never duplicate; new generic elements → shared folder + proposed registry entry (Step 7)
+- Relative imports to nearest barrel (or style mandated by constitution)
+- Complete — no `// TODO` / `// implement this` placeholders
+- **Trace to plan:** every file/function traces to a **File List** or **Traceability** entry; build only what ACs require. "While I'm here" urge → `devflow.learn`, do not write it
+- **Log deviations at settle time:** append `- \`[file]\`: [planned] → [actual] — [reason]` to `plan.md` `## Deviations` immediately (create heading on first entry; cite `[instinct:<id>]` when an injected instinct decided it); on resume a logged deviation outranks plan text. **Shape-changing** workaround (unplanned files/areas, contract later slices/ACs rely on, delivery other than 4-part brief, abandoned approach) → stop, escalate per `@devflow/references/escalation-ladder.md` Level 4/5
+- Satisfy **all implementation rules** of adapter `steps/implement.md` (UI, localization, state, a11y, contracts, data boundaries; load matching technology skills)
 
-Apply `references/build-discipline.md` (lazy ladder + parallel `[P]` leaf dispatch after `Slice 1` `[done]`). After implementing planned entries, verify scope alignment with `bash "@devflow/skills/devflow-implement/scripts/check-scope.sh"`.
+Apply `references/build-discipline.md`. After planned entries: `bash "@devflow/skills/devflow-implement/scripts/check-scope.sh"`.
 
-### Checkpoint at slice boundaries
+**Slice checkpoint** (each slice, or 5 files unsliced): `bash "@devflow/scripts/devflow-state.sh" mark-done <paths...>`, then record context `[done]` cannot hold (read by `devflow.resume`): `bash "@devflow/scripts/devflow-state.sh" checkpoint --step devflow.implement --slice "<slice>" [--decision "…"] [--constraint "…"] [--error "…"]` (flags repeatable, appended).
 
-After completing each vertical slice (or every 5 files on unsliced plans), record working context `[done]` markers cannot hold — read by `devflow.resume` after crash or compaction: `bash "@devflow/scripts/devflow-state.sh" checkpoint --step devflow.implement --slice "<slice>" [--decision "…"] [--constraint "…"] [--error "…"]` (flags repeatable; arrays are appended).
-
-### Save point (for large plans)
-
-**No commits during implement.** Mark progress with `[done]` in `plan.md`; commits happen only in `devflow.pr`.
+**No commits during implement.** Progress = `[done]` in `plan.md`; commits only in `devflow.pr`.
 
 ### Step 5 - Codegen (conditional)
 
-If the adapter implement step file defines a **codegen** step and implemented files match its triggers (annotations, schema definitions, generated clients, localization catalogs, etc.), run the adapter codegen command (monorepo: from the resolved app's working directory). On failure follow `@devflow/references/escalation-ladder.md` from Level 1 (max 3 bounded attempts, then debug mode → re-approach → block).
+Adapter **codegen** triggers matched → run its command (monorepo: app dir). Failure → `@devflow/references/escalation-ladder.md` from Level 1 (max 3 bounded attempts → debug mode → re-approach → block).
 
 ### Step 6 - Format and analyze
 
-At each vertical-slice checkpoint (every 5 files on unsliced plans) and once after the last file, run the **format** and **analyze/typecheck** commands from the adapter implement step file, in the order given there, each through the verification stamp: `bash "@devflow/scripts/verify-stamp.sh" run format -- <cmd>`, then `bash "@devflow/scripts/verify-stamp.sh" run analyze -- <cmd>` (`lint` for a separate linter). Monorepo: `--cwd <app dir>` and an `@<app>` suffix (`analyze@web`); app dir per `@devflow/references/adapter-resolution.md`. A pass is stamped on this exact tree — beautify, test, ship and pr skip the re-run while nothing changes, and the Stop hook stays silent.
+Each slice checkpoint and after last file: adapter **format** then **analyze/typecheck** via `bash "@devflow/scripts/verify-stamp.sh" run format -- <cmd>`, `... run analyze -- <cmd>` (`lint` for separate linter; monorepo `--cwd <app dir>` + `analyze@web` suffix). Stamped pass → later steps skip re-run while tree unchanged. Open failure log only for needed lines (**Derive, don't dump**).
 
-**Output discipline:** the stamp prints one line per check, plus the decisive lines of a failure and its log path — open the log only for needed lines (`@devflow/references/token-economy.md` → **Derive, don't dump**).
+Errors → max 3 materially different attempts per command, then `@devflow/references/escalation-ladder.md` (Level 2 debug → Level 3 re-approach → Level 5 block + stuck-report).
 
-If errors are found:
-
-- Resolve autonomously; max 3 attempts per command, each attempt materially different
-- After 3 failed attempts: escalate per `@devflow/references/escalation-ladder.md` (Level 2 debug mode → Level 3 re-approach → Level 5 block with stuck-report)
-
-#### Pre-handoff checklist (adapter)
-
-Before Step 7, confirm every item in the **Pre-handoff checklist** section of the adapter implement step file (adapter-specific quality gates), each with its evidence: a stamp line (`verify-stamp.sh`), a `file:line`, or a command result. An item without evidence is not done — fix it or report it in the Step 8 notify block.
+**Pre-handoff checklist:** every adapter **Pre-handoff checklist** item needs evidence (stamp line, `file:line`, command result); none = not done — fix or report in Step 8.
 
 ### Step 7 - Registry update
 
-After all files implemented, update `devflow/context/registry.md` for every element written to shared folder or identified as reusable. Mandatory entries (shared components/helpers) written immediately; proposed entries (new patterns) only after user confirmation. Templates and rule: `assets/registry-update-template.md`.
+`devflow/context/registry.md`: shared-folder elements now (mandatory); new patterns only after user confirms. Templates: `assets/registry-update-template.md`.
 
-### Step 7b - Reconcile deviations in plan.md
+### Step 7b - Reconcile deviations
 
-Confined deviations are appended to `plan.md` `## Deviations` in Step 4 the moment they are settled. Run a final pass here: confirm every diverged file has its `- \`[file path]\`: [planned behavior] → [actual behavior] — [reason]` line, and mark any deviation from a later-abandoned attempt `[discarded]` (or remove it).
-
-Read by `devflow.beautify`, `devflow.resume`, and `devflow.pr`. Omit if fully aligned.
+Final pass on `## Deviations` (read by beautify/resume/pr): every diverged file listed; abandoned attempts `[discarded]` or removed.
 
 ### Step 7c - Docs (`doc-keeper`, ADR 0035)
 
-Before `devflow.test` and `set plan implemented`, run `bash "@devflow/scripts/docs-packet.sh" [NNN]` (`quick` → `--mode quick`; `--fix` → `--delta` only on public contract/route/config changes). When triggered, dispatch `@devflow/agents/doc-keeper.md` (`sync`/`managed` paths in `## Docs`; proposals → `docs-proposals.md`), refresh `docs-index.sh` + `verify-stamp.sh run format` if docs changed, and log via `docs-packet.sh log`. Full protocol: `references/reentry-and-docs.md`.
+Before `devflow.test` and `set plan implemented`: `bash "@devflow/scripts/docs-packet.sh" [NNN]` (`quick` → `--mode quick`; `--fix` → `--delta` only on public contract/route/config changes). Triggered → dispatch `@devflow/agents/doc-keeper.md`, then `@devflow/scripts/docs-index.sh` / re-format / `docs-packet.sh log` per `references/reentry-and-docs.md` → Step 7c.
 
 ### Step 8 - Notify user
 
-`bash "@devflow/scripts/devflow-state.sh" set plan implemented`. Unless `## Sessions` `handoff` is `off`/`pressure`, write boundary handoff (`bash "@devflow/scripts/devflow-state.sh" handoff write [NNN] --step devflow.implement --next devflow.test --reason planned-boundary --body -`) and include `/clear` hint per `suggest_clear` (default `heavy` suggests `/clear` before test).
+`bash "@devflow/scripts/devflow-state.sh" set plan implemented`. Unless `## Sessions` `handoff` is `off`/`pressure`: `bash "@devflow/scripts/devflow-state.sh" handoff write [NNN] --step devflow.implement --next devflow.test --reason planned-boundary --body -` (format `@devflow/references/handoff-file.md`), `/clear` hint per `suggest_clear` (default `heavy`).
 
-Respond using template in `assets/notify-template.md`, then offer the optional beautify step (not a slash command): `Run beautify (readability, conventions, design tokens, a11y basics) before test? (Recommended for standard/thorough)` — `quick` profile: default no. Yes → execute `@devflow/skills/devflow-beautify/SKILL.md` exactly (`implemented` → `beautified`). No → next `devflow.test` (`implemented → tested` is legal). `--fix` re-entry: offer only when the fix touched UI or conventions.
+Respond with `assets/notify-template.md`, then offer beautify (not a slash command; readability, conventions, design tokens, a11y basics; recommended standard/thorough, `quick` default no, `--fix` only if UI/conventions touched). Yes → execute `@devflow/skills/devflow-beautify/SKILL.md` exactly (`implemented` → `beautified`). No → `devflow.test` (`implemented → tested` legal).
 
-**Run mode** (`.devflow-run.json` present): emit the notify block but do not wait for user — control returns to the orchestrator (`devflow.run` or `devflow.auto`).
+**Run mode:** emit notify, don't wait — control returns to `devflow.run`/`devflow.auto`.
 
 ## Anti-Patterns
 
 | Anti-Pattern | Fix |
 | --- | --- |
-| Fixing beautify/test issues during implement | Log in `## Deviations` (Step 7b); fix in the beautify step (Step 8 offer) |
+| Fixing beautify/test issues during implement | Log in `## Deviations` (Step 7b); fix in beautify (Step 8 offer) |
 | Skipping codegen, localization, or loading/error states | Adapter rules apply from first line; hardcoded copy/colors fail beautify |
 
-Full catalog — read when unsure, or before retrying after a failed contract: `references/anti-patterns.md`.
+Full catalog: `references/anti-patterns.md`.
 
 ## I/O Reference
 
 | | |
 | --- | --- |
-| Reads | `devflow/features/[NNN]_[feature-name]/plan.md`, `devflow/context/{constitution,registry}.md`, `references/{context-loading,build-discipline,reentry-and-docs}.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/{ADAPTER,steps/implement}.md`, `assets/{registry-update-template,notify-template}.md` |
-| Reads | `@devflow/references/escalation-ladder.md` (failure handling), `@devflow/references/handoff-file.md` (context pressure only), `@devflow/references/token-economy.md` (index-first + derive-don't-dump) |
-| Reads (conditional) | `@devflow/references/design-skill.md` + skill `impeccable` (when available), `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) for `[ui]`-tagged batches; `devflow/playbook.md` (via `playbook.sh query`); `.devflow-docs-packet.md` (Step 7c); `references/orchestration.md` (Step 4 wave mode); `.devflow-run.json` (existence — run-mode switch, contract `@devflow/references/run-mode.md`); `references/anti-patterns.md` (when unsure / retry) |
-| Runs | `@devflow/skills/devflow-implement/scripts/check-scope.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `base`, `branch`, `lint`, `waves`, `drift`, `set`, `product-status`, `mark-done`, `checkpoint`, `handoff`, `slice-log`), `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/playbook.sh` (`query`), `@devflow/scripts/docs-packet.sh` (`Step 7c` + `log`), `@devflow/scripts/docs-index.sh` |
-| Dispatches (conditional) | `@devflow/agents/slice-implementer.md` (Step 4 waves ≥2 in interactive orchestrated mode); `@devflow/agents/doc-keeper.md` (Step 7c) |
-| Writes | all files defined in `plan.md` |
-| Writes | `plan.md` — `[done]` markers, `**Status:** implementing → implemented`, `## Deviations`, `## Decision flags` (run mode) |
-| Writes (conditional) | `devflow/features/[NNN]_[feature-name]/handoff.md` — on context pressure (handoff-file.md); `devflow/features/[NNN]_[feature-name]/docs-proposals.md` (Step 7c proposals); `sync`/`managed` docs declared in `devflow/config.md` `## Docs`; `devflow/context/product.md` — `in-progress` status row via `product-status` |
-| Writes | `devflow/features/[NNN]_[feature-name]/.checkpoint.json` — slice-boundary working context (checkpoint-file.md) |
-| Writes | `devflow/context/registry.md` (mandatory for shared-folder elements; proposed for architectural patterns) |
-| Next step | optional beautify (Step 8 offer → `@devflow/skills/devflow-beautify/SKILL.md`), then `devflow.test` |
+| Reads | `plan.md`, `devflow/context/{constitution,registry}.md`, `@devflow/references/adapter-resolution.md`, `@devflow/adapters/<adapter>/{ADAPTER,steps/implement}.md`, `assets/{registry-update-template,notify-template}.md`, `@devflow/references/escalation-ladder.md`, `@devflow/references/token-economy.md` |
+| Reads (conditional) | **Situational references**; `devflow/playbook.md`, `.devflow-docs-packet.md`, `.devflow-run.json` |
+| Runs | `@devflow/skills/devflow-implement/scripts/check-scope.sh`, `@devflow/scripts/devflow-state.sh`, `@devflow/scripts/verify-stamp.sh`, `@devflow/scripts/playbook.sh`, `@devflow/scripts/docs-packet.sh`, `@devflow/scripts/docs-index.sh` |
+| Dispatches (conditional) | `@devflow/agents/slice-implementer.md` (orchestrated mode); `@devflow/agents/doc-keeper.md` (Step 7c) |
+| Writes | files in `plan.md`; `plan.md` (`[done]`, **Status**, `## Deviations`, `## Decision flags` in run mode); `.checkpoint.json`; `devflow/context/registry.md` |
+| Writes (conditional) | `handoff.md`; `docs-proposals.md`; `sync`/`managed` docs (`devflow/config.md` `## Docs`); `devflow/context/product.md` via `product-status` |
+| Next step | optional beautify (`@devflow/skills/devflow-beautify/SKILL.md`), then `devflow.test` |
 | Related skills | Per active `ADAPTER.md` → **Technology skills** |

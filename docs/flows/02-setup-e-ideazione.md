@@ -159,6 +159,7 @@ flowchart TD
 | `@devflow/config.md` | **scritto** (sovrascritto) | 1 |
 | `@devflow/adapters/<adapter>/ADAPTER.md`, `adapters/<stack>/steps/setup.md` | letti | 2 |
 | `@devflow/references/project-layout.md`, `skills/devflow-setup/references/migration.md` | letti (rilevamento/migrazione) | 0 |
+| `skills/devflow-setup/references/{monorepo,codebase-scan,design-context}.md` | letti solo nei rami che li richiedono (monorepo, scan del codice allo Step 3b, contesto di design allo Step 7d): il body di `SKILL.md` tiene il percorso principale e li instrada (T1) | 1–7d |
 | file legacy v2 (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, .devflow/config.md) | **spostati** con `git mv` (solo Migration mode) | 0 |
 | `@devflow/adapters/<adapter>/templates/*.template.md` oppure `skills/devflow-setup/assets/*.template.md` (`AGENTS`, `ARCHITECTURE`, `REGISTRY`, `PRODUCT`, `CONSTITUTION`) | letti | 2 |
 | sorgenti del progetto (feature dir + 5–10 file) | letti | 3b |

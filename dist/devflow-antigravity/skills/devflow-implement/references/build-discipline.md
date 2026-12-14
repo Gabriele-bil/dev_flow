@@ -24,3 +24,7 @@ After the contracts slice (`Slice 1`) is `[done]`, File List entries marked `[P]
 
 - **Interactive session:** slice-level wave parallelism (`references/orchestration.md`) takes priority; `[P]` leaves inside a single-slice wave dispatch together only within remaining fan-out capacity — Claude Code: Agent (general-purpose; `model` from `[route:]` per `${DEVFLOW_PLUGIN_ROOT}/references/model-selection.md`, default `sonnet`); Antigravity: `invoke_subagent` with `Workspace: 'inherit'` and `Model` from `[route:]` (`light`→`flash_lite`, `strong`→`pro`, default `inherit`). Prompt = 4-part brief (`Change`, `Contract`, `Test`, `Out of scope`), allowed files, test command, and `"reply <path>: done or <path>: failed — <reason>"`. Wait for all, run Step 6 checks once for the batch, retry any failed entry here.
 - **Run mode / no subagents:** implement `[P]` entries inline, in order.
+
+## Regression-first (`fix/` features)
+
+For `fix/` features where `### 001.` is the regression test, enforce observe-fail → fix → observe-pass: run `### 001.` before editing production code — between `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" red on --test <path>` and `red off` so the expected failure is not counted as a tool error — and confirm it fails **on its assertion** (compile/import/fixture errors do not count; if it passes or cannot fail on the assertion, stop before applying any fix).

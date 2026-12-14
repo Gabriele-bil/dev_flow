@@ -2,6 +2,14 @@
 
 DAG scheduler for `devflow.implement` when `**Complexity:**` is `standard`/`thorough`, `--sequential` is absent, host supports subagents, and `devflow-state.sh waves --json` returns ≥2 slices in at least one wave. Supports **availability-queue** scheduling (`scheduling: availability`, default per Doc 16 Fase 5) and optional **wave-barrier** fallback (`scheduling: wave`).
 
+
+## Mode selection (Step 4)
+
+- `--slice <N>` → **slice-by-slice mode**: implement only `Slice <N>` (after confirming its `deps:` slices are `[done]`), run Step 5–6 checks and slice checkpoint, mark `Slice <N>` entries `[done]`, keep `plan.md` `**Status:** implementing` while `[pending]` slices remain, and stop for human review with a proposed commit subject (never commit automatically during implement).
+- `--sequential` → force classic linear Step 4 even when `waves` has parallel slices.
+- **Orchestrated DAG mode** (default on `standard`/`thorough` interactive runs when `--sequential`/`--slice` are absent, host supports subagents, and `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" waves [NNN] --json` has ≥2 slices in at least one wave): confirm DAG once, implement `Slice 1` in main context, schedule `.ready_slices` via an availability queue (`scheduling: availability` default; `wave` barrier via `## Parallelism`) dispatching `${DEVFLOW_PLUGIN_ROOT}/agents/slice-implementer.md`, mark each completed slice `[done]` to unlock dependents immediately, run final Step 5–6 checks on drain, and reconcile `DEVIATIONS:`/`FLAGS:`/`REGISTRY:` in the orchestrator. Protocol below.
+- **Sequential mode** (`quick` profile, `--sequential`, unsliced plan, single-slice waves, or host without subagents): implement all files from the plan in the exact order defined in the **File List**. Slice headings carrying `deps:` annotations: enter a slice only when every listed dep slice is fully `[done]` — File List order already satisfies this on sequential plans; the annotation matters when slices were reordered or a dep slice still has `[pending]` entries.
+
 ## Pre-conditions & Fallback
 
 - **Sequential fallback:** `quick` profile, `--sequential` flag, unsliced plan (`waves` empty), single-slice waves only, or host without subagents → run classic sequential Step 4 (`Mode: single context` when host lacks subagents).

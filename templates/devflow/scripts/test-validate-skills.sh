@@ -69,6 +69,15 @@ skill long-name "name: $(printf 'a%.0s' $(seq 1 70))" "description: Checks. Use 
 OUT=$(run)
 expect "name over 64 chars"                     "chars (spec max 64)" "$OUT"
 
+# Body size guardrail (T1, --strict): warn > 14 KB, error > 20 KB for core skills
+skill big-body "name: big-body" "description: Checks size. Use when testing."
+printf '%s\n' "$(head -c 15000 /dev/zero | tr '\0' 'x')" >> "$T/plugin/skills/big-body/SKILL.md"
+OUT=$(cd "$T/plugin" && bash scripts/validate-skills.sh --strict 2>&1)
+expect "core body > 14 KB warns"                "(>14,000)" "$OUT"
+printf '%s\n' "$(head -c 6000 /dev/zero | tr '\0' 'y')" >> "$T/plugin/skills/big-body/SKILL.md"
+OUT=$(cd "$T/plugin" && bash scripts/validate-skills.sh --strict 2>&1)
+expect "core body > 20 KB fails"                "(>20,000)" "$OUT"
+
 echo ""
 echo "validate-skills: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

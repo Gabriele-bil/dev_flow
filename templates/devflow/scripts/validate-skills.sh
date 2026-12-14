@@ -284,10 +284,15 @@ for FILE in "${SKILL_FILES[@]}"; do
 
     # Byte-size check: Antigravity preloaded body cap is 24,000 bytes
     BODY_BYTES=$(awk '/^---/{c++; if(c==2){p=1; next}} p{print}' "$FILE" | wc -c | tr -d ' ')
+    # Core skills load whole into the main context on every invocation (T1):
+    # warn above 14 KB, fail above 20 KB, so the 24 KB Antigravity cap is a
+    # margin, not a ceiling. Mode-specific branches belong in references/.
     if [[ "$BODY_BYTES" -ge 24000 ]]; then
       FILE_ERRORS+=("SKILL.md body is $BODY_BYTES bytes (>=24,000 byte Antigravity cap) — extract detail to references/")
-    elif [[ "$BODY_BYTES" -ge 22500 ]]; then
-      FILE_WARNINGS+=("style: SKILL.md body is $BODY_BYTES bytes (near 24,000 byte Antigravity cap)")
+    elif ! echo "$REL" | grep -q "^adapters/" && [[ "$BODY_BYTES" -gt 20000 ]]; then
+      FILE_ERRORS+=("core SKILL.md body is $BODY_BYTES bytes (>20,000) — move mode-specific branches to references/ and route to them")
+    elif ! echo "$REL" | grep -q "^adapters/" && [[ "$BODY_BYTES" -gt 14000 ]]; then
+      FILE_WARNINGS+=("style: core SKILL.md body is $BODY_BYTES bytes (>14,000) — keep the happy path, route branches to references/")
     fi
 
     # Dead-reference check: every @devflow/<path> must resolve to a real file/dir

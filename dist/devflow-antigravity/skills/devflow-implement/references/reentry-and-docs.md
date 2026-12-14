@@ -1,4 +1,4 @@
-# Re-Entry (`--fix`), Long Sessions, and Step 7c Docs (`devflow.implement`)
+# Re-Entry (`--fix`), Long Sessions & Handoffs, and Step 7c Docs (`devflow.implement`)
 
 Reference details extracted from `SKILL.md` to keep the main entrypoint compact across hosts.
 
@@ -14,6 +14,8 @@ Targeted rework after the plan was already implemented. Callers: `devflow.ship` 
 - **Exit:** run Steps 5–6 (`codegen`, `format`, `analyze`) on touched files, delta Step 7c only if public contracts/configs/routes/CLI changed, and exit via Step 8 (`**Status:** implemented`, beautify offered only if UI/conventions changed). Re-entry never skips `devflow.test`.
 
 ## Long sessions, resume & boundary handoffs (ADR 0031)
+
+- **Unconsumed `handoff.md`** (`devflow/features/[NNN]_[feature-name]/handoff.md`, `**Consumed:** —`): read it first (Step 1), load `## Read first` before general reads, honor `## Carry forward`, then `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" handoff consume [NNN] --via step`.
 
 - At each slice checkpoint (every 5 files on unsliced plans), mark the slice's **File List** entries `[done]` in one call: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" mark-done <path> <path> …`; also before writing a handoff.
 - Written files not yet marked `[done]` are re-checked, not rewritten, on resume (`devflow.resume`; fallback without state: re-read `plan.md`, locate first `[pending]`, confirm before continuing). Never re-implement `[done]` files unless asked.

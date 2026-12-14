@@ -2,6 +2,11 @@
 
 Run only when `devflow.setup` detects an unmigrated v2 layout (`constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `CLAUDE.md`, `GEMINI.md`, `.devflow/config.md`) or `devflow/config.md` lacks `**Layout version:** 3`. **Never run in run mode** (`.devflow-run.json` present → hard stop).
 
+## 0. Detection (Step 0, D5, D6, D10)
+
+1. `.devflow-run.json` present AND (legacy files exist — `constitution.md`, `REGISTRY.md`, `docs/product.md`, `docs/adr/`, `CLAUDE.md`, `GEMINI.md`, `.devflow/config.md` — OR `devflow/config.md` lacks `**Layout version:** 3`) → **hard stop** (migration requires user confirmation; never run in run mode).
+2. `devflow/config.md` lacks `**Layout version:** 3` (or `< 3`) OR any legacy file above exists → **Migration mode**: run §1–§3 below (`git mv` + link rewriting + `CLAUDE.md`/`GEMINI.md` merge/`git rm` + user docs → `devflow/docs/` + `managed-blocks.sh frontmatter`), then continue setup Steps 1–7d, skipping questions already answered by migrated files and asking all new/missing questions.
+
 ## 1. Confirmation & Plan Preview (D5, D10)
 
 1. Prompt once (`ask_question`): `"Detected DevFlow v2 layout (or unversioned config). Upgrade to layout v3 now? (Skills do not support legacy paths.)"`
