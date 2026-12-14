@@ -33,6 +33,7 @@ Stop and report the failed check if any item is unmet.
 - [ ] `task.md`, `plan.md` exist in `devflow/features/[NNN]_[feature-name]/`; `plan.md` **Status** == `tested`
 - [ ] Tests still valid: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" check 'test*'` — stale or failing → code changed after `devflow.test`; stop, route `devflow.test`
 - [ ] `verification.md` present with zero FAIL verdicts and `**Tree:**` matching current `verify-stamp.sh tree`
+- [ ] ACs unchanged since plan ready: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" ac-check [NNN]` (exit 2 → stop; ADR 0045 — `set plan shipped` refuses too)
 - [ ] Analyze clean: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` (fresh since `devflow.test` → skipped)
 - [ ] **Adapter stack checks (warning-only):** run `bash "${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/scripts/check-<adapter>.sh" --warn <app-path>` when present for each resolved app (`${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`); include findings as advisory context in the Ship Gate Report without blocking
 - [ ] Depth profile from `plan.md` `**Complexity:**` per `${CLAUDE_PLUGIN_ROOT}/references/complexity-scoring.md` (missing → `standard`)

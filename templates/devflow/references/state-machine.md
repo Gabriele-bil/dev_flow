@@ -142,6 +142,10 @@ Skills never edit `**Status:**` lines or state JSON by hand — `scripts/devflow
 
 Merge, never overwrite: unknown keys preserved, legacy `active_feature` dropped. No `jq` → markdown still written, cache skipped. Corrupt cache → delete it, `sync` (`devflow.resume`). Full snapshot (file lists) still refreshed by `hooks/pre-compact.sh` at compaction.
 
+## AC fingerprint (ADR 0045)
+
+`devflow-state.sh set plan ready` (first plan or `--revise`) writes `**AC fingerprint:** <hash>` in `plan.md` — a hash of `task.md` `## Acceptance Criteria`, checkbox state ignored. `set plan tested` and `set plan shipped` refuse when the current ACs hash differently (exit 2), unless `--force` (user-confirmed). `devflow-state.sh backprop` re-records it, because backprop is the sanctioned way ACs change. `devflow-state.sh ac-check [F]` prints the comparison (exit 2 on change) for skill input contracts. Plans without the field (written before ADR 0045) are not checked.
+
 ## Checkpoint, run marker, handoff
 
 Each has its own file — read only the one the step needs:

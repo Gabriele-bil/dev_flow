@@ -233,6 +233,7 @@ Script di skill (spediti dentro `skills/<skill>/scripts/`, non in `scripts/`), t
 | `status [F]` | una riga: stati, prossimo step, avanzamento |
 | `drift [F]` | file pianificati modificati in git dopo lo sha `**Verified at:**` |
 | `check-shipped [F]` | il working tree coincide con `**Shipped tree:**` (exit 2 se cambiato) |
+| `ac-check [F]` | gli acceptance criteria di `task.md` coincidono con `**AC fingerprint:**` registrato in `plan.md` a `plan ready` (exit 2 se cambiati; [ADR 0045](../adr/0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md)); `set plan ready` lo registra, `set plan tested`/`shipped` rifiutano un cambio senza `--force`, `backprop` lo riscrive |
 | `lint plan\|task [F] [--adapter A]` | lint deterministico della struttura di `plan.md`/`task.md` più controllo dei link ADR (exit 2 su finding); per il plan, test target per slice preso da `adapters/<adapter>/steps/test.md` |
 | `waves [F] [--json]` | wave topologiche delle slice dalle dipendenze `(deps: …)` del piano |
 | `report [F]` | righe di report per run/auto calcolate, non ricordate |

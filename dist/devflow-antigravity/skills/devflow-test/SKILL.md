@@ -36,6 +36,7 @@ Before proceeding, verify:
 - [ ] `devflow/config.md` has `**Layout version:** 3` (checked via `adapter-resolution.md`; obsolete → stop, `/devflow-setup`)
 - [ ] `devflow.implement` (and optionally `devflow.beautify`) has run for this feature
 - [ ] `plan.md` exists at `devflow/features/[NNN]_[feature-name]/plan.md`
+- [ ] ACs unchanged since plan ready: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" ac-check [NNN]` (exit 2 → stop: `devflow.backprop` or `devflow.plan --revise` first; ADR 0045)
 - [ ] Analyze clean: `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/verify-stamp.sh" run analyze -- <adapter analyze cmd>` exits 0 (skipped while beautify's stamp is fresh)
 
 If any item fails → stop, report which check failed, do not write test files.

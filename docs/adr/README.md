@@ -53,5 +53,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0042](0042-antigravity-skips-inert-hooks.md) | The Antigravity build does not register hooks that are inert on agy | Accepted | 2026-12-06 | hosts |
 | [0043](0043-hooks-act-only-in-devflow-projects.md) | Hooks act only in DevFlow projects | Accepted | 2026-12-14 | hooks |
 | [0044](0044-blocking-correctness-findings-are-proven-by-a-failing-test.md) | Blocking correctness findings are proven by a failing test | Accepted | 2026-12-14 | quality |
+| [0045](0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md) | Acceptance criteria fingerprint locked at plan ready | Accepted | 2026-12-14 | state |
 
-All ADRs `0000`–`0044` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0045` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

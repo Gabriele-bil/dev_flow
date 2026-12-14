@@ -60,6 +60,16 @@ Only for ask rows in `references/cross-check-rules.md`. Find blocking step — s
 - Cause unresolved (same failure reproduces) → no reset; propose re-plan (`devflow.plan`) or `devflow.backprop`; stop.
 - Confirmed → `bash "@devflow/scripts/devflow-state.sh" set plan <status> --force [F]` (backward transition, never silent) → continue Step 3 with new `next_step`.
 
+### Step 2c — Regression smoke (status `implementing` or later)
+
+Code may have moved since the session stopped (other branches merged, a teammate's commit, a dependency update). Before handing off, re-check cheaply:
+
+1. `bash "@devflow/scripts/devflow-state.sh" ac-check [F]` — ACs changed since plan ready → report it; the hand-off becomes `devflow.backprop` or `devflow.plan --revise` (ADR 0045).
+2. `bash "@devflow/scripts/verify-stamp.sh" show --relevant` — every stamp that passed before and is now **stale** is re-run with its `## Commands` command (`verify-stamp.sh run <name> -- <cmd>`; `analyze` first, never `e2e`).
+3. Run the most central test once: the test file the first `plan.md` `## Test plan` row (or **Traceability** row) names, as `verify-stamp.sh run test:resume -- <test cmd> <file>`.
+
+All green → note "smoke: ok" in the resume position. A check that passed before and fails now is a regression: show the decisive lines and hand off `devflow.implement --fix` (or `devflow.backprop` when the failure is an AC mismatch) instead of the saved next step. No `## Commands` test command, or status before `implementing` → skip and say so.
+
 ### Step 3 — Confirm resume position
 
 Present using `assets/resume-position.md`, then WAIT for user confirmation.
@@ -96,7 +106,7 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 | | |
 | --- | --- |
 | Reads | `.devflow-state.json`, `devflow/features/[NNN]_[feature-name]/plan.md`, `verification.md` (existence), `.checkpoint.json`, `handoff.md`, `.devflow-run.json`, `devflow/config.md`, `@devflow/references/adapter-resolution.md`, `@devflow/references/state-machine.md`, `references/cross-check-rules.md`, `assets/resume-position.md` |
-| Runs | `@devflow/skills/devflow-resume/scripts/resume-position.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `sync`, `drift`, `set ... --force`, `handoff show`, `handoff consume`, `run disarm`) |
+| Runs | `@devflow/skills/devflow-resume/scripts/resume-position.sh`, `@devflow/scripts/devflow-state.sh` (`resolve`, `ac-check`, `sync`, `drift`, `set ... --force`, `handoff show`, `handoff consume`, `run disarm`)  · `@devflow/scripts/verify-stamp.sh` (`show --relevant`, `run` — Step 2c smoke) |
 | Deletes | stale `.devflow-run.json` (via `run disarm`, unless user re-arms `devflow.run` or `devflow.auto`) — never deletes `handoff.md` |
 | Writes | `plan.md` `**Status:**` + `.devflow-state.json` via `devflow-state.sh` only; `handoff.md` `**Consumed:**` via `handoff consume` |
 | Next step | Prints exact `/devflow.<step>` command for user to run (never executes inline) |

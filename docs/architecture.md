@@ -83,7 +83,7 @@ plan.md: ready → implementing → implemented → [beautified] → tested → 
          implemented+ → implementing (implement --fix) · implemented+ → ready (plan --revise, user-confirmed)
 ```
 
-`tested` and `shipped` are refused by `devflow-state.sh set plan` unless `verification.md` has zero FAIL verdicts and its `**Tree:**` matches the current tree ([ADR 0005](adr/0005-verification-and-ship-bound-to-tree-hash.md)).
+`tested` and `shipped` are refused by `devflow-state.sh set plan` unless `verification.md` has zero FAIL verdicts and its `**Tree:**` matches the current tree ([ADR 0005](adr/0005-verification-and-ship-bound-to-tree-hash.md)). They are also refused when `task.md`'s acceptance criteria no longer match the `**AC fingerprint:**` recorded at `plan ready` ([ADR 0045](adr/0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md)); `devflow.backprop` and `plan --revise` re-record it.
 
 Failure handling is a single bounded ladder ([`references/escalation-ladder.md`](../templates/devflow/references/escalation-ladder.md)): 3 retries → debug mode (max 2 hypotheses) → re-approach the plan → decompose the slice → block with a structured stuck-report.
 

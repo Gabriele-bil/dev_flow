@@ -552,12 +552,15 @@ flowchart TD
     S2BQ -- "no" --> X2["STOP: propone devflow.plan<br/>o devflow.backprop"]
     S2BQ -- "sì" --> S2BF["set plan status --force"] --> S3
     S2A -- "no" --> S2S["sync su drift; drift codice"]
-    S2S --> S3["Step 3 - Resume position<br/>(resume-position.md)"]
+    S2S --> S2C["Step 2c - smoke di regressione (da implementing in poi)<br/>ac-check · stamp stale rieseguiti · test centrale<br/>regressione → hand-off implement --fix / backprop"]
+    S2C --> S3["Step 3 - Resume position<br/>(resume-position.md)"]
     S3 --> S3C{"Utente conferma?<br/>(yes / no / different step)"}
     S3C -- "no" --> X4["Fine"]
     S3C -- "yes / different step" --> S4["Step 4 - handoff consume --via resume<br/>run disarm (salvo ri-armo)"]
     S4 --> S4P["Stampa il comando da lanciare:<br/>/devflow.implement [--fix], /devflow.test,<br/>/devflow.run|auto, /devflow.<step>"]
 ```
+
+**Step 2c — smoke di regressione:** da `implementing` in poi, prima di proporre la ripresa, `devflow.resume` controlla gli AC (`devflow-state.sh ac-check`), riesegue con `verify-stamp.sh` gli stamp che erano passati e ora sono stale (prima `analyze`, mai `e2e`) e lancia una volta il test più centrale (il file della prima riga di `## Test plan`). Un check che prima passava e ora fallisce è una regressione: l'hand-off diventa `devflow.implement --fix` (o `devflow.backprop` se cambiano gli AC) invece del prossimo step salvato.
 
 ### Unblock reset table (`state-machine.md`, usata dallo Step 2b)
 
@@ -706,6 +709,7 @@ flowchart TD
 | `devflow/features/[NNN]_[name]/task.md` | letto; AC (e Use Case `UC-N` se manca il requisito) + `## Notes` **scritti** | 2 / 4 |
 | `skills/devflow-backprop/references/backprop-patterns.md`, `skills/devflow-backprop/assets/gap-log-entry.md`, `skills/devflow-backprop/assets/report-template.md` | letti | 3, 4, 7 |
 | `.devflow-metrics/features.jsonl` | evento `backprop` via `devflow-state.sh backprop` | 4 |
+| `plan.md` `**AC fingerprint:**` | riscritto da `devflow-state.sh backprop`: il backprop è il modo previsto per cambiare un AC dopo `plan ready` (ADR 0045), così `set plan tested`/`shipped` non lo rifiutano | 4 |
 | `@devflow/adapters/<adapter>/steps/test.md` | letto | 5 |
 | file di test di regressione | **scritto** | 5 |
 | file sorgente del fix | scritto (inline o via `devflow.implement --fix`) | 5 |

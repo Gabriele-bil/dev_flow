@@ -52,6 +52,8 @@ flowchart TD
     BEAU -.->|"Escalation Level 5"| BLK
 ```
 
+Impronta degli AC ([ADR 0045](../adr/0045-acceptance-criteria-fingerprint-locked-at-plan-ready.md)): `set plan ready` registra in `plan.md` `**AC fingerprint:**`, l'hash della sezione `## Acceptance Criteria` di `task.md` (le spunte non contano); `set plan tested` e `set plan shipped` rifiutano se gli AC sono cambiati, e i contratti d'ingresso di `devflow.test` e `devflow.ship` lo controllano con `devflow-state.sh ac-check`. Un AC si cambia solo con `devflow.backprop` (che riscrive l'impronta) o con `devflow.plan --revise`.
+
 Transizioni legali (da `references/state-machine.md` e funzione `legal()` di `devflow-state.sh`):
 
 ```text
