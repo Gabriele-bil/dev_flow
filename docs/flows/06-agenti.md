@@ -424,6 +424,10 @@ PROPOSED:
 
 Scrive test di accettazione, unit, integration, API ed E2E **solo dalla specifica** (`.devflow-test-brief.md`), senza leggere i corpi dell'implementazione (ADR 0034): i test colgono così i fraintendimenti dell'implementazione invece di rispecchiarla.
 
+### Modalità prove (ADR 0044)
+
+Dispatch da `devflow-ship` Step 3c con i finding di correttezza confermati in `<findings>`: per ognuno scrive un test black-box dall'input e dal risultato atteso del finding tramite l'API pubblica (il barrier resta: l'unico testo di implementazione usato è la riga citata), lo esegue tra `red on` e `red off`, tiene il test se fallisce sull'asserzione (`PROVEN`) e lo cancella altrimenti (`UNPROVEN`). Output `PROVE: <n> proven · <m> unproven`.
+
 ### Vincoli
 
 - `tools: Read, Grep, Glob, Edit, Write, Bash`, `sonnet` (`thorough` → `opus`, subset unit `light` → `haiku`), effort medium, `maxTurns: 35`.

@@ -329,7 +329,7 @@ cat > ".devflow-metrics/verifications.jsonl" <<'EOF'
 EOF
 cat > ".devflow-metrics/reviews.jsonl" <<'EOF'
 {"schema":2,"ts":"2026-12-04T10:04:00Z","plugin_version":"2.2.0","feature":"022_y","reviewers":["code-reviewer"],"critical":0,"required":1,"optional":2,"discarded_by_validator":1,"rework_turns":2,"iteration":1,"by_reviewer":{"code-reviewer":{"reported":4,"confirmed":3}},"discarded_categories":["readability"]}
-{"schema":2,"ts":"2026-12-04T10:04:30Z","plugin_version":"2.2.0","feature":"022_y","reviewers":["code-reviewer"],"critical":0,"required":0,"optional":0,"discarded_by_validator":0,"iteration":2,"by_reviewer":{"code-reviewer":{"reported":2,"confirmed":0},"security-auditor":{"reported":1,"confirmed":1}},"discarded_categories":["readability","readability","scope"]}
+{"schema":2,"ts":"2026-12-04T10:04:30Z","plugin_version":"2.2.0","feature":"022_y","reviewers":["code-reviewer"],"critical":0,"required":0,"optional":0,"discarded_by_validator":0,"iteration":2,"by_reviewer":{"code-reviewer":{"reported":2,"confirmed":0},"security-auditor":{"reported":1,"confirmed":1}},"discarded_categories":["readability","readability","scope"],"proven":2,"suspected":1}
 EOF
 cat > ".devflow-metrics/runs.jsonl" <<'EOF'
 {"schema":2,"ts":"2026-12-04T10:05:00Z","plugin_version":"2.2.0","feature":"022_y","run_id":"run-1","event":"arm","mode":"auto"}
@@ -352,8 +352,10 @@ assert_equals "outcomes.reviews.discarded == 1" "$(echo "$OUT_P1" | jq '.quality
 assert_equals "reviewer precision: code-reviewer 3/6 = 50%, lowest first" "$(echo "$OUT_P1" | jq -c '.quality.outcomes.reviews.by_reviewer[0] | [.reviewer, .confirmed, .reported, .precision_pct]')" '["code-reviewer",3,6,50]'
 assert_equals "discarded categories counted" "$(echo "$OUT_P1" | jq -c '.quality.outcomes.reviews.discarded_categories')" '[{"category":"readability","count":3},{"category":"scope","count":1}]'
 assert_equals "do-NOT-flag candidate at 3 discards" "$(echo "$OUT_P1" | jq -c '.quality.outcomes.reviews.do_not_flag_candidates')" '["readability"]'
+assert_equals "proven/suspected summed (ADR 0044)" "$(echo "$OUT_P1" | jq -c '.quality.outcomes.reviews | [.proven, .suspected]')" "[2,1]"
 TXT_P1=$(bash "$METRICS_SH" --feature 022_y)
 assert_contains "dashboard shows reviewer precision" "$TXT_P1" "Reviewer precision:  code-reviewer 50% (3/6)"
+assert_contains "dashboard shows proven findings" "$TXT_P1" "Proven by a test:    2 proven · 1 suspected (ADR 0044)"
 assert_contains "dashboard shows do-NOT-flag candidates" "$TXT_P1" "do-NOT-flag candidates (≥3 discards → devflow.learn): readability"
 assert_equals "outcomes.backprop_count == 1" "$(echo "$OUT_P1" | jq '.quality.outcomes.backprop_count')" "1"
 assert_equals "outcomes.defect_escape_rate_pct == 100" "$(echo "$OUT_P1" | jq '.quality.outcomes.defect_escape_rate_pct')" "100"

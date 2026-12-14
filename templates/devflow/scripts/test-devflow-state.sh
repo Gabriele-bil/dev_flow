@@ -558,6 +558,9 @@ st review-log 020 --reviewers code-reviewer --critical 0 --required 2 --optional
 rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
 assert_equals "reviews.jsonl by_reviewer parsed (malformed entry dropped)" "$(printf '%s' "$rrow" | jq -c '.by_reviewer')" '{"code-reviewer":{"reported":3,"confirmed":2},"security-auditor":{"reported":1,"confirmed":1}}'
 assert_equals "reviews.jsonl discarded_categories trimmed" "$(printf '%s' "$rrow" | jq -c '.discarded_categories')" '["readability","scope"]'
+st review-log 020 --reviewers code-reviewer --critical 0 --required 2 --optional 0 --proven 1 --suspected 1 >/dev/null
+rrow=$(tail -1 .devflow-metrics/reviews.jsonl)
+assert_equals "reviews.jsonl proven/suspected (ADR 0044)" "$(printf '%s' "$rrow" | jq -c '[.proven, .suspected]')" "[1,1]"
 
 st backprop 020 --ac AC-2 --gap edge_case >/dev/null
 assert_equals "backprop event in features.jsonl" "$(grep '"event":"backprop"' .devflow-metrics/features.jsonl | tail -1 | jq -r '.ac_id')" "AC-2"

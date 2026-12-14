@@ -852,7 +852,9 @@ QUALITY_JSON=$(
           discarded_categories: ([$revs[] | (.discarded_categories // [])[]] | group_by(.)
             | map({category: .[0], count: length}) | sort_by(-.count)),
           do_not_flag_candidates: ([$revs[] | (.discarded_categories // [])[]] | group_by(.)
-            | map(select(length >= 3) | .[0]))
+            | map(select(length >= 3) | .[0])),
+          proven: ($revs | map(.proven // 0) | add // 0),
+          suspected: ($revs | map(.suspected // 0) | add // 0)
         },
         backprop_count: $bp_cnt,
         defect_escape_rate_pct: (if $comp_feats > 0 then (($bp_cnt * 100 / $comp_feats) | r1) else null end),
@@ -1321,6 +1323,9 @@ if [ "$OUT_CHK" -gt 0 ] || [ "$OUT_VER" -gt 0 ] || [ "$OUT_REV" -gt 0 ] || [ "$O
   [ "$OUT_REV" -gt 0 ] && printf '  Ship Reviews:        %s run(s) · Critical:%s Required:%s Optional:%s Discarded:%s\n' \
     "$OUT_REV" "$(q '.quality.outcomes.reviews.critical')" "$(q '.quality.outcomes.reviews.required')" \
     "$(q '.quality.outcomes.reviews.optional')" "$(q '.quality.outcomes.reviews.discarded_by_validator')"
+  if [ "$OUT_REV" -gt 0 ] && [ "$(q '.quality.outcomes.reviews.proven + .quality.outcomes.reviews.suspected')" -gt 0 ]; then
+    printf '  Proven by a test:    %s proven · %s suspected (ADR 0044)\n' "$(q '.quality.outcomes.reviews.proven')" "$(q '.quality.outcomes.reviews.suspected')"
+  fi
   if [ "$OUT_REV" -gt 0 ] && [ "$(q '.quality.outcomes.reviews.by_reviewer | length')" -gt 0 ]; then
     printf '  Reviewer precision:  %s\n' "$(q '[.quality.outcomes.reviews.by_reviewer[] | "\(.reviewer) \(.precision_pct // "n/a")% (\(.confirmed)/\(.reported))"] | join(" · ")')"
   fi

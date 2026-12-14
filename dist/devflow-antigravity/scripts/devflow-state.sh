@@ -41,6 +41,7 @@
 #   devflow-state.sh review-log [F] --reviewers R --critical N --required N --optional N [--discarded N] [--rework T] [--iteration N]
 #                    [--by-reviewer "code-reviewer=5/4,security-auditor=2/2"] (blocking reported/confirmed per reviewer)
 #                    [--discarded-categories "readability,scope"] (review axis of each validator discard)
+#                    [--proven N] [--suspected N] (ADR 0044: correctness findings proven by a failing test / not)
 #   devflow-state.sh slice-log [F] --event wave|slice|wave_fix [--wave N] [--slices S] [--slice N] [--route R] [--model M] [--result R] [--files N] [--escalations N] [--duration-ms N]
 #   devflow-state.sh backprop [F] [--ac AC] [--gap CLASS]
 #   devflow-state.sh gate [F] --gate <task-review|plan-review|consistency> --verdict <lgtm|issues|pass|fail> [--findings N]
@@ -322,12 +323,14 @@ record_verification_metric() {
 }
 
 cmd_review_log() {
-  local feat="" reviewers="" crit=0 req=0 opt=0 disc=0 rework="none" iter=1 byrev="" disc_cats=""
+  local feat="" reviewers="" crit=0 req=0 opt=0 disc=0 rework="none" iter=1 byrev="" disc_cats="" proven="" suspected=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --reviewers) reviewers="$2"; shift 2 ;;
       --by-reviewer) byrev="$2"; shift 2 ;;
       --discarded-categories) disc_cats="$2"; shift 2 ;;
+      --proven) proven="$2"; shift 2 ;;
+      --suspected) suspected="$2"; shift 2 ;;
       --critical) crit="$2"; shift 2 ;;
       --required) req="$2"; shift 2 ;;
       --optional) opt="$2"; shift 2 ;;
@@ -345,7 +348,7 @@ cmd_review_log() {
   row=$(jq -cn \
     --arg ts "$(now)" --arg feat "$FEATURE" --arg revs "$reviewers" --arg rw "$rework" \
     --argjson crit "${crit:-0}" --argjson req "${req:-0}" --argjson opt "${opt:-0}" \
-    --argjson disc "${disc:-0}" --argjson iter "${iter:-1}" --arg byrev "$byrev" --arg dcats "$disc_cats" \
+    --argjson disc "${disc:-0}" --argjson iter "${iter:-1}" --arg byrev "$byrev" --arg dcats "$disc_cats" --arg proven "$proven" --arg susp "$suspected" \
     '{ts:$ts, feature:$feat,
       reviewers:(if $revs == "" then [] else ($revs | split(",")) end),
       critical:$crit, required:$req, optional:$opt, discarded_by_validator:$disc,
@@ -353,7 +356,9 @@ cmd_review_log() {
      + (if $byrev == "" then {} else {by_reviewer: ($byrev | split(",") | map(select(test("^[^=]+=[0-9]+/[0-9]+$"))
           | capture("^(?<r>[^=]+)=(?<rep>[0-9]+)/(?<conf>[0-9]+)$")
           | {key: .r, value: {reported: (.rep | tonumber), confirmed: (.conf | tonumber)}}) | from_entries)} end)
-     + (if $dcats == "" then {} else {discarded_categories: ($dcats | split(",") | map(gsub("^ +| +$"; "")) | map(select(. != "")))} end)' 2>/dev/null) || true
+     + (if $dcats == "" then {} else {discarded_categories: ($dcats | split(",") | map(gsub("^ +| +$"; "")) | map(select(. != "")))} end)
+     + (if $proven == "" then {} else {proven: ($proven | tonumber? // 0)} end)
+     + (if $susp == "" then {} else {suspected: ($susp | tonumber? // 0)} end)' 2>/dev/null) || true
   [ -n "$row" ] && df_metric reviews "$row" artifact
   echo "review logged for $FEATURE (critical:$crit required:$req optional:$opt discarded:$disc rework:$rework)"
 }

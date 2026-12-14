@@ -638,7 +638,8 @@ flowchart TD
     S3 --> BLK{"Critical o Required?"}
     BLK -->|"no"| S5
     BLK -->|"sì"| S3b["Step 3b - finding-validator<br/>DISCARDED → Discarded by validator<br/>CONFIRMED → mantiene Rework"]
-    S3b --> S4{"Step 4 - Gate (gate-and-fix-loop.md, review-log):<br/>Rework più alto confermato"}
+    S3b --> S3c["Step 3c - test-author prove mode (ADR 0044)<br/>correttezza confermata → test che fallisce?<br/>sì = proven (blocca) · no = suspected"]
+    S3c --> S4{"Step 4 - Gate (gate-and-fix-loop.md, review-log):<br/>Rework più alto confermato"}
     S4 -->|"spec"| BP(["Stop → devflow.backprop<br/>(run mode: major → hard stop)"])
     S4 -->|"plan"| RV{"Run mode e Plan reworks ≥ 1?"}
     RV -->|"sì"| BLKD(["set plan blocked + stuck-report"])
@@ -734,6 +735,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 ### Agenti, script, adapter, routing
 
 - **Agenti:** `code-reviewer`, `security-auditor` (`standard`/`thorough`), `finding-validator` (mode `ship`), `step-runner` (fix loop in run mode). Report che dichiarano modifiche = invalidi, si ridispatcha.
+- **Prova (Step 3c, [ADR 0044](../adr/0044-blocking-correctness-findings-are-proven-by-a-failing-test.md)):** i Critical/Required di correttezza confermati dal validator vanno a `test-author` in modalità prove (serve un comando `test` in `## Commands`), che scrive un test black-box dall'input e dal risultato atteso del finding e lo esegue sotto `red on`. Se fallisce sull'asserzione il finding è **proven**, resta bloccante e il test diventa la regressione del fix (`test-brief.sh register`); altrimenti è **suspected**: compare nel report, in interattivo decide l'utente, in run mode non blocca e finisce in `## Decision flags`. Gli altri assi seguono l'ADR 0009.
 - **Sintesi (Step 3):** un finding bloccante senza citazione verbatim della riga o con confidence sotto 80 non blocca il gate e finisce tra gli FYI insieme agli `### Unsure` dei reviewer. Nelle re-review dello Step 4b il dispatch passa i finding corretti in `<findings>` e dice che "nessun nuovo finding" è una risposta valida.
 - **Script:** `review-packet.sh` (anche `--since <tree>`), `verify-stamp.sh check|run|tree`, `devflow-state.sh review-log` (con `--by-reviewer` e `--discarded-categories` per la precisione dei reviewer) `| run bump | set plan shipped | set plan blocked | handoff`, `metrics.sh --retro`, `playbook.sh add|seen|recurrence`, `validate-mermaid.sh`, `check-<adapter>.sh --warn`.
 - **Skill concatenate:** `devflow-implement --fix`, `devflow-test --changed`, `devflow-learn log/promote/check`, `devflow-pr`; propone `devflow.backprop`, `devflow.plan --revise`.

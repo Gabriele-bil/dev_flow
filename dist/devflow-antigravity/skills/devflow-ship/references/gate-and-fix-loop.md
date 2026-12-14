@@ -2,7 +2,7 @@
 
 ## Gate decision (Step 4)
 
-Record synthesis telemetry (`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" review-log --reviewers <r1,r2> --critical <C> --required <R> --optional <N> --discarded <D> --rework <spec|plan|implement|none> --iteration <iter> --by-reviewer "<agent>=<blocking reported>/<confirmed>,…" --discarded-categories "<axis>,…"`; one axis slug per validator discard — `correctness`, `readability`, `architecture`, `security`, `performance`, `scope`, `simplicity`, `tests`, `playbook` — so `devflow.metrics` can show reviewer precision and `devflow.learn review-noise` can propose rules), then route by highest confirmed `Rework:` target (`spec > plan > implement`):
+Record synthesis telemetry (`bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" review-log --reviewers <r1,r2> --critical <C> --required <R> --optional <N> --discarded <D> --rework <spec|plan|implement|none> --iteration <iter> --by-reviewer "<agent>=<blocking reported>/<confirmed>,…" --discarded-categories "<axis>,…" --proven <P> --suspected <S>`; Suspected findings (Step 3c) never count as blocking here; one axis slug per validator discard — `correctness`, `readability`, `architecture`, `security`, `performance`, `scope`, `simplicity`, `tests`, `playbook` — so `devflow.metrics` can show reviewer precision and `devflow.learn review-noise` can propose rules), then route by highest confirmed `Rework:` target (`spec > plan > implement`):
 
 | Confirmed target / findings | Action |
 | --- | --- |

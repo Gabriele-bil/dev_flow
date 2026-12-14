@@ -199,7 +199,7 @@ bash scripts/install-plugin.sh [antigravity|agy|gemini|claude|claudecode|all] [o
 | --- | --- | --- |
 | `devflow-state.sh` | stato della pipeline, identico sui due host | skill `task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr`, `run`, `auto`, `hotfix`, `resume`, `status`, `init`, `worktree`; agente `step-runner`; reference `state-machine`, `run-mode`, `orientation`, `status-schema`; hook `stop-handoff-state.sh`, `pre-scope-guard.sh`, `pre-compact.sh`, `post-check-artifacts.sh` |
 | `verify-stamp.sh` | esegue ogni verifica una volta per stato del codice: stamp keyed sull'hash del working tree (tracked + untracked, esclusi `devflow/` e `.devflow-*`). Sottocomandi `run <name> [--cwd] [--log] [--force] [--timeout] [--stall] -- cmd`, `check [name]`, `show [--relevant]`, `prune`, `tree`. Nomi: `format`, `lint`, `analyze`, `codegen`, `test`, `e2e`, `build`, con `:<scope>` e `@<app>`. Timeout di default 900 s per `e2e*`, 1800 s altrimenti | skill `implement`, `beautify`, `test`, `ship`, `pr`, `metrics`; agente `step-runner`; hook `stop-format-typecheck.sh` (check) e `pre-bash-stamp-guard.sh` (blocca verifiche lanciate senza wrapper) |
-| `metrics.sh` | dashboard di telemetria da `.devflow-metrics/` (anche `--compare` tra versioni, usato da `benchmark-headless.sh`) | skill `devflow-metrics`, `devflow-board`, `devflow-ship` |
+| `metrics.sh` | dashboard di telemetria da `.devflow-metrics/` (anche `--compare` tra versioni, usato da `benchmark-headless.sh`); per le review di ship anche precisione per reviewer, categorie scartate e finding proven/suspected (ADR 0044) | skill `devflow-metrics`, `devflow-board`, `devflow-ship` |
 | `next-adr-number.sh [adr-dir] [title-slug]` | prossimo numero ADR `NNNN` (e path opzionale) | skill `devflow-init`, `devflow-discover` |
 | `check-dag.sh` | valida il Dependency DAG di blueprint/roadmap: cicli, blocker, lane parallel-safe; stampa la profondità del critical path | skill `devflow-init`, `devflow-blueprint`; reference `dependency-dag.md` |
 | `docs-index.sh [--check] [--root DIR] [TARGET_DIR]` | genera/verifica gli indici `README.md` ricorsivi sotto `devflow/` | skill `init`, `discover`, `docs`, `brainstorm`, `implement`, `setup`, `blueprint`; `doctor.sh`; hook `post-edit-accumulate.sh` |
@@ -248,7 +248,7 @@ Script di skill (spediti dentro `skills/<skill>/scripts/`, non in `scripts/`), t
 | `session-cfg <key> [default]` | legge una chiave di `## Sessions` in `devflow/config.md` |
 | `parallel-cfg <key> [default]` | legge una chiave di `## Parallelism` in `devflow/config.md` |
 | `config-cmd <key> [app]` | legge una chiave di `## Commands` in `devflow/config.md` (exit 1 se manca) |
-| `review-log [F] --reviewers … --critical N --required N --optional N … [--by-reviewer "agente=segnalati/confermati,…"] [--discarded-categories "asse,…"]` | telemetria di un round di review, con precisione per reviewer e categorie degli scarti |
+| `review-log [F] --reviewers … --critical N --required N --optional N … [--by-reviewer "agente=segnalati/confermati,…"] [--discarded-categories "asse,…"] [--proven N] [--suspected N]` | telemetria di un round di review, con precisione per reviewer, categorie degli scarti e finding di correttezza dimostrati o no da un test (ADR 0044) |
 | `slice-log [F] --event wave\|slice\|wave_fix …` | telemetria di wave e slice dell'implementazione parallela |
 | `backprop [F] [--ac AC] [--gap CLASS]` | telemetria di un backprop |
 | `gate [F] --gate task-review\|plan-review\|consistency --verdict …` | registra l'esito di un gate |
