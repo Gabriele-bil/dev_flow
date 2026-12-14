@@ -154,6 +154,7 @@ Keep: technical terms exact, file paths exact, commands exact, all verbs, negati
 - Prefer the minimal invariant patch over a broad rewrite
 - Never generalise from one run, and never weaken a gate to make a metric look better
 - Check regressions against the base ref with `bash templates/devflow/scripts/validate-skills.sh --strict --base <git-ref>` (catches shrinks below ⅓, lost `@devflow/…` references or `$ARGUMENTS`, and dropped required sections)
+- A change to skill or agent prompts reports the token A/B in its PR: `bash scripts/benchmark-headless.sh --compare-ref origin/main --runner 'claude -p --plugin-dir {plugin_dir} --permission-mode acceptEdits' --runs 3` (exit 3 = more than +15% tokens without a higher pass rate)
 
 ## Adding Hooks
 

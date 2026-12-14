@@ -210,7 +210,7 @@ dev_flow/
 │       ├── rules/                   # devflow-orientation.md (static routing rule)
 │       └── ...                      # skills/agents with Claude-only frontmatter removed
 ├── scripts/
-│   ├── benchmark-headless.sh        # Offline --dry-run / live benchmark harness vs metrics.sh --compare
+│   ├── benchmark-headless.sh        # Offline --dry-run / live harness; --compare-ref A/B with a +15% token regression gate
 │   ├── benchmarks/                  # Benchmark task definitions (tasks.json)
 │   ├── test-benchmark-headless.sh   # Self-test for the benchmark harness
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
