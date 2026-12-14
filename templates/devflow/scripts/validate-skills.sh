@@ -204,6 +204,14 @@ for FILE in "${SKILL_FILES[@]}"; do
     done < <(printf '%s\n' "$FRONTMATTER" | sed -nE 's/^([A-Za-z0-9_-]+):.*/\1/p')
   fi
 
+  # ── Connector contract (references/connectors.md) ─────────────────────────────
+  # A skill that names a ~~category must say what it does without it and with it.
+  while IFS= read -r CAT; do
+    [[ -z "$CAT" ]] && continue
+    grep -qF "**Standalone:**" "$FILE" || FILE_ERRORS+=("uses $CAT but has no **Standalone:** line (references/connectors.md → Skill contract)")
+    grep -qF "**If $CAT connected:**" "$FILE" || FILE_ERRORS+=("uses $CAT but has no **If $CAT connected:** line (references/connectors.md → Skill contract)")
+  done < <(grep -v '^\*\*If ~~' "$FILE" | grep -oE '~~(tracker|vcs|chat|monitoring)' | sort -u)
+
   # ── Required sections check ──────────────────────────────────────────────────
   # Adapter skills (adapters/*/skills/) use numbered-section reference format:
   # only ## I/O Reference is required. Core skills (skills/) require full set.

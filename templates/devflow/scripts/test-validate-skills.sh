@@ -69,6 +69,16 @@ skill long-name "name: $(printf 'a%.0s' $(seq 1 70))" "description: Checks. Use 
 OUT=$(run)
 expect "name over 64 chars"                     "chars (spec max 64)" "$OUT"
 
+# Connector contract: a ~~category needs Standalone + If-connected lines
+skill uses-tracker "name: uses-tracker" "description: Checks connectors. Use when testing."
+printf '\nImports from ~~tracker when available.\n' >> "$T/plugin/skills/uses-tracker/SKILL.md"
+OUT=$(run)
+expect "~~tracker without Standalone line fails"  "has no **Standalone:** line" "$OUT"
+expect "~~tracker without If-connected line fails" "has no **If ~~tracker connected:** line" "$OUT"
+printf '**Standalone:** asks.\n**If ~~tracker connected:** fetches.\n' >> "$T/plugin/skills/uses-tracker/SKILL.md"
+OUT=$(run)
+expect_not "contract lines satisfy the check" "✗ skills/uses-tracker/SKILL.md" "$OUT"
+
 # Body size guardrail (T1, --strict): warn > 14 KB, error > 20 KB for core skills
 skill big-body "name: big-body" "description: Checks size. Use when testing."
 printf '%s\n' "$(head -c 15000 /dev/zero | tr '\0' 'x')" >> "$T/plugin/skills/big-body/SKILL.md"

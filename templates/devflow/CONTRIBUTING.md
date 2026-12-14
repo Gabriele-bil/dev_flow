@@ -47,6 +47,10 @@ Optional (add when needed):
 
 - `## Completion checklist` — exit criteria before notify step
 
+## Connectors
+
+A skill that talks to an external tool names its category (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), never a vendor, and carries both contract lines next to the step: `**Standalone:**` (what happens with no connector) and `**If ~~<category> connected:**` (what it adds). `validate-skills.sh` enforces them. Vendors and detection live in `references/connectors.md`; parameter traps in `references/connector-call-shapes.md`. A connector error is reported and never blocks the step (ADR 0048).
+
 ## Agents and Dispatches
 
 - Every `agents/*.md` sets a `color` (Claude Code UI; the Antigravity build strips it). An agent the model may delegate to on its own (`code-reviewer`, `security-auditor`) carries one or two `<example>` blocks in its `description` (context, user request, the delegation, a `<commentary>`), single-quoted so the YAML stays valid; pipeline-only agents dispatched by skills do not need them.

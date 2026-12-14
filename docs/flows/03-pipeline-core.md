@@ -72,7 +72,7 @@ task.md: draft → done   (clarified = legacy, solo lettura)
 ### Scopo, trigger, quando NON usarla
 
 - **Scopo:** trasformare un'idea grezza in un `task.md` Agile orientato al prodotto (Goal, user story Connextra, use case verticali con Read/Write separati, acceptance criteria BDD Gherkin, stati async espliciti). Primo step della pipeline.
-- **Trigger:** `/devflow.task`, richiesta di scrivere una task spec / user story per una nuova feature, avvio di una nuova pipeline. Non per richieste dirette di modifica codice ("aggiungi X al file Y").
+- **Trigger:** `/devflow.task`, richiesta di scrivere una task spec / user story per una nuova feature, avvio di una nuova pipeline. L'input può essere anche un riferimento a un ticket (URL, `KEY-12`, `#12`): Standalone l'utente incolla il testo, con `~~tracker` connesso lo si legge dal tracker come `<raw_input>`; in entrambi i casi `task.md` riceve `**Ticket:**` (ADR 0048). Non per richieste dirette di modifica codice ("aggiungi X al file Y").
 - **Quando NON usarla:** esiste già un `task.md` non `done` per la feature (modificarlo); l'idea coincide con una feature già **implemented** in `devflow/context/product.md`; l'utente fornisce direttamente un piano/dettagli implementativi (→ `devflow.plan`); l'idea non ha ancora attore o problema concreto (→ `devflow.brainstorm`).
 
 ### Contratto di input
@@ -761,7 +761,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 
 ### Scopo, trigger, quando NON usarla
 
-- **Scopo:** committare le modifiche, pushare il feature branch e aprire una PR verso il branch di default del repo. Ultimo step.
+- **Scopo:** committare le modifiche, pushare il feature branch e aprire una PR verso il branch di default del repo. Ultimo step. Con `**Ticket:**` in `task.md`, lo Step 6 (3b) collega la PR al ticket: Standalone stampa i due riferimenti insieme, con `~~tracker` connesso commenta l'URL della PR sul ticket e lo sposta nello stato di review; un errore del tracker non blocca.
 - **Trigger:** passo finale della pipeline (eseguito da ship) o `/devflow.pr`.
 - **Quando NON usarla:** test unit/integration ancora rossi; analyze con warning/errori; branch non ribasato sul base aggiornato; voci di checklist non verificabili; codice cambiato dopo lo ship gate (`check-shipped` exit 2 → rilanciare `devflow.test` + `devflow.ship`).
 

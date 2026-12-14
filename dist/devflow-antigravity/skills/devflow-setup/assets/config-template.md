@@ -52,6 +52,17 @@ Pipeline skills read this file first, then load `${DEVFLOW_PLUGIN_ROOT}/adapters
 | scheduling | availability |
 | max_slices | 3 |
 
+## Connectors
+
+<!-- references/connectors.md — auto detects; none = Standalone, never probe -->
+
+| Key | Value |
+| --- | --- |
+| tracker | auto |
+| vcs | auto |
+| chat | none |
+| monitoring | none |
+
 ## Docs
 
 | Doc | Covers (glob) | Kind | Mode |
@@ -130,6 +141,17 @@ Pipeline skills resolve the active app from the current feature's `plan.md`/`tas
 | --- | --- |
 | scheduling | availability |
 | max_slices | 3 |
+
+## Connectors
+
+<!-- references/connectors.md — auto detects; none = Standalone, never probe -->
+
+| Key | Value |
+| --- | --- |
+| tracker | auto |
+| vcs | auto |
+| chat | none |
+| monitoring | none |
 
 ## Docs
 

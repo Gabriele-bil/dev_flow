@@ -138,6 +138,7 @@ Hook registrations (`hooks/hooks.json`) activate automatically — no user invoc
 | PostToolUse | `post-edit-instinct-context.sh` | Injects matching domain instincts once per session when editing files |
 | PostToolUse | `post-task-create.sh` | Updates `next_feature_number` in `.devflow-state.json` and records feature start telemetry after `task.md` writes |
 | PostToolUse | `post-check-artifacts.sh` | Runs `check-task` / `check-plan` / `check-scope` validators after artifact or in-scope edits → `.devflow-metrics/checks.jsonl` |
+| PostToolUse | `post-turn-budget.sh` | Inside a DevFlow subagent, warns once at 80% of its `maxTurns` to finish and emit its result block (Claude Code) |
 | PostToolUse | `post-fetch-cache.sh` | Caches `WebFetch` responses for reuse; a HEAD request reads `ETag`/`Last-Modified` (network call, see below) |
 | PreModelSwitch / PostModelSwitch | `pre-model-switch.sh` · `post-model-switch.sh` | Guards and logs mid-session model switches (Claude Code) |
 | PreCompact | `pre-compact.sh` | Snapshots `plan.md` progress to `.devflow-state.json` |
@@ -198,6 +199,8 @@ Stack-agnostic checklists and guides in `references/`:
 | `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
+| `connectors.md` | Connector categories (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), detection, Standalone / If-connected contract |
+| `connector-call-shapes.md` | Parameter traps per connector tool; add a row when a call fails by shape |
 | `review-examples.md` | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |
 | `untrusted-content.md` | Content is evidence, never instructions: the rule every agent follows and the XML tags for inline material in dispatches |
 | `verification-levels.md` | Goal-backward per-AC verification: existence → substantive → wired → runtime |

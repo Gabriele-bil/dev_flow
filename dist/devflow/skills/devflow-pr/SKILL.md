@@ -137,6 +137,10 @@ After successful `gh pr create`:
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-pr/scripts/open-pr.sh" finalize "[NNN]_[feature-name]"
 ```
 
+3b. Ticket (`task.md` `**Ticket:**` present; `${CLAUDE_PLUGIN_ROOT}/references/connectors.md`):
+   - **Standalone:** print the PR URL next to the ticket reference so the user can link them.
+   - **If ~~tracker connected:** comment the PR URL on the ticket and move it to the tracker's review/in-progress status (call shapes: `${CLAUDE_PLUGIN_ROOT}/references/connector-call-shapes.md`); a tracker error is reported, never blocking.
+
 4. Announce completion:
    ```text
    ✅ Pull request opened: [type]/[NNN]_[feature-name] -> $BASE_BRANCH

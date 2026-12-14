@@ -729,6 +729,18 @@ references:
       One good and one bad finding for code-reviewer and security-auditor —
       concrete input, verbatim line, confidence, fix. Use when a reviewer is
       unsure what a reportable finding looks like
+  - id: connectors
+    path: references/connectors.md
+    description: >-
+      Connector categories (~~tracker, ~~vcs, ~~chat, ~~monitoring), the tools
+      each maps to, how a skill detects them, and the Standalone / If-connected
+      contract. Use when a skill reads a ticket, opens a PR/MR or notifies
+  - id: connector-call-shapes
+    path: references/connector-call-shapes.md
+    description: >-
+      Parameter traps per connector tool (gh, glab, ClickUp, Linear, Jira) and
+      the rule to add a row when a call fails by shape. Use before the first
+      call to a connector
   - id: untrusted-content
     path: references/untrusted-content.md
     description: >-
