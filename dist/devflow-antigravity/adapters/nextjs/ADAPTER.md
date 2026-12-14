@@ -2,6 +2,8 @@
 
 **Verified against:** next@16.4, react@19.3, zod@4.6, tailwindcss@4.3, zustand@5.0 (2026-10-30)
 
+**Language server (Claude Code, optional):** `typescript-lsp@claude-plugins-official` — suggested by `devflow.setup` and checked by `devflow.doctor`
+
 **UI adapter:** yes — requires `templates/UI-GUIDELINES.template.md`; `devflow.setup` writes the design context
 
 Single source of truth for Next.js behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.

@@ -199,6 +199,7 @@ Stack-agnostic checklists and guides in `references/`:
 | `story-splitting.md` | Vertical story splitting patterns for `devflow.task` and `devflow.init` |
 | `testing-patterns.md` | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage signals |
 | `token-economy.md` | Index-first exploration and derive-don't-dump output discipline |
+| `customizer.md` | Setup/init: credential preflight table and prefill from connected knowledge sources; secrets never in chat |
 | `connectors.md` | Connector categories (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), detection, Standalone / If-connected contract |
 | `connector-call-shapes.md` | Parameter traps per connector tool; add a row when a call fails by shape |
 | `review-examples.md` | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |

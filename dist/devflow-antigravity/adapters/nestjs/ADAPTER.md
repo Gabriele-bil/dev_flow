@@ -2,6 +2,8 @@
 
 **Verified against:** @nestjs/core@12.3, typeorm@1.1, prisma@7.10, bullmq@6.5, jest@30.5, vitest@5.0, zod@4.6 (2026-10-30)
 
+**Language server (Claude Code, optional):** `typescript-lsp@claude-plugins-official` — suggested by `devflow.setup` and checked by `devflow.doctor`
+
 **UI adapter:** no — backend/API only: no `UI-GUIDELINES.template.md`, no design context
 
 Single source of truth for NestJS behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.

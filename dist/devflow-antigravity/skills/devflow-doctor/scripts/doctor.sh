@@ -315,6 +315,17 @@ if [[ "$_HAS_UI_APP" == true ]]; then
   fi
 fi
 
+# Optional language server plugin (P3-3): Claude Code code intelligence for the
+# adapter's language. INFO only — never a warning.
+case "$DETECTED_ADAPTER" in
+  angular|nestjs|nextjs)
+    if grep -q '"typescript-lsp@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
+      CLI_RESULTS+=("typescript-lsp|OK|Claude Code plugin")
+    else
+      CLI_RESULTS+=("typescript-lsp|INFO|Not installed — /plugin install typescript-lsp@claude-plugins-official adds go-to-definition and diagnostics for TypeScript")
+    fi ;;
+esac
+
 # Optional Mermaid renderer (mmdc) — bash fallback always active; never inflates warnings
 if command -v mmdc >/dev/null 2>&1; then
   CLI_RESULTS+=("mmdc|OK|$(command -v mmdc)")
@@ -1101,6 +1112,9 @@ for res in "${CLI_RESULTS[@]}"; do
       ;;
     OPTIONAL)
       echo -e "  ${C_YELLOW}⚠${C_RESET} ${C_BOLD}$bin${C_RESET} — ${C_YELLOW}Not found in PATH (optional)${C_RESET}"
+      ;;
+    INFO)
+      echo -e "  ${C_GRAY}ℹ${C_RESET} ${C_BOLD}$bin${C_RESET} — ${C_GRAY}$detail${C_RESET}"
       ;;
   esac
 done

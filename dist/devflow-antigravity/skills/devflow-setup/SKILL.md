@@ -39,6 +39,7 @@ All generated sections use `<!-- devflow-managed:start:<section-id> -->...<!-- d
 | User declares multiple apps (monorepo) — Steps 1–7d per-app rules, rendering, budgets | `references/monorepo.md` |
 | Step 7 write: marker spec, exit 3 conflict, `--force`, `devflow/playbook.md` | `references/managed-blocks.md` |
 | Step 7c dependency install | `references/dependency-install.md` |
+| Interactive run: credential preflight table and prefill from connected knowledge sources (Slack, Notion, Confluence, tracker) before Step 1 | `${DEVFLOW_PLUGIN_ROOT}/references/customizer.md` |
 | `ARCHITECTURE.md` missing or `--force` | `references/architecture-generation.md` |
 
 ## Workflow
@@ -131,7 +132,7 @@ After successful writes, install deps from adapter `Setup dependencies`, from co
 
 ### Step 8 - Notify user
 
-Respond with `assets/notify-template.md`. `--mcp` in `$ARGUMENTS` → emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
+Respond with `assets/notify-template.md`. Claude Code + adapter `ADAPTER.md` names a **Language server** plugin not yet installed → one line suggesting `/plugin install <it>`. `--mcp` in `$ARGUMENTS` → emit ready-to-copy client MCP config JSON (Antigravity `mcp_config.json` or Claude Code `.mcp.json`) and offer to write it.
 
 ## Output quality checklist
 

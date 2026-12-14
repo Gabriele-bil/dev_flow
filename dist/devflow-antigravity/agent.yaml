@@ -729,6 +729,12 @@ references:
       One good and one bad finding for code-reviewer and security-auditor —
       concrete input, verbatim line, confidence, fix. Use when a reviewer is
       unsure what a reportable finding looks like
+  - id: customizer
+    path: references/customizer.md
+    description: >-
+      Credential preflight table and prefill of setup answers from connected
+      knowledge sources (Slack, Notion, Confluence, tracker), never asking for
+      secrets in chat. Use at the start of devflow.setup and devflow.init
   - id: connectors
     path: references/connectors.md
     description: >-

@@ -31,7 +31,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Hook handlers in `hooks.json` | 35 | `templates/devflow/hooks/hooks.json` |
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
 | Hook test suites | 27 | `templates/devflow/hooks/tests/` |
-| Shared references | 28 | `templates/devflow/references/` |
+| Shared references | 29 | `templates/devflow/references/` |
 | Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
 | Plugin ADRs | 50 | `docs/adr/` |

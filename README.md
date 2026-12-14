@@ -153,6 +153,7 @@ dev_flow/
 │       │   ├── complexity-scoring.md
 │       │   ├── connector-call-shapes.md
 │       │   ├── connectors.md
+│       │   ├── customizer.md
 │       │   ├── dependency-dag.md
 │       │   ├── design-skill.md
 │       │   ├── discovery-axes.md
@@ -422,6 +423,7 @@ Shared checklists and patterns in [`templates/devflow/references/`](templates/de
 | [`status-schema.md`](templates/devflow/skills/devflow-status/references/status-schema.md) | `devflow.status --json` output schema and stable exit codes (`devflow-status`) |
 | [`testing-patterns.md`](templates/devflow/references/testing-patterns.md) | AAA, Beyonce Rule, Prove-It Pattern, pass@k vs pass^k, coverage quality signals |
 | [`token-economy.md`](templates/devflow/references/token-economy.md) | Index-first exploration and derive-don't-dump output discipline |
+| [`customizer.md`](templates/devflow/references/customizer.md) | Setup/init: credential preflight table and prefill from connected knowledge sources; secrets never in chat |
 | [`connectors.md`](templates/devflow/references/connectors.md) | Connector categories (`~~tracker`, `~~vcs`, `~~chat`, `~~monitoring`), detection, Standalone / If-connected contract |
 | [`connector-call-shapes.md`](templates/devflow/references/connector-call-shapes.md) | Parameter traps per connector tool; add a row when a call fails by shape |
 | [`review-examples.md`](templates/devflow/references/review-examples.md) | Good vs bad review findings (input, verbatim line, confidence, fix) for the ship reviewers |
