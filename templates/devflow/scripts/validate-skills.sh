@@ -100,6 +100,7 @@ for FILE in "${SKILL_FILES[@]}"; do
 
   FILE_ERRORS=()
   FILE_WARNINGS=()
+  NAME_VALUE=""
 
   # ── skip-validation check ────────────────────────────────────────────────────
   if grep -qE '^skip-validation:[[:space:]]*true' "$FILE"; then
@@ -173,7 +174,34 @@ for FILE in "${SKILL_FILES[@]}"; do
       fi
     fi
 
-
+    # ── Agent Skills spec limits (agentskills.io; skill-creator quick_validate) ──
+    # name ≤ 64 and equal to the skill folder; description ≤ 1024 chars without
+    # < or > (the full value, folded/literal blocks included); frontmatter keys
+    # limited to the spec plus the Claude Code keys DevFlow uses, so a typo
+    # (disable-model-invokation) fails instead of being silently ignored.
+    if [[ -n "${NAME_VALUE:-}" ]]; then
+      [[ ${#NAME_VALUE} -gt 64 ]] && FILE_ERRORS+=("frontmatter 'name' is ${#NAME_VALUE} chars (spec max 64)")
+      SKILL_DIR=$(basename "$(dirname "$FILE")")
+      [[ "$NAME_VALUE" != "$SKILL_DIR" ]] && FILE_ERRORS+=("frontmatter 'name' ($NAME_VALUE) differs from its folder ($SKILL_DIR)")
+    fi
+    DESC_FULL=$(printf '%s\n' "$FRONTMATTER" | awk '
+      /^description:/ {
+        v = $0; sub(/^description:[[:space:]]*/, "", v)
+        if (v ~ /^[>|][-+]?[[:space:]]*$/) { blk = 1; next }
+        print v; exit
+      }
+      blk && /^[[:space:]]+/ { l = $0; sub(/^[[:space:]]+/, "", l); out = out (out == "" ? "" : " ") l; next }
+      blk { exit }
+      END { if (blk) print out }' | sed -E "s/^[\"']//; s/[\"']$//")
+    if [[ -n "$DESC_FULL" ]]; then
+      [[ ${#DESC_FULL} -gt 1024 ]] && FILE_ERRORS+=("frontmatter 'description' is ${#DESC_FULL} chars (spec max 1024)")
+      [[ "$DESC_FULL" == *"<"* || "$DESC_FULL" == *">"* ]] && FILE_ERRORS+=("frontmatter 'description' contains < or > (not allowed by the Agent Skills spec)")
+    fi
+    ALLOWED_KEYS=" name description license allowed-tools metadata compatibility argument-hint disable-model-invocation user-invocable disallowed-tools model effort context agent background hooks skip-validation "
+    while IFS= read -r key; do
+      [[ -n "$key" ]] || continue
+      [[ "$ALLOWED_KEYS" == *" $key "* ]] || FILE_ERRORS+=("frontmatter key '$key' is not an Agent Skills or Claude Code skill key (typo?) — allowed:$ALLOWED_KEYS")
+    done < <(printf '%s\n' "$FRONTMATTER" | sed -nE 's/^([A-Za-z0-9_-]+):.*/\1/p')
   fi
 
   # ── Required sections check ──────────────────────────────────────────────────

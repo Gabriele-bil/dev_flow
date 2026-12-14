@@ -28,7 +28,7 @@ Location: `devflow/skills/devflow-<name>/SKILL.md`
 
 Required sections (in order):
 
-1. YAML frontmatter — `name`, `description` (+ optional `argument-hint`, `disable-model-invocation`, `model`, `effort`)
+1. YAML frontmatter — `name`, `description` (+ optional `argument-hint`, `disable-model-invocation`, `model`, `effort`). Agent Skills spec limits, enforced by `validate-skills.sh`: `name` kebab-case, ≤ 64 chars, equal to the skill folder; `description` ≤ 1024 chars (folded blocks included) with no `<` or `>`; keys limited to the spec (`name`, `description`, `license`, `allowed-tools`, `metadata`, `compatibility`) plus the Claude Code keys `argument-hint`, `disable-model-invocation`, `user-invocable`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks` — anything else (a typo such as `disable-model-invokation`) is an error
 2. `## Purpose` — one line; what it does, which pipeline step
 3. `## Core Principles` — first bullet is the one-line **Ethos** reference (`- **Ethos** — spec-first · traceability · vertical slices · token-lean …`), never the four `ETHOS.md` bullets copied; then only principles specific to the skill
 4. `## When NOT to Use` — conditions routing agent elsewhere

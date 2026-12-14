@@ -213,6 +213,9 @@ dev_flow/
 │   ├── build-plugin.sh              # Orchestrator: reads manifest.json, calls builders
 │   ├── create-adapter.sh            # Scaffold a new technology adapter
 │   ├── install-plugin.sh            # Unified local installer (Claude Code + Antigravity CLI)
+│   ├── policy-scan.sh               # Anthropic directory policy self-scan of dist/devflow (claude -p, advisory)
+│   ├── policy/                      # Policy prompt + schema from claude-plugins-official (Apache-2.0)
+│   ├── test-policy-scan.sh          # Offline self-test for policy-scan.sh
 │   └── builders/
 │       ├── common.sh                # Shared helpers (ok/warn/fail/step)
 │       ├── build-claude.sh          # Generates dist/devflow/ for Claude Code

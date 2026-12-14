@@ -88,6 +88,9 @@ bash templates/devflow/scripts/docs-inventory.sh
 
 # Benchmark harness offline smoke test (--dry-run)
 bash scripts/test-benchmark-headless.sh
+
+# Anthropic directory policy self-scan on dist/devflow (uses tokens; advisory)
+bash scripts/policy-scan.sh
 ```
 
 ## What NOT to do
