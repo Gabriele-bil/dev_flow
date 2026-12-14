@@ -14,6 +14,25 @@
     "**/*session*",
     "**/*permission*"
   ],
+  "agent_instruction_paths": [
+    "devflow/context/constitution.md",
+    "devflow/config.md",
+    "devflow/playbook.md",
+    "devflow/risk-policy.json",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".claude/**",
+    ".agents/**",
+    ".gemini/**",
+    ".cursor/**",
+    ".cursorrules",
+    ".github/copilot-instructions.md",
+    ".mcp.json",
+    ".husky/**",
+    ".pre-commit-config.yaml",
+    "lefthook.yml"
+  ],
   "use_codeowners": true,
   "types": {
     "docs": [

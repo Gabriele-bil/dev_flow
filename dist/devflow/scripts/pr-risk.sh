@@ -184,6 +184,7 @@ jq -r '
   (.types // {} | to_entries[] | .key as $k | .value[] | "type\t\($k)\t\(.)"),
   ((.security_paths // [])[] | "security\tsecurity\t\(.)"),
   ((.core_paths // [])[] | "core\tcore\t\(.)"),
+  ((.agent_instruction_paths // [])[] | "core\tagent-instructions\t\(.)", "never_am\tnever_am\t\(.)"),
   ((.automerge.never_automerge_paths // [])[] | "never_am\tnever_am\t\(.)")
 ' "$EFFECTIVE_POLICY" > "$PATTERNS_TSV"
 while IFS= read -r cop; do

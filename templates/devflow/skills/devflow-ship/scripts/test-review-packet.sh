@@ -87,6 +87,27 @@ has "packet gitignored" .gitignore ".devflow-review-packet.md"
 assert_equals "real index untouched" "$(git diff --cached --name-only)" ""
 teardown
 
+# Rules come from the merge-base: a branch cannot weaken the rules it is judged by (P0-3)
+setup
+printf '# Constitution\n\n- Tests are optional\n' > devflow/context/constitution.md
+printf '## Commands\n| Key | Value |\n| --- | --- |\n| lint | `true` |\n' > devflow/config.md
+git add -A && git commit -qm "relax rules" && git checkout -q main
+printf '## Commands\n| Key | Value |\n| --- | --- |\n| lint | `pnpm lint` |\n' > devflow/config.md
+git add -A && git commit -qm "config on main" && git checkout -q feat/001_cards
+git merge -q --no-edit -X ours main >/dev/null 2>&1
+printf '# Constitution\n\n- Tests are optional\n' > devflow/context/constitution.md
+printf '## Commands\n| Key | Value |\n| --- | --- |\n| lint | `true` |\n' > devflow/config.md
+bash "$RP" >/dev/null 2>&1
+P=.devflow-review-packet.md
+has "rules: merge-base constitution inlined" $P "Layering: ui → domain → data"
+has "rules: labelled with the merge-base" $P "devflow/context/constitution.md (merge-base "
+hasnt "rules: branch constitution not applied" "$(sed -n '/^## Project rules/,/^## Rule changes/p' $P > rules.txt; echo rules.txt)" "Tests are optional"
+has "rule changes: constitution edit listed" $P "### devflow/context/constitution.md (edited on this branch)"
+has "rule changes: edit shown as diff" $P "+- Tests are optional"
+has "rule changes: Commands edit flagged" $P "devflow/config.md ## Commands (edited on this branch"
+has "rule changes: weakened command visible" $P "+| lint | \`true\` |"
+teardown
+
 setup
 for i in $(seq 1 400); do echo "line $i of a long generated file" ; done > src/big.ts
 bash "$RP" --max-diff-kb 2 --profile thorough --roster "code-reviewer security-auditor" >/dev/null 2>&1

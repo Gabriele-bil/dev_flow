@@ -56,7 +56,7 @@ Build the packet once, then dispatch the roster **simultaneously**:
 bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-ship/scripts/review-packet.sh" [NNN] --profile <profile> --roster "<agent names>"
 ```
 
-Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`devflow/context/constitution.md`), adapter + app working directory (`${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` output rules.
+Keep the `tree <hash>` from its summary line — Step 4b re-reviews start from it. Each agent receives: path to `.devflow-review-packet.md` (read first — replaces own `git diff` and full reads of `task.md`/`plan.md`/`devflow/context/constitution.md`; its rules come from the merge-base, and rule edits on the branch are listed for review, never applied), adapter + app working directory (`${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`), reviewer notes from `$ARGUMENTS`, the roster (`code-reviewer` skips its security axis when `security-auditor` is on it), and `${CLAUDE_PLUGIN_ROOT}/references/token-economy.md` output rules.
 
 Agents: `${CLAUDE_PLUGIN_ROOT}/agents/code-reviewer.md`, `${CLAUDE_PLUGIN_ROOT}/agents/security-auditor.md` (with `${CLAUDE_PLUGIN_ROOT}/references/security-threat-model.md`). Read-only — a report claiming edits is invalid; discard, re-dispatch.
 

@@ -716,6 +716,7 @@ Solo per verdetti Required-only con target `implement` (un Critical non entra ma
 | Letto | `task.md`, `plan.md` (`**Complexity:**`, `## Decision flags`, `**Plan reworks:**`), `verification.md` | contract, 3, 4 |
 | Letto (cond.) | `.devflow-instincts.shared.yaml`, `.devflow-run.json`, `DESIGN.md` / `PRODUCT.md` (`owner:` per l'advisory UI) | contract, 4b, 5 |
 | Scritto | `.devflow-review-packet.md` (gitignored, via `review-packet.sh`) | 1, 4b |
+| Letto (merge-base) | `devflow/context/constitution.md`, `devflow/playbook.md`, `devflow/config.md` `## Commands`, con `git show <merge-base>:<path>`: le regole del pacchetto sono quelle del base branch, le modifiche fatte sul branch finiscono in `## Rule changes on this branch` come codice da revisionare | 1, 4b |
 | Scritto | `.devflow-run.json` (`ship_grader_iteration_count`, run mode) | 4b |
 | Scritto | `plan.md`: `## Decision flags` (eccezioni), `**Lessons:**`, `## Registry promotions`, `**Status:** shipped` + `**Shipped tree:**` | 4, 5 |
 | Scritto (cond.) | `.devflow-instincts.yaml` / `.devflow-instincts.shared.yaml` (Lessons `run`, `promote`) — **mai** `devflow/context/registry.md`, che fa parte dell'albero verificato (lo scrive `devflow.pr` Step 6) | 5 |
@@ -815,6 +816,7 @@ flowchart TD
 
 - **Agenti:** `pr-risk-assessor` (Step 5b; `haiku` se il tipo primario è solo `docs`/`tests`, altrimenti `sonnet`; senza subagent → valutazione inline da `.devflow-risk.json`). La skill resta nel contesto dell'orchestratore anche in run mode.
 - **Script:** `skills/devflow-pr/scripts/open-pr.sh commit|push|open|finalize`; `devflow-state.sh base | check-shipped | resolve | set plan pr-opened | set task done | product-status | feedback`; `verify-stamp.sh run lint|analyze|test|build`; `pr-risk.sh`; `gh pr comment | edit --add-label | merge --auto`.
+- **File di istruzione per agenti:** `pr-risk.sh` tratta come area critica (`core`, tag `agent-instructions`) e mai auto-mergiabile ogni diff sui path di `agent_instruction_paths` nella policy (default in `templates/devflow/references/risk-policy.default.json`: constitution, config, playbook e risk policy di DevFlow, i file AGENTS/CLAUDE/GEMINI, le cartelle di configurazione degli agenti come .claude e .agents, le istruzioni di Cursor e Copilot, la configurazione MCP e gli hook git come Husky, pre-commit e lefthook): il rischio sale almeno a `normal`.
 - **Policy di rischio (ADR 0037/0040):** label attive di default; automerge nativo solo per classe `low` non alzata, `score <= max_score` (default 15), tipi ⊆ `allowed_types` (default `["docs", "tests", "ui"]`, `ui` limitato a ≤ 50 righe non-core) e zero veti; `+10` di penalità se `test-author` ha registrato `barrier_reads`. `gh pr merge` senza `--auto` è bloccato da `pre-bash-destructive-guard.sh`.
 - **Adapter:** `adapters/<stack>/steps/pr.md` (comandi pre-push, voci della checklist PR).
 - **Routing:** fine pipeline.

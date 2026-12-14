@@ -221,7 +221,7 @@ Script di skill (spediti dentro `skills/<skill>/scripts/`, non in `scripts/`), t
 | --- | --- | --- |
 | `skills/devflow-board/scripts/board.sh` | board di progetto read-only (HTML + `board-data.js/json`), `--sync`, `--json`, `--open` | skill `devflow-board`; hook `post-task-create.sh`, `post-edit-accumulate.sh`, `stop-metrics.sh` (`--sync --quiet`) |
 | `skills/devflow-doctor/scripts/doctor.sh` | diagnostica ambiente, MCP, pipeline (`--json`, `--fix`, `--context`) | skill `devflow-doctor` |
-| `skills/devflow-ship/scripts/review-packet.sh` | un unico file `.devflow-review-packet.md` con file cambiati, diff (committato + non committato + nuovi, vs base), acceptance criteria, estratti del piano, stamp di verifica, regole di progetto; `--since TREE` per packet incrementali; diff oltre `--max-diff-kb` (default 80) tagliato | `devflow-ship` (ogni fan-out di review) |
+| `skills/devflow-ship/scripts/review-packet.sh` | un unico file `.devflow-review-packet.md` con file cambiati, diff (committato + non committato + nuovi, vs base), acceptance criteria, estratti del piano, stamp di verifica, regole di progetto lette dal merge-base (`git show`) con le modifiche del branch elencate a parte; `--since TREE` per packet incrementali; diff oltre `--max-diff-kb` (default 80) tagliato | `devflow-ship` (ogni fan-out di review) |
 
 #### Sottocomandi di `devflow-state.sh`
 

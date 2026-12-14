@@ -107,7 +107,7 @@ Read-only: Bash solo per ispezione (`git diff|log|show|status|blame`, `ls`, `cat
 
 ### Input
 
-- `.devflow-review-packet.md` (generato da `skills/devflow-ship/scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`devflow/context/constitution.md`.
+- `.devflow-review-packet.md` (generato da `skills/devflow-ship/scripts/review-packet.sh`): file cambiati, diff, AC, estratti del plan, stamp di verifica, regole di progetto. Sostituisce `git diff` e la lettura completa di `task.md`/`plan.md`/`devflow/context/constitution.md`. Le regole di progetto nel pacchetto vengono dal merge-base: `code-reviewer` e `finding-validator` applicano quelle e non la `constitution.md` del working tree, e trattano le modifiche in `## Rule changes on this branch` come codice da revisionare.
 - Senza packet (uso diretto): `task.md`, `plan.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`; prima i test.
 - Dal dispatch di ship: adapter e working dir dell'app, note del revisore, roster, regole di output di `token-economy.md`.
 

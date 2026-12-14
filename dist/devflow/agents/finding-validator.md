@@ -38,7 +38,7 @@ Per finding, in order:
 
 - **`ship` mode:**
   1. Open cited `file:line` (±20 lines; packet diff first). Missing file or line → check whether code moved (`grep -n` named symbol) before judging.
-  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per `devflow/context/constitution.md`). Uncertain → **CONFIRMED**. Never downgrade severity.
+  2. Verdict: **CONFIRMED** (cited code exhibits defect) or **DISCARDED** (only on positive evidence: construct absent, already handled at cited place or guard it calls, line untouched outside diff, or rule exempt per the project rules in the packet — the merge-base version, never a constitution edited on the branch). Uncertain → **CONFIRMED**. Never downgrade severity.
   3. Confirm or correct `Rework: implement | plan | spec` against `plan.md` File List and `task.md` ACs (`implement` = local fix within File List; `plan` = needs new files/contracts/slice order; `spec` = AC missing/wrong/untestable). Missing tag → assign it.
 - **`plan` / `task` mode:**
   1. Open cited source (`path:line`, `task.md`, `devflow/context/constitution.md`, `devflow/context/registry.md`, `devflow/context/product.md`, raw input, cited ADRs, or re-run cited lookup command) and verify the quote/claim exists and proves the point; hunt for contradicting evidence in the draft or codebase.

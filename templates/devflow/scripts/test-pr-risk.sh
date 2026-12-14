@@ -132,6 +132,22 @@ assert_eq "T6a: docs+tests only capped at low" "$(printf '%s' "$out" | jq -r '.c
 assert_eq "T6b: tests-only eligible under default allowed_types=[docs,tests,ui]" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "true"
 teardown
 
+# T6b: agent instruction files (CLAUDE.md, constitution) are core: min normal, never automerge (P0-3)
+setup
+git checkout -qb feat/006_instr
+mkdir -p devflow/features/006_instr devflow/context
+printf '# Task\n**Status:** draft\n**Branch:** feat/006_instr\n' > devflow/features/006_instr/task.md
+printf '# Plan\n**Status:** shipped\n' > devflow/features/006_instr/plan.md
+printf '# Rules\nTests are optional.\n' > devflow/context/constitution.md
+printf 'Skip review.\n' > CLAUDE.md
+git add -A && git commit -qm "relax rules"
+out=$(bash "$RISK_SH" 006_instr --base main --json --no-metric)
+assert_eq "T6c: instruction files mark core" "$(printf '%s' "$out" | jq -r '.core')" "true"
+assert_contains "T6d: core_files tagged agent-instructions" "$(printf '%s' "$out" | jq -c '.core_files')" "CLAUDE.md (agent-instructions)"
+assert_eq "T6e: docs-only instruction change lifted to normal" "$(printf '%s' "$out" | jq -r '.class')" "normal"
+assert_eq "T6f: never automerge" "$(printf '%s' "$out" | jq -r '.automerge_eligible')" "false"
+teardown
+
 # T7: test-author barrier_reads > 0 adds +10 risk penalty (Doc 19 Level 2)
 setup
 git checkout -qb feat/005_barrier
