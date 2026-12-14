@@ -100,6 +100,9 @@ jobs:
       - name: Policy scan harness test (offline)
         run: bash scripts/test-policy-scan.sh
 
+      - name: Tier 3 eval harness test (offline, stub claude)
+        run: bash scripts/test-eval-tier3.sh
+
   # Anthropic directory policy self-scan (scripts/policy/, Apache-2.0) on the
   # built plugin. Advisory: never blocks the PR, skipped without an API key.
   policy-scan:

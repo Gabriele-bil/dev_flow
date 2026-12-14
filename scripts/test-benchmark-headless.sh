@@ -103,7 +103,7 @@ set -e
 assert_eq "T5a: same tokens on both sides → exit 0" "$rc" "0"
 assert_eq "T5b: runs per side = tasks × runs" "$(printf '%s' "$OUT" | jq -c '[.base.runs, .head.runs]')" "[6,6]"
 assert_eq "T5c: baselines measured per task" "$(jq -c '[.[] | .baseline_tokens, .baseline_source] | unique' "$G/tasks.json")" '[1000,"measured"]'
-git -C "$SCRIPT_DIR/.." worktree list | grep -q "base-tree" && fail "T5d: worktree cleaned up" "left behind" || pass "T5d: worktree cleaned up"
+grep -q "base-tree" <<< "$(git -C "$SCRIPT_DIR/.." worktree list)" && fail "T5d: worktree cleaned up" "left behind" || pass "T5d: worktree cleaned up"
 rm -rf "$G"
 
 echo ""

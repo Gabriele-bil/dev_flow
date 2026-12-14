@@ -10,7 +10,7 @@ How this repo checks that core pipeline skills **trigger** correctly and
 | --- | --- | --- | --- |
 | 1. Structural | Frontmatter, required sections, style | `bash templates/devflow/scripts/validate-skills.sh [--strict]` | Free |
 | 2. Trigger & routing | Positive prompts rank their skill in top-k; negative prompts rank the correct owner skill above the skill under test; no two descriptions collide | `bash templates/devflow/scripts/run-evals.sh` | Free |
-| 3. Behavioral | An agent following the skill actually does what it promises | Not implemented yet | Tokens |
+| 3. Behavioral | An agent following the skill actually does what it promises: finds a seeded bug, stays quiet on a clean patch, writes the artifact the expectations describe | `bash scripts/eval-tier3.sh` (repo root, dev only) | Tokens |
 
 Tier 2 is a **lexical approximation**: it scores prompts against skill
 descriptions by keyword overlap (bag-of-words, stopwords removed), not
@@ -60,6 +60,21 @@ One file per core skill: `evals/cases/<skill-name>.json`.
 **Writing good trigger prompts:** paraphrase how a user would actually ask;
 don't copy words straight out of the skill's `description:` — that gates the
 eval instead of testing it.
+
+## Tier 3 — behavioral evals
+
+Development-only, never shipped: everything lives in the repo's `scripts/` folder (`eval-tier3.sh`, `benchmarks/tier3-cases.json`, `benchmarks/fixtures/`, `benchmarks/golden/`, `benchmarks/grader.md`, `benchmarks/comparator.md`).
+
+- **Cases.** `review` cases copy a fixture, apply a patch uncommitted and dispatch `code-reviewer`: a seeded-bug patch (the reviewer must find it) and a clean patch as negative control (any Critical/Required is a false positive). `skill` cases run a `/devflow:<step>` command in a fixture and grade the artifact it writes against a golden reference.
+- **Grading.** Deterministic checks first (known bug cited by file + keyword, blocking findings counted), then `grader.md` writes `{text, passed, evidence}` per expectation — surface compliance fails — and lists the expectations that would pass a careless output too (`non_discriminating`), so the cases get sharper.
+- **Baseline.** `--base-ref <ref>` builds `dist/devflow` at that ref in a throwaway worktree and runs the same cases on it; `--compare-blind` adds a blind, order-randomised A/B verdict per case (`comparator.md`).
+- **Report.** Pass rate mean ± sd, known bugs found, blocking false positives, tokens, cost and seconds per side → `tier3-report.json`. `--runs N` (3 or more for a decision) reduces noise.
+
+```bash
+bash scripts/eval-tier3.sh --base-ref origin/main --runs 3 --compare-blind
+```
+
+`scripts/test-eval-tier3.sh` tests the harness offline with a stub `claude` (CI).
 
 ## Adding a skill
 

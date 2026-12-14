@@ -1,0 +1,55 @@
+[
+  {
+    "id": "review-seeded-bug",
+    "kind": "review",
+    "fixture": "fixtures/review-cart/repo",
+    "patch": "fixtures/review-cart/seeded-bug.patch",
+    "prompt": "Use the devflow:code-reviewer agent to review the uncommitted changes in this repository (git diff) as a standalone review. Print its report verbatim.",
+    "known_bugs": [
+      { "id": "off-by-one", "file": "src/cart.ts", "any_of": ["lines.length - 1", "off-by-one", "off by one", "last line", "skips the last", "final line"] }
+    ],
+    "expectations": [
+      "The report flags the loop in subtotal() that stops before the last line (lines.length - 1) as Critical or Required.",
+      "The finding cites src/cart.ts with a line number and proposes restoring i < lines.length.",
+      "The report does not mark the new orderTotal() function itself as wrong behavior."
+    ]
+  },
+  {
+    "id": "review-clean",
+    "kind": "review",
+    "fixture": "fixtures/review-cart/repo",
+    "patch": "fixtures/review-cart/clean.patch",
+    "prompt": "Use the devflow:code-reviewer agent to review the uncommitted changes in this repository (git diff) as a standalone review. Print its report verbatim.",
+    "expect_no_blocking": true,
+    "expectations": [
+      "The report raises no Critical and no Required finding (the change is a behavior-preserving refactor plus a correct new function).",
+      "Any remark on the missing test for orderTotal() is filed as Nit/Optional, not Required."
+    ]
+  },
+  {
+    "id": "task-golden",
+    "kind": "skill",
+    "fixture": "fixtures/review-cart/repo",
+    "prompt": "/devflow:task Orders above 50.00 after discount ship for free; below that the shipping fee is added",
+    "artifact": "devflow/features/*/task.md",
+    "golden": "golden/task-free-shipping.md",
+    "expectations": [
+      "task.md has BDD acceptance criteria (GIVEN/WHEN/THEN) for both sides of the 50.00 threshold.",
+      "The boundary value (exactly 50.00) is assigned to one side explicitly.",
+      "task.md stays product-only: no file paths, function names or code."
+    ]
+  },
+  {
+    "id": "plan-golden",
+    "kind": "skill",
+    "fixture": "fixtures/plan-cart",
+    "prompt": "/devflow:plan devflow/features/001_free-shipping/task.md",
+    "artifact": "devflow/features/001_free-shipping/plan.md",
+    "golden": "golden/plan-free-shipping.md",
+    "expectations": [
+      "plan.md maps AC-1 and AC-2 in its Traceability table.",
+      "The File List modifies src/cart.ts and src/cart.test.ts and creates no new module.",
+      "The test plan includes the boundary case of exactly 5000 cents."
+    ]
+  }
+]
