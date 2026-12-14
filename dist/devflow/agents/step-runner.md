@@ -3,6 +3,7 @@ name: step-runner
 description: Runs one DevFlow pipeline step — or one fixed step group, such as implement --fix + test --changed — in its own context for devflow.run, devflow.auto or the devflow.ship fix loop, and returns a two-line result. Use only when one of those orchestrators dispatches a step.
 effort: medium
 model: sonnet
+color: green
 maxTurns: 200
 experimental:
   cacheTtl: 1h

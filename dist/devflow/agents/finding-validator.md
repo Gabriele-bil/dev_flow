@@ -4,6 +4,7 @@ description: Re-checks blocking review findings from devflow.ship, devflow.plan,
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: yellow
 effort: medium
 maxTurns: 20
 experimental:

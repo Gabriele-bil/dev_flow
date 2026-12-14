@@ -4,6 +4,7 @@ description: Narrow review lens that hunts errors the diff hides instead of hand
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: orange
 effort: medium
 maxTurns: 20
 experimental:

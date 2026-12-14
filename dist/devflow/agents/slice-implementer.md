@@ -3,6 +3,7 @@ name: slice-implementer
 description: Implements one vertical slice of plan.md in isolation on a shared working tree with disjoint file ownership, returning a structured SLICE result block without touching plan.md, state files, or global verification stamps. Dispatched by devflow.implement wave orchestrator.
 effort: medium
 model: sonnet
+color: green
 maxTurns: 40
 experimental:
   cacheTtl: 1h

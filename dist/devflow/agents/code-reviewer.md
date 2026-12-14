@@ -1,9 +1,10 @@
 ---
 name: code-reviewer
-description: Staff-engineer-level code reviewer. Seven-axis review across correctness, readability, architecture, security (delegated when security-auditor runs alongside), performance, scope fidelity, simplicity. Use before merge or via devflow.ship fan-out.
+description: 'Staff-engineer-level code reviewer. Seven-axis review across correctness, readability, architecture, security (delegated when security-auditor runs alongside), performance, scope fidelity, simplicity. Use before merge or via devflow.ship fan-out. <example>Context: the user finished a change outside the pipeline. user: "Can you review my changes before I open the PR?" assistant: "I will use the code-reviewer agent for a seven-axis review of the diff." <commentary>Pre-merge review of a change: code-reviewer, not an inline read.</commentary></example> <example>Context: devflow.ship fan-out. user: "/devflow:ship" assistant: "Dispatching code-reviewer with the review packet." <commentary>The ship skill dispatches it; the agent never chains other agents.</commentary></example>'
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: red
 effort: high
 maxTurns: 40
 experimental:

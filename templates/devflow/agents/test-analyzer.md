@@ -4,6 +4,7 @@ description: Narrow review lens for the tests in a diff — tests that cannot fa
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: orange
 effort: medium
 maxTurns: 20
 experimental:

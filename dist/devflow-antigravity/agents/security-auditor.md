@@ -4,7 +4,7 @@ mainAgent: true
 model: inherit
 tools: [read_file, run_command]
 name: security-auditor
-description: Security engineer focused on exploitable vulnerabilities, threat modeling, and secure coding. Use for security-focused review or via devflow.ship fan-out.
+description: 'Security engineer focused on exploitable vulnerabilities, threat modeling, and secure coding. Use for security-focused review or via devflow.ship fan-out. <example>Context: a change touches login and session handling. user: "Is this auth change safe to merge?" assistant: "I will use the security-auditor agent to look for exploitable issues in the diff." <commentary>Security question about a concrete change: security-auditor.</commentary></example>'
 ---
 
 

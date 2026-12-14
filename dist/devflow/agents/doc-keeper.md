@@ -3,6 +3,7 @@ name: doc-keeper
 description: Maintains consumer project documentation (README, API docs, CHANGELOG, managed context blocks) in sync with feature changes according to the ## Docs doc map in devflow/config.md, writing out-of-map proposals to docs-proposals.md, or audits flagged docs in read-only mode. Dispatched by devflow.implement Step 7c and devflow.docs.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
+color: cyan
 effort: medium
 maxTurns: 25
 experimental:

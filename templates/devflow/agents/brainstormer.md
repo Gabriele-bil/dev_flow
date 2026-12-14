@@ -4,6 +4,7 @@ description: Generates distinct product directions for a framed problem — each
 tools: Read, Grep, Glob
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: pink
 effort: high
 maxTurns: 10
 experimental:

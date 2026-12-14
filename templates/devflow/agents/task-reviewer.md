@@ -4,6 +4,7 @@ description: Product-manager second read of a draft task.md before it is written
 tools: Read, Grep, Glob
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: purple
 effort: medium
 maxTurns: 15
 experimental:

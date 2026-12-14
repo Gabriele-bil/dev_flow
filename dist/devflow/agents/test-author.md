@@ -3,6 +3,7 @@ name: test-author
 description: Writes acceptance, unit, integration, and E2E tests exclusively from .devflow-test-brief.md (task.md ACs, ## Test plan, Slice 1 contracts/signatures, UI selectors, and test helpers) without reading implementation function bodies; in prove mode, turns confirmed correctness findings into failing tests. Dispatched by devflow.test, devflow.hotfix and devflow.ship (prove mode).
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
+color: blue
 effort: medium
 maxTurns: 35
 experimental:

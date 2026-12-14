@@ -220,7 +220,7 @@ for f in "$AGY_DIR"/agents/*.md; do
   AGENT_NAME="$(basename "$f" .md)"
   CC_TOOLS="$(awk 'NR > 1 && /^---$/ { exit } /^tools:/ { sub(/^tools:[[:space:]]*/, ""); print }' "$f")"
   CC_MODEL="$(awk 'NR > 1 && /^---$/ { exit } /^model:/ { sub(/^model:[[:space:]]*/, ""); gsub(/[[:space:]]+/, ""); print }' "$f")"
-  strip_frontmatter_keys "$f" tools disallowedTools model effort maxTurns experimental
+  strip_frontmatter_keys "$f" tools disallowedTools model effort maxTurns experimental color
   if [ -n "$CC_TOOLS" ]; then
     AGY_TOOLS="$(agy_tools "$CC_TOOLS")" || fail "$(basename "$f"): tool senza equivalente agy in '$CC_TOOLS' — aggiungerlo ad agy_tools"
   else

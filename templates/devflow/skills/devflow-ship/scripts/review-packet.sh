@@ -15,7 +15,7 @@
 # --precheck: write nothing, print one decision line for devflow.ship Step 0b:
 #   PRECHECK: stop (empty diff) | skip (already shipped at this tree) |
 #   light (docs only) | review — "light" never applies when an agent
-#   instruction file (AGENTS.md, CLAUDE.md, GEMINI.md, .claude/, .agents/…) changed.
+#   instruction file (AGENTS.md, CLAUDE.md, GEMINI.md, .claude/, .agents/…) changed.  # legacy-ok: consumer agent files, not v2 paths
 # Writes .devflow-review-packet.md (gitignored) and prints one summary line.
 # Diff over --max-diff-kb (default 80) is cut; the packet names the files to
 # open instead. Generated code and lockfiles (lib/payload.sh

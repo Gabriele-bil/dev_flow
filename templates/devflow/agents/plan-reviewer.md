@@ -4,6 +4,7 @@ description: Engineering-lead critique of a draft plan.md or multi-PR blueprint 
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: purple
 effort: high
 maxTurns: 30
 experimental:

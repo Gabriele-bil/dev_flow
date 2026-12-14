@@ -4,6 +4,7 @@ description: Read-only PR risk assessor for devflow.pr Step 5b. Reviews determin
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 model: sonnet
+color: yellow
 effort: medium
 maxTurns: 20
 experimental:
