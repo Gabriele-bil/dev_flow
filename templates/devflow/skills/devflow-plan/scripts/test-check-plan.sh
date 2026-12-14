@@ -109,6 +109,46 @@ else
 fi
 teardown
 
+# T5: [route: light] needs the 4-part brief with an exact test (Q4)
+setup
+touch src/a.ts src/b.ts src/c.ts
+printf '# Task\n## Acceptance Criteria\n- [ ] **AC-1 (UC-1) — A:** GIVEN x WHEN y THEN z\n' > devflow/features/001_demo/task.md
+cat > devflow/features/001_demo/plan.md <<'EOF'
+# Plan
+**Complexity:** 5 (quick)
+## Architecture impact
+none
+## Traceability
+| UC-1 | AC-1 | src/a.ts |
+## File List
+**Slice 1 — wiring** (deps: none) [route: light]
+### 001. `src/a.ts` - modify [pending]
+- **Change:** add the field
+- **Contract:** `User.nickname: string`
+- **Test:** `src/a.spec.ts` — nickname is saved
+- **Out of scope:** every other file
+### 002. `src/b.ts` - modify [pending]
+- **Change:** pass it through
+- **Test:** the usual tests
+### 003. `src/c.ts` - modify [pending] [route: strong]
+- **Change:** judgment call
+EOF
+set +e
+out=$(bash "$CHK_SH" devflow/features/001_demo/plan.md); rc=$?
+set -e
+assert_eq "T5a: incomplete light brief exits 1" "$rc" "1"
+grep -qF ":14: [route: light] entry lacks 4-part brief (missing: Contract Test(exact file/command) Out-of-scope)" <<< "$out" \
+  && pass "T5b: slice-level light entry with gaps reported" || fail "T5b: output" "$out"
+grep -qF ":9:" <<< "$out" && fail "T5c: complete light entry not reported" "$out" || pass "T5c: complete light entry not reported"
+grep -qF ":17:" <<< "$out" && fail "T5d: own [route: strong] overrides the slice" "$out" || pass "T5d: own [route: strong] overrides the slice"
+set +e
+out=$(bash "$CHK_SH" --fix devflow/features/001_demo/plan.md); rc=$?
+set -e
+assert_eq "T5e: --fix promotes and exits 0" "$rc" "0"
+assert_eq "T5f: entry now routed mid" "$(sed -n 14p devflow/features/001_demo/plan.md)" '### 002. `src/b.ts` - modify [pending] [route: mid]'
+grep -qF "promoted to [route: mid]" <<< "$out" && pass "T5g: promotion printed" || fail "T5g: promotion printed" "$out"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

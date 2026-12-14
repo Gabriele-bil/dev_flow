@@ -277,7 +277,7 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 ### Agenti, script, adapter, routing
 
 - **Agenti (condizionali, solo interattivo):** `plan-reviewer` (Step 4f, profilo `standard`/`thorough`, max 2 round, `model: opus` su `thorough`; protocollo `lead-review.md`, log `gate --gate plan-review`), `finding-validator` in mode `plan`.
-- **Script:** `skills/devflow-plan/scripts/check-plan.sh`; `devflow-state.sh resolve | set plan ready | lint plan | waves | gate | sync | handoff`; `playbook.sh query` (se esiste `devflow/playbook.md`); `gh pr list --search` (overlap check, se `gh` disponibile).
+- **Script:** `skills/devflow-plan/scripts/check-plan.sh` (lint strutturale; ogni voce `[route: light]`, propria o ereditata dalla slice, deve avere il brief in 4 parti con file o comando di test esatto tra backtick, altrimenti violazione; `--fix` la promuove a `[route: mid]`, così haiku non riceve brief ambigui); `devflow-state.sh resolve | set plan ready | lint plan | waves | gate | sync | handoff`; `playbook.sh query` (se esiste `devflow/playbook.md`); `gh pr list --search` (overlap check, se `gh` disponibile).
 - **Adapter:** `ADAPTER.md` (Technology skills, MCP), `adapters/<stack>/steps/plan.md` (sezioni extra, dependency ordering, localization).
 - **Routing:** `devflow.task` (marker di chiarimento), `devflow.implement`.
 
