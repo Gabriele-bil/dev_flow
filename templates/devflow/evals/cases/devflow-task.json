@@ -4,7 +4,7 @@
     "positive": [
       { "prompt": "I have an idea for a new feature, help me turn it into a proper task spec", "top_k": 3 },
       { "prompt": "Start the devflow pipeline for a new checkout flow", "top_k": 3 },
-      { "prompt": "Write scope, assumptions and out-of-scope for this feature idea", "top_k": 3 }
+      { "prompt": "Write scope, assumptions and out-of-scope for this feature idea", "top_k": 3, "split": "holdout" }
     ],
     "negative": [
       { "prompt": "This large objective needs multiple PRs across several sessions, break it down", "owner": "devflow-blueprint" },

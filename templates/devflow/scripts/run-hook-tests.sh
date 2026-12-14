@@ -112,6 +112,11 @@ if ! bash "$SCRIPT_DIR/test-validate-adrs.sh"; then
   FAILED=1
 fi
 
+echo ""
+if ! bash "$SCRIPT_DIR/test-live-trigger-evals.sh"; then
+  FAILED=1
+fi
+
 for t in "$(dirname "$SCRIPT_DIR")"/skills/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/scripts/test-*.sh "$(dirname "$SCRIPT_DIR")"/adapters/*/skills/*/scripts/test-*.sh; do
   [ -f "$t" ] || continue
   echo ""

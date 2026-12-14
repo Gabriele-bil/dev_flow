@@ -10,6 +10,7 @@ How this repo checks that core pipeline skills **trigger** correctly and
 | --- | --- | --- | --- |
 | 1. Structural | Frontmatter, required sections, style | `bash templates/devflow/scripts/validate-skills.sh [--strict]` | Free |
 | 2. Trigger & routing | Positive prompts rank their skill in top-k; negative prompts rank the correct owner skill above the skill under test; no two descriptions collide | `bash templates/devflow/scripts/run-evals.sh` | Free |
+| 2b. Live trigger | The real model picks the skill: each prompt runs N times (default 3) through `claude -p --plugin-dir dist/devflow`, and counts as triggered when the first action is a `Skill` call naming it; positives need ≥ 0.5, negatives < 0.5 | `bash templates/devflow/scripts/run-live-trigger-evals.sh` (not in CI) | Tokens (one turn per run) |
 | 3. Behavioral | An agent following the skill actually does what it promises: finds a seeded bug, stays quiet on a clean patch, writes the artifact the expectations describe | `bash scripts/eval-tier3.sh` (repo root, dev only) | Tokens |
 
 Tier 2 is a **lexical approximation**: it scores prompts against skill
@@ -59,7 +60,28 @@ One file per core skill: `evals/cases/<skill-name>.json`.
 
 **Writing good trigger prompts:** paraphrase how a user would actually ask;
 don't copy words straight out of the skill's `description:` — that gates the
-eval instead of testing it.
+eval instead of testing it. `run-evals.sh` warns when a positive prompt
+contains more than 60% of the description's words.
+
+**Held-out prompts.** A positive prompt with `"split": "holdout"` is never used
+to tune a description: when a description changes to fix a failing prompt,
+only `train` prompts guide the edit, and the held-out rate (reported apart by
+`run-evals.sh` and `run-live-trigger-evals.sh`) shows whether the change
+generalises or just fits the eval. Each NL-invocable skill keeps at least one.
+
+## Tier 2b — live trigger evals
+
+```bash
+bash scripts/build-plugin.sh
+bash templates/devflow/scripts/run-live-trigger-evals.sh [--skill devflow-task] [--runs 3] [--split holdout]
+```
+
+Same case files, real model. Skills with `disable-model-invocation: true` are
+skipped. The stream is cut at the model's first action, so a run costs one
+turn (`--budget-usd`, default 0.10, caps each call); file-writing and shell
+tools are disallowed. Run it after a description change, before merging; it is
+not in CI because it spends tokens. `test-live-trigger-evals.sh` checks the
+harness offline with a stub `claude`.
 
 ## Tier 3 — behavioral evals
 

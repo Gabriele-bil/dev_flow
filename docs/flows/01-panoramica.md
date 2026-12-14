@@ -32,7 +32,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
 | Hook test suites | 26 | `templates/devflow/hooks/tests/` |
 | Shared references | 25 | `templates/devflow/references/` |
-| Shared scripts (excl. tests) | 24 | `templates/devflow/scripts/` |
+| Shared scripts (excl. tests) | 25 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
 | Plugin ADRs | 44 | `docs/adr/` |
 <!-- /generated:inventory-counts -->

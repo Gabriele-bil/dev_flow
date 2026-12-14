@@ -96,7 +96,7 @@ dev_flow/
 │       ├── CONTRIBUTING.md
 │       ├── ETHOS.md
 │       ├── assets/                  # Shared templates (ADR, task, playbook, run report)
-│       ├── evals/                   # Tier-2 trigger-routing eval cases (run-evals.sh)
+│       ├── evals/                   # Trigger-routing eval cases (Tier 2 run-evals.sh, Tier 2b run-live-trigger-evals.sh)
 │       ├── hooks/
 │       │   ├── hooks.json           # Lifecycle hook config
 │       │   ├── *.sh                 # Hook scripts
@@ -188,6 +188,7 @@ dev_flow/
 │           ├── playbook.sh
 │           ├── pr-risk.sh
 │           ├── run-evals.sh
+│           ├── run-live-trigger-evals.sh
 │           ├── run-hook-tests.sh
 │           ├── test-brief.sh
 │           ├── validate-adapters.sh
