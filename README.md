@@ -201,6 +201,7 @@ dev_flow/
 │           ├── validate-consumer-paths.sh
 │           ├── validate-doc-coverage.sh # Source → doc coverage, no snapshots
 │           ├── validate-doc-links.sh
+│           ├── vcs.sh
 │           ├── validate-mermaid.sh
 │           ├── validate-skills.sh
 │           └── verify-stamp.sh

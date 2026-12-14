@@ -26,10 +26,10 @@ CMD="$DF_CMD"
 [[ -z "$CMD" ]] && exit 0
 # Project rules (devflow/rules/*.md, event: bash) run before the built-in ones
 df_user_rules bash "$CMD" && exit 0
-# Fast path: every rule below needs the word rm, git or gh; most Bash calls
+# Fast path: every rule below needs the word rm, git, gh or glab; most Bash calls
 # have none, so skip the normalisation pipeline (T8 — hooks with the same
 # matcher run in parallel, so this guard's own cost is the Bash latency).
-[[ "$CMD" =~ (^|[^A-Za-z0-9_-])(rm|git|gh)([^A-Za-z0-9_-]|$) ]] || { df_rules_flush; exit 0; }
+[[ "$CMD" =~ (^|[^A-Za-z0-9_-])(rm|git|gh|glab)([^A-Za-z0-9_-]|$) ]] || { df_rules_flush; exit 0; }
 
 block() {
   df_deny "$1${DF_RULE_WARN:+
@@ -218,6 +218,16 @@ while IFS= read -r SEG; do
     block "Blocked (ADR 0037): direct 'gh pr merge' without '--auto' bypasses GitHub branch protections and required checks.
 
 Use 'gh pr merge <PR> --auto --squash' only when PR risk policy allows native auto-merge on low-risk docs, or let a human merge on GitHub."
+  fi
+done <<< "$BLANKED"
+
+# ── glab mr merge without --auto-merge (GitLab twin of the gh rule, ADR 0037) ──
+while IFS= read -r SEG; do
+  echo "$SEG" | grep -qE '(^|[[:space:]])glab[[:space:]]+mr[[:space:]]+merge([[:space:]]|$)' || continue
+  if ! echo "$SEG" | grep -qE '(^|[[:space:]])(--auto-merge|--when-pipeline-succeeds|-h|--help)([[:space:]]|$)'; then
+    block "Blocked (ADR 0037): direct 'glab mr merge' without '--auto-merge' bypasses GitLab merge checks and required pipelines.
+
+Use 'bash open-pr.sh automerge --pr <MR>' (glab mr merge <MR> --auto-merge --squash) only when PR risk policy allows native auto-merge, or let a human merge on GitLab. $NO_RETRY"
   fi
 done <<< "$BLANKED"
 

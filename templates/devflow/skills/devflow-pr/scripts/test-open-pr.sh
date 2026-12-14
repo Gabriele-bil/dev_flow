@@ -101,6 +101,42 @@ assert_eq "T4c: task status done" "$tstat" "done"
 assert_eq "T4d: product.md updated to implemented and committed" "$(git show HEAD:devflow/context/product.md | grep -c '| 001_demo | implemented |' || true)" "1"
 teardown
 
+# T5: ~~vcs host detection and GitLab (glab) paths (P2-2)
+setup
+STUBS="$T/bin"; mkdir -p "$STUBS"
+for c in gh glab; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n[ "$1 $2" = "mr view" ] && exit 1\n[ "$1 $2" = "pr view" ] && exit 1\nexit 0\n' "$c" "$T" > "$STUBS/$c"; chmod +x "$STUBS/$c"; done
+assert_eq "T5a: local remote → github default" "$(PATH="$STUBS:$PATH" bash "$PR_SH" host)" "github"
+git remote set-url origin git@gitlab.example.com:team/app.git
+assert_eq "T5b: gitlab remote → gitlab" "$(PATH="$STUBS:$PATH" bash "$PR_SH" host)" "gitlab"
+printf '## Connectors\n| Key | Value |\n| --- | --- |\n| vcs | github |\n' > devflow/config.md
+assert_eq "T5c: ## Connectors vcs wins over the remote" "$(PATH="$STUBS:$PATH" bash "$PR_SH" host)" "github"
+rm -f devflow/config.md
+printf 'body' > "$T/body.md"
+PATH="$STUBS:$PATH" bash "$PR_SH" open --base main --title "feat: x" --body-file "$T/body.md" >/dev/null 2>&1
+grep -q "glab mr create --source-branch feat/001_demo --target-branch main --title feat: x --description body --yes" "$T/calls.log" \
+  && pass "T5d: open on GitLab creates an MR" || fail "T5d: glab mr create" "$(cat "$T/calls.log")"
+PATH="$STUBS:$PATH" bash "$PR_SH" labels --pr 7 --add "risk:low,automerge-candidate" --remove "risk:high" >/dev/null 2>&1
+grep -q "glab mr update 7 --label risk:low,automerge-candidate" "$T/calls.log" && grep -q "glab mr update 7 --unlabel risk:high" "$T/calls.log" \
+  && pass "T5e: labels on GitLab" || fail "T5e: glab labels" "$(cat "$T/calls.log")"
+PATH="$STUBS:$PATH" bash "$PR_SH" automerge --pr 7 >/dev/null 2>&1
+grep -q "glab mr merge 7 --auto-merge --squash --yes" "$T/calls.log" && pass "T5f: auto-merge on GitLab" || fail "T5f: glab automerge" "$(cat "$T/calls.log")"
+git remote set-url origin git@github.com:team/app.git
+PATH="$STUBS:$PATH" bash "$PR_SH" labels --pr 8 --add "risk:low" --remove "risk:high,automerge-candidate" >/dev/null 2>&1
+grep -q "gh pr edit 8 --add-label risk:low --remove-label risk:high --remove-label automerge-candidate" "$T/calls.log" \
+  && pass "T5g: labels on GitHub" || fail "T5g: gh labels" "$(cat "$T/calls.log")"
+printf 'Off-by-one.' > "$T/finding.md"
+PATH="$STUBS:$PATH" bash "$PR_SH" review-comment --pr 8 --file src/cart.ts --line 10 --end-line 12 --body-file "$T/finding.md" >/dev/null 2>&1
+grep -q "gh api repos/{owner}/{repo}/pulls/8/comments -f body=Off-by-one. -f commit_id=$(git rev-parse HEAD) -f path=src/cart.ts -F line=12 -f side=RIGHT -F start_line=10" "$T/calls.log" \
+  && pass "T5i: inline review comment on GitHub (HEAD sha, line range)" || fail "T5i: gh review comment" "$(tail -2 "$T/calls.log")"
+git remote set-url origin git@gitlab.example.com:team/app.git
+PATH="$STUBS:$PATH" bash "$PR_SH" review-comment --pr 7 --file src/cart.ts --line 10 --body-file "$T/finding.md" >/dev/null 2>&1
+grep -q "glab mr note 7 --message \*\*src/cart.ts:10\*\* — https://gitlab.example.com/team/app/-/blob/$(git rev-parse HEAD)/src/cart.ts#L10" "$T/calls.log" \
+  && pass "T5j: GitLab note with a permalink to the line" || fail "T5j: glab note" "$(tail -2 "$T/calls.log")"
+git remote set-url origin git@github.com:team/app.git
+PATH="$STUBS:$PATH" bash "$PR_SH" automerge --pr 8 >/dev/null 2>&1
+grep -q "gh pr merge 8 --auto --squash" "$T/calls.log" && pass "T5h: auto-merge on GitHub stays --auto" || fail "T5h: gh automerge" "$(cat "$T/calls.log")"
+teardown
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

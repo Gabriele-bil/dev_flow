@@ -291,6 +291,7 @@ flowchart TD
   5. force-push (`--force`, `--force-with-lease`, `-f` anche combinato, `+refspec`) verso `main`/`master`, o un push "nudo" mentre si è su main/master;
   6. bypass di hook o firma su commit: `--no-verify`, `-n`, `--no-gpg-sign`, `-c commit.gpgsign=false`, `-c core.hooksPath=` con commit/push/merge/rebase;
   7. `gh pr merge` senza `--auto` (ADR 0037; consentiti `-h`/`--help`): il merge diretto salterebbe branch protection e check richiesti.
+  8. `glab mr merge` senza `--auto-merge` / `--when-pipeline-succeeds`: la stessa regola su GitLab.
 
 ```mermaid
 flowchart TD

@@ -21,3 +21,12 @@ Code edit after `devflow.test` invalidates `verification.md` — never patch inl
   1. `@devflow/skills/devflow-implement/SKILL.md` `--fix <findings>` (confirmed findings only; **never modify `test-author`-owned test files** per ADR 0034 — disputed tests go to orchestrator/`finding-validator` arbitration, max 2 rounds per test → Escalation Ladder Level 5) — `tested` → `implementing` → `implemented`.
   2. `@devflow/skills/devflow-test/SKILL.md` `--changed <touched files>` (`thorough`: no `--changed`) — `implemented` → `tested` only with zero FAIL; fail → escalate (`@devflow/references/escalation-ladder.md`), never set `shipped`.
   3. Re-review delta — `review-packet.sh --since <previous tree>`, roster = `code-reviewer` + every agent whose confirmed findings were fixed (`thorough`: full packet, Step 1 roster); the dispatch passes the fixed findings in `<findings>` and says "No new findings is a valid answer; do not re-raise findings the validator discarded" → Steps 2–4 (Step 3b on new blocking findings). Critical on any iteration → hard stop.
+
+## Inline comments (`--comment`, P2-12)
+
+Only when `bash "@devflow/scripts/vcs.sh" number` returns an open PR/MR for this branch (a re-review after `devflow.pr`, a hotfix); otherwise say there is no PR yet and skip.
+
+- One comment per **confirmed** Critical/Required finding (Step 3b, and proven when Step 3c ran), never Suspected, Nit or discarded ones: `bash "@devflow/scripts/vcs.sh" review-comment --pr <N> --file <path> --line <start> [--end-line <end>] --body-file <tmp>`. GitHub gets a review comment on the line at HEAD; GitLab gets an MR note with a `blob/<sha>/<path>#L<start>-<end>` permalink.
+- Body: `**<Severity>** · <agent> · Rework: <target>`, the finding (input, expected, actual), the fix, and the proving test path when there is one.
+- A ```` ```suggestion ```` block (GitHub) only when the fix is a complete replacement of exactly the commented lines; otherwise describe the fix in prose.
+- Post once per finding per tree: re-reviews post only findings new in the delta. A posting error is reported and never blocks the gate.

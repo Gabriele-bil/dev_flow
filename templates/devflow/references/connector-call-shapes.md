@@ -6,7 +6,7 @@ Parameters that are easy to get wrong, per tool. Read the row before the first c
 | --- | --- | --- |
 | `gh pr create` | body with backticks or `$` breaks shell quoting | `--body-file <file>` (write the body to a temp file) |
 | `gh pr merge` | merging directly bypasses branch protection (ADR 0037) | `--auto --squash` only; never without `--auto` |
-| `gh pr edit --add-label` | label must already exist in the repo | create once with `gh label create <name> --force` |
+| `gh pr edit --add-label` | label must already exist in the repo | create once with `gh label create <name> --color <hex> --force` — DevFlow risk labels: `risk:low` `0E8A16`, `risk:normal` `FBCA04`, `risk:high` `D93F0B`, `automerge-candidate` `1D76DB` |
 | `gh api` (review comments) | line comments need the head commit and a line inside the diff | `-f commit_id=<head sha> -f path=<file> -F line=<n> -f side=RIGHT` |
 | `gh issue view` | `--json` field list is required for machine-readable output | `gh issue view <n> --json title,body,labels,url` |
 | `glab mr create` | description flag is `--description`, not `--body` | `glab mr create --title … --description "$(cat file)" --target-branch <base>` |

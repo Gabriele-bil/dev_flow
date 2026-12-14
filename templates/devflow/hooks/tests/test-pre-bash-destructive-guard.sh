@@ -124,6 +124,11 @@ out=$(printf '' | bash "$HOOK" 2>/dev/null || true)
 out=$(printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | bash "$HOOK" 2>/dev/null || true)
 [ -z "$out" ] && assert "missing command allowed" pass || assert "missing command allowed" fail
 
+echo "--- T5c: glab mr merge without --auto-merge blocked (ADR 0037, P2-2) ---"
+expect_block "glab mr merge"                  "glab mr merge 12 --squash"
+expect_allow "glab mr merge --auto-merge"     "glab mr merge 12 --auto-merge --squash --yes"
+expect_allow "glab mr view"                   "glab mr view 12"
+
 echo "--- T7: deny messages measure the impact (P2-7) ---"
 IMP=$(mktemp -d)
 (cd "$IMP" && git init -q -b main && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init \

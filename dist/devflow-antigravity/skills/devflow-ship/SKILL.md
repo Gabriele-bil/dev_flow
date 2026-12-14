@@ -1,14 +1,14 @@
 ---
 name: devflow-ship
 description: 'Runs the pre-merge gate: dispatches code-reviewer (and security-auditor from the standard profile up) in parallel, synthesizes one Ship Gate Report and routes to devflow.pr when clean. Use when the user runs devflow.ship, wants a pre-merge gate or asks "ready to ship?", after devflow.test and before devflow.pr.'
-argument-hint: "[optional notes for reviewers]"
+argument-hint: "[--comment] [optional notes for reviewers]"
 disable-model-invocation: true
 ---
 
 
 # Skill: devflow.ship
 
-**Arguments:** `$ARGUMENTS` — empty → dispatch without reviewer notes.
+**Arguments:** `$ARGUMENTS` — empty → dispatch without reviewer notes. `--comment` (branch already has an open PR/MR) → after Step 3c post confirmed findings inline: `references/gate-and-fix-loop.md` → **Inline comments**.
 
 ## Purpose
 

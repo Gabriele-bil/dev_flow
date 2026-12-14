@@ -220,7 +220,11 @@ check_cli() {
 }
 
 check_cli "git" "true" "--version"
-check_cli "gh" "false" "--version"
+# ~~vcs CLI for the origin host (references/connectors.md): glab on GitLab, gh otherwise
+case "$(git remote get-url origin 2>/dev/null)" in
+  *gitlab*) check_cli "glab" "false" "--version" ;;
+  *) check_cli "gh" "false" "--version" ;;
+esac
 check_cli "jq" "true" "--version"
 
 # Optional tools: each silently disables a feature when absent — say which
