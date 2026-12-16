@@ -172,20 +172,15 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
      "<target-dir>"
    ```
 3. **Modern baseline:** Latest `flutter_lints` / `custom_lint` in `analysis_options.yaml`, Riverpod (`flutter_riverpod` + `riverpod_annotation`), Freezed (`freezed_annotation` + `json_annotation`).
-4. **Architectural layer folders & barrels (`lib/`):**
+4. **Architectural layer folders & barrels (`lib/`)** — feature-first: layers live inside each feature (`lib/features/<name>/{domain,data,providers,pages,widgets}/`), never as top-level `lib/domain/`. Barrel = `_[folder_name].dart` inside the folder it exports (`@devflow/adapters/flutter/steps/implement.md` → Barrel files):
    ```bash
    mkdir -p "<target-dir>/lib/core" \
             "<target-dir>/lib/shared" \
-            "<target-dir>/lib/features" \
-            "<target-dir>/lib/domain" \
-            "<target-dir>/lib/data" \
-            "<target-dir>/lib/ui"
-   touch "<target-dir>/lib/core/index.dart" \
-         "<target-dir>/lib/shared/index.dart" \
-         "<target-dir>/lib/domain/index.dart" \
-         "<target-dir>/lib/data/index.dart" \
-         "<target-dir>/lib/ui/index.dart"
+            "<target-dir>/lib/features"
+   touch "<target-dir>/lib/core/_core.dart" \
+         "<target-dir>/lib/shared/_shared.dart"
    ```
+   Features: `bash "@devflow/adapters/flutter/skills/flutter-architecture/scripts/scaffold-feature.sh" <feature_snake_case> "<target-dir>"` (creates `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart` + `_<feature>.dart`).
 
 ---
 

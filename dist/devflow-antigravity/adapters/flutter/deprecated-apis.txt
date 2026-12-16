@@ -16,3 +16,5 @@ easy_localization	slang + slang_flutter instead
 withOpacity\(	Color.withValues(alpha: ...) instead
 MaterialStateProperty	WidgetStateProperty instead
 textScaleFactor	TextScaler / MediaQuery.textScalerOf instead
+# Barrels
+index\.dart	_[folder_name].dart barrel (_domain.dart, _data.dart, …) instead

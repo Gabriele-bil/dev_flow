@@ -228,7 +228,7 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 - **Verified against:** `sdk:flutter@3.47`, `sdk:dart@3.13`, `pub:flutter_riverpod@3.4`, `pub:hooks_riverpod@3.4`, `pub:riverpod_generator@4.0`, `pub:freezed@4.0`.
 - **Baseline:** Riverpod 3 codegen + hooks, freezed 4, slang, skeletonizer, Material 3, Supabase opzionale.
 - **MCP extra:** `dart` (`dart mcp-server`, richiesto); `supabase`, `sentry` condizionali.
-- **Comandi implement/beautify:** `dart format .`, `flutter analyze`; codegen `dart run build_runner build --delete-conflicting-outputs` solo con annotazioni (`@freezed`, `@riverpod`, …); i18n `dart run slang`. Regole obbligatorie sui barrel file.
+- **Comandi implement/beautify:** `dart format .`, `flutter analyze`; codegen `dart run build_runner build --delete-conflicting-outputs` solo con annotazioni (`@freezed`, `@riverpod`, …); i18n `dart run slang`. Regole obbligatorie sui barrel file: uno per cartella con sorgenti Dart, nominato `_[nome_cartella].dart` (`_core.dart`, `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart`), mai `index.dart`; import tra cartelle diverse tramite il barrel più vicino, import nella stessa cartella diretti.
 - **Test:** `flutter test test/features/[feature-name]/ --reporter expanded`; integration `flutter test integration_test/features/[feature-name]/ -d emulator-[ID]`; verify runtime anche Maestro e `-d chrome`.
 - **PR:** `flutter analyze`, `flutter test test/ --reporter compact`.
 - **Plan extra:** dependency ordering, tabella Riverpod Providers, Widget Tree, Supabase Schema, Data model, Localization.

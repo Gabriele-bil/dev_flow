@@ -105,7 +105,7 @@ Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry
 ### QC.1 — Architectural Layering & Import Discipline
 - **Question:** Confirm architectural layering and import boundary convention for the selected stack(s):
 - **Options:**
-  - `(Recommended) Adapter Standard Clean Layering` — uses DevFlow adapter defaults (`domain → data → riverpod → ui` for Flutter; `core → shared → pages` for Angular; `app → components → lib → actions` for Next.js; `modules → controllers → services → entities/repositories` for NestJS) with strict barrel exports (`index.ts` / `index.dart` / `public-api.ts`)
+  - `(Recommended) Adapter Standard Clean Layering` — uses DevFlow adapter defaults (`domain → data → riverpod → ui` for Flutter; `core → shared → pages` for Angular; `app → components → lib → actions` for Next.js; `modules → controllers → services → entities/repositories` for NestJS) with strict barrel exports (`index.ts` / `public-api.ts`; Flutter per-folder `_[folder_name].dart` — `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart`)
   - `Custom Layer Order` — user specifies custom directory names and dependency flow
 
 ### QC.2 — Verification & Test Coverage Threshold

@@ -22,7 +22,7 @@ Use when the questionnaire answer is empty or `[TODO: fill]`.
 **Flutter:**
 
 - `layer-order`: `domain → data → riverpod → UI → i18n/codegen`
-- `import-conventions`: `Use package:{{project-name}} imports. Barrel files: index.dart per layer. No relative cross-layer imports.`
+- `import-conventions`: `Barrel file _[folder_name].dart in every folder with Dart sources (_core.dart, _shared.dart, _domain.dart, _data.dart, _providers.dart, _pages.dart, _widgets.dart). Cross-folder imports via the nearest barrel; same-folder imports direct; never index.dart.`
 - `key-decisions`:
   - State: Riverpod (flutter_riverpod + riverpod_annotation)
   - Models: Freezed + json_serializable
