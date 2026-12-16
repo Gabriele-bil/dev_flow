@@ -36,8 +36,10 @@ flutter analyze
 **Codegen** (only if files use `@freezed`, `@riverpod`, `@JsonSerializable`, `@Envied`, or other codegen annotations):
 
 ```bash
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ```
+
+Stale-output check (CI, verify): `dart run build_runner build --only-check` writes nothing and fails when generated files differ.
 
 **i18n** (only if `assets/i18n/*.i18n.json` changed): `dart run slang`.
 

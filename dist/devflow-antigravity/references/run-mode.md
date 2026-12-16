@@ -59,7 +59,7 @@ Precedence: repo precedent > `devflow/context/constitution.md` > adapter convent
 
 ## Step dispatch
 
-While armed, single-responsibility steps with no subagent fan-out run inside a `step-runner` subagent (`${DEVFLOW_PLUGIN_ROOT}/agents/step-runner.md`), whereas steps that themselves dispatch subagents or manage parallel DAG waves execute directly in the **orchestrator context** (because subagents cannot dispatch subagents). `plan.md`, `.devflow-state.json`, `handoff.md`, verification stamps, and `SLICE:`/`RESULT:` summaries carry state across boundaries. Same mechanism on both hosts.
+While armed, single-responsibility steps with no subagent fan-out run inside a `step-runner` subagent (`${DEVFLOW_PLUGIN_ROOT}/agents/step-runner.md`), whereas steps that themselves dispatch subagents or manage parallel DAG waves execute directly in the **orchestrator context** (DevFlow keeps one delegation level: a step-runner never dispatches subagents, even on hosts that allow nesting — fan-out, cost and recovery stay in the orchestrator). `plan.md`, `.devflow-state.json`, `handoff.md`, verification stamps, and `SLICE:`/`RESULT:` summaries carry state across boundaries. Same mechanism on both hosts.
 
 | Orchestrator | `step-runner` dispatches | Orchestrator-context execution |
 | --- | --- | --- |

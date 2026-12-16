@@ -30,7 +30,7 @@ Immutable domain entities, DTOs, mappers, failures and repository contracts with
 - **Enums:** explicit wire value + `fromValue` with `orElse` fallback.
 - **Failures + results:** sealed failure union per feature; contracts return `Future<Result<T, XFailure>>` (project `Result` sealed type). One failure style per feature.
 - Private constructor `const X._();` only when entity has getters/methods.
-- Codegen: `dart run build_runner build --delete-conflicting-outputs`.
+- Codegen: `dart run build_runner build`.
 
 ## Skeleton `mock()` (domain)
 

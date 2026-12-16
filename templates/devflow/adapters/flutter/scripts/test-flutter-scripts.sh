@@ -23,7 +23,7 @@ bash "$WRAPPER" --help >/dev/null && bash "$CODEGEN" --help >/dev/null && bash "
 assert_eq "T1: --help exits 0" "$?" "0"
 
 out=$(bash "$CODEGEN" --dry-run)
-grep -qF "dart run build_runner build --delete-conflicting-outputs" <<< "$out" && pass "T2: codegen dry-run" || fail "T2" "$out"
+[ "$out" = "dart run build_runner build" ] && [ "$(bash "$CODEGEN" --check --dry-run)" = "dart run build_runner build --only-check" ] && pass "T2: codegen dry-run" || fail "T2" "$out"
 
 # Clean Flutter fixture
 setup

@@ -1,6 +1,6 @@
 # Next.js adapter (DevFlow)
 
-**Verified against:** next@16.4, react@19.3, zod@4.6, tailwindcss@4.3, zustand@5.0 (2026-10-30)
+**Verified against:** next@16.5, react@19.3, zod@4.6, tailwindcss@4.3, zustand@5.1 (2026-12-16)
 
 **Language server (Claude Code, optional):** `typescript-lsp@claude-plugins-official` — suggested by `devflow.setup` and checked by `devflow.doctor`
 
@@ -8,7 +8,7 @@
 
 Single source of truth for Next.js behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **Next.js 16.4 App Router + Cache Components · React 19 · Zustand 5 · Tailwind CSS 4 + shadcn/ui · Zod 4 · Server Actions + Route Handlers · Turbopack · ESLint CLI · Jest + RTL · Playwright** (`dev_port: 3000`). Keep output token-lean and imperative.
+Baseline: **Next.js 16.5 App Router + Cache Components · React 19 · Zustand 5 · Tailwind CSS 4 + shadcn/ui · Zod 4 · Server Actions + Route Handlers · Turbopack · ESLint CLI · Jest + RTL · Playwright** (`dev_port: 3000`). Keep output token-lean and imperative.
 
 Banned APIs (validator-enforced): `deprecated-apis.txt`. For fast-moving APIs (caching, `next/image`, shadcn, Zod) check current docs with Context7 before writing code.
 

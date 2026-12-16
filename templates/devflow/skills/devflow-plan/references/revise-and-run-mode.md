@@ -12,7 +12,7 @@ Re-entry from `devflow.ship` or mid-implement reset.
 
 ## Run mode (`.devflow-run.json` present)
 
-- **Step 4f (lead review):** skip here — plan runs inside a step-runner, which cannot dispatch subagents. `devflow.auto` launches `plan-reviewer` from the orchestrator after the plan step-runner returns (`devflow-auto` Step 1, item 2). Step 5b still runs.
+- **Step 4f (lead review):** skip here — plan runs inside a step-runner, which never dispatches subagents (one delegation level, by design). `devflow.auto` launches `plan-reviewer` from the orchestrator after the plan step-runner returns (`devflow-auto` Step 1, item 2). Step 5b still runs.
 - **Step 5 (Open questions):** a genuine **Open questions** entry (plan-level ambiguity, not a constitution violation) does not escalate — default + `## Decision flags` entry per `@devflow/references/run-mode.md` → **Decision flags**; keep Status `ready`. Constitution Gate Critical/Required violations are the one exception — those stop regardless of mode (`references/constitution-gate.md`).
 - **Step 5b (consistency check):** always run, no prompt. Critical → stop (major discrepancy); Required → fix `plan.md` or waiver in `## Decision flags`.
 - **Writes:** `plan.md` `## Decision flags` (resolved Open questions).

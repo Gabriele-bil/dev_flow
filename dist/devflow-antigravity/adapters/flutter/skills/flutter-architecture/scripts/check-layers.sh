@@ -7,7 +7,7 @@ export LC_ALL=C
 usage() {
   cat <<'EOF'
 Usage: check-layers.sh [path ...]
-Flags files under */domain/** importing data/, providers/, pages/, widgets/, package:flutter, or supabase_flutter.
+Flags files under */domain/** importing data/, providers/, pages/, widgets/, package:flutter, material_ui, cupertino_ui, or supabase_flutter.
 EOF
 }
 
@@ -27,7 +27,7 @@ VIOL=0
 if [[ -n "$FILES" ]]; then
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    m=$(grep -nE "^[[:space:]]*import[[:space:]]+['\"].*(/data/|/providers/|/pages/|/widgets/|package:flutter/|supabase_flutter)" "$f" 2>/dev/null || true)
+    m=$(grep -nE "^[[:space:]]*import[[:space:]]+['\"].*(/data/|/providers/|/pages/|/widgets/|package:flutter/|package:material_ui|package:cupertino_ui|supabase_flutter)" "$f" 2>/dev/null || true)
     if [[ -n "$m" ]]; then
       printf '%s\n' "$m" | sed "s#^#${f}:#; s#\$# — domain/ must not import data/providers/UI/Flutter/Supabase#"
       VIOL=1

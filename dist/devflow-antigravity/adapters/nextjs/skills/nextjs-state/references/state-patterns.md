@@ -41,6 +41,8 @@ export const useCartStore = create<CartState>()(
 )
 ```
 
+`skipHydration: true` + manual `await useCartStore.persist.rehydrate()` in a client effect — `rehydrate()` returns a `Promise<void>` since Zustand 5.1 (async storage and `migrate` may be async too).
+
 ## Test reset
 
 ```ts

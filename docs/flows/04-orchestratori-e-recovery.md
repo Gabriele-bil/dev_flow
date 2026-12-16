@@ -130,7 +130,7 @@ Precedenza: repo precedent > `devflow/context/constitution.md` > convenzione ada
 
 ### Step dispatch: step-runner vs contesto dell'orchestratore
 
-Gli step a responsabilità singola senza fan-out girano in uno `step-runner`; gli step che a loro volta dispatchano subagent o gestiscono wave DAG parallele girano nel **contesto dell'orchestratore** (un subagent non può dispatchare subagent).
+Gli step a responsabilità singola senza fan-out girano in uno `step-runner`; gli step che a loro volta dispatchano subagent o gestiscono wave DAG parallele girano nel **contesto dell'orchestratore**: DevFlow tiene un solo livello di delega, quindi uno step-runner non dispatcha mai subagent, anche sugli host che permettono l'annidamento (fan-out, costi e recovery restano nell'orchestratore).
 
 | Orchestratore | Dispatch `step-runner` (uno per voce) | Esecuzione nel contesto dell'orchestratore |
 | --- | --- | --- |

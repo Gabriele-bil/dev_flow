@@ -40,7 +40,7 @@ Project rules for images, fonts, third-party scripts and bundle weight. Examples
 - `'use client'` at leaves; heavy below-fold client widgets → `next/dynamic`.
 - Server-only native packages → `serverExternalPackages`; ESM/CJS issues in workspace packages → `transpilePackages`.
 - CSS via `import`, never `<link rel="stylesheet">`.
-- Inspect weight: `bash "@devflow/adapters/nextjs/skills/nextjs-performance/scripts/analyze.sh"` (`pnpm exec next analyze`, Turbopack analyzer). `@next/bundle-analyzer` works with webpack builds only. Check current docs with Context7 for analyzer flags.
+- Inspect weight: `bash "@devflow/adapters/nextjs/skills/nextjs-performance/scripts/analyze.sh"` (`pnpm exec next analyze`, Turbopack analyzer). `next build --analyze` (16.5+) writes the same report from the production build in one compilation. `@next/bundle-analyzer` works with webpack builds only. Check current docs with Context7 for analyzer flags.
 
 ## Anti-Patterns
 

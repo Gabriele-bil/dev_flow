@@ -88,7 +88,7 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
 - **Options:**
   - `Next.js (nextjs)` — App Router, React Server Components, Server Actions, Zustand, Tailwind CSS + shadcn/ui, Jest + RTL + Playwright
   - `Angular (angular)` — Standalone components, Signals + NgRx Signal Store, Tailwind CSS, Transloco, Vitest + Playwright
-  - `Flutter (flutter)` — Flutter 3+, Riverpod + Hooks, Freezed/json_serializable, Easy Localization, Supabase/REST, widget + integration_test/Maestro
+  - `Flutter (flutter)` — Flutter (latest stable), `material_ui`, Riverpod 3 codegen + Hooks, freezed/json_serializable, slang i18n, Supabase/REST, widget + integration_test/Maestro
   - `NestJS (nestjs)` — Modular DI architecture, TypeORM/PostgreSQL, class-validator + Swagger OpenAPI, Passport JWT, Jest + Supertest
 
 *(Note: In Monorepo/Nx mode, loop to collect each app's `kebab-case` name, relative path e.g. `apps/web/`, `apps/api/`, `apps/mobile/`, and adapter. Require ≥2 apps for monorepo mode.)*
@@ -130,5 +130,5 @@ Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry
 - Ask once per declared UI app after its adapter is resolved:
   - **Next.js (`nextjs`):** `(Recommended) shadcn/ui + Tailwind CSS` | `MUI / Chakra UI` | `Headless / Custom Tailwind`
   - **Angular (`angular`):** `(Recommended) Angular Material + CDK` | `PrimeNG` | `Angular ARIA + Custom CSS`
-  - **Flutter (`flutter`):** `(Recommended) Material 3 ThemeData` | `Cupertino / Adaptive` | `Custom Design System Theme`
+  - **Flutter (`flutter`):** `(Recommended) Material 3 ThemeData (material_ui)` | `Cupertino / Adaptive (cupertino_ui)` | `Custom Design System Theme`
 - Recorded in `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) and `DESIGN.md` (`owner: devflow`).

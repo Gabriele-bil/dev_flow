@@ -1,6 +1,6 @@
 # Angular adapter (DevFlow)
 
-**Verified against:** @angular/core@22.2, @angular/cli@22.2, @angular/aria@22.2, @angular/ssr@22.2, @ngrx/signals@22.0, tailwindcss@4.3, vitest@5.0, @playwright/test@1.64 (2026-10-30)
+**Verified against:** @angular/core@22.3, @angular/cli@22.3, @angular/aria@22.3, @angular/ssr@22.3, @ngrx/signals@22.0, tailwindcss@4.3, vitest@5.1, @playwright/test@1.66 (2026-12-16)
 
 **Language server (Claude Code, optional):** `typescript-lsp@claude-plugins-official` — suggested by `devflow.setup` and checked by `devflow.doctor`
 

@@ -33,7 +33,7 @@ flowchart LR
 ## Data Flow & Boundaries
 
 <!-- devflow-managed:start:arch-boundaries -->
-- **Entry points:** `src/app/` (App Router layouts, pages, route handlers)
+- **Entry points:** `app/` (App Router layouts, pages, route handlers; no `src/` dir)
 - **Client/Server boundary:** Server Components by default; no server modules imported into Client Components
 - **State & persistence:** URL search params + Zustand client store + {{persistence-and-external}}
 - **Key ADRs:** `devflow/adr/README.md`

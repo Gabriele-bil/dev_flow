@@ -1,6 +1,6 @@
 # Flutter adapter (DevFlow)
 
-**Verified against:** sdk:flutter@3.47, sdk:dart@3.13, pub:flutter_riverpod@3.4, pub:hooks_riverpod@3.4, pub:riverpod_generator@4.0, pub:freezed@4.0 (2026-10-30)
+**Verified against:** sdk:flutter@3.50, sdk:dart@3.14, pub:flutter_riverpod@3.5, pub:hooks_riverpod@3.5, pub:riverpod_generator@4.0, pub:riverpod_lint@3.2, pub:freezed@4.0, pub:build_runner@2.17, pub:material_ui@1.14 (2026-12-16)
 
 **Language server (Claude Code, optional):** none in the official marketplace yet — `dart analyze` (stamped `analyze`) stays the source of diagnostics
 
@@ -8,7 +8,7 @@
 
 Single source of truth for Flutter behavior. Pipeline skills (`devflow-plan`, `devflow-implement`, `devflow-beautify`, `devflow-test`, `devflow-pr`) **must** read `@devflow/config.md`, resolve adapter, then load this core file **plus** the `steps/<step>.md` file for the active step (see **Step files** below). Do not load step files for other steps.
 
-Baseline: **Riverpod 3 codegen + hooks · freezed 4 · slang · skeletonizer · Material 3 theme · Supabase (optional)** (`dev_port: 8080`). APIs that change between minors (Riverpod, freezed, Supabase, Flutter widgets): check current docs with Context7 / Dart MCP before writing them.
+Baseline: **Riverpod 3 codegen + hooks · freezed 4 · slang · skeletonizer · Material 3 via `material_ui` (Flutter 3.50 deprecated the in-SDK `material.dart` / `cupertino.dart`) · Supabase (optional)** (`dev_port: 8080`). APIs that change between minors (Riverpod, freezed, Supabase, Flutter widgets): check current docs with Context7 / Dart MCP before writing them.
 
 ## Technology skills (load by feature type)
 

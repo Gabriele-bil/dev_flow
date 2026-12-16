@@ -83,13 +83,14 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
      ```bash
      pnpm add -D -w @nx/next@latest
      npx nx g @nx/next:application "apps/<app-name>" \
-       --appDir=true --style=tailwind --unitTestRunner=jest --e2eTestRunner=playwright --no-interactive
+       --appDir=true --style=css --unitTestRunner=jest --e2eTestRunner=playwright --no-interactive
      ```
+     (`--style` accepts `css|scss|none` — Tailwind comes from the adapter setup dependencies.)
    - **Angular app in Nx (`apps/<app-name>`):**
      ```bash
      pnpm add -D -w @nx/angular@latest
      npx nx g @nx/angular:application "apps/<app-name>" \
-       --standalone=true --routing=true --style=css --unitTestRunner=vitest --e2eTestRunner=playwright --no-interactive
+       --standalone=true --routing=true --style=css --unitTestRunner=vitest-angular --e2eTestRunner=playwright --no-interactive
      ```
    - **NestJS app in Nx (`apps/<app-name>`):**
      ```bash
@@ -121,7 +122,7 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
      --defaults \
      --interactive=false
    ```
-3. **Modern baseline:** Standalone components (`standalone: true` default in Angular v19+), Signals + NgRx Signal Store, zoneless/modern change detection, ESLint flat config (`eslint.config.mjs`), Vitest unit testing.
+3. **Modern baseline:** Standalone by default (never write `standalone: true`), Signals + NgRx Signal Store, zoneless change detection, ESLint flat config (`eslint.config.mjs`), Vitest unit testing.
 4. **Architectural layer folders & barrels (`src/app/`):**
    ```bash
    mkdir -p "<target-dir>/src/app/core" "<target-dir>/src/app/shared" "<target-dir>/src/app/pages"
@@ -142,24 +143,17 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
      --tailwind \
      --eslint \
      --app \
-     --src-dir \
      --import-alias "@/*" \
+     --cache-components \
      --use-pnpm \
      --disable-git \
      --yes
    ```
-3. **Modern baseline:** Next.js App Router (`src/app/`), `next.config.ts` (or `.mjs`), React Server Components default, Tailwind CSS, ESLint flat config (`eslint.config.mjs`).
-4. **Architectural layer folders & barrels (`src/`):**
+   Never `--src-dir` (default with `--yes` is no `src/`); `--disable-git` (not `--skip-git`, which create-next-app silently ignores).
+3. **Modern baseline:** Next.js App Router at root `app/` (adapter rule: no `src/` dir), Cache Components on, `next.config.ts`, React Server Components default, Tailwind CSS, ESLint flat config (`eslint.config.mjs`).
+4. **Architectural folders (root, `${DEVFLOW_PLUGIN_ROOT}/adapters/nextjs/skills/nextjs-architecture/SKILL.md`):** shadcn `components/ui/`, feature components `components/<feature>/`, `lib/<domain>/`; Server Actions live in each route's `actions.ts`, route-only code in `_components/` / `_lib/` — no global `actions/` or `stores/` folder.
    ```bash
-   mkdir -p "<target-dir>/src/components/ui" \
-            "<target-dir>/src/components/shared" \
-            "<target-dir>/src/lib" \
-            "<target-dir>/src/actions" \
-            "<target-dir>/src/stores"
-   touch "<target-dir>/src/components/shared/index.ts" \
-         "<target-dir>/src/lib/index.ts" \
-         "<target-dir>/src/actions/index.ts" \
-         "<target-dir>/src/stores/index.ts"
+   mkdir -p "<target-dir>/components/ui" "<target-dir>/lib"
    ```
 
 ---
@@ -200,8 +194,12 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
    npx --yes @nestjs/cli@latest new "<target-dir>" \
      --package-manager=pnpm \
      --skip-git \
-     --strict
+     --strict \
+     --skip-skills \
+     --no-observe \
+     --type esm
    ```
+   `--skip-skills`: `nest new` (CLI 12.0.14+) otherwise installs its own agent skills into `.claude/skills`, `.cursor/skills`, `.agents/skills` when no TTY — they would shadow DevFlow's adapter skills. `--no-observe`: no `@nestjs/observe` unless AR.6 chose it. `--type esm` (Vitest) or `--type cjs` (Jest 30) per adapter baseline / Phase C.
 3. **Modern baseline:** `nest-cli.json`, strict TypeScript (`tsconfig.json`), modular DI layout, Swagger OpenAPI, `ValidationPipe` ready.
 4. **Architectural layer folders & barrels (`src/`):**
    ```bash

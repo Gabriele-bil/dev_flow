@@ -26,6 +26,8 @@ Dependencies below are authoritative for `devflow.setup` auto-install.
 
 ### flutter-dependencies
 
+- `material_ui` — Material widgets (`package:material_ui/material_ui.dart`; replaces `package:flutter/material.dart`, deprecated in Flutter 3.50)
+- `cupertino_ui` — only when QC.4 chose Cupertino / adaptive UI
 - `slang`
 - `slang_flutter`
 - `google_fonts`
@@ -56,6 +58,7 @@ Dependencies below are authoritative for `devflow.setup` auto-install.
     riverpod_lint: ^<latest from pub.dev>
   ```
 
+- Design libraries: existing code still importing `package:flutter/material.dart` → `dart fix --apply --code=migrate_design_widgets`. `flutter_localizations` copies of `GlobalMaterialLocalizations` / `GlobalCupertinoLocalizations` are deprecated — import the delegates from `material_ui` / `cupertino_ui`, and only `GlobalWidgetsLocalizations` from `flutter_localizations` (`show`), or the two collide (`ambiguous_import`).
 - slang: `slang.yaml` with `input_directory: assets/i18n`; files `assets/i18n/<locale>.i18n.json`; generate with `dart run slang`.
 - `.skeleton(mock:)` extension: create `lib/core/async/async_value_skeleton.dart` from `flutter-riverpod` → `references/riverpod-patterns.md` if missing.
 

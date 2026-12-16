@@ -32,16 +32,16 @@ done
 CMD=""
 if [ "$NX" = true ]; then
   case "$STACK" in
-    angular) CMD="npx create-nx-workspace@latest $NAME --preset=angular-monorepo --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
-    nextjs)  CMD="npx create-nx-workspace@latest $NAME --preset=next --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
-    nestjs)  CMD="npx create-nx-workspace@latest $NAME --preset=nest --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
+    angular) CMD="npx create-nx-workspace@latest $NAME --preset=angular-monorepo --pm=pnpm --nxCloud=skip --skipGit=true --skipGitHubPush=true --interactive=false" ;;
+    nextjs)  CMD="npx create-nx-workspace@latest $NAME --preset=next --pm=pnpm --nxCloud=skip --skipGit=true --skipGitHubPush=true --interactive=false" ;;
+    nestjs)  CMD="npx create-nx-workspace@latest $NAME --preset=nest --pm=pnpm --nxCloud=skip --skipGit=true --skipGitHubPush=true --interactive=false" ;;
     *)       echo "ERROR: Nx preset not supported for stack '$STACK'" >&2; exit 2 ;;
   esac
 else
   case "$STACK" in
     angular) CMD="npx @angular/cli@latest new $NAME --standalone --style=css --routing --package-manager=pnpm --skip-git" ;;
-    nextjs)  CMD="npx create-next-app@latest $NAME --typescript --tailwind --eslint --app --use-pnpm --skip-git" ;;
-    nestjs)  CMD="npx @nestjs/cli@latest new $NAME --package-manager=pnpm --skip-git --strict" ;;
+    nextjs)  CMD="npx create-next-app@latest $NAME --ts --tailwind --eslint --app --import-alias '@/*' --cache-components --use-pnpm --disable-git --yes" ;;
+    nestjs)  CMD="npx @nestjs/cli@latest new $NAME --package-manager=pnpm --skip-git --strict --skip-skills --no-observe" ;;
     flutter) CMD="flutter create $NAME" ;;
     *)       echo "ERROR: unknown stack '$STACK'" >&2; exit 2 ;;
   esac

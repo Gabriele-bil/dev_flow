@@ -25,3 +25,6 @@ fakeAsync|waitForAsync	vi.useFakeTimers() + await vi.advanceTimersByTimeAsync(ms
 toBeTrue\(|toBeFalse\(	toBe(true) / toBe(false) (Jasmine matchers)
 # Tooling (pnpm everywhere)
 (^|[^p])npm (install|run|i) 	pnpm add / pnpm run
+# @angular/cli 22.3 / Playwright 1.65
+--test-runner	omit it — Vitest is the only unit runner (testRunner option deprecated in @angular/cli 22.3) instead
+readonly [A-Za-z_]+ *= *this\.page\.	assign locators in the constructor instead (Playwright 1.65 throws on field initializers reading this.page)
