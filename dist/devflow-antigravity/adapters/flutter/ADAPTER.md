@@ -53,7 +53,7 @@ Apply to narrative text in plans, updates, reviews, PR notes:
 
 | Step | File | Contains |
 | --- | --- | --- |
-| setup | `steps/setup.md` | Setup templates + dependencies |
+| setup | `steps/setup.md` | Setup templates + dependencies + project `Makefile` (`templates/Makefile.template`, `scripts/render-makefile.sh`) |
 | plan | `steps/plan.md` | Plan extra sections and templates |
 | implement | `steps/implement.md` | Skill load decision matrix, commands, checklist, barrel rules |
 | beautify | `steps/beautify.md` | Beautify commands, review axes, accessibility checks |

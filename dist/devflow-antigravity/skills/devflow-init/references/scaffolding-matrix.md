@@ -181,6 +181,11 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
          "<target-dir>/lib/shared/_shared.dart"
    ```
    Features: `bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/skills/flutter-architecture/scripts/scaffold-feature.sh" <feature_snake_case> "<target-dir>"` (creates `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart` + `_<feature>.dart`).
+5. **Project `Makefile`** (`${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/steps/setup.md` → Setup: Makefile) — `--with supabase` when QB.3 chose Supabase:
+   ```bash
+   bash "${DEVFLOW_PLUGIN_ROOT}/adapters/flutter/scripts/render-makefile.sh" --project-name "<snake_case_name>" [--with supabase] --out "<target-dir>/Makefile"
+   ```
+   After §4 installs: `make -C "<target-dir>" setup` (pub get + codegen + slang) replaces the separate commands.
 
 ---
 

@@ -127,6 +127,7 @@ Applied by `devflow.setup` during consumer project initialization.
 | `CONSTITUTION.template.md` | `[R]` | Core stack declarations, architecture layers, and non-negotiable principles |
 | `UI-GUIDELINES.template.md` | `[O]` | Required when `ADAPTER.md` declares `**UI adapter:** yes` (today `angular`, `flutter`, `nextjs`) — token-to-code mapping, shared library, states, a11y |
 | `PRODUCT.template.md` | `[O]` | Initial product status and feature registry template |
+| `Makefile.template` | `[O]` | Project task runner rendered by an adapter script (`scripts/render-makefile.sh`) at `devflow.init` scaffolding; documented in `steps/setup.md` (today `flutter`) |
 
 ---
 
