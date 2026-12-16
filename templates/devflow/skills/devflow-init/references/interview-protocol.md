@@ -2,7 +2,7 @@
 
 Used by `devflow.init` Step 1 — structured elicitation protocol to capture product scope, workspace topology, stack choices, architecture decisions, scaffolding mode, and engineering conventions before touching the filesystem.
 
-Order: Pre-flight → Phase A (product) → Phase B (topology + stack) → **Phase B2 (architecture interview, `references/architecture-interview.md`)** → Phase C (conventions).
+Order: Pre-flight → Phase A (product) → **Phase A2 (UI page inventory, `references/pages-inventory.md`; UI adapters only — right after Phase A when the brief fixes the stack, else after QB.2)** → Phase B (topology + stack) → **Phase B2 (architecture interview, `references/architecture-interview.md`)** → Phase C (conventions).
 
 ---
 
@@ -11,7 +11,7 @@ Order: Pre-flight → Phase A (product) → Phase B (topology + stack) → **Pha
 1. **Batch independent questions, chain dependent ones:** questions whose answers do not change each other go in one `AskUserQuestion` / `ask_question` call (1–4 per call — one round-trip instead of four). A question whose options depend on an earlier answer waits for that answer.
 2. **Bounded options with recommendation first:** Offer 2–4 distinct options per question. Prefix the first option with `(Recommended)` followed by a 1-sentence technical rationale grounded in the user's brief.
 3. **Adaptive skipping:** If `$ARGUMENTS` or an attached brief already specifies an answer unambiguously (e.g., "Build a Next.js + NestJS Nx monorepo for a clinic booking SaaS"), confirm the extracted parameters in a compact summary and ask only the remaining unresolved questions.
-4. **Incremental persistence:** After completing Phase A, Phase B, Phase B2 and Phase C, persist collected answers into `<project-root>/.devflow-init-answers.tmp` (deleted at Step 5 completion and ignored by `.gitignore`) so an interrupted session can resume without re-asking completed phases.
+4. **Incremental persistence:** After completing Phase A, each Phase A2 batch, Phase B, Phase B2 and Phase C, persist collected answers into `<project-root>/.devflow-init-answers.tmp` (deleted at Step 5 completion and ignored by `.gitignore`) so an interrupted session can resume without re-asking completed phases.
 
 ---
 
@@ -66,6 +66,9 @@ Goal: extract complete functional inventory and actors to drive `devflow/context
   - `Warm & Approachable` — softer surfaces, friendly copy tone, welcoming onboarding
   - `Bold & Expressive` — distinctive brand accent, high contrast display typography
 - Optionally capture preferred primary hex accent or `default`; stored for DevFlow fallback `DESIGN.md` when `impeccable document` has no code to scan yet.
+
+### QA.6 — UI Page Inventory (Phase A2 — UI apps only)
+- Run `references/pages-inventory.md`: Round 1 confirms the derived page/screen list (add, remove, rename until confirmed); Round 2 confirms, per page, pre-filled **information** (sections, fields, lists, metrics, loading/empty/error states) and **actions** (CTAs, forms + validation, navigations, filters, mutations, permissions per persona). Result → `devflow/design/pages.md`; feeds AR.4 routing and Step 4 `UC-*` / `AC-*`.
 
 ---
 

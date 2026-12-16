@@ -128,3 +128,15 @@ The `PostToolUse` hook `hooks/post-task-create.sh` fires on every `Write` to `de
 **Mandatory final step:** After ALL `task.md` files (`001..NNN`) and `devflow/context/product.md` have been written, run `bash "@devflow/scripts/devflow-state.sh" sync 001` — sets `feature`/`feature_path`/`branch`/`task_status` to `001`, `next_step: devflow.plan`, `next_feature_number: NNN+1`; keeps keys it does not own, drops legacy `active_feature`.
 
 `.devflow-init-answers.tmp` is removed in SKILL Step 5, after the completion report — not here.
+
+---
+
+## 6. UI Page Coverage (UI apps with `devflow/design/pages.md`)
+
+Rules in `references/pages-inventory.md` §5. Before writing any `task.md`:
+
+1. Map every confirmed page `P-NN` to ≥ 1 task; a UI task with no page → add the page (ask) or move the work to a non-UI task.
+2. Derive the task's UCs/ACs from its pages: information blocks → Read UCs; submitting/mutating actions → Write UCs; loading / empty / error → one AC each; navigations → `THEN` clauses; permissions → negative ACs.
+3. Cite page IDs in UC titles (`UC-2 (P-04 Pet detail) — …`); `draft` pages → `## Assumptions & Risks` line.
+4. Add `## Page Coverage` (`Page | App | Tasks`) to `devflow/plans/project-blueprint.md` and fill the `Tasks` column of `devflow/design/pages.md`.
+5. `bash "@devflow/skills/devflow-init/scripts/check-page-coverage.sh"` → exit 0 before Step 4.4; exit 1 lists each gap (fix, re-run).
