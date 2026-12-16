@@ -34,6 +34,7 @@ export class UserService {
 | GET driven by signals | `httpResource()` | value/error/isLoading/status signals, cancels stale requests |
 | Non-HTTP async (SDK, IndexedDB) | `resource()` | same state shape without `HttpClient` |
 | POST/PUT/PATCH/DELETE | `HttpClient` | docs: avoid `httpResource` for mutations |
+| Read with a structured body (complex search) | `HttpClient.query(url, body)` (22.3+, `QUERY` verb) | safe + idempotent like GET, body like POST; needs server/proxy/CORS support for `QUERY` |
 | Debounce, retry, combine streams | `HttpClient` + RxJS (in store `rxMethod`) | operators |
 
 - Root singleton services: `@Service()` instead of `@Injectable({ providedIn: 'root' })`.

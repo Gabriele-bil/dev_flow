@@ -85,8 +85,9 @@ df_notify() {
   jq -cn --arg m "$1" '{systemMessage: $m}'
 }
 
-# df_rewake <text> — asyncRewake hooks (Claude Code, ADR 0047): the body goes
-# to stderr (the channel CC delivers to the woken model), and stdout carries
+# df_rewake <text> — asyncRewake hooks (Claude Code, ADR 0047): the body, plus a
+# continuation instruction, goes to stderr (the channel CC delivers to the woken
+# model), and stdout carries
 # decision/reason for the sync fallback (single-shot `claude -p`, where an
 # asyncRewake Stop hook runs synchronously). The caller then exits 2.
 # Antigravity has no asyncRewake (the build registers the hook synchronously):
@@ -96,8 +97,14 @@ df_rewake() {
     df_notify "$1"
     return 1
   fi
-  printf '%s\n' "$1" >&2
-  jq -cn --arg r "$1" '{decision: "block", reason: $r}'
+  # The woken model sees only this body (stderr || stdout): the hooks.json
+  # rewakeMessage / rewakeSummary are user-facing and not guaranteed to reach
+  # it, so the continuation instruction travels with the report.
+  local body="$1
+
+After fixing or acknowledging this, continue with the user's original request or keep waiting for their reply — this check is supplementary feedback, not a replacement for your previous response."
+  printf '%s\n' "$body" >&2
+  jq -cn --arg r "$body" '{decision: "block", reason: $r}'
   return 0
 }
 

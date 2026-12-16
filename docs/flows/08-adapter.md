@@ -198,12 +198,12 @@ flowchart LR
 
 ## 4. I singoli adapter
 
-Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `sequential-thinking`, `code-review-graph`. Versioni verificate il 2026-10-30.
+Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `sequential-thinking`, `code-review-graph`. Versioni verificate il 2026-12-16.
 
 ### 4.1 Angular
 
 - **Verified against:** `@angular/core@22.3`, `@angular/cli@22.3`, `@angular/aria@22.3`, `@angular/ssr@22.3`, `@ngrx/signals@22.0`, `tailwindcss@4.3`, `vitest@5.1`, `@playwright/test@1.66`.
-- **Baseline:** standalone + signals-first + zoneless, NgRx Signal Store (no `@ngrx/store`), animazioni CSS native, Vitest, pnpm.
+- **Baseline:** standalone + signals-first + zoneless, NgRx Signal Store (no `@ngrx/store`), animazioni CSS native, Vitest, pnpm; `HttpClient.query()` (verbo HTTP `QUERY`, 22.3+) per letture con filtri nel body, solo se server, proxy e CORS lo accettano.
 - **MCP extra:** Angular CLI MCP (`npx @angular/cli mcp`), Playwright MCP; `sentry` condizionale.
 - **Comandi** (implement / beautify / pr): `pnpm run lint`, `pnpm run test -- --watch=false`, `pnpm run build`; generazione con `ng generate`. Retry fino a 3 tentativi.
 - **Test:** unit `pnpm run test -- --watch=false`; e2e `pnpm run e2e`; verify runtime `pnpm run e2e -- --grep "[feature-name]"`.
@@ -272,7 +272,7 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 ### 4.4 Next.js
 
 - **Verified against:** `next@16.5`, `react@19.3`, `zod@4.6`, `tailwindcss@4.3`, `zustand@5.1`.
-- **Baseline:** App Router + Cache Components, React 19, Zustand 5, Tailwind 4 + shadcn/ui, Zod 4, Server Actions + Route Handlers, Turbopack, ESLint CLI, Jest + RTL, Playwright.
+- **Baseline:** App Router + Cache Components con `partialPrefetching` esplicito (16.5 avvisa se manca), `prefetch="navigation"` di `next/link` solo sui link molto probabili, React 19, Zustand 5, Tailwind 4 + shadcn/ui, Zod 4, Server Actions + Route Handlers, Turbopack, ESLint CLI, Jest + RTL, Playwright.
 - **MCP extra:** Next.js DevTools MCP (`next-devtools-mcp`), Playwright MCP; `shadcn`, `postgres`, `supabase`, `sentry` condizionali.
 - **Comandi implement/beautify/pr:** `pnpm lint` (ESLint CLI: `next lint` rimosso in Next 16 — se lo script lo usa ancora: stop + suggerire il codemod), `pnpm test -- --passWithNoTests --watchAll=false`, `pnpm build`.
 - **Test:** `pnpm test -- --passWithNoTests --watchAll=false --coverage`; verify runtime `pnpm exec playwright test --grep "[feature-name]"`.

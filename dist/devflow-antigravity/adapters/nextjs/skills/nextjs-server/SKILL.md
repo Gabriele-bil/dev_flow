@@ -19,7 +19,7 @@ Project rules for server code: data fetching, caching under Cache Components, Se
 
 **Server Components (default).** No directive. `async` + `await` data in body; secrets, DB, Node APIs stay here. Pass serializable props to Client Components.
 
-**Caching — Cache Components on** (`cacheComponents: true`, default in `create-next-app` for Next 16.4). Check current docs with Context7 before writing caching code — API moves each minor.
+**Caching — Cache Components on** (`cacheComponents: true`, default in `create-next-app` since 16.4), with `partialPrefetching` set explicitly (16.5 warns when it is missing; `true` in new apps, `false` only while migrating an app that adopted Cache Components earlier). Check current docs with Context7 before writing caching code — API moves each minor.
 
 - Cache = `'use cache'` at top of function/component + `cacheLife('<profile>')` + `cacheTag('<tag>')`. Profiles: `seconds`, `minutes`, `hours`, `days`, `weeks`, `max`, or custom in `next.config.ts`.
 - Uncached data (fetch, DB, `cookies()`, `headers()`, `searchParams`) runs per request → wrap reading component in `<Suspense>`; else build error "blocking route".
