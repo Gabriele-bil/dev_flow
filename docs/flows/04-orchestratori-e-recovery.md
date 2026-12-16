@@ -17,7 +17,7 @@ Questo documento descrive gli skill che **concatenano** altri step della pipelin
 | Skill | Ruolo | Invocabile dal modello? |
 | --- | --- | --- |
 | `devflow.run` | Esegue in modalità non presidiata la pipeline centrale `implement → beautify → test` (opzionalmente fino a `ship`) per un piano approvato | No (`disable-model-invocation: true`) |
-| `devflow.auto` | Consegna autonoma end-to-end: da idea grezza a PR aperta (`task → plan → implement → [beautify] → test → ship → pr`) | No (`disable-model-invocation: true`) |
+| `devflow.auto` | Consegna autonoma end-to-end fino alla PR aperta: da idea grezza (`task → plan → implement → [beautify] → test → ship → pr`) o da un `task.md` / `plan.md` esistente (dallo step successivo) | No (`disable-model-invocation: true`) |
 | `devflow.hotfix` | Fast-track per bugfix critici: spec compatte, test di regressione rosso→verde (scritto da `test-author`), fix minimo, verifica, PR | No (`disable-model-invocation: true`) |
 | `devflow.resume` | Diagnosi e rientro in una sessione interrotta/bloccata: cross-check stato, resync cache, sblocco, consumo handoff, stampa del prossimo comando (mai esecuzione inline) | Sì (con `disallowed-tools: Write, Edit, NotebookEdit`) |
 | `devflow.backprop` | Riporta un bug sfuggito nella spec: AC → classe di gap → AC rinforzato + test di regressione + instinct (+ candidato playbook) | Sì |
@@ -305,12 +305,19 @@ Indirette, eseguite dagli step concatenati via `devflow-state.sh set plan …`: 
 
 ### Scopo, trigger, quando non usarlo
 
-- **Scopo:** consegna autonoma end-to-end da idea grezza a PR aperta. Stesso contratto di `devflow.run` (colonna `auto` di `run-mode.md`) esteso a monte (task, plan) e a valle (ship → pr). Si ferma solo su discrepanze major; le minor diventano decision flag nel body della PR.
-- **Trigger:** `/devflow.auto <idea> [--app <name>] [--beautify]`.
+- **Scopo:** consegna autonoma end-to-end fino alla PR aperta, da un'idea grezza oppure da un `task.md` / `plan.md` già scritto. Stesso contratto di `devflow.run` (colonna `auto` di `run-mode.md`) esteso a monte (task, plan) e a valle (ship → pr). Si ferma solo su discrepanze major; le minor diventano decision flag nel body della PR.
+- **Trigger:** `/devflow.auto <idea | task.md | plan.md> [--app <name>] [--beautify]`.
+  - Tre modalità d'ingresso, decise da `skills/devflow-auto/scripts/resolve-entry.sh` sul primo argomento (`skills/devflow-auto/references/entry-points.md`):
+    1. **Idea grezza** (exit 1, nessun riferimento a `task.md`/`plan.md`): comportamento storico, catena completa da `task`.
+    2. **`task.md`** (path relativo o assoluto, link `file://`, link web GitHub/GitLab che termina in `devflow/features/NNN_slug/task.md`; il file deve esistere nel checkout): richiede `**Status:** draft`, parte da `plan` (`plan → implement → [beautify →] test → ship → pr`). Se esiste già `plan.md` si passa alla modalità 3.
+    3. **`plan.md`**: legge `plan.md` e il `task.md` accanto e parte dallo step coerente con lo `**Status:**` di `plan.md`: `ready`/`implementing` → implement, `implemented` → test (beautify con `--beautify`), `beautified` → test, `tested` → ship, `shipped` → pr.
+  - Exit 2 = feature che auto non può proseguire (`pr-opened`, `blocked`, `task.md` `done`, file mancante o fuori da `devflow/features/`, `**Branch:**` assente): stop prima di armare con il motivo.
   - `--app` richiesto solo in monorepo (`## Apps` in `devflow/config.md`).
   - `--beautify` aggiunge lo step beautify (solo miglioramenti certi) tra implement e test — off di default.
 - **Quando NON usarlo:**
-  - l'idea corrisponde a una feature esistente/pianificata con `task.md` → `devflow.plan` o `devflow.run`;
+  - l'idea corrisponde a una feature esistente/pianificata → passare il path del suo `task.md` / `plan.md` al posto dell'idea;
+  - `plan.md` già `pr-opened` o `blocked` → niente da proseguire / `devflow.resume`;
+  - si vuole arrivare solo ai test senza commit né PR → `devflow.run`;
   - idea brainstorm-scale → `devflow-task` Step 3 la respinge; auto non va avanti con default;
   - l'utente vuole review step-by-step → comandi singoli;
   - run interrotto/bloccato/corrotto → `devflow.resume`.
@@ -320,9 +327,10 @@ Indirette, eseguite dagli step concatenati via `devflow-state.sh set plan …`: 
 Tutto raccolto **prima** di armare (nessun prompt dopo lo Step 0):
 
 - `devflow/config.md` con `**Layout version:** 3`.
-- Testo dell'idea (o contesto allegato) in `$ARGUMENTS` — vuoto → chiedere.
+- `$ARGUMENTS` non vuoto (vuoto → chiedere), classificato con `resolve-entry.sh`.
 - Nessun `.devflow-run.json` attivo — stale → chiedere: `run disarm` o `devflow.resume`.
-- Monorepo → `--app` valido, o chiederlo ora (mai indovinato dopo).
+- Monorepo → idea: `--app` valido, o chiederlo ora (mai indovinato dopo); `task.md`/`plan.md`: l'app è il `**App:**` dei file, un `--app` diverso ferma il run.
+- Solo per ingresso da `task.md`/`plan.md`, sempre prima di armare: marker `[NEEDS CLARIFICATION]` risolti (risposta dell'utente, oppure default conservativo annotato `[auto-default]` in `## Assumptions & Risks`, che finisce nel body della PR); file sporchi estranei alla feature gestiti (commit, stash o stop); checkout del `**Branch:**` dichiarato (`git switch --track origin/<branch>` se esiste solo sul remote, altrimenti `devflow-state.sh branch <branch>`); `devflow-state.sh sync <feature>`. Poi `run arm --from <from> --until pr --feature <feature>` e lo Step 1 salta le voci precedenti a `from`.
 
 ### Flowchart degli step
 
@@ -330,7 +338,10 @@ Tutto raccolto **prima** di armare (nessun prompt dopo lo Step 0):
 flowchart TD
     IC{"Input contract OK?"}
     IC -- "no" --> X0["STOP: riporta, non arma"]
-    IC -- "sì" --> S0["Step 0 - run arm --from task --until pr<br/>(feature null, cap 2) NESSUNA conferma"]
+    IC -- "sì" --> EN{"resolve-entry.sh"}
+    EN -- "idea" --> S0["Step 0 - run arm --from task --until pr<br/>(feature null, cap 2) NESSUNA conferma"]
+    EN -- "task.md" --> SE["pre-arm: marker, tree, checkout Branch, sync<br/>run arm --from plan --feature F"] --> P1
+    EN -- "plan.md" --> SP["pre-arm + run arm --from implement|beautify|test|ship|pr"] --> IMP
     S0 --> T1["1. step-runner devflow-task<br/>(Feature: none yet) → run feature"]
     T1 --> TR["task-reviewer se ≥3 UC o input da file<br/>(+ finding-validator) → commit + push"]
     TR --> P1["2. step-runner devflow-plan<br/>(Step 0b gate, Step 5b sempre in run mode)"]
@@ -411,6 +422,7 @@ sequenceDiagram
 | Path | Operazione | Step |
 | --- | --- | --- |
 | `devflow/config.md` | letto (layout, monorepo `--app`) | input contract |
+| `skills/devflow-auto/references/entry-points.md`; `task.md` / `plan.md` passati come argomento | letti (`resolve-entry.sh`); `task.md` aggiornato solo per risolvere i marker prima di armare | input contract |
 | `@devflow/references/run-mode.md`, `state-machine.md`, `escalation-ladder.md`, `adapter-resolution.md`, `@devflow/assets/run-report.md` | letti | 0–2 |
 | `.devflow-run.json` | **scritto** (Step 0), `feature` aggiornato dallo step-runner di task, `ship_grader_iteration_count` da ship; **cancellato** (Step 2) | 0, 1, 2 |
 | `.gitignore` | append `.devflow-run.json` | 0 |
@@ -429,13 +441,13 @@ sequenceDiagram
 ### Agenti, script, skill
 
 - **Agenti:** `step-runner` (`task`, `plan`, `beautify`, `test`, più il fix loop di ship); dall'orchestratore `task-reviewer`, `plan-reviewer`, `finding-validator`, `slice-implementer`, `doc-keeper`, `test-author`, i reviewer di ship e `pr-risk-assessor` (via `devflow-pr` Step 5b).
-- **Script:** `devflow-state.sh run arm|feature|bump|disarm`, `status`, `waves`, `handoff`, `report`, `set`; `verify-stamp.sh` per ogni check; `test-brief.sh`, `docs-packet.sh`, `playbook.sh`, `pr-risk.sh`.
+- **Script:** `skills/devflow-auto/scripts/resolve-entry.sh` (classificazione dell'ingresso), `devflow-state.sh branch|sync` (ingresso da task/plan), `devflow-state.sh run arm|feature|bump|disarm`, `status`, `waves`, `handoff`, `report`, `set`; `verify-stamp.sh` per ogni check; `test-brief.sh`, `docs-packet.sh`, `playbook.sh`, `pr-risk.sh`.
 - **Skill eseguite:** `devflow-task` → `devflow-plan` → `devflow-implement` → (`devflow-beautify`) → `devflow-test` → `devflow-ship` → `devflow-pr`.
 - **Output:** PR aperta con sezione `## Autonomous Decisions & Discrepancies` (da `## Decision flags`, `## Deviations`, `task.md` `## Assumptions & Risks`), commento di rischio e label `risk:*`.
 
 ### references/*.md caricati
 
-`skills/devflow-auto/references/anti-patterns.md` (condizionale); globali come sopra.
+`skills/devflow-auto/references/entry-points.md` (ingresso da `task.md`/`plan.md`), `skills/devflow-auto/references/anti-patterns.md` (condizionale); globali come sopra.
 
 ---
 

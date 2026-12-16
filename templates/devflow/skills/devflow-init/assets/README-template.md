@@ -59,7 +59,7 @@ Spec-driven pipeline, one feature at a time (`devflow/features/NNN_<slug>/`):
 
 1. `/devflow.plan` — plans the next unblocked task (starts with `001`)
 2. `/devflow.implement` → `/devflow.test` → `/devflow.ship` → `/devflow.pr`
-3. Unattended, idea → PR: `/devflow.auto <idea>`
+3. Unattended to PR: `/devflow.auto devflow/features/NNN_<slug>/task.md` (or its `plan.md`, or a new idea)
 4. New idea: `/devflow.task <idea>`; status: `/devflow.status`
 
 Agent rules: [`AGENTS.md`](AGENTS.md) · docs index: [`devflow/README.md`](devflow/README.md)

@@ -1,7 +1,7 @@
 ---
 name: auto
-description: "Delivers a raw feature idea end to end as an opened pull request: chains task, plan, implement, test, ship and pr (beautify opt-in) in full autonomy, chooses defensible defaults, records minor discrepancies in the pull request and halts only on critical blockers. Use when the user runs devflow.auto or asks to go from idea to PR automatically without pausing for questions."
-argument-hint: "[idea-or-attached-context] [--app <name>] [--beautify]"
+description: "Delivers a feature end to end as an opened pull request: from a raw idea chains task, plan, implement, test, ship and pr (beautify opt-in); from the path or link of an existing task.md starts at plan, from a plan.md wherever its status left off. Runs in full autonomy, chooses defensible defaults, records minor discrepancies in the pull request and halts only on critical blockers. Use when the user runs devflow.auto or asks to take an idea, a task or a plan to PR automatically without pausing for questions."
+argument-hint: "[idea | path-or-link to task.md | plan.md] [--app <name>] [--beautify]"
 disable-model-invocation: true
 ---
 
@@ -11,15 +11,16 @@ disable-model-invocation: true
 
 ## Quick Start
 
-Run `/devflow:auto <idea> [--app <name>] [--beautify]`.
+Run `/devflow:auto <idea | task.md | plan.md> [--app <name>] [--beautify]`.
 
-- `devflow.run` with the `task → pr` preset: `task → plan → implement → test → ship → pr`, unattended from raw idea to opened PR
+- Idea → `devflow.run` with the `task → pr` preset: `task → plan → implement → test → ship → pr`, unattended to opened PR
+- `devflow/features/NNN_slug/task.md` (path, `file://` or repo link) → starts at `plan`; `plan.md` → starts at the step its Status allows (`ready` → implement … `shipped` → pr) — `references/entry-points.md`
 - `--app <name>`: required only when `devflow/config.md` has a `## Apps` table (monorepo)
 - `--beautify`: adds the beautify step (certain improvements only) between implement and test — off by default: ship's `code-reviewer` covers readability and conventions, and run mode never applies opinable proposals
 
 ## Purpose
 
-End-to-end autonomous delivery from raw idea to opened PR. Same contract as `devflow.run` (`${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
+End-to-end autonomous delivery to opened PR, from a raw idea or from an existing `task.md` / `plan.md`. Same contract as `devflow.run` (`${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `auto` column) — extended upstream (task, plan) and downstream (ship → pr). Halts only on major discrepancies; minor ones become decision flags surfaced in the PR body.
 
 ## Core Principles
 
@@ -27,7 +28,9 @@ End-to-end autonomous delivery from raw idea to opened PR. Same contract as `dev
 
 ## When NOT to Use
 
-- Idea maps to existing/planned feature in `devflow/context/product.md` — `task.md` exists → `devflow.plan` or `devflow.run`
+- Idea text maps to existing/planned feature in `devflow/context/product.md` — pass that feature's `task.md` / `plan.md` path instead of the idea
+- `plan.md` already `pr-opened`, or `blocked` → nothing to continue / `devflow.resume` (`resolve-entry.sh` exit 2)
+- Want plan → test without commits/PR → `devflow.run`
 - Idea brainstorm-scale (no concrete problem or user) — `devflow-task` Step 3 routes it away; auto never defaults around it
 - User wants step-by-step review — individual commands
 - Interrupted run, blocked or corrupted state — `devflow.resume`
@@ -37,9 +40,10 @@ End-to-end autonomous delivery from raw idea to opened PR. Same contract as `dev
 Collected **before** arming — no user prompt after Step 0:
 
 - [ ] `devflow/config.md` has `**Layout version:** 3` (missing or `< 3` → stop: `Obsolete DevFlow layout → run /devflow:setup to upgrade`)
-- [ ] Idea text (or attached context) in `$ARGUMENTS` — empty → ask
+- [ ] `$ARGUMENTS` non-empty (empty → ask); classify with `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-auto/scripts/resolve-entry.sh" "<first arg>" [--beautify]` — exit 1 → idea entry; exit 0 → task/plan entry (`from`, `feature`, `branch`, `app`); exit 2 → stop with its `reason=`
+- [ ] Task/plan entry: pre-arm checks of `references/entry-points.md` §2 done — `[NEEDS CLARIFICATION]` answered or defaulted, unrelated dirty files resolved, `**Branch:**` checked out, `devflow-state.sh sync <feature>`
 - [ ] No active `.devflow-run.json` — stale → ask user: delete (`run disarm`) or `devflow.resume`
-- [ ] Monorepo (`## Apps` table) → `--app` valid, or ask now — never guessed later
+- [ ] Monorepo (`## Apps` table) → idea: `--app` valid, or ask now; task/plan entry: `**App:**` from the files (`--app` disagreeing → stop) — never guessed later
 
 Any item fails → stop, report, do not arm.
 
@@ -47,9 +51,12 @@ Any item fails → stop, report, do not arm.
 
 ### Step 0 - Arm
 
-Arm immediately (no confirmation): `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`, grader cap 2; missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)`.
+Arm immediately (no confirmation): idea → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" run arm --orchestrator devflow.auto --from task --until pr` (`feature: null`); task/plan entry → `… run arm --orchestrator devflow.auto --from <from> --until pr --feature <feature>` (grader cap 2; missing `jq` → stop cleanly, instruct `brew install jq`; exit 2 = stale marker → stop, ask). Announce: `🤖 devflow.auto: task → plan → implement → [beautify →] test → ship → pr (unattended; halts only on major discrepancies)` — task/plan entry names the feature and starts the arrow at `from`.
 
 ### Step 1 - Chain
+
+Start at the item that owns `from` (`references/entry-points.md` §3), skip earlier items: `plan` → item 2; `implement`/`beautify`/`test` → item 3 at that phase; `ship` → item 3 ship only; `pr` → item 4.
+
 
 **Staging the feature folder** (every commit below): `git add -- devflow/features/<feature>/ ':(exclude)devflow/features/<feature>/handoff.md' ':(exclude)devflow/features/<feature>/.handoffs' ':(glob,exclude)devflow/features/<feature>/.test-*'` — `handoff.md`, its archive and the test-author markers are runtime files, never committed (`references/handoff-file.md`), even where `.gitignore` predates `devflow.setup`.
 
@@ -80,10 +87,10 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `${CLAUDE_PLUGIN_ROOT}/references/handoff-file.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md` |
+| Reads | `references/entry-points.md` (task/plan entry), `${CLAUDE_PLUGIN_ROOT}/references/run-mode.md`, `${CLAUDE_PLUGIN_ROOT}/references/handoff-file.md` (handoff format), `${CLAUDE_PLUGIN_ROOT}/references/escalation-ladder.md`, `${CLAUDE_PLUGIN_ROOT}/references/adapter-resolution.md`, `${CLAUDE_PLUGIN_ROOT}/assets/run-report.md` |
 | Dispatches | `step-runner` (`devflow-task`, `devflow-plan`, `devflow-beautify`, `devflow-test`), `slice-implementer` (waves ≥ 2), `doc-keeper` (Step 7c), `test-author` (before `devflow-test` runner), `task-reviewer`, `plan-reviewer`, `finding-validator` (between runners & arbitration) |
 | Executes | `devflow-implement` (wave orchestration), `devflow-ship`, `devflow-pr` (in orchestrator context) |
-| Runs | step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-auto/scripts/resolve-entry.sh` (entry classification), `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`branch`, `sync`, `run arm`); step-boundary `git commit` + `git push` to feature branch (`task.md` `**Branch:**`) after each `RESULT: ok` |
 | Writes | `.devflow-run.json` (armed Step 0 — `run arm` also appends it to `.gitignore` —, `feature` set by the step-runner after task, deleted Step 2); feature artifacts via chained skills |
 | Output | Opened PR with autonomous decisions & discrepancies section |
 | Related | `devflow-run` (middle pipeline only), `devflow-resume` |

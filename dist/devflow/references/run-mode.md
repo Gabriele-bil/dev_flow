@@ -8,7 +8,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 
 - Armed only by an orchestrator's Step 0 — never by a step skill, never mid-conversation.
 - `devflow.run`: armed after one explicit user confirmation.
-- `devflow.auto`: armed immediately; every input needing the user (idea text, monorepo `--app`, stale-marker cleanup) collected **before** arming.
+- `devflow.auto`: armed immediately; every input needing the user (idea text, monorepo `--app`, stale-marker cleanup; for a `task.md` / `plan.md` entry also clarification markers, unrelated dirty files, feature-branch checkout) collected **before** arming.
 - Stale marker found before arming → ask user: delete (`run disarm`), or route `devflow.resume`.
 - Arm with `bash "@devflow/scripts/devflow-state.sh" run arm …` (refuses a stale marker, appends `.devflow-run.json` to `.gitignore`); disarm with `run disarm`.
 
