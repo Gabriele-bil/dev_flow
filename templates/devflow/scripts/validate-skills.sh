@@ -197,7 +197,7 @@ for FILE in "${SKILL_FILES[@]}"; do
       [[ ${#DESC_FULL} -gt 1024 ]] && FILE_ERRORS+=("frontmatter 'description' is ${#DESC_FULL} chars (spec max 1024)")
       [[ "$DESC_FULL" == *"<"* || "$DESC_FULL" == *">"* ]] && FILE_ERRORS+=("frontmatter 'description' contains < or > (not allowed by the Agent Skills spec)")
     fi
-    ALLOWED_KEYS=" name description license allowed-tools metadata compatibility argument-hint disable-model-invocation user-invocable disallowed-tools model effort context agent background hooks skip-validation "
+    ALLOWED_KEYS=" name description license allowed-tools metadata compatibility argument-hint arguments when_to_use paths shell disable-model-invocation user-invocable disallowed-tools model effort context agent background hooks skip-validation "
     while IFS= read -r key; do
       [[ -n "$key" ]] || continue
       [[ "$ALLOWED_KEYS" == *" $key "* ]] || FILE_ERRORS+=("frontmatter key '$key' is not an Agent Skills or Claude Code skill key (typo?) — allowed:$ALLOWED_KEYS")

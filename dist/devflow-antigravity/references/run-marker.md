@@ -7,7 +7,7 @@ Split out of `state-machine.md` so a skill loads only the contract it needs; sta
 Shared by two orchestrators, distinguished by `from`/`until` vocabulary:
 
 - `devflow.run` — `from`/`until` ∈ `implement` | `beautify` | `test` | `ship`; `feature` known upfront (task.md + plan.md already exist)
-- `devflow.auto` — `from: "task"`, `until: "pr"`; `feature` is `null` until its `task` step writes `task.md`, then updated in place; chains all steps from raw idea to open PR, stopping only on major discrepancies and recording minor discrepancies in the PR description
+- `devflow.auto` — `until: "pr"`; raw idea → `from: "task"`, `feature` `null` until its `task` step writes `task.md`, then updated in place; `task.md` / `plan.md` entry → `from` ∈ `plan` | `implement` | `beautify` | `test` | `ship` | `pr` (`skills/devflow-auto/references/entry-points.md`) with `feature` set at arm time; chains every step from `from` to open PR, stopping only on major discrepancies and recording minor discrepancies in the PR description
 
 ```json
 {

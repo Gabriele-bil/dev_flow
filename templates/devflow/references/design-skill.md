@@ -30,6 +30,7 @@ Every UI project (and every declared UI app in a monorepo) **always** has `PRODU
 | `PRODUCT.md` (root; `<app>/PRODUCT.md` in monorepo) | `/impeccable init` | `devflow.setup` / `init` (`assets/DESIGN-PRODUCT.template.md`) | Design brief: platform, audience, brand commitments |
 | `DESIGN.md` (root; `<app>/DESIGN.md` in monorepo) + `.impeccable/design.json` | `/impeccable document` | `devflow.setup` / `init` (`assets/DESIGN.template.md`) | Visual system: colors, typography, spacing, components |
 | `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) | DevFlow + UI adapter (`UI-GUIDELINES.template.md`) | `devflow.setup` / `init` | Stack binding: theme location, shared libs, async states, a11y, i18n |
+| `devflow/design/pages.md` (optional; one file, `App` column in monorepo) | `devflow.init` Phase A2 | — | Screen contract: per page `P-NN` information, states, actions, permissions, owning tasks (ADR 0050) |
 
 **Ownership rule (ADR 0030):**
 - DevFlow writes `DESIGN.md` / `PRODUCT.md` **only when they do not exist and `impeccable` cannot** (unavailable, Antigravity without Node, user declines, greenfield `devflow.init`, or `.devflow-run.json` run mode).
@@ -48,7 +49,7 @@ Every UI project (and every declared UI app in a monorepo) **always** has `PRODU
 | Step | When | Action |
 | --- | --- | --- |
 | `devflow.setup` Step 7d | UI adapter (`ADAPTER.md` → `**UI adapter:** yes`) | Install `impeccable` if absent. Interactive + UI code exists + `impeccable` available → run `/impeccable init` + `/impeccable document` (root + each UI app cwd). Otherwise or declined → write missing `PRODUCT.md` / `DESIGN.md` (`owner: devflow`, extracting code tokens if present). Always write `devflow/design/ui-guidelines.md` (or `apps/<app>.md`) and refresh `devflow/` indexes. |
-| `devflow.init` Step 3 | UI stack chosen | If `impeccable` interactive → run `/impeccable init` (`PRODUCT.md`) and write `DESIGN.md` (`owner: devflow`) from Phase A/C answers. Otherwise write both `PRODUCT.md` and `DESIGN.md` (`owner: devflow`), plus `ui-guidelines.md`. |
+| `devflow.init` Step 3 | UI stack chosen | If `impeccable` interactive → run `/impeccable init` (`PRODUCT.md`) and write `DESIGN.md` (`owner: devflow`) from Phase A/C answers. Otherwise write both `PRODUCT.md` and `DESIGN.md` (`owner: devflow`), plus `ui-guidelines.md`. Always write `devflow/design/pages.md` from the Phase A2 page inventory. |
 | `devflow.plan` Step 4e | Feature has UI files | `DESIGN.md` or `ui-guidelines.md` missing → stop, require `/devflow.setup`. Otherwise tag UI File List entries `[ui]`, add `ui-guidelines.md` (`apps/<app>.md`) to reads, and note design source in **Architecture decisions**. |
 | `devflow.implement` | Batch with `[ui]` entries | Include `devflow/design/ui-guidelines.md` (`apps/<app>.md`) constraints in the **Implement brief** to `impeccable` (monorepo: work in `<app-path>` cwd) or read directly with `DESIGN.md` when `impeccable` absent. |
 | `devflow.beautify` | Features with `[ui]` entries | Check UI consistency against `DESIGN.md` (root + app) tokens AND `ui-guidelines.md` (states, a11y, i18n, banned hardcoded values). |

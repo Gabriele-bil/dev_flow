@@ -50,3 +50,7 @@ export const serverRoutes: ServerRoute[] = [
 ## Route transitions
 
 `provideRouter(routes, withViewTransitions())`. `::view-transition-old/new` CSS goes in global `src/styles.css` — component encapsulation cannot target these pseudo-elements. Skip via `onViewTransitionCreated: ({ transition }) => transition.skipTransition()` when `prefers-reduced-motion`.
+
+## Error boundaries (22.3+)
+
+`provideRouter(routes, withErrorBoundaries({ defaultErrorComponent, onError }))` + per-route `errorComponent`: a route that fails to load or render shows its error component instead of a blank outlet; `onError` reports to monitoring. Check current docs (Context7) for the option shape before writing it.

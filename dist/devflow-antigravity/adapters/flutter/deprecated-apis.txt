@@ -16,3 +16,13 @@ easy_localization	slang + slang_flutter instead
 withOpacity\(	Color.withValues(alpha: ...) instead
 MaterialStateProperty	WidgetStateProperty instead
 textScaleFactor	TextScaler / MediaQuery.textScalerOf instead
+# Barrels
+index\.dart	_[folder_name].dart barrel (_domain.dart, _data.dart, …) instead
+# Flutter 3.50 design libraries moved to packages
+package:flutter/material\.dart	package:material_ui/material_ui.dart instead (dart fix --apply --code=migrate_design_widgets)
+package:flutter/cupertino\.dart	package:cupertino_ui/cupertino_ui.dart instead
+Global(Material|Cupertino)Localizations	the material_ui / cupertino_ui delegates instead (flutter_localizations copies deprecated in 3.50)
+# Riverpod 3.5
+(ref|container)\.exists\(	ref.listen/ref.watch(provider.exists) instead (Ref.exists deprecated in Riverpod 3.5)
+# build_runner 2.7+
+delete-conflicting-outputs	plain dart run build_runner build instead (flag ignored since 2.7; --only-check for CI)

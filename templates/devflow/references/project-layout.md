@@ -152,6 +152,7 @@ Rules:
 
 | Artifact | v3 Path | Legacy v2 Path (removed) | Owner | Read by |
 | --- | --- | --- | --- | --- |
+| Project README | `README.md` (DevFlow part in `readme` managed block) | *(none)* | `devflow.init` (Step 3) | Humans, new contributors |
 | Agent instructions | `AGENTS.md` | `CLAUDE.md`, `GEMINI.md` | `devflow.setup`, `devflow.init` | Host (always loaded) |
 | Configuration | `devflow/config.md` | `.devflow/config.md` | `devflow.setup`, `devflow.init` | All pipeline skills, hooks, scripts |
 | Constitution | `devflow/context/constitution.md` | `constitution.md` | `devflow.setup`, `devflow.init` | `plan`, `discover`, `blueprint`, `plan-reviewer` |
@@ -161,6 +162,7 @@ Rules:
 | Design system | `DESIGN.md` (+ `<ui-app>/DESIGN.md`) | `docs/design.md` *(removed)* | `impeccable`, fallback `devflow` | `plan`, `implement`, `beautify`, `doctor` |
 | Design brief | `PRODUCT.md` (+ `<ui-app>/PRODUCT.md`) | — | `impeccable`, fallback `devflow` | `impeccable`, `plan`, `implement`, `beautify` |
 | UI implementation rules | `devflow/design/ui-guidelines.md` (+ `apps/<app>.md`) | *(none)* | `devflow.setup`, `devflow.init` + UI adapters | `plan` (`[ui]`), `implement` (`[ui]`), `beautify` |
+| Page inventory | `devflow/design/pages.md` | *(none)* | `devflow.init` (Phase A2, UI adapters) | `devflow.init` Step 4 (UC/AC + page coverage), `plan` Step 4e (`P-NN` cited in `task.md`) |
 | ADRs | `devflow/adr/ADR-NNN-*.md` | `docs/adr/ADR-NNN-*.md` | `devflow.discover`, `devflow.init` | `task`, `plan`, `board`, `doctor` |
 | Project docs | `devflow/docs/**` | `docs/**`, extra root `*.md` | User + `devflow.setup` migration | Index-first (`devflow/docs/README.md`) |
 | Ideas & blueprints | `devflow/ideas/*.md`, `devflow/plans/*.md` | `devflow/ideas/*.md`, `devflow/plans/*.md` | `brainstorm`, `blueprint` | Index-first, `task`, `board` |

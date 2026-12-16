@@ -28,7 +28,7 @@ Location: `devflow/skills/devflow-<name>/SKILL.md`
 
 Required sections (in order):
 
-1. YAML frontmatter — `name`, `description` (+ optional `argument-hint`, `disable-model-invocation`, `model`, `effort`). Agent Skills spec limits, enforced by `validate-skills.sh`: `name` kebab-case, ≤ 64 chars, equal to the skill folder; `description` ≤ 1024 chars (folded blocks included) with no `<` or `>`; keys limited to the spec (`name`, `description`, `license`, `allowed-tools`, `metadata`, `compatibility`) plus the Claude Code keys `argument-hint`, `disable-model-invocation`, `user-invocable`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks` — anything else (a typo such as `disable-model-invokation`) is an error
+1. YAML frontmatter — `name`, `description` (+ optional `argument-hint`, `disable-model-invocation`, `model`, `effort`). Agent Skills spec limits, enforced by `validate-skills.sh`: `name` kebab-case, ≤ 64 chars, equal to the skill folder; `description` ≤ 1024 chars (folded blocks included) with no `<` or `>`; keys limited to the spec (`name`, `description`, `license`, `allowed-tools`, `metadata`, `compatibility`) plus the Claude Code keys `argument-hint`, `arguments`, `when_to_use`, `paths`, `shell`, `disable-model-invocation`, `user-invocable`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks` — anything else (a typo such as `disable-model-invokation`) is an error
 2. `## Purpose` — one line; what it does, which pipeline step
 3. `## Core Principles` — first bullet is the one-line **Ethos** reference (`- **Ethos** — spec-first · traceability · vertical slices · token-lean …`), never the four `ETHOS.md` bullets copied; then only principles specific to the skill
 4. `## When NOT to Use` — conditions routing agent elsewhere
@@ -183,15 +183,15 @@ df_read_input || exit 0        # 1 without jq → fail open; 3 outside a DevFlow
 
 `DF_TOOL` is host-neutral: `shell`, `write`, `edit`, `read`, `fetch`, `subagent`, `other`. `df_read_input` also `cd`s into the workspace (payload `cwd` on Claude Code, `workspacePaths[0]` on Antigravity, whose hooks start in the plugin dir).
 
-**Available events (Claude Code):**
+**Events DevFlow uses or may use (Claude Code)** — a subset; the host has more (e.g. `SubagentStart`, `PostCompact`, `PermissionRequest`), see the Claude Code hooks reference before adding one:
 
 | Event | Antigravity | Output contract |
 | --- | --- | --- |
 | `SessionStart` | yes | `df_context` → `hookSpecificOutput.additionalContext` (model context). Also fires after compaction (`source: "compact"`) |
-| `PreToolUse` | yes (tool names mapped) | `df_deny` → `hookSpecificOutput.permissionDecision: "deny"`; soft warning → `df_context` |
+| `PreToolUse` | yes (tool names mapped) | `df_deny` → `hookSpecificOutput.permissionDecision: "deny"` (host also accepts `allow` / `ask` / `defer`; DevFlow only denies); soft warning → `df_context` |
 | `PostToolUse` | yes (tool names mapped) | `df_context` → `additionalContext`; Bash output rewrite → `updatedToolOutput` as a Bash-shaped object `{stdout, stderr, interrupted, isImage}` (a string is ignored) |
 | `PostToolUseFailure` | no | Failed tool calls (PostToolUse fires on success only) |
-| `PreModelSwitch` | no | `{"decision":"block","reason":"..."}` — high-confidence, narrowly-scoped rules only (see `pre-model-switch.sh`); fail-open |
+| `PreModelSwitch` | no | `{"decision":"block","reason":"..."}` — high-confidence, narrowly-scoped rules only (see `pre-model-switch.sh`); errors fail open, but a hook that exceeds its `timeout` **blocks** the switch — keep it fast |
 | `PostModelSwitch` | no | Audit/log only — async |
 | `PreCompact` | no | Output never reaches the model — `df_notify` for the user; post-compaction context goes through `SessionStart` |
 | `UserPromptSubmit` | no | Telemetry only (`metrics-collect.sh prompt`) — async, never store the prompt text |

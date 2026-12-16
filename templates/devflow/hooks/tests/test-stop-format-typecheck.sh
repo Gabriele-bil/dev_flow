@@ -254,6 +254,7 @@ mkdir -p rwbin; printf '#!/bin/sh\necho "lint error in $1"; exit 1\n' > rwbin/st
 ERR=$(printf '%s' "$PAYLOAD" | PATH="$WORKDIR/rwbin:$STUB_PATH" bash "$HOOK" 2>&1 >/dev/null); rc=$?
 [ "$rc" = "2" ] && assert "issues: exit 2 wakes Claude" pass || assert "issues: exit 2 (got $rc)" fail
 grep -q "lint error" <<<"$ERR" && assert "issues: report on stderr" pass || assert "issues: stderr report (got '$ERR')" fail
+grep -q "continue with the user's original request" <<<"$ERR" && assert "issues: model-visible body carries the continuation instruction" pass || assert "issues: continuation instruction missing (got '$ERR')" fail
 printf '%s' "$PAYLOAD" | DEVFLOW_HOST=antigravity DEVFLOW_EVENT=Stop PATH="$WORKDIR/rwbin:$STUB_PATH" bash "$HOOK" >/dev/null 2>&1; rc=$?
 [ "$rc" = "0" ] && assert "antigravity: no exit 2 (sync notice)" pass || assert "antigravity exit (got $rc)" fail
 rm -rf rwbin

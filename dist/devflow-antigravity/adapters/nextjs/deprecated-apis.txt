@@ -31,3 +31,5 @@ useFormState	use useActionState from react instead
 setupFilesAfterFramework	use setupFilesAfterEnv instead
 collectCoverageFrom=?'?src/	use collectCoverageFrom: ['{app,components,lib}/**/*.{ts,tsx}'] instead
 ts-jest	use next/jest.js (SWC transform) instead
+# Playwright 1.65
+readonly [A-Za-z_]+ *= *this\.page\.	assign locators in the constructor instead (Playwright 1.65 throws on field initializers reading this.page)

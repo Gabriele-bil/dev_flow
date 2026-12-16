@@ -14,7 +14,7 @@ ADR 0013 keeps I/O-heavy hooks async and allowed one exception: the format/typec
 
 ## Options considered
 
-1. **`asyncRewake` on the hook, `df_rewake` in `templates/devflow/hooks/lib/emit.sh`.** Clean run: silent, no wait. Issues: the report goes to stderr and the hook exits 2, so Claude Code wakes the model with `rewakeMessage` + the report; stdout also carries `decision: block` + `reason` for the synchronous fallback (single-shot `claude -p`). Limitation: Claude Code only — the Antigravity build registers the hook synchronously and keeps the user notice.
+1. **`asyncRewake` on the hook, `df_rewake` in `templates/devflow/hooks/lib/emit.sh`.** Clean run: silent, no wait. Issues: the report goes to stderr and the hook exits 2, so Claude Code wakes the model with the report (the model-visible body is stderr, or stdout when stderr is empty — `rewakeMessage` / `rewakeSummary` are user-facing, so `df_rewake` appends the "continue with the user's original request" instruction to the body itself); stdout also carries `decision: block` + `reason` for the synchronous fallback (single-shot `claude -p`). Limitation: Claude Code only — the Antigravity build registers the hook synchronously and keeps the user notice.
 2. **Plain `async: true`.** No wait, but an async hook's output reaches nobody. Rejected.
 3. **`if:` filters on the Bash `PreToolUse` guards** (same proposal). Rejected for now: project rules (ADR 0046) must see every command, the stamp guard matches too many command shapes for `if` globs, and the destructive guard's fast path already cuts most of its cost (T8 measurements).
 

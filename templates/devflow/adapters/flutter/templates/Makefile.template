@@ -1,0 +1,121 @@
+# Makefile — {{project-name}} (Flutter)
+# Rendered by devflow.init from the DevFlow Flutter adapter (templates/Makefile.template).
+# `make help` lists every target. Override any variable per call:
+#   make run DEVICE=chrome FLAVOR=dev TARGET=lib/main_dev.dart
+
+FLUTTER      ?= flutter
+DART         ?= dart
+DEVICE       ?=
+FLAVOR       ?=
+TARGET       ?= lib/main.dart
+ENV_FILE     ?= .env
+COVERAGE_DIR ?= coverage
+
+DEVICE_ARG  = $(if $(DEVICE),-d $(DEVICE),)
+FLAVOR_ARG  = $(if $(FLAVOR),--flavor $(FLAVOR),)
+DEFINES_ARG = $(if $(wildcard $(ENV_FILE)),--dart-define-from-file=$(ENV_FILE),)
+BUILD_ARGS  = --target $(TARGET) $(FLAVOR_ARG) $(DEFINES_ARG)
+
+.DEFAULT_GOAL := help
+.PHONY: help setup get upgrade gen watch gen-check i18n format format-check fix analyze lint \
+        test coverage integration check clean run build-apk build-appbundle build-ios build-ipa build-web
+
+help: ## List targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+## ── Dependencies & code generation ──────────────────────────
+setup: get gen i18n ## First run after clone: pub get + codegen + slang
+
+get: ## flutter pub get
+	$(FLUTTER) pub get
+
+upgrade: ## Upgrade dependencies, majors included (review the diff)
+	$(FLUTTER) pub upgrade --major-versions
+
+gen: ## build_runner codegen (freezed, riverpod_generator, json_serializable)
+	$(DART) run build_runner build
+
+watch: ## build_runner in watch mode
+	$(DART) run build_runner watch
+
+gen-check: ## Fail when generated files are stale (CI)
+	$(DART) run build_runner build --only-check
+
+i18n: ## slang: generate translations from assets/i18n/*.i18n.json
+	$(DART) run slang
+
+## ── Quality ─────────────────────────────────────────────────
+format: ## dart format lib/ and test/
+	$(DART) format lib test
+
+format-check: ## Fail when formatting would change files (CI)
+	$(DART) format --output=none --set-exit-if-changed lib test
+
+fix: ## dart fix --apply
+	$(DART) fix --apply
+
+analyze: ## flutter analyze (riverpod_lint runs as analyzer plugin)
+	$(FLUTTER) analyze
+
+lint: format-check analyze ## format-check + analyze
+
+test: ## Unit + widget tests
+	$(FLUTTER) test
+
+coverage: ## Tests with coverage → $(COVERAGE_DIR)/lcov.info (+ HTML when genhtml exists)
+	$(FLUTTER) test --coverage --coverage-path $(COVERAGE_DIR)/lcov.info
+	@if command -v genhtml >/dev/null 2>&1; then genhtml -q $(COVERAGE_DIR)/lcov.info -o $(COVERAGE_DIR)/html; \
+	  else echo "genhtml not found — HTML report skipped (install lcov)"; fi
+
+integration: ## integration_test/ on DEVICE
+	$(FLUTTER) test integration_test $(DEVICE_ARG)
+
+check: lint gen-check test ## Everything CI runs
+
+clean: ## flutter clean + coverage output
+	$(FLUTTER) clean
+	rm -rf $(COVERAGE_DIR)
+
+## ── Run & build ─────────────────────────────────────────────
+run: ## flutter run (DEVICE, FLAVOR, TARGET, ENV_FILE)
+	$(FLUTTER) run $(DEVICE_ARG) $(BUILD_ARGS)
+
+build-apk: ## Release APK
+	$(FLUTTER) build apk --release $(BUILD_ARGS)
+
+build-appbundle: ## Release Android App Bundle (Play Store)
+	$(FLUTTER) build appbundle --release $(BUILD_ARGS)
+
+build-ios: ## Release iOS build without code signing (CI smoke)
+	$(FLUTTER) build ios --release --no-codesign $(BUILD_ARGS)
+
+build-ipa: ## Signed IPA (App Store / TestFlight)
+	$(FLUTTER) build ipa --release $(BUILD_ARGS)
+
+build-web: ## Release web build
+	$(FLUTTER) build web --release --target $(TARGET) $(DEFINES_ARG)
+#>>> supabase
+
+## ── Supabase (local stack needs Docker) ─────────────────────
+SUPABASE ?= supabase
+.PHONY: supabase-start supabase-stop supabase-status supabase-reset supabase-migration supabase-push
+
+supabase-start: ## Start the local Supabase stack
+	$(SUPABASE) start
+
+supabase-stop: ## Stop the local Supabase stack
+	$(SUPABASE) stop
+
+supabase-status: ## Local URLs and keys
+	$(SUPABASE) status
+
+supabase-reset: ## Recreate the local DB from supabase/migrations + seed
+	$(SUPABASE) db reset
+
+supabase-migration: ## New migration file: make supabase-migration NAME=add_pets
+	@test -n "$(NAME)" || { echo "usage: make supabase-migration NAME=<snake_case>"; exit 2; }
+	$(SUPABASE) migration new $(NAME)
+
+supabase-push: ## Apply pending migrations to the linked remote project
+	$(SUPABASE) db push
+#<<< supabase

@@ -13,12 +13,12 @@ All visual tokens live in `/DESIGN.md` (or `<app>/DESIGN.md` in monorepo). Do no
 
 ## Where Tokens Live in Code
 
-- `src/app/globals.css` (`@theme` / `:root` CSS variables) maps `/DESIGN.md` colors, typography, radii, and spacing into semantic Tailwind tokens (`bg-background`, `text-foreground`, `bg-primary`).
+- `app/globals.css` (`@theme` / `:root` CSS variables) maps `/DESIGN.md` colors, typography, radii, and spacing into semantic Tailwind tokens (`bg-background`, `text-foreground`, `bg-primary`).
 - Server Components stay pure by default; add `'use client'` only on leaf interactive components (`@devflow/adapters/nextjs/skills/nextjs-components/SKILL.md`).
 
 ## Component Library & Reuse
 
-- Active UI library: **{{component-library}}** (`shadcn/ui` in `src/components/ui/` + project `src/components/shared/`).
+- Active UI library: **{{component-library}}** (`shadcn/ui` in `components/ui/` + project `components/<feature>/`; no `src/` dir).
 - Reuse `devflow/context/registry.md` and `components/ui/*` primitives first; extend via CVA variants rather than forking components.
 
 ## Mandatory States, a11y & i18n

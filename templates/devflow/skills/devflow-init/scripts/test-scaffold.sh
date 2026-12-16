@@ -16,10 +16,16 @@ bash "$SC_SH" --help >/dev/null
 assert_eq "T1: --help exits 0" "$?" "0"
 
 out=$(bash "$SC_SH" --stack angular --name my-app --dry-run)
-if printf '%s' "$out" | grep -qF "@angular/cli@latest"; then pass "T2: angular dry-run"; else fail "T2" "$out"; fi
+if grep -qF "@angular/cli@latest" <<< "$out"; then pass "T2: angular dry-run"; else fail "T2" "$out"; fi
 
 out=$(bash "$SC_SH" --stack nextjs --nx --name mono --dry-run)
-if printf '%s' "$out" | grep -qF "create-nx-workspace@latest mono --preset=next"; then pass "T3: nx dry-run"; else fail "T3" "$out"; fi
+if grep -qF "create-nx-workspace@latest mono --preset=next" <<< "$out" && grep -qF -- "--skipGit=true --skipGitHubPush=true --interactive=false" <<< "$out"; then pass "T3: nx dry-run (no git, no push, no prompts)"; else fail "T3" "$out"; fi
+
+out=$(bash "$SC_SH" --stack nextjs --name web --dry-run)
+if grep -qF -- "--disable-git" <<< "$out" && ! grep -qF -- "--src-dir" <<< "$out" && ! grep -qF -- "--skip-git" <<< "$out"; then pass "T3b: next uses --disable-git, no src/"; else fail "T3b" "$out"; fi
+
+out=$(bash "$SC_SH" --stack nestjs --name api --dry-run)
+if grep -qF -- "--skip-skills --no-observe" <<< "$out"; then pass "T3c: nest skips bundled agent skills + observe"; else fail "T3c" "$out"; fi
 
 set +e
 bash "$SC_SH" --stack flutter --nx --name bad --dry-run >/dev/null 2>&1

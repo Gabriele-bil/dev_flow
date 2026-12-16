@@ -202,7 +202,7 @@ flowchart TD
     A4d["Step 4d - Complexity score 0–20<br/>quick / standard / thorough (+ floor)"] --> A4e
     A4e{"Step 4e - feature con file UI?<br/>(angular / nextjs / flutter)"}
     A4e -->|"sì, DESIGN.md o ui-guidelines.md mancanti"| STOPD(["Stop: Incomplete design layout<br/>→ /devflow.setup"])
-    A4e -->|"sì"| UI["Legge ui-guidelines.md + DESIGN.md<br/>tag [ui] + nota Design system"] --> A4f
+    A4e -->|"sì"| UI["Legge ui-guidelines.md + DESIGN.md<br/>(+ sezioni P-NN di pages.md citate nel task)<br/>tag [ui] + nota Design system"] --> A4f
     A4e -->|"no (nestjs)"| A4f
     A4f{"Step 4f - Lead review?<br/>standard/thorough e non run mode"}
     A4f -->|"no"| A5
@@ -261,7 +261,7 @@ Critical non è mai waivable; Required si corregge o si waiva in **Open question
 | Letto (cond.) | `devflow/playbook.md` (via `playbook.sh query --step plan --max 5`) | 3 |
 | Letto | `@devflow/references/token-economy.md` | 1 |
 | Letto | `@devflow/references/complexity-scoring.md` | 4d |
-| Letto (cond.) | `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `@devflow/references/design-skill.md` | 4e |
+| Letto (cond.) | `DESIGN.md` (+ `<app>/DESIGN.md`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`), `devflow/design/pages.md` (solo le sezioni `P-NN` citate negli UC di `task.md`; se contraddice `task.md` vince `task.md`), `@devflow/references/design-skill.md` | 4e |
 | Letto (cond.) | `@devflow/references/lead-review.md` | 4f |
 | Letto (cond.) | `.devflow-run.json` | 4f, 5, 5b |
 | Letto (cond.) | `skills/devflow-plan/assets/data-model-template.md`, `skills/devflow-plan/references/consistency-check.md`, `skills/devflow-plan/references/anti-patterns.md` | 4c, 5b, retry |

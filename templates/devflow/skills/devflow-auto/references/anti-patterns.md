@@ -6,6 +6,8 @@
 | --- | --- |
 | Asking the user mid-chain | Collect idea/app/stale-marker decisions before Step 0 |
 | Re-stating run-mode rules per step | `@devflow/references/run-mode.md` is the contract — cite, don't copy |
+| Re-running `devflow-task` on a `task.md` entry, or `devflow-plan` on a `ready` plan | Start at `resolve-entry.sh` `from`; earlier steps already produced their artifact |
+| Arming a task/plan entry before branch checkout / marker resolution | Pre-arm checks first (`references/entry-points.md` §2) — nothing asks after Step 0 |
 | Silent defaults | Every autonomous choice → `## Decision flags` → PR body |
 | Leaving `.devflow-run.json` after exit | Disarm on every exit path |
 | Leaving modified `plan.md` or `task.md` at the end of auto | Commit and push status updates to the feature branch so working tree is clean and PR includes final statuses |

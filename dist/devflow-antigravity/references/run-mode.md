@@ -8,7 +8,7 @@ Single source for unattended execution. Orchestrators: `devflow.run` (middle pip
 
 - Armed only by an orchestrator's Step 0 — never by a step skill, never mid-conversation.
 - `devflow.run`: armed after one explicit user confirmation.
-- `devflow.auto`: armed immediately; every input needing the user (idea text, monorepo `--app`, stale-marker cleanup) collected **before** arming.
+- `devflow.auto`: armed immediately; every input needing the user (idea text, monorepo `--app`, stale-marker cleanup; for a `task.md` / `plan.md` entry also clarification markers, unrelated dirty files, feature-branch checkout) collected **before** arming.
 - Stale marker found before arming → ask user: delete (`run disarm`), or route `devflow.resume`.
 - Arm with `bash "${DEVFLOW_PLUGIN_ROOT}/scripts/devflow-state.sh" run arm …` (refuses a stale marker, appends `.devflow-run.json` to `.gitignore`); disarm with `run disarm`.
 
@@ -59,7 +59,7 @@ Precedence: repo precedent > `devflow/context/constitution.md` > adapter convent
 
 ## Step dispatch
 
-While armed, single-responsibility steps with no subagent fan-out run inside a `step-runner` subagent (`${DEVFLOW_PLUGIN_ROOT}/agents/step-runner.md`), whereas steps that themselves dispatch subagents or manage parallel DAG waves execute directly in the **orchestrator context** (because subagents cannot dispatch subagents). `plan.md`, `.devflow-state.json`, `handoff.md`, verification stamps, and `SLICE:`/`RESULT:` summaries carry state across boundaries. Same mechanism on both hosts.
+While armed, single-responsibility steps with no subagent fan-out run inside a `step-runner` subagent (`${DEVFLOW_PLUGIN_ROOT}/agents/step-runner.md`), whereas steps that themselves dispatch subagents or manage parallel DAG waves execute directly in the **orchestrator context** (DevFlow keeps one delegation level: a step-runner never dispatches subagents, even on hosts that allow nesting — fan-out, cost and recovery stay in the orchestrator). `plan.md`, `.devflow-state.json`, `handoff.md`, verification stamps, and `SLICE:`/`RESULT:` summaries carry state across boundaries. Same mechanism on both hosts.
 
 | Orchestrator | `step-runner` dispatches | Orchestrator-context execution |
 | --- | --- | --- |

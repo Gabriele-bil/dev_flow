@@ -46,7 +46,7 @@ The user picks (`AskUserQuestion`), or asks for a mix. The chosen draft becomes 
 **Trigger:** feature has UI files (`angular`, `nextjs`, `flutter` app). Backend-only (`nestjs`) → skip.
 
 1. Verify `DESIGN.md` (+ `<app>/DESIGN.md` in monorepo) and `devflow/design/ui-guidelines.md` (monorepo: `devflow/design/apps/<app>.md`) exist — if missing, **stop** (`Incomplete design layout — run /devflow:setup to generate DESIGN.md and ui-guidelines.md`, ADR 0030).
-2. Read `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) and `DESIGN.md` (index-first) to align planned shared components, states, and a11y constraints. Design source per `@devflow/references/design-skill.md`.
+2. Read `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) and `DESIGN.md` (index-first) to align planned shared components, states, and a11y constraints. Design source per `@devflow/references/design-skill.md`. `devflow/design/pages.md` exists (written by `devflow.init`) → read only the `P-NN` sections cited in `task.md` UCs: their information, states, actions and permissions constrain the `[ui]` entries; contradiction with `task.md` → `task.md` wins, note it under **Architecture decisions:**.
 3. Tag each UI **File List** entry `[ui]` and note under **Architecture decisions:** `- **Design system:** [DESIGN.md (+ <app>/DESIGN.md) | impeccable + DESIGN.md] + ui-guidelines.md — [ui] entries constrained by it`.
 
 Read by `devflow.implement` and `devflow.beautify`. Not triggered → no tags, zero behavior change.

@@ -198,12 +198,12 @@ flowchart LR
 
 ## 4. I singoli adapter
 
-Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `sequential-thinking`, `code-review-graph`. Versioni verificate il 2026-10-30.
+Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `sequential-thinking`, `code-review-graph`. Versioni verificate il 2026-12-16.
 
 ### 4.1 Angular
 
-- **Verified against:** `@angular/core@22.2`, `@angular/cli@22.2`, `@angular/aria@22.2`, `@angular/ssr@22.2`, `@ngrx/signals@22.0`, `tailwindcss@4.3`, `vitest@5.0`, `@playwright/test@1.64`.
-- **Baseline:** standalone + signals-first + zoneless, NgRx Signal Store (no `@ngrx/store`), animazioni CSS native, Vitest, pnpm.
+- **Verified against:** `@angular/core@22.3`, `@angular/cli@22.3`, `@angular/aria@22.3`, `@angular/ssr@22.3`, `@ngrx/signals@22.0`, `tailwindcss@4.3`, `vitest@5.1`, `@playwright/test@1.66`.
+- **Baseline:** standalone + signals-first + zoneless, NgRx Signal Store (no `@ngrx/store`), animazioni CSS native, Vitest, pnpm; `HttpClient.query()` (verbo HTTP `QUERY`, 22.3+) per letture con filtri nel body, solo se server, proxy e CORS lo accettano.
 - **MCP extra:** Angular CLI MCP (`npx @angular/cli mcp`), Playwright MCP; `sentry` condizionale.
 - **Comandi** (implement / beautify / pr): `pnpm run lint`, `pnpm run test -- --watch=false`, `pnpm run build`; generazione con `ng generate`. Retry fino a 3 tentativi.
 - **Test:** unit `pnpm run test -- --watch=false`; e2e `pnpm run e2e`; verify runtime `pnpm run e2e -- --grep "[feature-name]"`.
@@ -225,10 +225,11 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 
 ### 4.2 Flutter
 
-- **Verified against:** `sdk:flutter@3.47`, `sdk:dart@3.13`, `pub:flutter_riverpod@3.4`, `pub:hooks_riverpod@3.4`, `pub:riverpod_generator@4.0`, `pub:freezed@4.0`.
-- **Baseline:** Riverpod 3 codegen + hooks, freezed 4, slang, skeletonizer, Material 3, Supabase opzionale.
+- **Verified against:** `sdk:flutter@3.50`, `sdk:dart@3.14`, `pub:flutter_riverpod@3.5`, `pub:hooks_riverpod@3.5`, `pub:riverpod_generator@4.0`, `pub:riverpod_lint@3.2`, `pub:freezed@4.0`, `pub:build_runner@2.17`, `pub:material_ui@1.14`.
+- **Baseline:** Riverpod 3 codegen + hooks, freezed 4, slang, skeletonizer, Material 3 tramite il pacchetto `material_ui` (Flutter 3.50 ha deprecato `package:flutter/material.dart` e `cupertino.dart`: le import vanno su `material_ui` / `cupertino_ui`, la migrazione è `dart fix --apply --code=migrate_design_widgets`), Supabase opzionale.
 - **MCP extra:** `dart` (`dart mcp-server`, richiesto); `supabase`, `sentry` condizionali.
-- **Comandi implement/beautify:** `dart format .`, `flutter analyze`; codegen `dart run build_runner build --delete-conflicting-outputs` solo con annotazioni (`@freezed`, `@riverpod`, …); i18n `dart run slang`. Regole obbligatorie sui barrel file.
+- **Comandi implement/beautify:** `dart format .`, `flutter analyze`; codegen `dart run build_runner build` solo con annotazioni (`--delete-conflicting-outputs` è ignorato da build_runner 2.7 ed è in `deprecated-apis.txt`; `--only-check` verifica in CI che l'output generato sia aggiornato) (`@freezed`, `@riverpod`, …); i18n `dart run slang`. Regole obbligatorie sui barrel file: uno per cartella con sorgenti Dart, nominato `_[nome_cartella].dart` (`_core.dart`, `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart`), mai `index.dart`; import tra cartelle diverse tramite il barrel più vicino, import nella stessa cartella diretti.
+- **Makefile di progetto:** `templates/Makefile.template`, generato da `scripts/render-makefile.sh --project-name <nome> [--with supabase] --out <app>/Makefile` durante lo scaffolding di `devflow.init` (su progetti esistenti si lancia a mano lo stesso comando). Target `help` (default), `setup`, `get`, `upgrade`, `gen`, `watch`, `gen-check`, `i18n`, `format`, `format-check`, `fix`, `analyze`, `lint`, `test`, `coverage`, `integration`, `check`, `clean`, `run`, `build-apk`, `build-appbundle`, `build-ios`, `build-ipa`, `build-web`; con `--with supabase` anche `supabase-start|stop|status|reset|push|migration`. Variabili `DEVICE`, `FLAVOR`, `TARGET`, `ENV_FILE`, `COVERAGE_DIR`. Non sovrascrive mai un `Makefile` esistente (exit 1) se non con `--force`.
 - **Test:** `flutter test test/features/[feature-name]/ --reporter expanded`; integration `flutter test integration_test/features/[feature-name]/ -d emulator-[ID]`; verify runtime anche Maestro e `-d chrome`.
 - **PR:** `flutter analyze`, `flutter test test/ --reporter compact`.
 - **Plan extra:** dependency ordering, tabella Riverpod Providers, Widget Tree, Supabase Schema, Data model, Localization.
@@ -247,7 +248,7 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 
 ### 4.3 NestJS
 
-- **Verified against:** `@nestjs/core@12.3`, `typeorm@1.1`, `prisma@7.10`, `bullmq@6.5`, `jest@30.5`, `vitest@5.0`, `zod@4.6`.
+- **Verified against:** `@nestjs/core@12.7`, `typeorm@1.1`, `prisma@7.10`, `bullmq@6.7`, `jest@30.5`, `vitest@5.1`, `zod@4.6`.
 - **Baseline:** NestJS 12, Express v5, ESM (Vitest) o CommonJS (Jest 30), ORM per progetto, solo backend.
 - **Project choices** (unico adapter con questa sezione): ORM (TypeORM vs Prisma), validazione (DTO class-validator vs Standard Schema), test runner (Vitest vs Jest) — letti da `constitution.md` → `## Key decisions`, altrimenti rilevati dai file, altrimenti chiesti e registrati.
 - **MCP extra:** `openapi` (spec da `/api-json`); `postgres`, `supabase`, `sentry` condizionali.
@@ -270,8 +271,8 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 
 ### 4.4 Next.js
 
-- **Verified against:** `next@16.4`, `react@19.3`, `zod@4.6`, `tailwindcss@4.3`, `zustand@5.0`.
-- **Baseline:** App Router + Cache Components, React 19, Zustand 5, Tailwind 4 + shadcn/ui, Zod 4, Server Actions + Route Handlers, Turbopack, ESLint CLI, Jest + RTL, Playwright.
+- **Verified against:** `next@16.5`, `react@19.3`, `zod@4.6`, `tailwindcss@4.3`, `zustand@5.1`.
+- **Baseline:** App Router + Cache Components con `partialPrefetching` esplicito (16.5 avvisa se manca), `prefetch="navigation"` di `next/link` solo sui link molto probabili, React 19, Zustand 5, Tailwind 4 + shadcn/ui, Zod 4, Server Actions + Route Handlers, Turbopack, ESLint CLI, Jest + RTL, Playwright.
 - **MCP extra:** Next.js DevTools MCP (`next-devtools-mcp`), Playwright MCP; `shadcn`, `postgres`, `supabase`, `sentry` condizionali.
 - **Comandi implement/beautify/pr:** `pnpm lint` (ESLint CLI: `next lint` rimosso in Next 16 — se lo script lo usa ancora: stop + suggerire il codemod), `pnpm test -- --passWithNoTests --watchAll=false`, `pnpm build`.
 - **Test:** `pnpm test -- --passWithNoTests --watchAll=false --coverage`; verify runtime `pnpm exec playwright test --grep "[feature-name]"`.
@@ -309,7 +310,7 @@ Ogni adapter ha una cartella `scripts/`, opzionale per lo schema (`ADAPTER.schem
 | Adapter | Script | Scopo |
 | --- | --- | --- |
 | angular | `check-angular.sh`, `check-boundaries.sh` | wrapper di tutti i check dell'adapter (`--rule <skill>`, `--warn`); confini architetturali e divieto di `@ngrx/store` |
-| flutter | `check-flutter.sh`, `codegen.sh` | wrapper dei check; `build_runner` con `--delete-conflicting-outputs` |
+| flutter | `check-flutter.sh`, `codegen.sh`, `render-makefile.sh` | wrapper dei check; `build_runner` (`--watch`, `--check` = `--only-check`); generazione del `Makefile` di progetto |
 | nestjs | `check-nestjs.sh` | wrapper dei check |
 | nextjs | `check-nextjs.sh`, `check-boundaries.sh` | wrapper dei check; posizione dei confini server/client dell'App Router |
 | common | `check-hardcoded-styles.sh` | colori e tipografia hardcoded fuori dai token di tema (angular, flutter, nextjs) |

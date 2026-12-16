@@ -1,6 +1,6 @@
 # NestJS adapter (DevFlow)
 
-**Verified against:** @nestjs/core@12.3, typeorm@1.1, prisma@7.10, bullmq@6.5, jest@30.5, vitest@5.0, zod@4.6 (2026-10-30)
+**Verified against:** @nestjs/core@12.7, typeorm@1.1, prisma@7.10, bullmq@6.7, jest@30.5, vitest@5.1, zod@4.6 (2026-12-16)
 
 **Language server (Claude Code, optional):** `typescript-lsp@claude-plugins-official` — suggested by `devflow.setup` and checked by `devflow.doctor`
 

@@ -11,6 +11,7 @@
 - Use `slang` keys for user-visible copy; no hardcoded UI strings.
 - Cover compact/medium/expanded layouts with project breakpoints.
 - Run `dart format .` then `flutter analyze` after edit batches.
+- Project tasks: `make help` (`setup`, `gen`, `i18n`, `lint`, `test`, `coverage`, `run`, `build-*`) when a root `Makefile` exists.
 - Required MCP baseline: {{mcp-baseline}}
 <!-- devflow-managed:end:rules -->
 

@@ -20,6 +20,7 @@ Decide where HTTP lives and which API to use (`httpResource`, `resource`, `HttpC
 - **No HTTP in components or `page.ts`** — `HttpClient` and `httpResource()` both live in `service.ts`. Flow: page → state → service → HTTP (`angular-architecture`).
 - **`httpResource()`**: signal-driven GETs. Return `undefined` from the request fn to skip the call.
 - **`HttpClient`**: mutations (POST/PUT/PATCH/DELETE) and RxJS pipelines. Never `httpResource` for mutations.
+- **`HttpClient.query(url, body)`** (22.3+): HTTP `QUERY` — safe, idempotent read whose filters travel in the body (search too large or structured for a URL). Only when the backend, proxies and CORS (`Access-Control-Allow-Methods`) accept `QUERY`; else POST to a search endpoint.
 - **`resource()`**: non-HTTP async work.
 - **`@Service()`** for root singletons, instead of `@Injectable({ providedIn: 'root' })`.
 - **Interceptors**: functional `HttpInterceptorFn` + `provideHttpClient(withInterceptors([...]))`; `inject()` at top of the interceptor, never inside `catchError`.

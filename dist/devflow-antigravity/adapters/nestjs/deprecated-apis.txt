@@ -33,3 +33,5 @@ from ['"]@prisma/client['"]	import { PrismaClient } from the generated output pa
 # Jest 30 / RxJS
 --testPathPattern([^s]|$)	--testPathPatterns
 \.toPromise\(	firstValueFrom() / lastValueFrom()
+# @nestjs/terminus 12.2
+HttpHealthIndicator	FetchHealthIndicator instead (HttpHealthIndicator deprecated in Terminus 12.2; no @nestjs/axios needed)

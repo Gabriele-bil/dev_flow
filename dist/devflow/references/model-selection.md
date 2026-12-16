@@ -4,7 +4,7 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 
 ## Rules
 
-- **Main context runs on the session model.** A `model:` on a skill is a model switch for that turn: the next request re-reads the whole conversation with no cache hits, which on a long session costs more than a smaller model saves. Core skills set only `effort` — on Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 an effort change keeps the cache.
+- **Main context runs on the session model.** A `model:` on a skill is a model switch for that turn: the next request re-reads the whole conversation with no cache hits, which on a long session costs more than a smaller model saves. Core skills set only `effort` — on Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1+ an effort change keeps the cache via the Anthropic API (not on every provider — check before relying on it).
 - **A different model means a subagent.** Subagents have their own context and cache, so their model never touches the main conversation's cache: ship's reviewers (`agents/*.md`), the pipeline agents (`slice-implementer`, `doc-keeper`, `test-author`, `pr-risk-assessor`, spec reviewers), and the `step-runner` that `devflow.run` / `devflow.auto` dispatch per step and `devflow-ship` Step 4b dispatches for the run-mode fix loop (`implement --fix → test --changed`).
 - **Aliases only** (`opus`, `sonnet`, `haiku`, `fable`), never full model IDs — they follow the current model generation and the provider. The Agent tool's per-call `model` takes the same aliases.
 - **Antigravity CLI:** the build strips `effort`, `maxTurns` and `experimental`, and translates `agents/*.md` `model:` tiers to Antigravity subagent tiers (`haiku` → `flash_lite`, `opus` → `pro`, `sonnet` / unset → `inherit`), with `mainAgent: false` on internal pipeline agents (`step-runner`, `finding-validator`, `brainstormer`, `task-reviewer`, `plan-reviewer`, `slice-implementer`, `doc-keeper`, `test-author`, `pr-risk-assessor`) and `mainAgent: true` on the user-invocable ship reviewers (`code-reviewer`, `security-auditor`), as set by `scripts/builders/build-antigravity.sh`. Calls to `invoke_subagent` can pass `Model: 'pro'` on `thorough` / `strong` slices and `'flash_lite'` on `light` slices.
@@ -18,7 +18,7 @@ Where each pipeline step runs, and with which model and effort. One table — sk
 | `devflow-implement` | session model (+ `slice-implementer` waves ≥2 & `doc-keeper` Step 7c) | orchestrator context (slices via `slice-implementer` `[route:]` + `doc-keeper`; `--fix` in Step 4b step-runner, `sonnet`) | medium |
 | `devflow-beautify` | session model | step-runner, `sonnet` | medium |
 | `devflow-test` | session model (+ `test-author` subagent) | orchestrator dispatches `test-author` (`sonnet`; `thorough`: `opus`; `light`: `haiku`) → step-runner runs suite + Step 6b, `sonnet` | medium |
-| `devflow-ship` | session model — orchestrates the fan-out (subagents cannot dispatch subagents) | same, in the orchestrator's context | medium |
+| `devflow-ship` | session model — orchestrates the fan-out (one delegation level: step-runners never dispatch subagents) | same, in the orchestrator's context | medium |
 | `devflow-pr` | session model | orchestrator's context | low |
 | `devflow-blueprint`, `devflow-init` | session model | — | high |
 
@@ -33,7 +33,7 @@ Skills not listed run on the session model with the effort in their frontmatter 
 | `finding-validator` (Step 3b, blocking findings only) | `sonnet` | medium | `sonnet` |
 | `silent-failure-hunter`, `test-analyzer` (`thorough` lenses, only when the diff calls for them) | `sonnet` | medium | `sonnet` |
 
-**Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner cannot dispatch subagents). Every agent sets `experimental.cacheTtl: 1h`: the same system prompt is dispatched again and again (one `step-runner` per step, one `slice-implementer` per slice, a `test-author` per test step), often more than 5 minutes apart, so the default 5-minute cache would expire between calls. Check the effect in `devflow.metrics` (cache read vs creation tokens per agent):
+**Pipeline & Spec agents** (dispatched by skill in interactive mode, or by `devflow.run`/`devflow.auto` orchestrator — a step-runner never dispatches subagents, by design). Every agent sets `experimental.cacheTtl: 1h`: the same system prompt is dispatched again and again (one `step-runner` per step, one `slice-implementer` per slice, a `test-author` per test step), often more than 5 minutes apart, so the default 5-minute cache would expire between calls. Check the effect in `devflow.metrics` (cache read vs creation tokens per agent):
 
 | Agent | Model | Effort | `thorough` / notes |
 | --- | --- | --- | --- |

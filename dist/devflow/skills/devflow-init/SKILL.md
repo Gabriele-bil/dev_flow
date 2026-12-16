@@ -16,13 +16,13 @@ effort: high
 
 Run `/devflow:init [optional-project-name-or-brief] [--mcp]`.
 
-- Emits upfront long-process notice and runs 3-phase interview (Product → Topology/Stack → Conventions)
+- Emits upfront long-process notice and runs phased interview (Product → Topology/Stack → Architecture → Conventions)
 - Optionally scaffolds evergreen technology files (Nx, Angular, Next.js, Flutter, NestJS) via live registry lookup + `@latest` CLIs
-- Writes DevFlow context (`AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`), `ADR-001`, `devflow/plans/project-blueprint.md`, and ordered `devflow/features/[NNN]_[slug]/task.md` (`001..NNN`) on `main`
+- Writes DevFlow context, `README.md`, `ADR-001`, `devflow/plans/project-blueprint.md`, ordered `devflow/features/[NNN]_[slug]/task.md` (`001..NNN`) — committed on `main` in phases (scaffold → [Makefile] → context → roadmap)
 
 ## Purpose
 
-Bootstrap greenfield software projects end-to-end: structured discovery interview, initial ADR, live-verified technology workspace scaffolding, DevFlow context setup, and topological multi-task roadmap generation. Zero-to-roadmap entry point preceding `devflow.plan`.
+Bootstrap greenfield projects end-to-end: interview, ADR-001, live-verified scaffolding, DevFlow context, topological roadmap. Zero-to-roadmap entry point before `devflow.plan`.
 
 ## Core Principles
 
@@ -51,44 +51,40 @@ If any item fails → stop, report which check failed, do not write files.
 
 Credentials + prefill: `${CLAUDE_PLUGIN_ROOT}/references/customizer.md`.
 
-1. Immediately display `assets/banner.txt` before asking questions.
-
+1. Display `assets/banner.txt` before any question.
 2. Parse `$ARGUMENTS` for optional project name/brief and `--mcp` flag.
-3. Ask target directory mode via `AskUserQuestion` (create `<project-slug>/` subfolder vs initialize in current directory) and whether to run **full technology file scaffolding** (Nx, Angular, Next.js, Flutter, NestJS) in addition to DevFlow plugin files.
+3. Ask target directory (`<project-slug>/` subfolder vs current directory) and **full technology scaffolding** vs DevFlow-only files (`references/interview-protocol.md` Q0.1–Q0.2).
 
 ### Step 1 — Multi-Phase Structured Interview
 
-Execute the 3-phase interview per `references/interview-protocol.md`:
+Run the interview per `references/interview-protocol.md`: `AskUserQuestion`, independent questions batched (1–4 per call), dependent ones after their answer, 2–4 options, first `(Recommended)` with 1-sentence technical rationale.
 
-- Ask via `AskUserQuestion` — independent questions batched (1–4 per call), dependent ones after their answer (2–4 options, first option prefixed `(Recommended)` with 1-sentence technical rationale).
-- **Phase A (Product & Scope):** Project name/slug, domain, target personas (real human/external actors, never technical roles), primary outcome, complete feature inventory (core + secondary flows), async/edge expectations, and UI brand/tone (D14).
-- **Phase B (Architecture, Workspace & Technology Stack):**
-  - Workspace topology: Single-app vs Monorepo (explicitly supporting **Nx workspace** orchestration alongside standard multi-app folders).
-  - Stack per app: **Angular**, **Next.js**, **Flutter**, **NestJS** (+ **Nx** when selected).
-  - Technology scaffolding confirmation: generate live config/entry files (`nx.json`, `project.json`, `angular.json`, `next.config.ts`, `nest-cli.json`, `pubspec.yaml`, `analysis_options.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, entrypoints, layer folders) vs DevFlow-only files.
-  - Architectural drivers across the 6 discovery axes (`${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`): data/DB (`Supabase`, `PostgreSQL`, none), auth, state, observability (`Sentry`), scale.
-- **Phase C (Conventions & Quality):** Layering rules, naming/import conventions, UI component library per UI app (D14), test coverage threshold, `--mcp` client target (if requested).
+- **Phase A (Product & Scope):** name/slug, domain, personas (human/external actors only), primary outcome, full feature inventory, async/edge expectations, UI brand/tone (D14).
+- **Phase A2 (UI page inventory — UI adapters only):** per `references/pages-inventory.md` — confirm derived pages/screens interactively (add/remove/rename), then per page confirm pre-filled information (data, sections, loading/empty/error) and actions (CTAs, forms, navigation, filters, mutations, permissions).
+- **Phase B (Topology & Stack):** single-app vs monorepo (**Nx** or multi-folder); stack per app (**Angular**, **Next.js**, **Flutter**, **NestJS**); technology scaffolding vs DevFlow-only files.
+- **Phase B2 (Architecture interview):** AR.1–AR.6 per `references/architecture-interview.md` — pattern (e.g. feature-first Clean vs layer-first vs modular), state, data/persistence/auth, routing, module/app boundaries, non-functional drivers (`${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`); 2–4 options, `(Recommended)` = adapter baseline, real trade-offs; off-baseline choices recorded as deviations.
+- **Phase C (Conventions & Quality):** layering/imports (pre-filled from AR.1), naming, UI component library per UI app (D14), test coverage gate, `--mcp` client target.
 
 ### Step 2 — Evergreen Technology Scaffolding (Always Up-to-Date Guarantee)
 
 Execute directory initialization and optional technology scaffolding per `references/scaffolding-matrix.md`:
 
-1. **Workspace & Git init:** from the project root, run the commands in `references/scaffolding-matrix.md` §2 (Nx: run the §3.A workspace generator first, from the parent directory — it creates the project root — then run §2 inside it) — create `devflow/features/`, `devflow/plans/`, `devflow/adr/`, `devflow/context/`, initialize git `main` if absent, and append the DevFlow runtime ignores to `.gitignore`.
-2. **If technology scaffolding is enabled, enforce the Always Up-to-Date rule:**
-   - **CLI generator:** run `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh" --stack <angular|nextjs|nestjs|flutter> --name <app-name> [--nx]` (prints the command with `--dry-run`; executes the non-interactive `@latest` generator otherwise).
-   - **Zero hardcoded stale versions:** Never write static templates with outdated package versions or legacy config schemas (e.g. no `.eslintrc.json`, no Angular NgModules, no Next.js Pages router).
-   - **Live version & config resolution:** Query `context7` MCP (or stack MCPs: `dart`, `angular-cli`, `next-devtools`) and live registries (`npm view <pkg> version`, `flutter pub outdated`) to confirm current latest stable conventions before generating files.
-   - **Official `@latest` CLI execution & hook safety:** Run non-interactive `@latest` CLI generators (`npx create-nx-workspace@latest`, `npx @angular/cli@latest new`, `npx create-next-app@latest`, `npx @nestjs/cli@latest new`, `flutter create`) in Bash so linter/compiler configs (`tsconfig*.json`, `eslint.config.mjs`, `analysis_options.yaml`) are created by official CLIs without triggering `pre-config-protect.sh` blocks.
-   - **Architectural layers & barrels:** Create layer directories (`domain/`, `data/`, `ui/`, `core/`, `shared/`, `app/`) and barrel files (`index.ts`, `index.dart`, `public-api.ts`) matching `devflow/context/constitution.md`.
-   - **Adapter setup dependencies:** Install packages from `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` (`Setup dependencies`) per app using latest compatible versions (`pnpm add <pkg>@latest` / `flutter pub add` + `flutter pub upgrade --major-versions`) and verify clean static analysis.
+1. **Workspace & Git init:** from the project root, run the commands in `references/scaffolding-matrix.md` §2 (Nx: run the §3.A workspace generator first, from the parent directory — it creates the project root — then run §2 inside it) — create `devflow/features/`, `devflow/plans/`, `devflow/adr/`, `devflow/context/`, initialize git `main` if absent, append the DevFlow runtime ignores to `.gitignore`, then `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/init-commit.sh" snapshot` (pre-existing paths never committed; skip after Nx — `references/commit-plan.md` §1).
+2. **If technology scaffolding is enabled** — Always Up-to-Date rule, `references/scaffolding-matrix.md` §1 (live lookup via `context7` / stack MCP + `npm view`; zero hardcoded versions; no legacy schemas such as `.eslintrc.json`, NgModules, Pages Router):
+   - **CLI generator:** `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh" --stack <angular|nextjs|nestjs|flutter> --name <app-name> [--nx]` (`--dry-run` prints) — official non-interactive `@latest` CLIs in Bash, so lint/tsconfig/`analysis_options.yaml` never hit `pre-config-protect.sh`.
+   - **Layers, barrels, stack extras:** per `references/scaffolding-matrix.md` §3 (TypeScript `index.ts` / `public-api.ts`; Flutter feature-first `_[folder_name].dart`, never `index.dart`; Flutter `Makefile`), matching Phase B2 AR.1.
+   - **Adapter setup dependencies:** `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md` → `Setup dependencies` per app, latest compatible (`pnpm add <pkg>@latest` / `flutter pub add` + `flutter pub upgrade --major-versions`); verify clean static analysis.
 3. If any CLI generator or install command fails: halt immediately, report exact command and stderr, preserve completed artifacts on disk, do not claim scaffolding complete.
+4. **Commit 1 (+1b):** `init-commit.sh scaffold --project <slug> --stack "<stacks>"`, then `init-commit.sh tooling` when a `Makefile` was rendered (`references/commit-plan.md` §2).
 
 ### Step 3 — DevFlow Plugin Context & Initial ADR Generation
 
-1. **Run `devflow.setup`:** Execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/SKILL.md` with the topology, stack(s), and conventions collected in Step 1 (skipping its Step 3 duplicate questionnaire) to write `@devflow/config.md` (`**Layout version:** 3`), `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md` (with frontmatter + backlink and `<!-- devflow-managed:start:<section-id> -->` / `<!-- devflow-managed:end:<section-id> -->` markers), `devflow/playbook.md`, `.gitignore`, and optional `--mcp` client config (`${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`).
-2. **Write Initial ADR:** Resolve next ADR number with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh" devflow/adr` (returns `001` on fresh repos) and create `devflow/adr/ADR-001-initial-architecture.md` using `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` (with YAML frontmatter + backlink, recording multi-axis context, 2–3 considered stack/topology options with real trade-offs, chosen architecture, and component layout) and refresh `devflow/adr/README.md` index.
+1. **Run `devflow.setup`:** execute `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/SKILL.md` with Step 1 answers (skip its Step 3 questionnaire): `@devflow/config.md` (`**Layout version:** 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md` (frontmatter, backlink, `devflow-managed` markers), `devflow/playbook.md`, `.gitignore`, optional `--mcp` config (`${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`).
+2. **Write Initial ADR:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh" devflow/adr` (`001` on fresh repos) → `devflow/adr/ADR-001-initial-architecture.md` from `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md` (frontmatter + backlink): multi-axis context, AR.1 options with real trade-offs, outcome + component layout, every Phase B2 record per `references/architecture-interview.md` §4; refresh `devflow/adr/README.md`. The same records fill `ARCHITECTURE.md` (3) and the `devflow/context/constitution.md` placeholders (`layer-order`, `import-conventions`, `key-decisions`) passed to `devflow.setup` (1).
 3. **Write Initial Architecture:** Generate/update `ARCHITECTURE.md` (and `<app>/ARCHITECTURE.md` per declared app in monorepo) grounded in `ADR-001` and Step 2 scaffolded directories, stamp `**Verified at:** <short-sha> (<YYYY-MM-DD>)`, and validate via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh"`.
-4. **Guarantee UI Design Context (ADR 0030):** When a selected adapter declares `**UI adapter:** yes` in its `ADAPTER.md`, follow `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` (`devflow.init` row): run `/impeccable init` for `PRODUCT.md` when interactive+available (else DevFlow `DESIGN-PRODUCT.template.md` with `owner: devflow`), seed `DESIGN.md` (`owner: devflow`) from Phase A/C answers (single-app root; monorepo root + per-UI-app with `Extends:`), write `devflow/design/ui-guidelines.md` (or `devflow/design/apps/<app>.md`) from adapter `UI-GUIDELINES.template.md`, and refresh indexes via `docs-index.sh`.
+4. **UI design context (ADR 0030)** — adapter `**UI adapter:** yes` → `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md` (`devflow.init` row): `PRODUCT.md` (`/impeccable init` when interactive + available, else `owner: devflow`), `DESIGN.md` (`owner: devflow`, Phase A/C; monorepo root + per-UI-app `Extends:`), `devflow/design/ui-guidelines.md` (`apps/<app>.md`) from adapter `UI-GUIDELINES.template.md`, `devflow/design/pages.md` from `assets/pages-template.md` (Phase A2); refresh indexes (`docs-index.sh`).
+5. **Write `README.md`** from `assets/README-template.md` per `references/commit-plan.md` §3: description, features, stack, architecture, prerequisites, getting started, commands (`## Commands` + `Makefile` targets), DevFlow workflow guide; generator boilerplate replaced, a pre-existing README keeps user content outside the `readme` managed block.
+6. **Commit 2:** `init-commit.sh context`.
 
 ### Step 4 — Full Project Task Decomposition, DAG Verification & Batch `task.md` Generation
 
@@ -96,17 +92,15 @@ Decompose project and generate all tasks on `main` per `references/roadmap-gener
 
 1. **Decompose into vertical tasks (`001..NNN`):** Split feature inventory into INVEST-compliant vertical increments (`${CLAUDE_PLUGIN_ROOT}/references/invest-criteria.md`, `${CLAUDE_PLUGIN_ROOT}/references/story-splitting.md`). Place foundational shared contracts/schemas/auth in `001_<foundation-slug>`.
 2. **Verify Dependency DAG:** Apply `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` (zero circular dependencies; extract shared contract into `001` on cycles), assign explicit `Blockers` (`TASK-NNN` or `none`), `Unlocks` (`TASK-MMM` or `none`), `lane` ownership, and `[parallel-safe: yes|no]` (default `no`).
-3. **Write master blueprint:** Write `devflow/plans/project-blueprint.md` from `assets/project-blueprint-template.md` and validate its DAG with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh" devflow/plans/project-blueprint.md`.
-4. **Batch-generate `task.md` files on `main` (do NOT switch branches):**
-   - Stay on `main` branch throughout Step 4. Never run `git switch -c feat/...` during batch task generation.
-   - Pre-populate `**Branch:** feat/[NNN]_[feature-name]` in each `task.md` header (`devflow.implement` creates/switches to the branch when that task executes).
-   - For every feature `001` through `NNN` in ascending topological order, write `devflow/features/[NNN]_[feature-name]/task.md` following `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`, including `**ADRs:** devflow/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, `**Unlocks:**`, Connextra User Story, Read/Write isolated `UC-1..UC-N`, single-`When` BDD Gherkin `AC-1..AC-N` with explicit async states, Scope Boundaries, and Assumptions & Risks.
+3. **Write master blueprint:** Write `devflow/plans/project-blueprint.md` from `assets/project-blueprint-template.md` and validate its DAG with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh" devflow/plans/project-blueprint.md`; UI → `bash "${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/check-page-coverage.sh"` exits 0 (every `P-NN` owned by a task).
+4. **Batch-generate `task.md` on `main`** — never `git switch -c feat/...` here; `**Branch:** feat/[NNN]_[feature-name]` pre-filled (`devflow.implement` creates it). Ascending topological order, `devflow/features/[NNN]_[feature-name]/task.md` per `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`: `**ADRs:** devflow/adr/ADR-001-initial-architecture.md`, `**Blockers:**`, `**Unlocks:**`, Connextra story, Read/Write isolated `UC-1..UC-N` (UI: from `devflow/design/pages.md`, `references/roadmap-generation.md` §6), single-`When` Gherkin `AC-1..AC-N` with async states, Scope Boundaries, Assumptions & Risks.
 5. **Populate `devflow/context/product.md`:** Fill the `devflow-managed:feature-status` table with all tasks `001..NNN` in topological order (`status: planned`, blocker notes, and `App` column in monorepo mode).
-6. **Final State & Index Initialization (MUST run after all writes):** `post-task-create.sh` updates `.devflow-state.json` on each `task.md` write, so point the cache back at the first feature once `NNN` finishes: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001` and regenerate recursive `devflow/` indexes via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh"`.
+6. **State & indexes (after all writes):** `post-task-create.sh` moved the cache on each `task.md` write → `bash "${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh" sync 001`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh"`.
+7. **Commit 3:** `init-commit.sh roadmap`, then `init-commit.sh leftovers` (exit 1 → show paths, ask; never stage silently).
 
 ### Step 5 — Completion Summary & Handoff
 
-Emit consolidated initialization report: project root, topology & stack(s), scaffolded apps + analysis verdict, generated context/ADR files, total tasks (`001..NNN`) + parallel-safe count in `devflow/plans/project-blueprint.md`, and next step (`/devflow:plan` — automatically resolves `001_<first-feature>`). Then delete `<project-root>/.devflow-init-answers.tmp` (the interview checkpoint, kept until this point so an interrupted run can resume).
+Emit consolidated initialization report: project root, topology & stack(s), scaffolded apps + analysis verdict, generated context/ADR files, init commits (`git log --oneline` of commits 1–3), total tasks (`001..NNN`) + parallel-safe count in `devflow/plans/project-blueprint.md`, and next step (`/devflow:plan` — automatically resolves `001_<first-feature>`). Then delete `<project-root>/.devflow-init-answers.tmp` (the interview checkpoint, kept until this point so an interrupted run can resume).
 
 ## Anti-Patterns
 
@@ -121,12 +115,12 @@ Full catalog — read when unsure, or before retrying after a failed contract: `
 
 | | |
 | --- | --- |
-| Reads | `references/interview-protocol.md`, `references/scaffolding-matrix.md`, `references/roadmap-generation.md`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` |
+| Reads | `references/interview-protocol.md`, `references/architecture-interview.md`, `references/pages-inventory.md`, `references/commit-plan.md`, `references/scaffolding-matrix.md`, `references/roadmap-generation.md`, `${CLAUDE_PLUGIN_ROOT}/references/dependency-dag.md` |
 | Reads | `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/ADAPTER.md`, `${CLAUDE_PLUGIN_ROOT}/adapters/<adapter>/steps/setup.md`, `${CLAUDE_PLUGIN_ROOT}/references/invest-criteria.md`, `${CLAUDE_PLUGIN_ROOT}/references/story-splitting.md` |
-| Reads | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`, `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/banner.txt` |
-| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`sync`), `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
+| Reads | `${CLAUDE_PLUGIN_ROOT}/references/discovery-axes.md`, `${CLAUDE_PLUGIN_ROOT}/references/design-skill.md`, `${CLAUDE_PLUGIN_ROOT}/assets/adr-template.md`, `${CLAUDE_PLUGIN_ROOT}/references/mcp-catalog.md`, `${CLAUDE_PLUGIN_ROOT}/assets/task-template.md`, `assets/project-blueprint-template.md`, `assets/pages-template.md`, `assets/README-template.md`, `assets/banner.txt` |
+| Runs | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/scaffold.sh`, `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/init-commit.sh` (snapshot, 4 phases, leftovers), `${CLAUDE_PLUGIN_ROOT}/skills/devflow-init/scripts/check-page-coverage.sh` (UI), `${CLAUDE_PLUGIN_ROOT}/scripts/next-adr-number.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/check-dag.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/devflow-state.sh` (`sync`), `${CLAUDE_PLUGIN_ROOT}/scripts/docs-index.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/validate-mermaid.sh` |
 | Executes | `${CLAUDE_PLUGIN_ROOT}/skills/devflow-setup/SKILL.md` (Step 3 context generation) |
 | Reads (conditional) | `references/anti-patterns.md` (when unsure / retry) |
-| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md`, `devflow/design/ui-guidelines.md` (+ `apps/<app>.md`), `devflow/context/{registry,constitution,product}.md` |
+| Writes | `<project-slug>/` technology scaffold (optional: Nx, Angular, Next.js, Flutter, NestJS), `.gitignore`, `README.md`, `@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md` (+ `<app>/ARCHITECTURE.md`), `DESIGN.md`, `PRODUCT.md`, `devflow/design/ui-guidelines.md` (+ `apps/<app>.md`), `devflow/design/pages.md` (UI), `devflow/context/{registry,constitution,product}.md` |
 | Writes | `devflow/adr/ADR-001-initial-architecture.md`, `devflow/adr/README.md`, `devflow/plans/project-blueprint.md`, `devflow/features/[NNN]_[feature-name]/task.md` (`001..NNN`), `devflow/**/README.md`, `.devflow-state.json` |
 | Next step | `devflow.plan` (resolves `001_<first-feature>`) |

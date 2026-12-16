@@ -56,7 +56,7 @@ Bottom-up, same order as `steps/plan.md` → Dependency ordering:
 4. **UI** — pages + widgets; async UI via `.skeleton(mock:)` → `flutter-riverpod`, `flutter-theme`, `flutter-layout`
 5. **Barrels** — `_[folder].dart` in every new folder
 6. **Localization** — slang keys for every user-visible string; `dart run slang`
-7. **Codegen** — `dart run build_runner build --delete-conflicting-outputs` after `@freezed` / `@riverpod`
+7. **Codegen** — `dart run build_runner build` after `@freezed` / `@riverpod`
 
 ## Anti-Patterns
 

@@ -33,7 +33,7 @@ flowchart LR
 
 <!-- devflow-managed:start:arch-boundaries -->
 - **Entry points:** `lib/main.dart` + app router
-- **Layer boundaries:** `domain → data → riverpod → ui` via barrel `index.dart` files
+- **Layer boundaries:** `domain → data → riverpod → ui` via per-folder barrels `_[folder_name].dart` (`_domain.dart`, `_data.dart`, `_providers.dart`, …); cross-folder imports through the nearest barrel, same-folder imports direct
 - **State & persistence:** Riverpod providers + {{persistence-and-external}}
 - **Key ADRs:** `devflow/adr/README.md`
 <!-- devflow-managed:end:arch-boundaries -->

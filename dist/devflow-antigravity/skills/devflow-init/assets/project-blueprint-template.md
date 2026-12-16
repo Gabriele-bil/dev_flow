@@ -41,6 +41,16 @@ owner: devflow
 
 ---
 
+## Page Coverage
+
+<!-- UI apps only (devflow/design/pages.md); remove the section otherwise. -->
+
+| Page | App | Tasks |
+|------|-----|-------|
+| P-01 [Sign in] | [app or —] | TASK-001 |
+
+---
+
 ## Execution Guide
 
 1. All `task.md` specifications (`001` to `[NNN]`) are pre-generated on `main`.
