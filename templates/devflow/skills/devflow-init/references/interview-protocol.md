@@ -1,6 +1,8 @@
 # Multi-Phase Interview Protocol (`devflow.init`)
 
-Used by `devflow.init` Step 1 — structured elicitation protocol to capture product scope, workspace topology, stack choices, scaffolding mode, and engineering conventions before touching the filesystem.
+Used by `devflow.init` Step 1 — structured elicitation protocol to capture product scope, workspace topology, stack choices, architecture decisions, scaffolding mode, and engineering conventions before touching the filesystem.
+
+Order: Pre-flight → Phase A (product) → Phase B (topology + stack) → **Phase B2 (architecture interview, `references/architecture-interview.md`)** → Phase C (conventions).
 
 ---
 
@@ -9,7 +11,7 @@ Used by `devflow.init` Step 1 — structured elicitation protocol to capture pro
 1. **Batch independent questions, chain dependent ones:** questions whose answers do not change each other go in one `AskUserQuestion` / `ask_question` call (1–4 per call — one round-trip instead of four). A question whose options depend on an earlier answer waits for that answer.
 2. **Bounded options with recommendation first:** Offer 2–4 distinct options per question. Prefix the first option with `(Recommended)` followed by a 1-sentence technical rationale grounded in the user's brief.
 3. **Adaptive skipping:** If `$ARGUMENTS` or an attached brief already specifies an answer unambiguously (e.g., "Build a Next.js + NestJS Nx monorepo for a clinic booking SaaS"), confirm the extracted parameters in a compact summary and ask only the remaining unresolved questions.
-4. **Incremental persistence:** After completing Phase A, Phase B, and Phase C, persist collected answers into `<project-root>/.devflow-init-answers.tmp` (deleted at Step 5 completion and ignored by `.gitignore`) so an interrupted session can resume without re-asking completed phases.
+4. **Incremental persistence:** After completing Phase A, Phase B, Phase B2 and Phase C, persist collected answers into `<project-root>/.devflow-init-answers.tmp` (deleted at Step 5 completion and ignored by `.gitignore`) so an interrupted session can resume without re-asking completed phases.
 
 ---
 
@@ -88,13 +90,9 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
 
 *(Note: In Monorepo/Nx mode, loop to collect each app's `kebab-case` name, relative path e.g. `apps/web/`, `apps/api/`, `apps/mobile/`, and adapter. Require ≥2 apps for monorepo mode.)*
 
-### QB.3 — Data Persistence, Auth & Infrastructure (6 Discovery Axes)
-- **Question:** Which backend data store, authentication mechanism, and observability tools will the project use?
-- **Options:**
-  - `(Recommended for Flutter / rapid full-stack) Supabase (PostgreSQL + Supabase Auth + RLS + Storage)` — activates `supabase` conditional MCP
-  - `(Recommended for NestJS / custom backend) PostgreSQL + TypeORM/Prisma + JWT/OAuth` — activates read-only `postgres` conditional MCP
-  - `External REST/GraphQL API only (Stateless Client)` — no database MCP added
-- **Follow-up (Observability):** Ask whether Sentry error monitoring (`sentry` MCP) is used (`Yes` / `No (Recommended for initial MVP)`).
+### QB.3 — Architecture interview (Phase B2)
+
+Data/DB, auth, state, routing, module boundaries and non-functional drivers (incl. Sentry) are no longer a single question: run AR.1–AR.6 from `references/architecture-interview.md` (2–4 options per item, `(Recommended)` = adapter baseline, real trade-offs), then propagate per its §4 into `ADR-001`, `ARCHITECTURE.md` and `devflow/context/constitution.md`.
 
 ---
 
@@ -103,6 +101,7 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
 Goal: lock in `devflow/context/constitution.md` rules, `devflow/context/registry.md` baseline patterns, test thresholds, and optional MCP client output.
 
 ### QC.1 — Architectural Layering & Import Discipline
+- **Derived from AR.1:** pre-fill layer order + import rule from the AR.1 choice and show them for confirmation; ask the options below only when AR.1 was `Custom` / off-baseline or the user rejects the pre-fill.
 - **Question:** Confirm architectural layering and import boundary convention for the selected stack(s):
 - **Options:**
   - `(Recommended) Adapter Standard Clean Layering` — uses DevFlow adapter defaults (`domain → data → riverpod → ui` for Flutter; `core → shared → pages` for Angular; `app → components → lib → actions` for Next.js; `modules → controllers → services → entities/repositories` for NestJS) with strict barrel exports (`index.ts` / `public-api.ts`; Flutter per-folder `_[folder_name].dart` — `_domain.dart`, `_data.dart`, `_providers.dart`, `_pages.dart`, `_widgets.dart`)

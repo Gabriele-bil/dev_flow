@@ -231,8 +231,9 @@ flowchart TD
     S0 --> S0Q["Pre-flight (AskUserQuestion):<br/>Q0.1 subfolder vs cwd<br/>Q0.2 Full Bootstrap vs DevFlow-only"]
     S0Q --> S1A["Step 1 - Phase A: Product & Scope<br/>(QA.1–QA.4 + brand/tone UI)"]
     S1A --> P1["persist .devflow-init-answers.tmp"]
-    P1 --> S1B["Phase B: Topologia / Stack / 6 assi<br/>(QB.1–QB.3, loop app in monorepo)"]
-    S1B --> P2["persist .devflow-init-answers.tmp"]
+    P1 --> S1B["Phase B: Topologia / Stack<br/>(QB.1–QB.2, loop app in monorepo)"]
+    S1B --> S1AR["Phase B2: intervista architetturale<br/>(AR.1–AR.6: pattern, stato, dati/auth,<br/>routing, boundary, driver NFR)"]
+    S1AR --> P2["persist .devflow-init-answers.tmp<br/>(architecture: decision record)"]
     P2 --> S1C["Phase C: Convenzioni & qualità<br/>(QC.1–QC.3 + libreria componenti UI)"]
     S1C --> P3["persist .devflow-init-answers.tmp"]
     P3 --> S2["Step 2.1 - comandi inline di scaffolding-matrix.md §2:<br/>git init main,<br/>devflow/{features,plans,adr,context},<br/>ignore runtime in .gitignore"]
@@ -264,8 +265,9 @@ flowchart TD
 
 - **Interviste (`skills/devflow-init/references/interview-protocol.md`):** domande indipendenti in batch (1–4 per call), dipendenti in sequenza; 2–4 opzioni con la prima `(Recommended)` + motivazione di una frase; *adaptive skipping* se il brief già risponde; persistenza incrementale in `<project-root>/.devflow-init-answers.tmp` dopo ogni fase.
   - Phase A: QA.1 identità/dominio/outcome; QA.2 personas (solo attori umani o sistemi esterni, mai ruoli tecnici); QA.3 inventario 4–10 feature verticali; QA.4 aspettative async/offline; brand/tone UI (D14).
-  - Phase B: QB.1 topologia (Single-App, Nx monorepo, multi-app standard); QB.2 stack per app (`nextjs`, `angular`, `flutter`, `nestjs`; ≥2 app per monorepo); QB.3 dati/auth/osservabilità (Supabase, PostgreSQL, solo API esterne; Sentry sì/no).
-  - Phase C: QC.1 layering; QC.2 soglia di test (Standard 80%, Strict 90%, Quick MVP 70%); libreria componenti per app UI (D14) — la scelta QC.2 finisce come riga `Test gate: … coverage N%` nei `key-decisions` della constitution e `devflow.test` usa quella soglia al posto di `test-coverage-threshold` dell'adapter; QC.3 target client MCP (se `--mcp`).
+  - Phase B: QB.1 topologia (Single-App, Nx monorepo, multi-app standard); QB.2 stack per app (`nextjs`, `angular`, `flutter`, `nestjs`; ≥2 app per monorepo); QB.3 rimanda alla Phase B2.
+  - Phase B2 (`skills/devflow-init/references/architecture-interview.md`): intervista architetturale vera e propria, per app dove serve. AR.1 pattern architetturale (es. Flutter feature-first Clean vs layer-first vs package modulari; Angular feature-first standalone vs librerie di dominio Nx; Next.js App Router colocato vs feature module vs BFF; NestJS feature module vs esagonale vs CQRS); AR.2 gestione dello stato (app UI); AR.3 dati/persistenza/auth (Supabase, PostgreSQL + ORM, solo API esterne; Supabase Auth, JWT + refresh, OIDC esterno; persistenza client se offline/optimistic); AR.4 routing/navigazione; AR.5 boundary tra moduli/app (libreria di contratti condivisa, tag Nx; con una sola app la regola di isolamento tra feature); AR.6 driver non funzionali multi-selezione (real-time, multi-tenant, dati regolamentati, scala, offline, Sentry, ambienti/flavor). Ogni domanda offre 2–4 opzioni concrete con `(Recommended)` = baseline dell'adapter e un trade-off reale; una scelta fuori baseline viene segnalata (le skill dell'adapter non la coprono) e registrata come `deviation`. Ogni risposta diventa un decision record (`id`, `app`, `choice`, `alternatives`, `trade_off`, `rationale`, `deviation`) salvato sotto `architecture:` in `.devflow-init-answers.tmp` e propagato allo Step 3 in `ADR-001` (opzioni considerate, driver, esito, conseguenze), `ARCHITECTURE.md` (overview, diagramma, boundary) e `devflow/context/constitution.md` (`layer-order`, `import-conventions`, `key-decisions`).
+  - Phase C: QC.1 layering (precompilato da AR.1, chiesto solo se AR.1 è custom/fuori baseline o l'utente rifiuta); QC.2 soglia di test (Standard 80%, Strict 90%, Quick MVP 70%); libreria componenti per app UI (D14) — la scelta QC.2 finisce come riga `Test gate: … coverage N%` nei `key-decisions` della constitution e `devflow.test` usa quella soglia al posto di `test-coverage-threshold` dell'adapter; QC.3 target client MCP (se `--mcp`).
 - **Scaffolding (`skills/devflow-init/references/scaffolding-matrix.md`):** con Nx il generatore `create-nx-workspace` va lanciato per primo dalla cartella padre (crea lui `<project-slug>/`), poi §2 gira al suo interno — niente cartella annidata; regola "Always Up-to-Date" (zero versioni hardcoded, lookup live prima di generare); i file di config lint/tsconfig vanno creati via CLI in Bash perché `pre-config-protect.sh` blocca `Write`/`Edit` su `analysis_options.yaml`, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `.editorconfig`, `biome.json`, `.prettierrc*`. Verifica finale: `flutter analyze` o `pnpm run build` / `pnpm run lint`.
 - **Roadmap (`skills/devflow-init/references/roadmap-generation.md`):** numerazione `001..NNN` in ordine topologico; `001` contiene contratti/auth/schema condivisi; `parallel-safe: yes` solo con stesso set di blocker soddisfatti, lane disgiunte e nessun contratto/migrazione/router condiviso. Ogni `task.md` è una specifica completa (header con `**ID:** TASK-NNN`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` in monorepo, `**ADRs:**`, `**Blockers:**`, `**Unlocks:**`; User Story Connextra; UC/AC Gherkin con singolo `When`; Scope Boundaries; Assumptions & Risks).
 
@@ -280,7 +282,7 @@ sequenceDiagram
     participant SS as devflow-state.sh
     U->>I: /devflow.init [brief] [--mcp]
     I->>U: banner + Q0.1/Q0.2
-    I->>U: Phase A/B/C (AskUserQuestion)
+    I->>U: Phase A/B/B2/C (AskUserQuestion)
     I->>FS: .devflow-init-answers.tmp (dopo ogni fase)
     I->>FS: scaffold + context + ADR-001
     loop per ogni task 001..NNN
@@ -299,6 +301,7 @@ sequenceDiagram
 | Path | Operazione | Step |
 | --- | --- | --- |
 | `skills/devflow-init/references/interview-protocol.md` | letto | 1 |
+| `skills/devflow-init/references/architecture-interview.md` | letto (Phase B2, poi Step 3 per la propagazione) | 1 / 3 |
 | `@devflow/references/discovery-axes.md` | letto | 1 (Phase B) |
 | `<project-root>/.devflow-init-answers.tmp` | **scritto** dopo ogni fase; **cancellato** dopo il report finale | 1 / 5 |
 | `skills/devflow-init/references/scaffolding-matrix.md` | letto | 2 |
