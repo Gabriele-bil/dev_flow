@@ -59,5 +59,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0048](0048-connectors-by-category.md) | Connectors by category | Accepted | 2026-12-14 | foundation |
 | [0049](0049-follow-ups-registry.md) | Versioned follow-ups registry | Accepted | 2026-12-14 | state |
 | [0050](0050-ui-page-inventory.md) | UI page inventory in devflow/design/pages.md | Accepted | 2026-12-16 | foundation |
+| [0051](0051-init-phase-commits-and-readme.md) | devflow.init commits in phases and writes the project README | Accepted | 2026-12-16 | foundation |
 
-All ADRs `0000`–`0050` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0051` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

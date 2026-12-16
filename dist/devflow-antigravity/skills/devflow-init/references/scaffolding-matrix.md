@@ -73,8 +73,11 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
      --preset=apps \
      --pm=pnpm \
      --nxCloud=skip \
+     --skipGit=true \
+     --skipGitHubPush=true \
      --interactive=false
    ```
+   `--skipGit`: the first commit is `devflow.init`'s own (`references/commit-plan.md`), never Nx's `Initial commit`; `--skipGitHubPush`: nothing is pushed.
 3. **Add Nx plugins & generate apps per declared `## Apps` entry:**
    - **Next.js app in Nx (`apps/<app-name>`):**
      ```bash

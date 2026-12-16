@@ -34,7 +34,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Shared references | 29 | `templates/devflow/references/` |
 | Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 51 | `docs/adr/` |
+| Plugin ADRs | 52 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti

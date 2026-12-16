@@ -240,19 +240,19 @@ flowchart TD
     S1C --> P3["persist .devflow-init-answers.tmp"]
     P3 --> S2["Step 2.1 - comandi inline di scaffolding-matrix.md §2:<br/>git init main,<br/>devflow/{features,plans,adr,context},<br/>ignore runtime in .gitignore"]
     S2 --> S2Q{"Scaffolding tecnologico<br/>abilitato?"}
-    S2Q -- "no (DevFlow-only)" --> S3
+    S2Q -- "no (DevFlow-only)" --> C1
     S2Q -- "sì" --> S2L["Lookup live: context7 / stack MCP,<br/>npm view, flutter --version"]
     S2L --> S2G["scaffold.sh --stack s --name n [--nx]<br/>(CLI @latest non interattiva)<br/>+ layer folder e barrel"]
     S2G --> S2D["Install Setup dependencies @latest<br/>+ verifica analyze/build"]
     S2D --> S2E{"CLI o install fallito?"}
     S2E -- "sì" --> X2["HALT: comando + stderr,<br/>artefatti preservati"]
-    S2E -- "no" --> S3
+    S2E -- "no" --> C1["Commit 1 scaffold (+1b Makefile)<br/>init-commit.sh su main"] --> S3
     S3["Step 3.1 - esegue devflow.setup (senza questionario):<br/>config.md, AGENTS, context/*, playbook, marker"] --> S33
     S33["3.2 next-adr-number.sh → ADR-001-initial-architecture.md<br/>+ devflow/adr/README.md"] --> S3A
     S3A["3.3 ARCHITECTURE.md (+ app)<br/>Verified at + validate-mermaid"] --> S3D
     S3D["3.4 UI: PRODUCT.md / DESIGN.md<br/>(impeccable o fallback) + ui-guidelines.md"] --> S3M{"--mcp?"}
-    S3M -- "sì" --> S34["Emette/scrive .mcp.json / mcp_config.json"] --> S4
-    S3M -- "no" --> S4
+    S3M -- "sì" --> S34["Emette/scrive .mcp.json / mcp_config.json"] --> S3R
+    S3M -- "no" --> S3R["3.5 README.md + Commit 2 context"] --> S4
     S4["Step 4.1 - Decomposizione INVEST<br/>001 = foundation/contratti"] --> S42{"4.2 DAG aciclico?<br/>(blocker con indice minore)"}
     S42 -- "ciclo" --> S42F["Estrae contratto condiviso<br/>in 001 / task precedente"] --> S42
     S42 -- "ok" --> S42B["Blockers / Unlocks / lane /<br/>parallel-safe (default no)<br/>(dependency-dag.md)"]
@@ -260,7 +260,7 @@ flowchart TD
     S43 --> S44["4.4 task.md 001..NNN su main<br/>(nessun git switch, Branch pre-compilato)"]
     S44 --> S45["4.5 devflow/context/product.md feature-status<br/>(planned + note blocker)"]
     S45 --> S46["4.6 devflow-state.sh sync 001<br/>+ docs-index.sh"]
-    S46 --> S5["Step 5 - Report finale<br/>rimozione .devflow-init-answers.tmp<br/>Next: /devflow.plan (001)"]
+    S46 --> C3["Commit 3 roadmap<br/>+ init-commit.sh leftovers"] --> S5["Step 5 - Report finale<br/>rimozione .devflow-init-answers.tmp<br/>Next: /devflow.plan (001)"]
 ```
 
 ### Dettagli
@@ -272,6 +272,8 @@ flowchart TD
   - Phase B2 (`skills/devflow-init/references/architecture-interview.md`): intervista architetturale vera e propria, per app dove serve. AR.1 pattern architetturale (es. Flutter feature-first Clean vs layer-first vs package modulari; Angular feature-first standalone vs librerie di dominio Nx; Next.js App Router colocato vs feature module vs BFF; NestJS feature module vs esagonale vs CQRS); AR.2 gestione dello stato (app UI); AR.3 dati/persistenza/auth (Supabase, PostgreSQL + ORM, solo API esterne; Supabase Auth, JWT + refresh, OIDC esterno; persistenza client se offline/optimistic); AR.4 routing/navigazione; AR.5 boundary tra moduli/app (libreria di contratti condivisa, tag Nx; con una sola app la regola di isolamento tra feature); AR.6 driver non funzionali multi-selezione (real-time, multi-tenant, dati regolamentati, scala, offline, Sentry, ambienti/flavor). Ogni domanda offre 2–4 opzioni concrete con `(Recommended)` = baseline dell'adapter e un trade-off reale; una scelta fuori baseline viene segnalata (le skill dell'adapter non la coprono) e registrata come `deviation`. Ogni risposta diventa un decision record (`id`, `app`, `choice`, `alternatives`, `trade_off`, `rationale`, `deviation`) salvato sotto `architecture:` in `.devflow-init-answers.tmp` e propagato allo Step 3 in `ADR-001` (opzioni considerate, driver, esito, conseguenze), `ARCHITECTURE.md` (overview, diagramma, boundary) e `devflow/context/constitution.md` (`layer-order`, `import-conventions`, `key-decisions`).
   - Phase C: QC.1 layering (precompilato da AR.1, chiesto solo se AR.1 è custom/fuori baseline o l'utente rifiuta); QC.2 soglia di test (Standard 80%, Strict 90%, Quick MVP 70%); libreria componenti per app UI (D14) — la scelta QC.2 finisce come riga `Test gate: … coverage N%` nei `key-decisions` della constitution e `devflow.test` usa quella soglia al posto di `test-coverage-threshold` dell'adapter; QC.3 target client MCP (se `--mcp`).
 - **Scaffolding (`skills/devflow-init/references/scaffolding-matrix.md`):** con Nx il generatore `create-nx-workspace` va lanciato per primo dalla cartella padre (crea lui `<project-slug>/`), poi §2 gira al suo interno — niente cartella annidata; regola "Always Up-to-Date" (zero versioni hardcoded, lookup live prima di generare); i file di config lint/tsconfig vanno creati via CLI in Bash perché `pre-config-protect.sh` blocca `Write`/`Edit` su `analysis_options.yaml`, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `.editorconfig`, `biome.json`, `.prettierrc*`. Verifica finale: `flutter analyze` o `pnpm run build` / `pnpm run lint`.
+- **Commit per fase (`skills/devflow-init/references/commit-plan.md`, ADR 0051):** `devflow.init` non lascia più il bootstrap non committato. Subito dopo `git init` (§2) `skills/devflow-init/scripts/init-commit.sh snapshot` registra i path già sporchi o non tracciati (modalità cartella corrente), che nessuna fase committerà mai; con Nx lo snapshot si salta perché il generatore crea la cartella. Poi, sempre su `main` (lo script rifiuta altri branch e un index con modifiche già in stage, e non usa mai `--no-verify`): **commit 1** `scaffold` a fine Step 2 (output dei CLI, lockfile, config, `.gitignore`, cartelle layer e barrel; messaggio `chore(init): scaffold <slug> workspace (<stack>)`), **1b** `tooling` per il `Makefile` dell'adapter (`build(init): add project Makefile`), **commit 2** `context` a fine Step 3 (`AGENTS.md`, `README.md`, `ARCHITECTURE.md`/`DESIGN.md`/`PRODUCT.md`, `devflow/config.md`, `devflow/context/*`, ADR-001, `devflow/design/*`, playbook, indici; `docs(init): add DevFlow context, ADR-001, architecture and README`), **commit 3** `roadmap` a fine Step 4 (blueprint, `task.md` `001..NNN`, tabella feature di `product.md`, colonna `Tasks` di `pages.md`, `devflow/**/README.md`; `docs(init): add project blueprint and task roadmap`). Una fase senza file non crea commit. I file runtime (`.devflow-*`, `*.tmp`, quindi anche `.devflow-state.json`) non vengono mai committati. `init-commit.sh leftovers` alla fine elenca ciò che nessuna fase ha preso: si mostra e si chiede all'utente, mai staging silenzioso. I generatori girano con git disattivato (`--skip-git`, `--disable-git`, Nx `--skipGit --skipGitHubPush`); push e remote restano all'utente.
+- **README.md (Step 3.5, `skills/devflow-init/assets/README-template.md`):** descrizione, feature, stack per app, architettura (dai record della Phase B2), prerequisiti con le versioni risolte allo Step 2, getting started, tabella comandi (solo comandi presenti in `## Commands` di `devflow/config.md`, negli script di `package.json` o nel `Makefile`), guida rapida al flusso DevFlow. Senza frontmatter; la parte DevFlow sta nel blocco gestito `readme`. Il README boilerplate creato da un generatore in questo run viene sostituito; uno preesistente mantiene il contenuto dell'utente fuori dal blocco.
 - **Copertura pagine (§6 di `roadmap-generation.md`, solo UI):** gli UC di lettura vengono dai blocchi informazioni, quelli di scrittura dalle azioni che inviano o mutano; loading/empty/error diventano un AC ciascuno, i permessi un AC negativo, le pagine `draft` una riga in `## Assumptions & Risks`; gli UC citano `P-NN`. `project-blueprint.md` riceve `## Page Coverage` e la colonna `Tasks` di `pages.md` viene compilata; `skills/devflow-init/scripts/check-page-coverage.sh` deve uscire 0 (ogni pagina con almeno un task) prima di scrivere i `task.md`.
 - **Roadmap (`skills/devflow-init/references/roadmap-generation.md`):** numerazione `001..NNN` in ordine topologico; `001` contiene contratti/auth/schema condivisi; `parallel-safe: yes` solo con stesso set di blocker soddisfatti, lane disgiunte e nessun contratto/migrazione/router condiviso. Ogni `task.md` è una specifica completa (header con `**ID:** TASK-NNN`, `**Status:** draft`, `**Branch:** feat/[NNN]_[slug]`, `**App:**` in monorepo, `**ADRs:**`, `**Blockers:**`, `**Unlocks:**`; User Story Connextra; UC/AC Gherkin con singolo `When`; Scope Boundaries; Assumptions & Risks).
 
@@ -307,6 +309,9 @@ sequenceDiagram
 | `skills/devflow-init/references/interview-protocol.md` | letto | 1 |
 | `skills/devflow-init/references/architecture-interview.md` | letto (Phase B2, poi Step 3 per la propagazione) | 1 / 3 |
 | `skills/devflow-init/references/pages-inventory.md`, `skills/devflow-init/assets/pages-template.md` | letti (Phase A2, solo UI) | 1 / 3 |
+| `skills/devflow-init/references/commit-plan.md`, `skills/devflow-init/assets/README-template.md` | letti | 2–4 |
+| `README.md` (root) | **scritto** (blocco gestito `readme`) | 3 |
+| `.devflow-init-baseline.tmp` | **scritto** (`init-commit.sh snapshot`), mai committato | 2 |
 | `devflow/design/pages.md` | **scritto** (UI) allo Step 3; colonna `Tasks` compilata allo Step 4 | 3 / 4 |
 | `@devflow/references/discovery-axes.md` | letto | 1 (Phase B) |
 | `<project-root>/.devflow-init-answers.tmp` | **scritto** dopo ogni fase; **cancellato** dopo il report finale | 1 / 5 |
@@ -341,7 +346,7 @@ sequenceDiagram
 ### Agenti, script, adapter, skill collegate
 
 - **Agenti:** nessuno.
-- **Script/hook:** `skills/devflow-init/scripts/scaffold.sh --stack <s> --name <n> [--nx] [--dry-run]` (Step 2, generatore CLI; lo Step 2.1 usa i comandi di `scaffolding-matrix.md` §2), `next-adr-number.sh` (3.2), `validate-mermaid.sh` (3.3), `check-dag.sh` e, per progetti UI, `skills/devflow-init/scripts/check-page-coverage.sh` (4.3), `devflow-state.sh sync` e `docs-index.sh` (4.6); esegue `skills/devflow-setup/SKILL.md` (3.1); hook `post-task-create.sh` (PostToolUse su ogni `task.md`); hook `pre-config-protect.sh` (vincolo di scaffolding).
+- **Script/hook:** `skills/devflow-init/scripts/init-commit.sh` (`snapshot` allo Step 2.1; `scaffold`/`tooling` fine Step 2, `context` fine Step 3, `roadmap` + `leftovers` fine Step 4), `skills/devflow-init/scripts/scaffold.sh --stack <s> --name <n> [--nx] [--dry-run]` (Step 2, generatore CLI; lo Step 2.1 usa i comandi di `scaffolding-matrix.md` §2), `next-adr-number.sh` (3.2), `validate-mermaid.sh` (3.3), `check-dag.sh` e, per progetti UI, `skills/devflow-init/scripts/check-page-coverage.sh` (4.3), `devflow-state.sh sync` e `docs-index.sh` (4.6); esegue `skills/devflow-setup/SKILL.md` (3.1); hook `post-task-create.sh` (PostToolUse su ogni `task.md`); hook `pre-config-protect.sh` (vincolo di scaffolding).
 - **Tool esterni:** `context7` e MCP di stack (`dart`, `angular-cli`, `next-devtools`), `npm view`, `flutter pub outdated`, CLI `@latest` (`create-nx-workspace`, `@angular/cli`, `create-next-app`, `@nestjs/cli`, `flutter create`).
 - **Riuso da altre skill:** template e placeholder-map di `devflow-setup`, assi e template ADR di `devflow-discover`, template/INVEST/story-splitting di `devflow-task`, formato blueprint di `devflow-blueprint`.
 - **Next step:** `devflow.plan` (risolve `001_<first-feature>`).

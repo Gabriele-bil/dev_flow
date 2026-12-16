@@ -152,6 +152,7 @@ Rules:
 
 | Artifact | v3 Path | Legacy v2 Path (removed) | Owner | Read by |
 | --- | --- | --- | --- | --- |
+| Project README | `README.md` (DevFlow part in `readme` managed block) | *(none)* | `devflow.init` (Step 3) | Humans, new contributors |
 | Agent instructions | `AGENTS.md` | `CLAUDE.md`, `GEMINI.md` | `devflow.setup`, `devflow.init` | Host (always loaded) |
 | Configuration | `devflow/config.md` | `.devflow/config.md` | `devflow.setup`, `devflow.init` | All pipeline skills, hooks, scripts |
 | Constitution | `devflow/context/constitution.md` | `constitution.md` | `devflow.setup`, `devflow.init` | `plan`, `discover`, `blueprint`, `plan-reviewer` |

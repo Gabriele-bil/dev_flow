@@ -32,9 +32,9 @@ done
 CMD=""
 if [ "$NX" = true ]; then
   case "$STACK" in
-    angular) CMD="npx create-nx-workspace@latest $NAME --preset=angular-monorepo --pm=pnpm" ;;
-    nextjs)  CMD="npx create-nx-workspace@latest $NAME --preset=next --pm=pnpm" ;;
-    nestjs)  CMD="npx create-nx-workspace@latest $NAME --preset=nest --pm=pnpm" ;;
+    angular) CMD="npx create-nx-workspace@latest $NAME --preset=angular-monorepo --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
+    nextjs)  CMD="npx create-nx-workspace@latest $NAME --preset=next --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
+    nestjs)  CMD="npx create-nx-workspace@latest $NAME --preset=nest --pm=pnpm --skipGit=true --skipGitHubPush=true" ;;
     *)       echo "ERROR: Nx preset not supported for stack '$STACK'" >&2; exit 2 ;;
   esac
 else

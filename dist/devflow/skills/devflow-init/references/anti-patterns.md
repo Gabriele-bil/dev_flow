@@ -9,6 +9,7 @@
 | Leaving circular blockers between tasks (`002` ↔ `003`) | Deadlocks planning and implementation order | Extract shared contracts/types into foundation task `001` before consumers |
 | Omitting `**Blockers:**` / `**Unlocks:**` in generated `task.md` files | Downstream `devflow.plan` cannot verify unblocked execution order | Populate explicit `**Blockers:**` and `**Unlocks:**` headers in every roadmap `task.md` |
 | Deriving architecture silently from the stack (no Phase B2) | Pattern, state, auth, routing and boundaries become implicit; `ADR-001` lists strawman options | Run AR.1–AR.6 (`references/architecture-interview.md`) and propagate each record to `ADR-001`, `ARCHITECTURE.md`, constitution |
+| Leaving the bootstrap uncommitted, or one `git add .` commit | History unreviewable; runtime files and pre-existing user files get committed | `init-commit.sh` phases: scaffold → tooling → context → roadmap (`references/commit-plan.md`) |
 | Writing Technical Personas ("As a backend developer") in `task.md` | Violates `devflow-task` product-only spec discipline | Use real human or external system actors and functional BDD Gherkin ACs |
 
 ## Common Rationalizations
