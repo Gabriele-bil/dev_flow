@@ -103,6 +103,9 @@ if [[ "$DETECTED_ADAPTER" == "unknown" ]]; then
   elif [[ -f "$WORKSPACE_ROOT/nest-cli.json" ]] || grep -q '"@nestjs/' "$WORKSPACE_ROOT/package.json" 2>/dev/null; then
     DETECTED_ADAPTER="nestjs"
     ADAPTER_STATUS="inferred (nest-cli.json/package.json)"
+  elif grep -q '"three"' "$WORKSPACE_ROOT/package.json" 2>/dev/null; then
+    DETECTED_ADAPTER="threejs"
+    ADAPTER_STATUS="inferred (three in package.json)"
   fi
 fi
 
@@ -176,6 +179,9 @@ case "$DETECTED_ADAPTER" in
     ;;
   nestjs)
     record_mcp "openapi" "stack-core" "OpenAPI / Swagger spec inspection"
+    ;;
+  threejs)
+    record_mcp "playwright" "stack-core" "Canvas screenshots, console errors & renderer.info checks"
     ;;
 esac
 
@@ -256,7 +262,7 @@ case "$DETECTED_ADAPTER" in
     check_cli "pnpm" "false" "-v"
     check_cli "ng" "false" "version"
     ;;
-  nextjs)
+  nextjs|threejs)
     check_cli "node" "true" "-v"
     check_cli "pnpm" "false" "-v"
     ;;
@@ -288,10 +294,10 @@ fi
 # Design skill (impeccable) — UI adapters only (single-app or monorepo with >=1 UI app)
 _HAS_UI_APP=false
 case "$DETECTED_ADAPTER" in
-  angular|nextjs|flutter) _HAS_UI_APP=true ;;
+  angular|nextjs|flutter|threejs) _HAS_UI_APP=true ;;
 esac
 if [[ -n "$CONFIG_FILE" ]] && grep -q '^## Apps' "$CONFIG_FILE" 2>/dev/null; then
-  if awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE" | grep -qiE '\|[[:space:]]*(angular|nextjs|flutter)[[:space:]]*\|'; then
+  if awk '/^## Apps/{f=1;next} /^## /{f=0} f && /^\|/' "$CONFIG_FILE" | grep -qiE '\|[[:space:]]*(angular|nextjs|flutter|threejs)[[:space:]]*\|'; then
     _HAS_UI_APP=true
   fi
 fi
@@ -318,7 +324,7 @@ fi
 # Optional language server plugin (P3-3): Claude Code code intelligence for the
 # adapter's language. INFO only — never a warning.
 case "$DETECTED_ADAPTER" in
-  angular|nestjs|nextjs)
+  angular|nestjs|nextjs|threejs)
     if grep -q '"typescript-lsp@' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then
       CLI_RESULTS+=("typescript-lsp|OK|Claude Code plugin")
     else
@@ -838,7 +844,7 @@ fi
 # E2E smoke readiness check (ADR 0033)
 if [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" == "$WORKSPACE_ROOT/devflow/config.md" && "$DETECTED_ADAPTER" != "unknown" ]]; then
   case "$DETECTED_ADAPTER" in
-    nextjs|angular)
+    nextjs|angular|threejs)
       if [[ -f "$WORKSPACE_ROOT/playwright.config.ts" || -f "$WORKSPACE_ROOT/playwright.config.js" || -f "$WORKSPACE_ROOT/playwright.config.mjs" ]]; then
         if [[ -x "$WORKSPACE_ROOT/node_modules/.bin/playwright" ]] || command -v playwright >/dev/null 2>&1; then
           PIPELINE_RESULTS+=("E2E Smoke Target|OK|Playwright config and runner detected")

@@ -11,6 +11,7 @@ Smoke E2E gate (ADR 0033). Follow `plan.md` `## Test plan`, Slice 1 selector/API
 ## Stack targets
 
 - Web (`nextjs`, `angular`): Playwright spec (`e2e/*.spec.ts`) using `data-testid` / accessible roles.
+- 3D web (`threejs`): Playwright spec (`e2e/*.spec.ts`) waiting for the app's scene-ready flag, then `toHaveScreenshot()` of the canvas + overlay assertions by accessible roles (`${DEVFLOW_PLUGIN_ROOT}/adapters/threejs/steps/test.md`).
 - Backend (`nestjs`): Supertest (`test/*.e2e-spec.ts`).
 - Mobile (`flutter`): Maestro (`.maestro/`) or `integration_test`.
 

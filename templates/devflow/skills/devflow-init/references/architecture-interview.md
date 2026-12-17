@@ -31,6 +31,7 @@ Used by `devflow.init` Step 1 after Phase B (topology QB.1 + stack QB.2), before
 | Flutter | Feature-first Clean (`lib/features/<name>/{domain,data,providers,pages,widgets}`, `_[folder].dart` barrels) — isolation per feature, more folders · Layer-first (`lib/{domain,data,ui}` global) — simple for ≤ 3 features, coupling grows · Modular packages (pub workspaces, one package per feature) — hard boundaries, heavier tooling |
 | Angular | Feature-first standalone (`core/`, `shared/`, `pages/<page>/{page,state,service}.ts`, lazy routes) — adapter default · Domain libraries (Nx `feature`/`data-access`/`ui`/`util` libs + module-boundary tags) — enforced boundaries, needs Nx · Layered by type (`components/`, `services/`) — familiar, scatters features |
 | Next.js | Route-colocated App Router (`app/(group)/route/_components`, `actions.ts`, shared `components/`, `lib/<domain>/`, no `src/`) — adapter default · Feature modules (`features/<name>/` imported by thin routes) — reuse across routes, extra indirection · BFF split (Route Handlers as API for other clients) — only with non-web consumers |
+| three.js | App owner + layered `src/{app,scene,systems,state,ui,shaders,assets}` (ui → state ← systems → scene) — adapter default · Entity-component-system (`bitecs`/`miniplex`) — many similar entities, games; more indirection · Single scene module — prototypes ≤ 1 screen only |
 | NestJS | Feature modules (module/controller/service/repository per domain) — adapter default · Hexagonal (ports in domain, adapters for ORM/HTTP) — swappable infra, more boilerplate · CQRS (`@nestjs/cqrs` commands/queries/events) — heavy-write or audit domains only |
 
 ### AR.2 — State management (UI apps; axis 3)
@@ -40,6 +41,7 @@ Used by `devflow.init` Step 1 after Phase B (topology QB.1 + stack QB.2), before
 | Flutter | Riverpod 3 codegen + hooks (`@riverpod` notifiers, `AsyncValue` + `.skeleton(mock:)`) · Riverpod without hooks (plain `ConsumerWidget`) · Bloc/Cubit (off-baseline) |
 | Angular | Signals local + NgRx Signal Store per page (`state.ts`) and `core/states` cross-page · Signal services only (no store) — fine for CRUD-light apps · `@ngrx/store` Redux (off-baseline) |
 | Next.js | Server Components + Server Actions + URL search params; Zustand only for cross-component client state · + TanStack Query for client-heavy dashboards (polling, optimistic lists) · Client-only SPA state (off-baseline, loses RSC) |
+| three.js | Zustand store of plain data shared by scene and overlay, per-frame values read with `getState()` · + ECS world for game entities (store keeps UI-facing state only) |
 
 QA.4 = `Optimistic UI + Real-time` or `Offline-First` → state option must name the rollback / replay mechanism.
 
@@ -58,6 +60,7 @@ Ask as one batch of 2–3 questions:
 | Flutter | `go_router` declarative + typed routes, auth via `redirect`, `ShellRoute` for tab scaffolds · `auto_route` (codegen routes) · Navigator 2 hand-written (off-baseline) |
 | Angular | Standalone lazy `loadComponent`/`loadChildren`, functional guards + resolvers, `withComponentInputBinding()` · Eager routes (small apps) |
 | Next.js | File-based App Router, `(marketing)`/`(app)` route groups, auth re-checked in layout + every Server Action, `proxy.ts` for redirects only · + parallel/intercepting routes for modals |
+| three.js | No router (single scene) — adapter default · Scene states in the store (`menu`/`play`/`results`) driving what the App mounts · Hash/history router for the overlay only when screens need URLs |
 | NestJS | REST, URI versioning (`/v1`), OpenAPI via `@nestjs/swagger` · GraphQL code-first · REST + async messaging (queues/events) for side effects |
 
 ### AR.5 — Module & app boundaries (axis 4; ≥ 2 apps or Nx)

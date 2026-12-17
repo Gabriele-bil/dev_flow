@@ -27,7 +27,17 @@ if grep -qF -- "--disable-git" <<< "$out" && ! grep -qF -- "--src-dir" <<< "$out
 out=$(bash "$SC_SH" --stack nestjs --name api --dry-run)
 if grep -qF -- "--skip-skills --no-observe" <<< "$out"; then pass "T3c: nest skips bundled agent skills + observe"; else fail "T3c" "$out"; fi
 
+out=$(bash "$SC_SH" --stack threejs --name scene --dry-run)
+if grep -qF "create-vite@latest scene --template vanilla-ts --no-interactive" <<< "$out"; then pass "T3d: threejs defaults to vanilla-ts"; else fail "T3d" "$out"; fi
+
+out=$(bash "$SC_SH" --stack threejs --variant react --name scene --dry-run)
+if grep -qF -- "--template react-ts" <<< "$out"; then pass "T3e: threejs react variant uses react-ts"; else fail "T3e" "$out"; fi
+
 set +e
+bash "$SC_SH" --stack threejs --variant svelte --name bad --dry-run >/dev/null 2>&1
+assert_eq "T3f: unknown threejs variant exits 2" "$?" "2"
+bash "$SC_SH" --stack threejs --nx --name bad --dry-run >/dev/null 2>&1
+assert_eq "T3g: threejs has no Nx preset (exit 2)" "$?" "2"
 bash "$SC_SH" --stack flutter --nx --name bad --dry-run >/dev/null 2>&1
 rc=$?
 set -e
