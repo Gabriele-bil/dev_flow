@@ -18,6 +18,7 @@ Single source of skill triggers for this adapter. Match each file in the batch b
 | Templates/styles with `animate.enter`/`animate.leave`, keyframes/transitions, legacy `@angular/animations` code to migrate (deprecated) | `angular-animations` |
 | `src/styles.css`, `src/styles/**`, component stylesheets (`*.css`), `.postcssrc.json`, design tokens, dark mode | `angular-theme` |
 | `*.spec.ts`, test helpers, component harnesses | `angular-testing` |
+| Files importing `three`, `three/webgpu`, `three/tsl`, `three/addons/*`, `angular-three`; `.glb`/`.gltf` loaders; GLSL/TSL shader code | `common-threejs` |
 | Any `*.ts` with new classes/functions or refactor of existing logic | `common-clean-code` |
 
 Load only the skills triggered by the current batch's files. Do not load all skills preemptively.

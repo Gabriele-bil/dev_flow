@@ -24,8 +24,8 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Component | Count | Source |
 | --- | ---: | --- |
 | Core skills | 24 | `templates/devflow/skills/devflow-*` |
-| Stack adapters | 4 | `templates/devflow/adapters/<stack>/` |
-| Adapter skills (stack + common) | 39 | `templates/devflow/adapters/*/skills/*` |
+| Stack adapters | 5 | `templates/devflow/adapters/<stack>/` |
+| Adapter skills (stack + common) | 44 | `templates/devflow/adapters/*/skills/*` |
 | Agents | 13 | `templates/devflow/agents/` |
 | Hook scripts | 27 | `templates/devflow/hooks/*.sh` |
 | Hook handlers in `hooks.json` | 35 | `templates/devflow/hooks/hooks.json` |
@@ -34,7 +34,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Shared references | 29 | `templates/devflow/references/` |
 | Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
 | Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 52 | `docs/adr/` |
+| Plugin ADRs | 53 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti

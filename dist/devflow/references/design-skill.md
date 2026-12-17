@@ -5,7 +5,7 @@ Sole owner of how DevFlow coordinates UI design artifacts with [impeccable](http
 ## Availability
 
 - **Available:** skill `impeccable` listed among host's available skills (Claude Code: `impeccable` or `impeccable:impeccable`; Antigravity: `impeccable`).
-- **UI adapter:** any adapter whose `ADAPTER.md` declares `**UI adapter:** yes` (today `angular`, `nextjs`, `flutter`; impeccable covers web + native iOS/Android). `**UI adapter:** no` (e.g. `nestjs`) → never applies.
+- **UI adapter:** any adapter whose `ADAPTER.md` declares `**UI adapter:** yes` (today `angular`, `nextjs`, `flutter`, `threejs`; impeccable covers web + native iOS/Android). `**UI adapter:** no` (e.g. `nestjs`) → never applies.
 - Not available mid-pipeline → never install mid-pipeline; only `devflow.setup` installs (**Install** below). Missing `DESIGN.md`/`PRODUCT.md` on a UI app stops `devflow.plan` and fails `devflow.doctor` (run `/devflow:setup`).
 
 ## Install (devflow.setup, UI adapter only)

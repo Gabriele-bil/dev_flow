@@ -1,6 +1,6 @@
 # Evergreen Technology Scaffolding Matrix (`devflow.init`)
 
-Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, always-up-to-date project workspaces across **Nx**, **Angular**, **Next.js**, **Flutter**, and **NestJS**.
+Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, always-up-to-date project workspaces across **Nx**, **Angular**, **Next.js**, **Flutter**, **NestJS**, and **three.js** (Vite).
 
 ## Contents
 1. [Always Up-to-Date Guarantee](#1-the-always-up-to-date-guarantee-mandatory)
@@ -17,7 +17,7 @@ Used by `devflow.init` Step 2 — authoritative rules for scaffolding live, alwa
 2. **Pre-scaffold live lookup:** Before executing CLI generators or writing configuration files, verify current latest stable versions and configuration formats:
    - **MCP first:** Query `context7` MCP (and active stack MCP: `angular-cli`, `next-devtools`, `dart`) for current framework setup conventions.
    - **Registry lookup via Bash:**
-     - Node/TS stacks: `npm view <pkg> version` (e.g. `npm view nx version`, `npm view @angular/cli version`, `npm view next version`, `npm view @nestjs/cli version`).
+     - Node/TS stacks: `npm view <pkg> version` (e.g. `npm view nx version`, `npm view @angular/cli version`, `npm view next version`, `npm view @nestjs/cli version`, `npm view create-vite version`, `npm view three version`).
      - Flutter/Dart: `flutter --version` and `flutter pub outdated` after project creation.
 3. **Hook compatibility (`pre-config-protect.sh`):**
    - DevFlow's `pre-config-protect.sh` hook blocks `Write`, `Edit`, and `MultiEdit` tool calls on `analysis_options.yaml`, `eslint.config.*`, `.eslintrc*`, `tsconfig*.json`, `.editorconfig`, `biome.json`, and `.prettierrc*`.
@@ -212,13 +212,32 @@ Use when user selects **Nx Monorepo** in Phase B (`QB.1`).
          "<target-dir>/src/database/index.ts"
    ```
 
+
+### F. three.js (`threejs` — Single-App or Multi-App Folder; no Nx preset)
+
+1. **Check latest CLI and library:** `npm view create-vite version`, `npm view three version`
+2. **Scaffold via `@latest` CLI** — variant from `@devflow/adapters/threejs/steps/setup.md` → Setup: variant (`vanilla` default):
+   ```bash
+   npx --yes create-vite@latest "<target-dir>" --template vanilla-ts --no-interactive   # vanilla
+   npx --yes create-vite@latest "<target-dir>" --template react-ts --no-interactive     # react
+   ```
+   Same command as `scaffold.sh --stack threejs --variant <vanilla|react>`. `create-vite` creates no git repository.
+3. **Modern baseline:** Vite + strict TypeScript, `three` + `@types/three` pinned to the same exact version (`pnpm add three@<x.y.z> @types/three@<x.y.z>`), Zustand, Vitest, Playwright. Vanilla template ships without ESLint: write `eslint.config.js` (`@eslint/js` + `typescript-eslint` flat config) through a Bash heredoc, never `Write` (protected by `pre-config-protect.sh`), and add `"lint": "eslint ."`.
+4. **Architectural folders (`src/`, `@devflow/adapters/threejs/skills/threejs-architecture/SKILL.md`):**
+   ```bash
+   mkdir -p "<target-dir>/src/app" "<target-dir>/src/scene/entities" "<target-dir>/src/systems" \
+            "<target-dir>/src/state" "<target-dir>/src/ui" "<target-dir>/src/shaders" \
+            "<target-dir>/src/assets" "<target-dir>/public/models" "<target-dir>/e2e"
+   ```
+   `react` variant: no `src/app/` (the `<Canvas>` shell lives in `src/App.tsx`).
+
 ---
 
 ## 4. Adapter Setup Dependency Installation & Latest Upgrade
 
 After CLI scaffolding completes, read `@devflow/adapters/<adapter>/steps/setup.md` → `## Setup dependencies` for each active app and install latest compatible packages:
 
-1. **Node / TypeScript adapters (`angular`, `nextjs`, `nestjs`):**
+1. **Node / TypeScript adapters (`angular`, `nextjs`, `nestjs`, `threejs`):**
    - Run from the app directory (or workspace root with `-w` / `--filter` in Nx/pnpm workspaces):
      ```bash
      pnpm add <js-runtime-dependencies-with-@latest>

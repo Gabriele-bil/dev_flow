@@ -90,6 +90,7 @@ Goal: resolve single-app vs monorepo/Nx topology, stack adapters per app, and th
   - `Angular (angular)` — Standalone components, Signals + NgRx Signal Store, Tailwind CSS, Transloco, Vitest + Playwright
   - `Flutter (flutter)` — Flutter (latest stable), `material_ui`, Riverpod 3 codegen + Hooks, freezed/json_serializable, slang i18n, Supabase/REST, widget + integration_test/Maestro
   - `NestJS (nestjs)` — Modular DI architecture, TypeORM/PostgreSQL, class-validator + Swagger OpenAPI, Passport JWT, Jest + Supertest
+  - `three.js (threejs)` — Standalone 3D web app on Vite + TypeScript, `vanilla` or React Three Fiber variant, WebGL default (WebGPU + TSL by plan), Zustand, Rapier physics on demand, Vitest + Playwright screenshots. three.js inside a Next.js or Angular app → pick that adapter (it loads `common-threejs`)
 
 *(Note: In Monorepo/Nx mode, loop to collect each app's `kebab-case` name, relative path e.g. `apps/web/`, `apps/api/`, `apps/mobile/`, and adapter. Require ≥2 apps for monorepo mode.)*
 

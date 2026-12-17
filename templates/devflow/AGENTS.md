@@ -41,7 +41,7 @@ Active feature without explicit argument → `bash scripts/devflow-state.sh reso
 
 ## Adapters
 
-Four stacks: `angular`, `flutter`, `nestjs`, `nextjs` (+ stack-agnostic `common` skills). Resolve adapter + app per `references/adapter-resolution.md` (single-app or monorepo `## Apps` table) — never inline a `config.md` read. `ADAPTER.md` + `steps/<step>.md` = authoritative stack rules; common skills apply unless `ADAPTER.md` overrides.
+Five stacks: `angular`, `flutter`, `nestjs`, `nextjs`, `threejs` (+ stack-agnostic `common` skills). Resolve adapter + app per `references/adapter-resolution.md` (single-app or monorepo `## Apps` table) — never inline a `config.md` read. `ADAPTER.md` + `steps/<step>.md` = authoritative stack rules; common skills apply unless `ADAPTER.md` overrides.
 
 ## Anti-Rationalization
 

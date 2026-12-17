@@ -61,6 +61,17 @@ Use when the questionnaire answer is empty or `[TODO: fill]`.
   - Data: Server Actions (actions.ts) for mutations
   - Routing: App Router (app/ directory)
 
+**three.js:**
+
+- `layer-order`: `state → assets → shaders → scene → physics → systems → app → ui`
+- `import-conventions`: `Relative imports inside a layer; cross-layer imports follow ui → state ← systems → scene. state/ never imports three.js. three.js addons per file from three/addons/... (react variant: @react-three/* only under scene/, systems/, App.tsx).`
+- `key-decisions`:
+  - Variant: `{{threejs-variant}}` (vanilla TypeScript or React + React Three Fiber)
+  - Renderer: WebGLRenderer (WebGPURenderer + TSL only by plan decision)
+  - State: Zustand (vanilla store or hooks), plain data, no three.js objects
+  - Assets: glTF binary, Meshopt/Draco + KTX2, single manifest
+  - Physics: [TODO: fill] (none or Rapier)
+
 ## Required placeholder fields
 
 You must collect and resolve these fields before render:
@@ -92,6 +103,7 @@ You must collect and resolve these fields before render:
 | `naming-conventions` | CONSTITUTION | File/class/function naming rules |
 | `import-conventions` | CONSTITUTION | Import style and barrel file rules |
 | `key-decisions` | CONSTITUTION | Architectural decisions list (state, DI, routing, DB) |
+| `threejs-variant` | CONSTITUTION | three.js adapter only: `vanilla` or `react`, per `${DEVFLOW_PLUGIN_ROOT}/adapters/threejs/steps/setup.md` → Setup: variant |
 | `mcp-baseline` | AGENTS | Dynamic list of required/configured MCP servers for stack & project dependencies |
 | `verified-sha` | ARCHITECTURE | Short commit SHA (`git rev-parse --short HEAD`) |
 | `overview` | ARCHITECTURE | 2-3 sentence system/app architecture summary |
@@ -127,6 +139,7 @@ Resolve `{{mcp-baseline}}` per project according to actual dependencies and ques
    - `angular` → add `` `angular-cli` `` (`@angular/cli mcp`) and `` `playwright` `` (`@playwright/mcp`)
    - `nextjs` → add `` `next-devtools` `` (`next-devtools-mcp`) and `` `playwright` `` (`@playwright/mcp`)
    - `nestjs` → add `` `openapi` `` (`@ivotoby/openapi-mcp-server`, dynamic mode)
+   - `threejs` → add `` `playwright` `` (`@playwright/mcp`)
 3. **Conditional infrastructure (ONLY add if detected or explicitly answered; omit otherwise)**:
    - `supabase`: Add `` `supabase` `` **ONLY** if project uses Supabase (detected in manifest dependencies `supabase_flutter`/`@supabase/*` or chosen in questionnaire). **Omit if app does not use Supabase.**
    - `postgres`: Add `` `postgres` `` (read-only) **ONLY** if project connects directly to PostgreSQL (detected via `pg`, `postgres`, TypeORM/Prisma postgres driver, or chosen in questionnaire). **Omit if app does not use Postgres.**

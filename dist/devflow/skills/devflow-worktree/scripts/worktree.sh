@@ -43,6 +43,7 @@ default_base_port() {
     nextjs|nestjs) echo 3000 ;;
     angular)       echo 4200 ;;
     flutter)       echo 8080 ;;
+    threejs)       echo 5173 ;;
     *)             echo 0 ;;
   esac
 }

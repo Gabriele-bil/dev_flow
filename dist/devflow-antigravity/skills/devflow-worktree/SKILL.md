@@ -55,7 +55,7 @@ bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh" remove
 
 ### Step 4 - Create worktree (overlap check + port offset)
 
-`scripts/worktree.sh create` checks `.devflow-worktrees.json` (`assets/worktree-entry.json` schema) and `git worktree list` for duplicate feature/branch, warns on `plan.md` File List overlap against active worktrees, computes the next free port offset (`+10`) over `devflow/config.md` `dev-port` (or adapter base port: nextjs `3000`, angular `4200`, nestjs `3000`, flutter `8080`), creates the sibling worktree `../<repo>-worktrees/<feature>`, and updates `.devflow-worktrees.json`:
+`scripts/worktree.sh create` checks `.devflow-worktrees.json` (`assets/worktree-entry.json` schema) and `git worktree list` for duplicate feature/branch, warns on `plan.md` File List overlap against active worktrees, computes the next free port offset (`+10`) over `devflow/config.md` `dev-port` (or adapter base port: nextjs `3000`, angular `4200`, nestjs `3000`, flutter `8080`, threejs `5173`), creates the sibling worktree `../<repo>-worktrees/<feature>`, and updates `.devflow-worktrees.json`:
 
 ```bash
 bash "${DEVFLOW_PLUGIN_ROOT}/skills/devflow-worktree/scripts/worktree.sh" create "<feature-name>"

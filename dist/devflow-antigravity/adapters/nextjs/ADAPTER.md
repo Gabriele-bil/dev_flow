@@ -30,6 +30,7 @@ Index only. Triggers (file path / content → skill) live in one place: `steps/i
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-state-patterns/SKILL.md` | State scope decision (local / lifted / store) |
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-web-interface-guidelines/SKILL.md` | UI accessibility and UX audit rules |
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-clean-code/SKILL.md` | Naming language, file size, duplication, dependency direction |
+| `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-threejs/SKILL.md` | three.js / React Three Fiber scenes: renderer choice, lifecycle, assets, performance, visual verification |
 
 ## MCP (when available)
 

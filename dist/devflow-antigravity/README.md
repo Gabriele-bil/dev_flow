@@ -4,7 +4,7 @@
 
 AI agents write code fast and forget faster. Ask for a feature and you get files with no spec, no traceability, tests that prove nothing, and a review that happens in your head at merge time. Every session restarts from zero; every stack gets generic advice.
 
-DevFlow turns that into a pipeline. Every feature starts as a **spec** (`task.md`), becomes a **file-ordered plan** with a traceability table (every subtask → acceptance criterion → file), gets implemented in **vertical slices**, then passes **explicit gates**: multi-axis review, tests, goal-backward verification of every acceptance criterion, and a parallel multi-agent ship gate — before a PR is opened. **You stay the orchestrator**: each step is a command you invoke, with an input contract that refuses to run on bad state. Stack knowledge comes from **adapters** (Flutter, Angular, Next.js, NestJS) so the agent follows *your* stack's rules, not generic ones.
+DevFlow turns that into a pipeline. Every feature starts as a **spec** (`task.md`), becomes a **file-ordered plan** with a traceability table (every subtask → acceptance criterion → file), gets implemented in **vertical slices**, then passes **explicit gates**: multi-axis review, tests, goal-backward verification of every acceptance criterion, and a parallel multi-agent ship gate — before a PR is opened. **You stay the orchestrator**: each step is a command you invoke, with an input contract that refuses to run on bad state. Stack knowledge comes from **adapters** (Flutter, Angular, Next.js, NestJS, three.js) so the agent follows *your* stack's rules, not generic ones.
 
 This directory is the installable package: core pipeline skills (the slash commands), hooks, references, and adapters.
 
@@ -31,7 +31,7 @@ Then `devflow.implement` (offers the optional beautify step at exit) → `devflo
 
 Full setup:
 
-1. **Active stack** — edit [`config.md`](config.md); set **Adapter** to `flutter`, `angular`, `nextjs`, or `nestjs`.
+1. **Active stack** — edit [`config.md`](config.md); set **Adapter** to `flutter`, `angular`, `nextjs`, `nestjs`, or `threejs`.
 2. **Run setup once** — execute `devflow.setup` to generate `devflow/config.md`, root `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and the `devflow/` index tree for the consumer project.
 3. **Run the pipeline** — each step is a skill: `/devflow:<step>` on Claude Code (e.g. `/devflow-task`), `/devflow-<step>` on Antigravity CLI.
 4. **Enable code-review-graph** — one graph per repo, one MCP entry per client (Claude Code and/or Antigravity):
@@ -58,6 +58,7 @@ Four adapters ship out of the box (plus shared common utilities):
 | `angular` | `pnpm run lint`, `pnpm run test`, `pnpm run build` | Angular v22+ · NgRx Signal Store · Vitest |
 | `nextjs` | `pnpm lint`, `pnpm test`, `pnpm build` | Next.js 16+ · Zustand 5 · Tailwind v4 · shadcn/ui |
 | `nestjs` | `npm run lint`, `npm test`, `npm run build` | NestJS 12 · Express v5 · TypeORM 1 or Prisma 7 · class-validator / Standard Schema · Swagger |
+| `threejs` | `pnpm lint`, `pnpm exec vitest run`, `pnpm build` | three.js r187 · Vite 8 · vanilla TS or React Three Fiber 9 · Zustand 5 · Rapier |
 
 Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP hints), `steps/` (per-step contract files — `setup.md`, `plan.md`, `implement.md`, `beautify.md`, `test.md`, `pr.md` — each pipeline skill loads only its own), `skills/` (technology skills), and `templates/` (setup templates for `AGENTS.md`, `devflow/context/registry.md`, `devflow/context/constitution.md`, `devflow/context/product.md`).
 
@@ -93,7 +94,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 
 | Command | What it does |
 | --- | --- |
-| `devflow.init` | Bootstrap a greenfield project end-to-end: multi-phase interview → evergreen tech scaffolding (Nx, Angular, Next.js, Flutter, NestJS) → DevFlow context + `ADR-001` → `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
+| `devflow.init` | Bootstrap a greenfield project end-to-end: multi-phase interview → evergreen tech scaffolding (Nx, Angular, Next.js, Flutter, NestJS, three.js) → DevFlow context + `ADR-001` → `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
 | `devflow.discover` | Explore architectural choices for app creation or complex features → comparative trade-offs + formal ADR |
 | `devflow.brainstorm` | Fuzzy idea → framed problem → distinct directions from `brainstormer` → chosen direction brief in `devflow/ideas/` for `devflow.task` |
 | `devflow.setup` | Generate `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and `devflow/` indexes |
@@ -216,6 +217,7 @@ Cross-adapter skills in `adapters/common/`:
 | `common-web-interface-guidelines` | UI/UX quality rules for all web adapters |
 | `common-caveman` | Token-lean, filler-free response style |
 | `common-state-patterns` | Riverpod / Signal Store / Zustand comparison, scope decision tree |
+| `common-threejs` | three.js / React Three Fiber scenes on web adapters |
 
 ## Plugin Catalog
 

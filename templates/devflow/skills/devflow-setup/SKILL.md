@@ -63,7 +63,8 @@ Ask: "Single app, or multiple apps in this repo (monorepo)?" (`AskUserQuestion` 
    - `angular.json`, or `analog` / `@angular/core` in `package.json` → `angular`
    - `next.config.js` / `next.config.mjs` / `next.config.ts`, or `next` in `package.json` → `nextjs`
    - `nest-cli.json`, or `@nestjs/core` in `package.json` → `nestjs`
-2. Undetectable → ask: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs)" and wait.
+   - `three` in `package.json` and none of the above → `threejs` (then variant per `@devflow/adapters/threejs/steps/setup.md` → Setup: variant)
+2. Undetectable → ask: "What stack are you using? (Available adapters: angular, flutter, nextjs, nestjs, threejs)" and wait.
 3. Overwrite `@devflow/config.md` using `assets/config-template.md` § Single app, filling `## Commands` from `@devflow/adapters/<adapter>/steps/setup.md` → **Setup: config commands** (and optional P6 `## Risk policy` / `## Sessions` / `## Docs` defaults — `CHANGELOG.md` → `off` when release-please/`.changeset`/`.releaserc*` detected).
 
 ### Step 2 - Load contract and templates
