@@ -691,6 +691,12 @@ skills:
             Audit UI files against Vercel Web Interface Guidelines —
             accessibility, design, UX best-practice review for web-facing
             adapters
+        - id: common-threejs
+          path: adapters/common/skills/common-threejs/SKILL.md
+          description: >-
+            three.js and React Three Fiber on web adapters — version-pinned
+            APIs, WebGL vs WebGPU + TSL, lifecycle and dispose, glTF asset
+            pipeline, frame budget, visual verification
 references:
   - id: security-checklist
     path: references/security-checklist.md

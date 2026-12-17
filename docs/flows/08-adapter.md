@@ -302,6 +302,7 @@ Solo `skills/`, nessun `ADAPTER.md`/`steps/`/`templates/` (esclusa dal controllo
 | `common-state-patterns` | scelta dello scope di stato (Riverpod / Signal Store / Zustand) | matrix angular, flutter, nextjs |
 | `common-web-interface-guidelines` | audit UI/accessibilità (Vercel Web Interface Guidelines) | matrix angular e nextjs, `beautify.md` nextjs |
 | `common-caveman` | stile di risposta compresso | `references/token-economy.md` |
+| `common-threejs` | scene three.js / React Three Fiber: renderer, lifecycle, asset glTF, performance, verifica visiva; `scan-threejs.sh` | matrix angular e nextjs |
 
 ### 4.6 Script deterministici (`adapters/<stack>/scripts/`)
 

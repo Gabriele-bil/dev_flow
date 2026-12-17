@@ -19,6 +19,7 @@ Single source of skill triggers. Load skills matching current batch's files only
 | `**/*.test.ts`, `**/*.test.tsx`, `**/__tests__/**`, `e2e/**`, `jest.config.ts`, `playwright.config.ts` | `nextjs-testing` |
 | `generateMetadata`, `metadata` export, `opengraph-image.*`, `twitter-image.*`, `robots.ts`, `sitemap.ts`, `app/icon.*` | `nextjs-metadata` |
 | `<img>`, `next/image`, `next/font`, `next/script`, `<script>`, `next.config.ts` | `nextjs-performance` |
+| Files importing `three`, `three/webgpu`, `three/tsl`, `three/addons/*`, `@react-three/*`; `.glb`/`.gltf` loaders; GLSL/TSL shader code | `common-threejs` |
 | New module in `lib/**`, refactor, or any file growing past 300 lines | `common-clean-code` |
 
 ## Implement: commands and checklist

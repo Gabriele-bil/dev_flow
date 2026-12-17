@@ -27,7 +27,7 @@ Index only. Triggers (file path / content → skill) live in `steps/implement.md
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-theme/SKILL.md` | Tailwind v4 theme, `src/styles/` layers, tokens, dark mode, component stylesheets, encapsulation |
 | `${DEVFLOW_PLUGIN_ROOT}/adapters/angular/skills/angular-testing/SKILL.md` | Zoneless Vitest + TestBed specs, timers, router/HTTP/store tests, harnesses, Playwright conventions |
 
-Common skills loaded by matrix rows: `common-state-patterns`, `common-web-interface-guidelines`, `common-clean-code` (`${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`).
+Common skills loaded by matrix rows: `common-state-patterns`, `common-web-interface-guidelines`, `common-clean-code`, `common-threejs` (`${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/<name>/SKILL.md`).
 
 ## MCP (when available)
 

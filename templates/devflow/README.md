@@ -216,6 +216,7 @@ Cross-adapter skills in `adapters/common/`:
 | `common-web-interface-guidelines` | UI/UX quality rules for all web adapters |
 | `common-caveman` | Token-lean, filler-free response style |
 | `common-state-patterns` | Riverpod / Signal Store / Zustand comparison, scope decision tree |
+| `common-threejs` | three.js / React Three Fiber scenes on web adapters |
 
 ## Plugin Catalog
 

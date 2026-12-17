@@ -513,3 +513,4 @@ Baseline: **NestJS 12 · TypeORM 1 or Prisma 7 · class-validator or Standard Sc
 | `common-web-interface-guidelines` | UI/UX quality rules applied during beautify on all web adapters |
 | `common-caveman` | Token-lean, filler-free response style for plans and reviews |
 | `common-state-patterns` | Cross-adapter state management guide — Riverpod / Signal Store / Zustand comparison, scope decision tree, unified mental model |
+| `common-threejs` | three.js / React Three Fiber on web adapters — version-pinned APIs, WebGL vs WebGPU + TSL, dispose, glTF pipeline, frame budget, visual verification |
