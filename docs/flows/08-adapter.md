@@ -10,7 +10,7 @@ covers:
 
 Gli adapter sono il punto in cui DevFlow diventa specifico per uno stack. Le skill core (`devflow-plan`, `devflow-implement`, …) sono agnostiche: comandi di build/test, sezioni extra del piano, matrici di caricamento delle skill tecnologiche e template di progetto vivono in `templates/devflow/adapters/<adapter>/`.
 
-Stack disponibili: `angular`, `flutter`, `nestjs`, `nextjs`, più la libreria condivisa `common` (solo skill, nessun contratto).
+Stack disponibili: `angular`, `flutter`, `nestjs`, `nextjs`, `threejs`, più la libreria condivisa `common` (solo skill, nessun contratto).
 
 Fonti principali: `adapters/ADAPTER.schema.md` (contratto), `references/adapter-resolution.md` (algoritmo di risoluzione), `scripts/validate-adapters.sh` (enforcement), `scripts/create-adapter.sh` (scaffolding), `scripts/check-adapter-versions.sh` (freschezza versioni).
 
@@ -60,7 +60,7 @@ Regole sulle skill di adapter (schema §4 + `validate-adapters.sh` §9):
 
 - ogni cartella in `skills/` deve essere nominata (tra backtick) in una riga della **skill load decision matrix** di `implement.md` — è l'**unica sorgente di trigger**; altrimenti la skill è "unreachable" e il validatore fallisce;
 - ogni `@devflow/...` citato in `ADAPTER.md` deve esistere su disco;
-- i template `ARCHITECTURE.template.md` (sempre) e `UI-GUIDELINES.template.md` (solo se `ADAPTER.md` dichiara `**UI adapter:** yes`: oggi `angular`, `flutter`, `nextjs`; `nestjs` dichiara `no`) sono controllati come obbligatori da `validate-adapters.sh`. La riga `**UI adapter:**` è l'unica fonte di verità su quali adapter sono UI: la leggono il validatore e lo schema, e `devflow-setup` (Step 7d, contesto di design) deve fare lo stesso;
+- i template `ARCHITECTURE.template.md` (sempre) e `UI-GUIDELINES.template.md` (solo se `ADAPTER.md` dichiara `**UI adapter:** yes`: oggi `angular`, `flutter`, `nextjs`, `threejs`; `nestjs` dichiara `no`) sono controllati come obbligatori da `validate-adapters.sh`. La riga `**UI adapter:**` è l'unica fonte di verità su quali adapter sono UI: la leggono il validatore e lo schema, e `devflow-setup` (Step 7d, contesto di design) deve fare lo stesso;
 - `--strict` aggiunge solo **warning** (exit code invariato): soglia numerica `test-coverage-threshold: NN`, placeholder `{{mcp-baseline}}` in `AGENTS.template.md`, nessun blocco `bash` vuoto negli step file. Lo schema lo descrive così;
 - le skill passano `validate-skills.sh` (frontmatter `name`/`description`, `## Purpose`, `## When NOT to Use` che nomina la decision matrix, `## I/O Reference`, max 100 righe per gli SKILL.md di adapter).
 
@@ -117,15 +117,15 @@ flowchart TD
 
 `devflow.setup` copia i valori di `adapters/<adapter>/steps/setup.md` → `## Setup: config commands` nella tabella `## Commands` di `devflow/config.md` (in monorepo una sezione `### <app>` per app). Hook e script leggono **questa tabella** con `df_config_cmd` (`hooks/lib/payload.sh`) o `devflow-state.sh config-cmd`; chiave mancante o placeholder (`—`) = controllo saltato.
 
-| Chiave | angular | flutter | nestjs | nextjs | Consumatore |
-| --- | --- | --- | --- | --- | --- |
-| `format` | — | `dart format {files:*.dart}` | — | — | `stop-format-typecheck.sh` |
-| `lint` | `pnpm run lint` | — | `npm run lint` | `pnpm lint` | `stop-format-typecheck.sh` |
-| `analyze` | `pnpm exec tsc --noEmit` | `dart analyze` | `npx tsc --noEmit` | `pnpm exec tsc --noEmit` | `stop-format-typecheck.sh` |
-| `test` | `pnpm run test -- --watch=false` | `flutter test` | `npm test -- --passWithNoTests` | `pnpm test -- --passWithNoTests --watchAll=false` | skill |
-| `debug-pattern` | `console\.log\(:*.ts` | `print\(:*.dart` | `console\.log\(:*.ts` | `console\.log\(:*.ts,*.tsx` | `stop-debug-check.sh` |
-| `protected-configs` | `eslint.config.*, .eslintrc*, tsconfig*.json` | `analysis_options.yaml` | come angular | come angular | `pre-config-protect.sh` |
-| `dev-port` | `4200` | `8080` | `3000` | `3000` | `devflow-worktree` (`skills/devflow-worktree/scripts/worktree.sh`) |
+| Chiave | angular | flutter | nestjs | nextjs | threejs | Consumatore |
+| --- | --- | --- | --- | --- | --- | --- |
+| `format` | — | `dart format {files:*.dart}` | — | — | — | `stop-format-typecheck.sh` |
+| `lint` | `pnpm run lint` | — | `npm run lint` | `pnpm lint` | `pnpm lint` | `stop-format-typecheck.sh` |
+| `analyze` | `pnpm exec tsc --noEmit` | `dart analyze` | `npx tsc --noEmit` | `pnpm exec tsc --noEmit` | `pnpm exec tsc -b` | `stop-format-typecheck.sh` |
+| `test` | `pnpm run test -- --watch=false` | `flutter test` | `npm test -- --passWithNoTests` | `pnpm test -- --passWithNoTests --watchAll=false` | `pnpm exec vitest run --passWithNoTests` | skill |
+| `debug-pattern` | `console\.log\(:*.ts` | `print\(:*.dart` | `console\.log\(:*.ts` | `console\.log\(:*.ts,*.tsx` | `console\.log\(:*.ts,*.tsx` | `stop-debug-check.sh` |
+| `protected-configs` | `eslint.config.*, .eslintrc*, tsconfig*.json` | `analysis_options.yaml` | come angular | come angular | `eslint.config.*, tsconfig*.json, vite.config.*` | `pre-config-protect.sh` |
+| `dev-port` | `4200` | `8080` | `3000` | `3000` | `5173` | `devflow-worktree` (`skills/devflow-worktree/scripts/worktree.sh`) |
 
 ### Risoluzione "parallela" negli hook e negli script
 
@@ -292,19 +292,39 @@ Tutti dichiarano `test-coverage-threshold: 80` e baseline MCP `context7`, `seque
 | `nextjs-metadata` | Metadata API, OG image, `robots.ts`, `sitemap.ts` |
 | `nextjs-performance` | `next/image`, `next/font`, `next/script`, bundle analysis |
 
-### 4.5 Common (libreria condivisa)
+### 4.5 three.js
+
+- **Verified against:** `three@0.187`, `@types/three@0.187`, `vite@8.4`, `typescript@7.0`, `vitest@5.1`, `@playwright/test@1.66`, `zustand@5.1`, `@react-three/fiber@9.8`, `@react-three/drei@10.7`, `@react-three/rapier@2.2`, `@dimforge/rapier3d-compat@0.21`.
+- **Ambito:** app three.js standalone su Vite. Un progetto three.js dentro Next.js o Angular resta sul suo adapter, che carica `common-threejs` dalla propria matrice. Rilevamento (`devflow-setup`, `doctor.sh`): `three` in `package.json` e nessuno degli altri stack.
+- **Varianti:** `vanilla` (TypeScript, una classe `App` proprietaria di renderer e loop) o `react` (React Three Fiber 9 + drei). `devflow-setup` la rileva (`@react-three/fiber` in `package.json`) o la chiede, e la scrive come `**Variant:**` in `devflow/context/constitution.md`; `devflow.init` la passa a `scaffold.sh --stack threejs --variant <vanilla|react>` (`create-vite` `vanilla-ts` / `react-ts`).
+- **Baseline:** WebGLRenderer di default (WebGPURenderer + TSL solo con decisione nel piano), Zustand per lo stato condiviso scena/overlay, asset glTF compressi, Rapier solo quando serve, Vitest + Playwright con screenshot del canvas. `three` e `@types/three` fissati alla stessa versione esatta.
+- **MCP extra:** Playwright MCP (screenshot del canvas, console, `renderer.info`); `sentry` condizionale. Sculta e altri generatori di asset restano scelte di progetto (`templates/devflow/adapters/common/skills/common-threejs/references/assets.md`).
+- **Comandi implement/beautify/pr:** `pnpm lint`, `pnpm exec tsc -b`, `pnpm exec vitest run --passWithNoTests`, `pnpm build`, `check-threejs.sh`.
+- **Test:** soglia coverage 70 su state, systems, physics e matematica pura; verify runtime `pnpm exec playwright test --grep "[feature-name]"` con screenshot e confronto di `renderer.info` col budget del piano.
+- **Plan extra:** dependency ordering, Renderer decision, Scene plan, Asset list, Frame budget, State plan, Interaction plan, Physics plan.
+- **Beautify:** assi di review three.js, web interface guidelines sull'overlay DOM, accessibilità del canvas (`role="img"`, alternativa DOM a ogni interazione 3D, `prefers-reduced-motion`).
+- **Skill** (4, più `common-threejs` per ogni file di scena):
+
+| Skill | Scopo |
+| --- | --- |
+| `threejs-architecture` | layout per variante, App proprietaria di renderer e loop, separazione scena/stato/UI, system, manifest degli asset, overlay |
+| `threejs-shaders` | `ShaderMaterial` su WebGL, NodeMaterial TSL e `RenderPipeline` su WebGPU, uniform, precompilazione |
+| `threejs-animation` | clip glTF (`AnimationMixer`, `useAnimations`), moto procedurale, controlli camera, input, raycasting |
+| `threejs-physics` | Rapier: timestep fisso, worker o main thread, collider da mesh di collisione, sincronizzazione, test deterministici |
+
+### 4.6 Common (libreria condivisa)
 
 Solo `skills/`, nessun `ADAPTER.md`/`steps/`/`templates/` (esclusa dal controllo di schema in `validate-adapters.sh`). Ogni skill deve essere nominata da almeno una `implement.md`, da una skill core o da un reference, altrimenti è "unreachable".
 
 | Skill | Scopo | Chi la nomina |
 | --- | --- | --- |
-| `common-clean-code` | Clean Code / SOLID cross-stack | matrix di tutti e 4 gli adapter, `beautify.md` NestJS, `devflow-plan` |
-| `common-state-patterns` | scelta dello scope di stato (Riverpod / Signal Store / Zustand) | matrix angular, flutter, nextjs |
-| `common-web-interface-guidelines` | audit UI/accessibilità (Vercel Web Interface Guidelines) | matrix angular e nextjs, `beautify.md` nextjs |
+| `common-clean-code` | Clean Code / SOLID cross-stack | matrix di tutti e 5 gli adapter, `beautify.md` NestJS, `devflow-plan` |
+| `common-state-patterns` | scelta dello scope di stato (Riverpod / Signal Store / Zustand) | matrix angular, flutter, nextjs, threejs |
+| `common-web-interface-guidelines` | audit UI/accessibilità (Vercel Web Interface Guidelines) | matrix angular, nextjs e threejs, `beautify.md` nextjs e threejs |
 | `common-caveman` | stile di risposta compresso | `references/token-economy.md` |
-| `common-threejs` | scene three.js / React Three Fiber: renderer, lifecycle, asset glTF, performance, verifica visiva; `scan-threejs.sh` | matrix angular e nextjs |
+| `common-threejs` | scene three.js / React Three Fiber: renderer, lifecycle, asset glTF, performance, verifica visiva; `scan-threejs.sh` | matrix angular, nextjs e threejs, skill dell'adapter threejs |
 
-### 4.6 Script deterministici (`adapters/<stack>/scripts/`)
+### 4.7 Script deterministici (`adapters/<stack>/scripts/`)
 
 Ogni adapter ha una cartella `scripts/`, opzionale per lo schema (`ADAPTER.schema.md` §5, quindi non richiesta da `validate-adapters.sh`), con check deterministici e i relativi test a fixture:
 
@@ -314,6 +334,7 @@ Ogni adapter ha una cartella `scripts/`, opzionale per lo schema (`ADAPTER.schem
 | flutter | `check-flutter.sh`, `codegen.sh`, `render-makefile.sh` | wrapper dei check; `build_runner` (`--watch`, `--check` = `--only-check`); generazione del `Makefile` di progetto |
 | nestjs | `check-nestjs.sh` | wrapper dei check |
 | nextjs | `check-nextjs.sh`, `check-boundaries.sh` | wrapper dei check; posizione dei confini server/client dell'App Router |
+| threejs | `check-threejs.sh`, `check-layers.sh` | wrapper (`scan-threejs.sh` di `common-threejs` + layer); direzione degli import tra `state/`, `ui/`, `scene/` |
 | common | `check-hardcoded-styles.sh` | colori e tipografia hardcoded fuori dai token di tema (angular, flutter, nextjs) |
 
 Exit code comune: 0 pulito (o `--warn`), 1 violazioni, 2 errore d'uso. Molte skill di adapter hanno anche `scripts/check-*.sh` propri (es. `check-riverpod.sh`, `check-aria.sh`), citati nel loro `SKILL.md`. I test `test-*.sh` di `adapters/*/scripts/` e `adapters/*/skills/*/scripts/` girano in `run-hook-tests.sh` e vengono rimossi dal build.
@@ -339,12 +360,12 @@ Exit code comune: 0 pulito (o `--warn`), 1 violazioni, 2 errore d'uso. Molte ski
 - `ARCHITECTURE.template.md` (obbligatorio): panoramica dell'architettura con diagramma Mermaid dei componenti (al massimo ~20 nodi) e confini; il risultato riporta `**Verified at:** <sha>` e viene validato con `scripts/validate-mermaid.sh`.
 - `REGISTRY.template.md`: registro compatto di pattern e convenzioni.
 - `CONSTITUTION.template.md`: stack, layer, principi non negoziabili.
-- `UI-GUIDELINES.template.md` (obbligatorio con `**UI adapter:** yes`: `angular`, `flutter`, `nextjs`; assente in `nestjs`): mappatura token → codice, libreria condivisa, stati, accessibilità.
+- `UI-GUIDELINES.template.md` (obbligatorio con `**UI adapter:** yes`: `angular`, `flutter`, `nextjs`, `threejs`; assente in `nestjs`): mappatura token → codice, libreria condivisa, stati, accessibilità.
 - `PRODUCT.template.md`: stato prodotto (opzionale; presente in tutti e 4 gli adapter).
 
 ## 7. `deprecated-apis.txt`
 
-Formato: una riga `<extended regex><TAB><use instead>`, commenti con `#`. Righe: angular 27, flutter 18, nestjs 35, nextjs 33 (commenti inclusi).
+Formato: una riga `<extended regex><TAB><use instead>`, commenti con `#`. Righe: angular 27, flutter 18, nestjs 35, nextjs 33, threejs 13 (commenti inclusi).
 
 **Chi lo legge:** soltanto `scripts/validate-adapters.sh` (sezione 9). Per ogni pattern esegue `grep -rnE` su tutti i `.md` dell'adapter; una corrispondenza è tollerata solo se la stessa riga contiene `removed|deprecated|instead|❌|never use|do not use|not supported`, altrimenti errore `banned API /pattern/ at file:line → hint`. File mancante = errore.
 
@@ -389,4 +410,4 @@ bash templates/devflow/scripts/validate-adapters.sh           # contratto: error
 bash templates/devflow/scripts/validate-adapters.sh --strict  # aggiunge warning di stile
 ```
 
-L'output elenca una riga `✓`/`✗` per adapter (`angular`, `flutter`, `nestjs`, `nextjs`), una riga per la libreria `common` e il riepilogo `Results: N ok, E error(s), W warning(s)`. Lo stesso controllo gira in CI (`build-verify.yml`, job `quality-gates`, con `--strict`); i test a fixture degli script di adapter girano in `run-hook-tests.sh`.
+L'output elenca una riga `✓`/`✗` per adapter (`angular`, `flutter`, `nestjs`, `nextjs`, `threejs`), una riga per la libreria `common` e il riepilogo `Results: N ok, E error(s), W warning(s)`. Lo stesso controllo gira in CI (`build-verify.yml`, job `quality-gates`, con `--strict`); i test a fixture degli script di adapter girano in `run-hook-tests.sh`.

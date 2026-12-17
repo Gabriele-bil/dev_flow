@@ -5,7 +5,7 @@ description: "Writes and reviews three.js and React Three Fiber code for the rel
 
 # three.js
 
-Framework-neutral core (vanilla, Next.js via React Three Fiber, Angular). Training data skews to old releases: every rule below assumes the version in `package.json`, never the one remembered.
+Framework-neutral core: standalone apps (`threejs` adapter, vanilla or React Three Fiber), Next.js (React Three Fiber), Angular. Training data skews to old releases: every rule below assumes the version in `package.json`, never the one remembered.
 
 ## Purpose
 
@@ -65,5 +65,5 @@ Exit 1 → fix every line before verification. Clean scan ≠ correct scene: ste
 | Reads | Files in batch importing three.js, `package.json`/lockfile (versions), `plan.md` (renderer decision), `references/*.md` on demand |
 | Runs | `${DEVFLOW_PLUGIN_ROOT}/adapters/common/skills/common-threejs/scripts/scan-threejs.sh` |
 | Writes | three.js source per plan — nothing else |
-| Invoked by | Adapter `steps/implement.md` matrix rows (nextjs, angular) |
+| Invoked by | Adapter `steps/implement.md` matrix rows (threejs, nextjs, angular); `threejs` adapter skills link here |
 | Next step | Verification ([references/verification.md](references/verification.md)), then adapter's implement checklist |

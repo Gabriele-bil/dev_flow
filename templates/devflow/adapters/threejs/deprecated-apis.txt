@@ -1,0 +1,13 @@
+# three.js adapter — banned APIs. Format: <extended regex><TAB><use instead>.
+# A match in any adapter .md is an error unless the line says why (removed / deprecated / instead / not supported / never use / do not use).
+# Source: https://github.com/mrdoob/three.js/wiki/Migration-Guide (checked 2026-12-17, r187)
+outputEncoding|sRGBEncoding|LinearEncoding	replaced in r152: use renderer.outputColorSpace / texture.colorSpace = SRGBColorSpace instead
+useLegacyLights|physicallyCorrectLights	removed in r165: physical light units are the only mode
+three/examples/js/	removed in r148: use three/addons/ instead
+THREE\.Geometry\b|new Geometry\(	removed in r125: use BufferGeometry instead
+build/three(\.min)?\.js	removed in r161: use the npm package or build/three.module.js instead
+new (THREE\.)?Clock\(	deprecated in r183: use Timer instead
+new (THREE\.)?PostProcessing\(	renamed in r183: use RenderPipeline instead
+RGBELoader	renamed in r180: use HDRLoader instead
+renderAsync\(|computeAsync\(|detectSupportAsync\(	deprecated in r181: await renderer.init() once, then use the sync method instead
+PCFSoftShadowMap	deprecated in r182: use PCFShadowMap (soft) instead

@@ -664,6 +664,42 @@ skills:
             MessagePattern/EventPattern communication, BullMQ background jobs,
             Terminus health checks. Load when creating or refactoring
             *.processor.ts, message/event handlers, or health controllers
+    threejs:
+      path: adapters/threejs/ADAPTER.md
+      step_files:
+        - path: adapters/threejs/steps/setup.md
+        - path: adapters/threejs/steps/plan.md
+        - path: adapters/threejs/steps/implement.md
+        - path: adapters/threejs/steps/beautify.md
+        - path: adapters/threejs/steps/test.md
+        - path: adapters/threejs/steps/pr.md
+      skills:
+        - id: threejs-architecture
+          path: adapters/threejs/skills/threejs-architecture/SKILL.md
+          description: >-
+            Folder layout per variant (vanilla or React Three Fiber on Vite),
+            one app owner for renderer and loop, scene/state/UI separation,
+            systems, asset manifest, DOM overlay. Load when touching src/main,
+            src/App, src/app, the asset manifest or vite.config
+        - id: threejs-shaders
+          path: adapters/threejs/skills/threejs-shaders/SKILL.md
+          description: >-
+            GLSL ShaderMaterial on WebGLRenderer, TSL NodeMaterials and
+            RenderPipeline on WebGPU, uniforms driven by systems, precompile.
+            Load when touching src/shaders, .glsl/.wgsl files, three/tsl or
+            post-processing
+        - id: threejs-animation
+          path: adapters/threejs/skills/threejs-animation/SKILL.md
+          description: >-
+            glTF clips (AnimationMixer, useAnimations), procedural motion,
+            camera controls, pointer and keyboard input, raycasting, reduced
+            motion. Load when touching animation, input or camera systems
+        - id: threejs-physics
+          path: adapters/threejs/skills/threejs-physics/SKILL.md
+          description: >-
+            Rapier rigid bodies (rapier3d-compat or @react-three/rapier), fixed
+            timestep, worker decision, colliders from collision meshes, sync,
+            teardown. Load when touching src/physics or Rapier imports
     common:
       skills:
         - id: common-caveman

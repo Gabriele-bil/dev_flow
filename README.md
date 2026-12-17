@@ -2,7 +2,7 @@
 
 DevFlow is a **spec-driven development pipeline** that turns a raw idea into a reviewed, tested, and merged feature. Each step maps to a skill (and optional slash command) that defines inputs, steps, outputs, and success criteria.
 
-The workflow is **technology-agnostic**: stack-specific rules live in **adapters** under [`templates/devflow/adapters/`](templates/devflow/adapters/). Today the **Flutter**, **Angular**, **Next.js**, and **NestJS** adapters ship with this repo; adding more stacks means adding a new adapter folder and switching [`templates/devflow/config.md`](templates/devflow/config.md).
+The workflow is **technology-agnostic**: stack-specific rules live in **adapters** under [`templates/devflow/adapters/`](templates/devflow/adapters/). Today the **Flutter**, **Angular**, **Next.js**, **NestJS**, and **three.js** adapters ship with this repo; adding more stacks means adding a new adapter folder and switching [`templates/devflow/config.md`](templates/devflow/config.md).
 
 ---
 
@@ -29,7 +29,7 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 
 | Step | Skill | Input → Output |
 | -------- | -------- | ---------------- |
-| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
+| `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS, three.js) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
 | `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md` |
 | `devflow.brainstorm` | [`templates/devflow/skills/devflow-brainstorm/SKILL.md`](templates/devflow/skills/devflow-brainstorm/SKILL.md) | Fuzzy idea → framed problem + distinct directions → `devflow/ideas/[slug].md` brief |
 | `devflow.task` | [`templates/devflow/skills/devflow-task/SKILL.md`](templates/devflow/skills/devflow-task/SKILL.md) | Idea → `devflow/features/[NNN]_[name]/task.md` |
@@ -133,7 +133,8 @@ dev_flow/
 │       │   ├── flutter/             # flutter-architecture, -supabase, -migrations, -theme, -riverpod, -models, -layout, -form
 │       │   ├── nextjs/              # nextjs-architecture, -server, -components, -state, -ui, -forms, -testing, -metadata, -performance
 │       │   ├── nestjs/              # nestjs-architecture, -error-handling, -security, -performance, -database, -api-design, -testing, -microservices
-│       │   └── common/              # common-clean-code, -web-interface-guidelines, -caveman, -state-patterns
+│       │   ├── threejs/             # threejs-architecture, -shaders, -animation, -physics
+│       │   └── common/              # common-clean-code, -web-interface-guidelines, -caveman, -state-patterns, -threejs
 │       ├── agents/
 │       │   ├── brainstormer.md
 │       │   ├── code-reviewer.md
@@ -365,6 +366,7 @@ Any host (Antigravity included): `npx impeccable install` from the project root.
 | Flutter | `context7`, `sequential-thinking`, `dart`, `supabase` |
 | Next.js | `context7`, `sequential-thinking` |
 | NestJS | `context7`, `sequential-thinking` |
+| three.js | `context7`, `sequential-thinking`, `playwright` |
 
 ---
 
@@ -504,6 +506,17 @@ Baseline: **NestJS 12 · TypeORM 1 or Prisma 7 · class-validator or Standard Sc
 | `nestjs-api-design` | DTOs/serialization, interceptors, pipes, versioning, API-consumer accessibility (OpenAPI, RFC 7807 errors) |
 | `nestjs-testing` | `TestingModule` unit tests, Supertest e2e, mocking external services |
 | `nestjs-microservices` | `@MessagePattern`/`@EventPattern`, BullMQ queues, Terminus health checks |
+
+### three.js (`templates/devflow/adapters/threejs/`)
+
+Standalone 3D web apps on Vite (three.js inside Next.js or Angular stays on those adapters and loads `common-threejs`). Two variants chosen at setup: `vanilla` TypeScript or React + React Three Fiber. Baseline: **three.js (WebGLRenderer default, WebGPU + TSL by plan) · Vite · TypeScript · Zustand · Rapier on demand · Vitest + Playwright canvas screenshots**. Commands: `pnpm lint`, `pnpm exec tsc -b`, `pnpm exec vitest run`, `pnpm build`.
+
+| Skill | Purpose |
+| ------- | --------- |
+| `threejs-architecture` | Folder layout per variant, app owner of renderer and loop, scene/state/UI separation, systems, asset manifest |
+| `threejs-shaders` | GLSL `ShaderMaterial` on WebGL, TSL NodeMaterials and `RenderPipeline` on WebGPU, uniforms, precompile |
+| `threejs-animation` | glTF clips, procedural motion, camera controls, pointer/keyboard input, raycasting |
+| `threejs-physics` | Rapier: fixed timestep, worker decision, colliders from collision meshes, sync, deterministic tests |
 
 ### Common (`templates/devflow/adapters/common/`)
 
