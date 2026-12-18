@@ -23,7 +23,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 <!-- generated:inventory-counts -->
 | Component | Count | Source |
 | --- | ---: | --- |
-| Core skills | 24 | `templates/devflow/skills/devflow-*` |
+| Core skills | 25 | `templates/devflow/skills/devflow-*` |
 | Stack adapters | 5 | `templates/devflow/adapters/<stack>/` |
 | Adapter skills (stack + common) | 44 | `templates/devflow/adapters/*/skills/*` |
 | Agents | 13 | `templates/devflow/agents/` |
@@ -32,9 +32,9 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
 | Hook test suites | 27 | `templates/devflow/hooks/tests/` |
 | Shared references | 29 | `templates/devflow/references/` |
-| Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
-| Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 53 | `docs/adr/` |
+| Shared scripts (excl. tests) | 28 | `templates/devflow/scripts/` |
+| Eval case files | 25 | `templates/devflow/evals/cases/` |
+| Plugin ADRs | 54 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti
@@ -42,7 +42,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | File | Contenuto |
 | --- | --- |
 | [01-panoramica.md](01-panoramica.md) | questo file: mappa globale, macchina a stati, file di progetto |
-| [02-setup-e-ideazione.md](02-setup-e-ideazione.md) | `setup`, `init`, `brainstorm`, `discover`, `blueprint` |
+| [02-setup-e-ideazione.md](02-setup-e-ideazione.md) | `setup`, `init`, `brainstorm`, `mockup`, `discover`, `blueprint` |
 | [03-pipeline-core.md](03-pipeline-core.md) | `task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr` |
 | [04-orchestratori-e-recovery.md](04-orchestratori-e-recovery.md) | `run`, `auto`, `hotfix`, `resume`, `backprop` |
 | [05-utility.md](05-utility.md) | `status`, `doctor`, `metrics`, `board`, `learn`, `docs`, `worktree` |
@@ -69,6 +69,7 @@ flowchart TD
     HOT -- sì --> HF["/devflow.hotfix"]
     HOT -- no --> IDEA{"Esiste task.md?"}
     IDEA -- "no, idea vaga" --> BS["/devflow.brainstorm"]
+    IDEA -- "no, solo UI con azioni finte" --> MK["/devflow.mockup"]
     IDEA -- "no, 3+ PR" --> BP["/devflow.blueprint"]
     IDEA -- "no" --> TASK["/devflow.task"]
     IDEA -- "sì, NEEDS CLARIFICATION" --> TASK
@@ -92,6 +93,7 @@ flowchart LR
     discover["devflow.discover"] -.-> setup
     setup["devflow.setup"] --> task["devflow.task"]
     brainstorm["devflow.brainstorm"] -.-> task
+    mockup["devflow.mockup"] -. "spec.md" .-> task
     blueprint["devflow.blueprint"] -. "per step" .-> task
     task --> plan["devflow.plan"]
     plan --> implement["devflow.implement"]
@@ -220,6 +222,7 @@ Albero v3 del progetto consumer (`**Layout version:** 3`, ADR 0029 — nessun fa
 │   │   └── apps/<app>.md               ← linee guida UI per app UI (solo monorepo)
 │   ├── adr/ADR-NNN-*.md (+ README.md)  ← devflow.discover / init
 │   ├── ideas/[slug].md (+ README.md)   ← devflow.brainstorm
+│   ├── mockups/[slug]/spec.md (+ site/) ← devflow.mockup (spec per pagina + mockup html)
 │   ├── plans/project-blueprint.md      ← devflow.init (+ README.md)
 │   ├── plans/[slug]-blueprint.md       ← devflow.blueprint
 │   ├── board/index.html, board-data.*  ← devflow.board
@@ -259,9 +262,10 @@ Legenda: **W** = crea/scrive, **U** = aggiorna, **R** = legge, **D** = cancella.
 | setup | | | | | | | W | config.md (`Layout version: 3`), AGENTS.md, context/*, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, playbook.md W, risk-policy.json (opz.), devflow/**/README.md, .gitignore |
 | init | W (roadmap) | | | | W | | W | ADR-001 (`devflow/adr/`), project-blueprint.md, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, scaffold |
 | brainstorm | | | | | | | | devflow/ideas/ W (+ README.md) |
+| mockup | | | | | | | | devflow/mockups/[slug]/spec.md W (+ README.md), site/ o mock layer nell'app W, DESIGN.md/PRODUCT.md/pages.md R |
 | discover | | | | | | | R | devflow/adr/ W (+ README.md), ARCHITECTURE.md U |
 | blueprint | | | | | | | R | ARCHITECTURE.md R, devflow/plans/ W (+ README.md) |
-| task | W | | | W (handoff confine) | U (sync) | | R | context/constitution.md R, context/product.md U (feature-status), DESIGN.md R |
+| task | W | | | W (handoff confine) | U (sync) | | R | context/constitution.md R, context/product.md U (feature-status), DESIGN.md R, devflow/mockups/*/spec.md R (sorgente) |
 | plan | R | W / U (--revise) | invalida | R/consuma, W (handoff) | U | | R | data-model.md W, ARCHITECTURE.md R, DESIGN.md & ui-guidelines.md R, playbook R |
 | implement | R | U (status, [done], Deviations) | | W (+ handoff) | U | R | U | DESIGN.md & ui-guidelines.md R, playbook R, context/product.md U (in-progress), docs `sync`/`managed` + docs-proposals.md (doc-keeper), codice |
 | beautify | R | U | | R/consuma, W (handoff) | U | R | R | DESIGN.md & ui-guidelines.md R |

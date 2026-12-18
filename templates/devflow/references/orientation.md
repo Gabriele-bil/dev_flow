@@ -6,6 +6,7 @@ Session-start routing: map project state to one entry point. Context, not a user
 init ─────────────────────────────────────┐
 [discover] → setup → [brainstorm] → task ─┼→ plan → implement → [beautify] → test → ship → pr
                       blueprint (3+ PRs) ─┘
+                      [mockup] (UI only, fake actions) → spec → task
 ```
 
 Each step `devflow.<step>` is a skill the user runs as a slash command: `devflow.plan` is `/devflow.plan`, `devflow.ship` is `/devflow.ship` — suggest steps in that form.
@@ -28,6 +29,7 @@ Plan contradicts an accepted ADR?       → devflow.discover --supersede ADR-NNN
 Urgent bug, root cause known, ≤3 files?  → devflow.hotfix
 Raw idea, no task.md:
   no concrete actor / problem yet        → devflow.brainstorm
+  wants only the UI, fake actions        → devflow.mockup (spec → devflow.task later)
   3+ PRs / multi-session                 → devflow.blueprint
   otherwise                              → devflow.task
 task.md has [NEEDS CLARIFICATION]        → devflow.task (resolve markers)

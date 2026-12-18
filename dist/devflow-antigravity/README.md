@@ -27,7 +27,7 @@ you>  /devflow-plan
       Continue to implementation? -> devflow.implement
 ```
 
-Then `devflow.implement` (offers the optional beautify step at exit) → `devflow.test` (tests + per-AC verification) → `devflow.ship` (parallel agent fan-out) → `devflow.pr`. Interrupted or blocked? `devflow.resume`. Bug escaped? `devflow.backprop` fixes the spec, not just the code. Want the middle unattended? `devflow.run` chains implement → beautify → test with decision flags and stops before ship.
+Then `devflow.implement` (offers the optional beautify step at exit) → `devflow.test` (tests + per-AC verification) → `devflow.ship` (parallel agent fan-out) → `devflow.pr`. Interrupted or blocked? `devflow.resume`. Bug escaped? `devflow.backprop` fixes the spec, not just the code. Want the middle unattended? `devflow.run` chains implement → beautify → test with decision flags and stops before ship. Want the screens before the logic? `devflow.mockup` builds a clickable UI mockup with fake actions plus a per-page behaviour spec that `devflow.task` later implements for real.
 
 Full setup:
 
@@ -97,6 +97,7 @@ Each adapter folder contains `ADAPTER.md` (core: technology skills table + MCP h
 | `devflow.init` | Bootstrap a greenfield project end-to-end: multi-phase interview → evergreen tech scaffolding (Nx, Angular, Next.js, Flutter, NestJS, three.js) → DevFlow context + `ADR-001` → `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
 | `devflow.discover` | Explore architectural choices for app creation or complex features → comparative trade-offs + formal ADR |
 | `devflow.brainstorm` | Fuzzy idea → framed problem → distinct directions from `brainstormer` → chosen direction brief in `devflow/ideas/` for `devflow.task` |
+| `devflow.mockup` | UI only: confirmed pages + design direction → behaviour spec in `devflow/mockups/[slug]/spec.md` (real logic of every action) → clickable mockup through `impeccable` with fake handlers marked `MOCK(P-NN.AN)`; `scripts/mock-ledger.sh` keeps spec and markers in sync until real implementation removes them all |
 | `devflow.setup` | Generate `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, and `devflow/` indexes |
 | `devflow.task` | Raw idea → structured task with HMW framing and verifiable subtasks; `task-reviewer` second read on larger or file-sourced tasks |
 | `devflow.plan` | `task.md` → file-ordered implementation plan with traceability; `plan-reviewer` lead review from `standard` up; optional consistency check (traceability, AC testability, terminology, constitution/ADR alignment) |

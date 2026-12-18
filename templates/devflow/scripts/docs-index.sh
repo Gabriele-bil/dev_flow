@@ -257,6 +257,7 @@ root_section_meta() {
     docs)         printf 'Project documentation, runbooks, and guides|When task touches documented subsystem or operations' ;;
     ideas)        printf 'Brainstormed feature and product idea briefs|Starting a new task from brainstorm' ;;
     plans)        printf 'Multi-PR blueprints and high-level plans|Multi-feature or multi-PR work' ;;
+    mockups)      printf 'Clickable UI mockups and their per-page behaviour specs|Implementing a mocked page for real' ;;
     features)     printf 'Active and completed feature specs, plans, and verifications|Checking pipeline status or feature history' ;;
     *)            printf '%s documentation|When task touches %s' "$name" "$name" ;;
   esac
@@ -588,6 +589,8 @@ process_generic_dir() {
   for sub in "$dir"/*/; do
     [[ -d "$sub" ]] || continue
     subname=$(basename "$sub")
+    # devflow.mockup html target: site/ holds code, not docs
+    [[ "$subname" == "site" && "$rel_dir" == devflow/mockups/* ]] && continue
     process_generic_dir "$sub"
     sub_count=$(find "$sub" -maxdepth 1 -name '*.md' ! -name 'README.md' 2>/dev/null | wc -l | tr -d ' ')
     tok=$(est_tokens "$sub/README.md")

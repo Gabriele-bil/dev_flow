@@ -34,6 +34,14 @@ pipeline:
         Optional step before task for fuzzy ideas: frames the problem with the
         user, generates distinct product directions via brainstormer, and writes
         an idea brief in devflow/ideas/ for devflow.task
+    - id: mockup
+      command: /devflow.mockup
+      skill: devflow-mockup
+      description: >-
+        Optional UI-only step before task: confirms pages and design direction,
+        writes a per-page behaviour spec in devflow/mockups/ with the real logic
+        of every action, then builds a clickable mockup through impeccable with
+        fake handlers marked MOCK(P-NN.AN) for devflow.task to replace
     - id: blueprint
       command: /devflow.blueprint
       skill: devflow-blueprint
@@ -269,6 +277,12 @@ skills:
         Turns a vague product idea or problem into a chosen direction: frames
         the problem, generates distinct directions, converges with the user and
         writes an idea brief for devflow.task
+    - id: devflow-mockup
+      path: skills/devflow-mockup/SKILL.md
+      description: >-
+        Builds a clickable UI-only mockup through impeccable with fake actions
+        over fixtures, and writes a per-page behaviour spec describing every
+        action's real logic so the later implementation leaves nothing mocked
     - id: devflow-setup
       path: skills/devflow-setup/SKILL.md
       description: >-

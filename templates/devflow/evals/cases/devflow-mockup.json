@@ -1,0 +1,14 @@
+{
+  "skill_name": "devflow-mockup",
+  "trigger": {
+    "positive": [
+      { "prompt": "Make a clickable mockup of the app screens with fake buttons, no backend yet", "top_k": 3 },
+      { "prompt": "I only want the UI of this app as a prototype, actions can be fake for now", "top_k": 3 },
+      { "prompt": "Build a demo of the pages with fake data so the client can click through it", "top_k": 3, "split": "holdout" }
+    ],
+    "negative": [
+      { "prompt": "Write a user story with acceptance criteria for the pet list feature", "owner": "devflow-task" },
+      { "prompt": "Brainstorm different product directions for this user problem", "owner": "devflow-brainstorm" }
+    ]
+  }
+}

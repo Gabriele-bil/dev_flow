@@ -36,6 +36,7 @@ flowchart LR
     test --> ship["devflow.ship<br/>(code + security review)"]
     ship --> pr["devflow.pr<br/>(+ risk score, labels, auto-merge)"]
     task -.3+ PRs.-> blueprint[devflow.blueprint] -.per step.-> plan
+    mockup[devflow.mockup] -.spec.md.-> task
 ```
 
 Every step consumes the previous step's `handoff.md` at entry and writes a fresh one at exit (`planned-boundary`), so a `/clear` between steps loses nothing ([ADR 0031](adr/0031-session-handoff.md)). `devflow.pr` deletes it.
@@ -46,6 +47,7 @@ Cross-cutting entry points, outside the happy path:
 | --- | --- |
 | `devflow.init` | Greenfield project bootstrap — multi-phase interview, live stack scaffolding, DevFlow context + `ADR-001` + `project-blueprint.md` + ordered `001..NNN` `task.md` roadmap |
 | `devflow.brainstorm` | Idea still fuzzy (no concrete actor or problem) — frames it, generates distinct directions via `brainstormer`, writes a brief in `devflow/ideas/` for `devflow.task` |
+| `devflow.mockup` | UI wanted before real logic — clickable mockup through `impeccable` with fake handlers (`MOCK(P-NN.AN)`) plus `devflow/mockups/[slug]/spec.md` describing each action's real logic; `devflow.task` takes the spec and replaces the fakes ([ADR 0053](adr/0053-ui-mockup-with-behaviour-spec.md)) |
 | `devflow.discover` | Architectural trade-offs unresolved — compares 2–3 viable options and writes a formal ADR in `devflow/adr/` (`Proposed` → `Accepted` on user confirmation; `--supersede ADR-NNN`) |
 | `devflow.run` / `devflow.auto` | Opt-in autonomy — `run` chains `implement → [beautify] → test` unattended; `auto` runs the full pipeline from raw idea to opened PR |
 | `devflow.hotfix` | Urgent bugfix — compact task+plan → failing regression test → fix → full suite + verification → PR |
@@ -72,7 +74,7 @@ Every feature lives in `devflow/features/NNN_name/`:
 | `.devflow-test-brief.md` · `.test-owned` | test (`test-brief.sh`) | Spec-only brief for `test-author`; list of test files implement `--fix` must not edit ([ADR 0034](adr/0034-test-author-separation.md)) |
 | `docs-proposals.md` | implement Step 7c (`doc-keeper`) | Out-of-map documentation proposals, surfaced in the PR body |
 
-Project-level files written by the pipeline: `devflow/follow-ups.md` (deferred work, one `FU-NNN` per entry, written only through `scripts/follow-ups.sh`, [ADR 0049](adr/0049-follow-ups-registry.md)), `devflow/rules/*.md` (project guard rules, [ADR 0046](adr/0046-project-guard-rules-in-devflow-rules.md)), `devflow/playbook.md` (AI anti-patterns `AP-NNN`, [ADR 0036](adr/0036-ai-anti-pattern-playbook.md)), `devflow/test-quarantine.md` (E2E specs still failing after 3 fixes, [ADR 0039](adr/0039-e2e-run-once-quarantine-after-three-fixes.md)), `devflow/docs-audit.md` (`devflow.docs audit`), `devflow/risk-policy.json` (optional override of `references/risk-policy.default.json`).
+Project-level files written by the pipeline: `devflow/mockups/[slug]/spec.md` (mockup behaviour spec, kept in step with the `MOCK(P-NN.AN)` markers by `scripts/mock-ledger.sh`, [ADR 0053](adr/0053-ui-mockup-with-behaviour-spec.md)), `devflow/follow-ups.md` (deferred work, one `FU-NNN` per entry, written only through `scripts/follow-ups.sh`, [ADR 0049](adr/0049-follow-ups-registry.md)), `devflow/rules/*.md` (project guard rules, [ADR 0046](adr/0046-project-guard-rules-in-devflow-rules.md)), `devflow/playbook.md` (AI anti-patterns `AP-NNN`, [ADR 0036](adr/0036-ai-anti-pattern-playbook.md)), `devflow/test-quarantine.md` (E2E specs still failing after 3 fixes, [ADR 0039](adr/0039-e2e-run-once-quarantine-after-three-fixes.md)), `devflow/docs-audit.md` (`devflow.docs audit`), `devflow/risk-policy.json` (optional override of `references/risk-policy.default.json`).
 
 **`plan.md` is the authoritative state.** `.devflow-state.json` at the consumer root is a derived cache written by hooks and by skills at step boundaries. Statuses and legal transitions are defined once in [`references/state-machine.md`](../templates/devflow/references/state-machine.md); the per-feature checkpoint, the run marker and the session handoff have their own contracts in [`checkpoint-file.md`](../templates/devflow/references/checkpoint-file.md), [`run-marker.md`](../templates/devflow/references/run-marker.md) and [`handoff-file.md`](../templates/devflow/references/handoff-file.md), so a step loads only the one it needs:
 

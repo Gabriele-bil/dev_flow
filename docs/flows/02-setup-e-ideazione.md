@@ -3,6 +3,8 @@ covers:
   - templates/devflow/skills/devflow-setup/**
   - templates/devflow/skills/devflow-init/**
   - templates/devflow/skills/devflow-brainstorm/**
+  - templates/devflow/skills/devflow-mockup/**
+  - templates/devflow/scripts/mock-ledger.sh
   - templates/devflow/skills/devflow-discover/**
   - templates/devflow/skills/devflow-blueprint/**
   - templates/devflow/references/discovery-axes.md
@@ -21,10 +23,11 @@ Questo documento descrive i comandi DevFlow che vengono **prima** della pipeline
 | `devflow.setup` | Genera/aggiorna il contesto globale del progetto consumer (`@devflow/config.md`, `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,product,constitution}.md`, `devflow/playbook.md`, indici) o migra un layout v2 → v3 | No (`disable-model-invocation: true`) |
 | `devflow.init` | Bootstrap greenfield end-to-end: intervista, scaffolding, contesto, ADR-001, roadmap `001..NNN` | No (`disable-model-invocation: true`) |
 | `devflow.brainstorm` | Da idea vaga a direzione di prodotto scelta → `devflow/ideas/[slug].md` | Sì |
+| `devflow.mockup` | Solo UI: mockup cliccabile via `impeccable` con azioni finte + spec per pagina con la logica reale di ogni azione → `devflow/mockups/[slug]/` | Sì |
 | `devflow.discover` | Discovery architetturale → ADR in `devflow/adr/` | Sì |
 | `devflow.blueprint` | Obiettivo grande → blueprint multi-PR con DAG e step parallelizzabili | Sì |
 
-Fonti: `templates/devflow/skills/devflow-{setup,init,brainstorm,discover,blueprint}/SKILL.md` e le rispettive `references/`, `templates/devflow/agents/{brainstormer,plan-reviewer}.md`, `templates/devflow/references/state-machine.md`, `templates/devflow/scripts/devflow-state.sh`, `templates/devflow/hooks/post-task-create.sh`.
+Fonti: `templates/devflow/skills/devflow-{setup,init,brainstorm,mockup,discover,blueprint}/SKILL.md` e le rispettive `references/`, `templates/devflow/agents/{brainstormer,plan-reviewer}.md`, `templates/devflow/references/state-machine.md`, `templates/devflow/scripts/devflow-state.sh`, `templates/devflow/scripts/mock-ledger.sh`, `templates/devflow/hooks/post-task-create.sh`.
 
 Mappa di instradamento tra questi comandi:
 
@@ -34,6 +37,8 @@ flowchart TD
     B -- "size S/M" --> T["devflow.task"]
     B -- "size L" --> BP["devflow.blueprint"]
     B -- "incognite architetturali" --> D["devflow.discover"]
+    M["Solo UI, azioni finte"] --> MK["devflow.mockup"]
+    MK -- "spec.md come sorgente" --> T
     G["Progetto nuovo da zero"] --> I["devflow.init"]
     I --> P["devflow.plan (001)"]
     D -- "Greenfield App Mode" --> S["devflow.setup"]
@@ -457,6 +462,75 @@ Nessuna. Il brief ha un proprio campo `**Status:** chosen | open`, non gestito d
 ### references/*.md caricati
 
 `framing-techniques.md` (Step 2–4), `brief-template.md` (Step 6; max 60 righe, ogni fatto tracciabile all'utente, default inferiti in Open questions).
+
+---
+
+## devflow.mockup
+
+### Scopo, trigger, quando non usarlo
+
+- **Scopo:** mockup cliccabile della sola UI, prima (o accanto) alla pipeline: conferma pagine e direzione visiva, scrive una spec di comportamento in cui ogni pagina elenca informazioni, stati e azioni con la loro logica **reale**, poi costruisce le schermate tramite `impeccable` con handler finti su fixture. Ogni handler finto porta un marker `MOCK(P-NN.AN)` legato a una riga della spec, così l'implementazione reale (`devflow.task`) li sostituisce uno a uno finché `mock-ledger.sh residual` non ne trova più (ADR 0053). Step opzionale a monte di task.
+- **Trigger:** l'utente vuole un mockup, un prototipo cliccabile, una demo delle schermate, o solo la UI di un'app con azioni finte.
+- **Argomenti:** `[idea-or-brief-path] [--target html|app] [--app <name>]`.
+- **Quando NON usarlo:**
+  - la feature deve funzionare davvero adesso → `devflow.task` (passando la spec del mockup se esiste);
+  - idea ancora vaga (nessun attore, nessun problema) → `devflow.brainstorm`;
+  - codice già implementato da rifinire → step beautify offerto da `devflow.implement`;
+  - app non UI (`**UI adapter:** no`) o run mode (`.devflow-run.json`).
+
+### Input contract
+
+- `devflow/config.md` assente (greenfield → solo target `html`) oppure con `**Layout version:** 3`.
+- Target `app` → adapter risolto con `**UI adapter:** yes` (`references/adapter-resolution.md`; monorepo senza `--app` → si chiede).
+- Idea, brief o file allegato (chiesto se `$ARGUMENTS` è vuoto); niente run mode.
+
+### Flowchart degli step
+
+```mermaid
+flowchart TD
+    IC{"Input contract OK?"}
+    IC -- "no" --> X0["STOP: riporta check fallito"]
+    IC -- "sì" --> S0["Step 0 - Legge PRODUCT.md, DESIGN.md, ui-guidelines,<br/>pages.md, product.md; disponibilità impeccable;<br/>spec esistente → offre di estenderla"]
+    S0 --> S1["Step 1 - Brief: offerta, persona, UNA azione primaria,<br/>0–3 riferimenti, pagine, target html | app"]
+    S1 --> S2["Step 2 - Pagine (ID P-NN da pages.md) +<br/>direzione visiva (DESIGN.md o proposta nella spec)"]
+    S2 --> S2C{"Confermato?"}
+    S2C -- "modifiche" --> S2
+    S2C -- "sì" --> S3["Step 3 - Spec di comportamento: informazioni, stati,<br/>azioni P-NN.AN con mock behaviour + logica reale<br/>(batch ≤4 pagine) → devflow/mockups/[slug]/spec.md"]
+    S3 --> S4["Step 4 - Mock layer (fixture + handler finti con MOCK(P-NN.AN))<br/>poi schermate via impeccable (≤3 pagine per brief)<br/>o fallback DESIGN.md + craft pass"]
+    S4 --> S5["Step 5 - Craft pass: motion, copy (tabella vecchio/nuovo/perché),<br/>phone check; target app: format + analyze stampati"]
+    S5 --> S6{"Step 6 - mock-ledger.sh check<br/>exit 0?"}
+    S6 -- "no (max 3 tentativi)" --> S5F["Corregge spec o codice"] --> S6
+    S6 -- "sì" --> S7["Step 7 - status: mockup-ready + handoff<br/>→ devflow.task devflow/mockups/[slug]/spec.md"]
+```
+
+### Spec, marker e ledger
+
+- **Spec** (`skills/devflow-mockup/assets/spec-template.md`): frontmatter con `status`, `target`, `code_root`, `design_skill`; `## Design direction`, `## Domain model`, indice pagine, una sezione `## P-NN` per pagina con tabella azioni `| ID | Action | Type | Mock | Mock behaviour | Real logic |` (`Mock` = `fake` o `real`) e un blocco `### P-NN.AN` per ogni azione `fake` (trigger, input e validazione, logica a passi, contratto dati proposto, cambi di stato, side effect, errori, permessi, edge case, acceptance, dove sta il fake). Seguono `## Cross-page logic`, `## Contracts`, `## Open questions`, `## pages.md delta`, `## Real implementation`. Regole inferite → `(assumed)`; regole sconosciute → open question, mai decise in silenzio.
+- **Marker:** commento `MOCK(P-NN.AN)` sopra ogni handler finto e sul punto di composizione del mock layer (`skills/devflow-mockup/references/fake-actions.md`). Target `html`: file statici in `devflow/mockups/[slug]/site/` (saltata da `docs-index.sh`); target `app`: schermate vere nell'app, dati tramite l'interfaccia di servizio reale con implementazione mock in `mock/`.
+- **Ledger** (`scripts/mock-ledger.sh`): `check <spec>` fallisce su azione `fake` senza marker o senza blocco di dettaglio, marker senza riga nella spec, azione `real` che ha ancora un marker; `residual <code_root> [--ids …]` elenca i marker rimasti ed esce 1 se ce ne sono. `devflow.task` lo usa come verifica del subtask che sostituisce i fake.
+- **Craft pass** (`skills/devflow-mockup/references/craft-passes.md`): otto passaggi ispirati a una serie pubblica di prompt "da pagina bianca a sito live" — design system, primo schermo che vende, pagina completa, motion, copy, phone check, pagine di supporto; l'ottavo (checklist di lancio) diventa l'handoff verso l'implementazione reale.
+
+### File letti / scritti
+
+| Path | Operazione | Step |
+| --- | --- | --- |
+| `PRODUCT.md`, `DESIGN.md` (+ `<app>/`), `devflow/design/ui-guidelines.md`, `devflow/design/pages.md`, `devflow/context/product.md` | letti se presenti, mai scritti | 0–2 |
+| `devflow/context/constitution.md` | letto (target `app`) | 4 |
+| `skills/devflow-mockup/references/{behaviour-spec,fake-actions,craft-passes}.md` | letti | 2–5 |
+| `skills/devflow-mockup/assets/{spec-template,mockup-brief,notify-template}.md` | letti | 3, 4, 7 |
+| `devflow/mockups/[slug]/spec.md` | **scritto** | 3, 6 |
+| `devflow/mockups/**/README.md` | **rigenerati** (`docs-index.sh devflow/mockups`) | 3 |
+| `devflow/mockups/[slug]/site/**` oppure mock layer + schermate nell'app | **scritti** | 4–5 |
+
+### Transizioni di stato
+
+Nessuna in `devflow-state.sh`. La spec ha un proprio `status: draft | mockup-ready`.
+
+### Agenti, script, skill collegate
+
+- **Skill esterna:** `impeccable` (Step 4, richiesta senza sotto-comando; `critique` / `polish` solo suggeriti).
+- **Script:** `@devflow/scripts/mock-ledger.sh` (Step 6), `@devflow/scripts/docs-index.sh` (Step 3), `@devflow/scripts/verify-stamp.sh` (Step 5, target `app`).
+- **Route:** `devflow.task devflow/mockups/[slug]/spec.md` (un gruppo di pagine per task), `devflow.blueprint` (3+ PR).
 
 ---
 

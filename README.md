@@ -21,6 +21,8 @@ idea
 
 Each step produces an artifact that feeds the next. Do not skip steps.
 
+**UI first:** `devflow.mockup <idea>` builds a clickable, UI-only mockup through `impeccable` — fake actions over fixture data, each marked `MOCK(P-NN.AN)` — plus `devflow/mockups/[slug]/spec.md`, which describes every page's information, states and actions with their real logic. `devflow.task devflow/mockups/[slug]/spec.md` then implements it for real, one page group at a time, until `mock-ledger.sh residual` finds no fake left.
+
 **Autonomous entry point:** `devflow.auto <idea>` chains `task → plan → implement → [beautify] → test → ship → pr` (beautify only with `--beautify`) in total autonomy from a raw idea to an opened pull request (defensible defaults + decision flags instead of clarification pauses; halts only on major discrepancies like Critical blockers, and documents minor discrepancies in the PR body).
 
 ---
@@ -32,6 +34,7 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 | `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS, three.js) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
 | `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md` |
 | `devflow.brainstorm` | [`templates/devflow/skills/devflow-brainstorm/SKILL.md`](templates/devflow/skills/devflow-brainstorm/SKILL.md) | Fuzzy idea → framed problem + distinct directions → `devflow/ideas/[slug].md` brief |
+| `devflow.mockup` | [`templates/devflow/skills/devflow-mockup/SKILL.md`](templates/devflow/skills/devflow-mockup/SKILL.md) | Idea or brief → clickable UI-only mockup built through `impeccable` (fake actions over fixtures, `MOCK(P-NN.AN)` markers) + `devflow/mockups/[slug]/spec.md` with the real logic of every action per page |
 | `devflow.task` | [`templates/devflow/skills/devflow-task/SKILL.md`](templates/devflow/skills/devflow-task/SKILL.md) | Idea → `devflow/features/[NNN]_[name]/task.md` |
 | `devflow.plan` | [`templates/devflow/skills/devflow-plan/SKILL.md`](templates/devflow/skills/devflow-plan/SKILL.md) | `task.md` → `plan.md` |
 | `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `devflow/adr/` |
@@ -78,6 +81,7 @@ Skills are the only entry point (2.0.0): there are no command wrappers. Each ste
 | `devflow/context/product.md` | Domain/feature roadmap & actor specs (distinct from root `PRODUCT.md` design brief; updated deterministically by `devflow-state.sh product-status`) | setup + task + implement + pr |
 | `devflow/playbook.md` | Project AI anti-pattern playbook (`AP-NNN`), queried deterministically by `playbook.sh query` and maintained via `devflow.learn playbook` | plan, implement, ship, backprop |
 | `devflow/design/ui-guidelines.md` | Stack UI implementation guidelines (theme token path, shared libs, states, a11y, i18n; `devflow/design/apps/<app>.md` in monorepo) | plan (`[ui]`), implement, beautify |
+| `devflow/mockups/[slug]/spec.md` | Mockup behaviour spec from `devflow.mockup`: pages, states, every action (`P-NN.AN`) with mock behaviour and real logic, proposed contracts, open questions; `site/` holds the static mockup (`html` target) | task (source file), `mock-ledger.sh` |
 
 `devflow.setup` manages `AGENTS.md`, `ARCHITECTURE.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/design/ui-guidelines.md`, `devflow/config.md` (`Layout version: 3`), and recursive `devflow/**/README.md` indexes (plus `DESIGN.md`/`PRODUCT.md` fallbacks when `impeccable` cannot run). By default it updates only `devflow-managed` blocks; pass `--force` to overwrite full files. Upgrading from 2.x? Run `/devflow.setup` (interactive) for atomic `git mv` migration — v3 drops legacy root path fallbacks (ADR 0029).
 
@@ -117,6 +121,7 @@ dev_flow/
 │       │   ├── devflow-init/
 │       │   ├── devflow-learn/
 │       │   ├── devflow-metrics/
+│       │   ├── devflow-mockup/
 │       │   ├── devflow-plan/
 │       │   ├── devflow-pr/
 │       │   ├── devflow-resume/
@@ -191,6 +196,7 @@ dev_flow/
 │           ├── docs-packet.sh
 │           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
+│           ├── mock-ledger.sh      # devflow.mockup spec ↔ MOCK(P-NN.AN) markers; residual fakes
 │           ├── next-adr-number.sh
 │           ├── playbook.sh
 │           ├── pr-risk.sh
@@ -347,7 +353,7 @@ Use `code-review-graph` for blast-radius aware reviews with one setup:
 
 ### Recommended companion skill: impeccable (UI design)
 
-Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow coordinates UI design with it — `devflow.setup` installs it automatically at project scope when Node or Claude plugin CLI is available (`npx impeccable install` / `claude plugin`), runs `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`) interactively (root and per UI app in monorepo), and writes compatible DevFlow fallbacks (`owner: devflow`) plus `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) whenever `impeccable` is unavailable, declined, greenfield, or in run mode (ADR 0030). `devflow.plan` tags `[ui]` files and loads `ui-guidelines.md`; `devflow.implement` passes them to `impeccable` (or reads `DESIGN.md` directly); `devflow.beautify` verifies compliance; `devflow.doctor` / `devflow.ship` flag missing files or suggest `/impeccable document`.
+Angular, Next.js and Flutter projects: install [impeccable](https://github.com/pbakaus/impeccable) and DevFlow coordinates UI design with it — `devflow.setup` installs it automatically at project scope when Node or Claude plugin CLI is available (`npx impeccable install` / `claude plugin`), runs `/impeccable init` + `/impeccable document` (`PRODUCT.md`, `DESIGN.md`) interactively (root and per UI app in monorepo), and writes compatible DevFlow fallbacks (`owner: devflow`) plus `devflow/design/ui-guidelines.md` (`apps/<app>.md` in monorepo) whenever `impeccable` is unavailable, declined, greenfield, or in run mode (ADR 0030). `devflow.plan` tags `[ui]` files and loads `ui-guidelines.md`; `devflow.implement` passes them to `impeccable` (or reads `DESIGN.md` directly); `devflow.beautify` verifies compliance; `devflow.doctor` / `devflow.ship` flag missing files or suggest `/impeccable document`. `devflow.mockup` uses it to design every page of a clickable mockup before any real logic exists (fallback: `DESIGN.md` + its craft passes).
 
 Manual install:
 

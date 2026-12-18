@@ -1,6 +1,6 @@
 # Design Skill — impeccable
 
-Sole owner of how DevFlow coordinates UI design artifacts with [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0, external — never vendored) and enforces DevFlow fallbacks (ADR 0030). Skills touching UI (`devflow.setup`, `devflow.init`, `devflow.plan`, `devflow.implement`, `devflow.beautify`, `devflow.ship`) follow this contract.
+Sole owner of how DevFlow coordinates UI design artifacts with [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0, external — never vendored) and enforces DevFlow fallbacks (ADR 0030). Skills touching UI (`devflow.setup`, `devflow.init`, `devflow.mockup`, `devflow.plan`, `devflow.implement`, `devflow.beautify`, `devflow.ship`) follow this contract.
 
 ## Availability
 
@@ -50,6 +50,7 @@ Every UI project (and every declared UI app in a monorepo) **always** has `PRODU
 | --- | --- | --- |
 | `devflow.setup` Step 7d | UI adapter (`ADAPTER.md` → `**UI adapter:** yes`) | Install `impeccable` if absent. Interactive + UI code exists + `impeccable` available → run `/impeccable init` + `/impeccable document` (root + each UI app cwd). Otherwise or declined → write missing `PRODUCT.md` / `DESIGN.md` (`owner: devflow`, extracting code tokens if present). Always write `devflow/design/ui-guidelines.md` (or `apps/<app>.md`) and refresh `devflow/` indexes. |
 | `devflow.init` Step 3 | UI stack chosen | If `impeccable` interactive → run `/impeccable init` (`PRODUCT.md`) and write `DESIGN.md` (`owner: devflow`) from Phase A/C answers. Otherwise write both `PRODUCT.md` and `DESIGN.md` (`owner: devflow`), plus `ui-guidelines.md`. Always write `devflow/design/pages.md` from the Phase A2 page inventory. |
+| `devflow.mockup` Step 4 | Mockup screens (`html` or `app` target) | Invoke `impeccable` (bare request) per batch of ≤3 pages with the mockup brief (spec sections, mock layer paths, craft passes); never write `DESIGN.md` / `PRODUCT.md` — absent → direction lives in `devflow/mockups/[slug]/spec.md`. Unavailable → build from `DESIGN.md` or the spec direction, `design_skill: fallback`. Suggest `critique` / `polish` in the handoff. |
 | `devflow.plan` Step 4e | Feature has UI files | `DESIGN.md` or `ui-guidelines.md` missing → stop, require `/devflow-setup`. Otherwise tag UI File List entries `[ui]`, add `ui-guidelines.md` (`apps/<app>.md`) to reads, and note design source in **Architecture decisions**. |
 | `devflow.implement` | Batch with `[ui]` entries | Include `devflow/design/ui-guidelines.md` (`apps/<app>.md`) constraints in the **Implement brief** to `impeccable` (monorepo: work in `<app-path>` cwd) or read directly with `DESIGN.md` when `impeccable` absent. |
 | `devflow.beautify` | Features with `[ui]` entries | Check UI consistency against `DESIGN.md` (root + app) tokens AND `ui-guidelines.md` (states, a11y, i18n, banned hardcoded values). |
