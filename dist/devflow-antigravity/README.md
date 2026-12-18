@@ -27,7 +27,7 @@ you>  /devflow-plan
       Continue to implementation? -> devflow.implement
 ```
 
-Then `devflow.implement` (offers the optional beautify step at exit) → `devflow.test` (tests + per-AC verification) → `devflow.ship` (parallel agent fan-out) → `devflow.pr`. Interrupted or blocked? `devflow.resume`. Bug escaped? `devflow.backprop` fixes the spec, not just the code. Want the middle unattended? `devflow.run` chains implement → beautify → test with decision flags and stops before ship.
+Then `devflow.implement` (offers the optional beautify step at exit) → `devflow.test` (tests + per-AC verification) → `devflow.ship` (parallel agent fan-out) → `devflow.pr`. Interrupted or blocked? `devflow.resume`. Bug escaped? `devflow.backprop` fixes the spec, not just the code. Want the middle unattended? `devflow.run` chains implement → beautify → test with decision flags and stops before ship. Want the screens before the logic? `devflow.mockup` builds a clickable UI mockup with fake actions plus a per-page behaviour spec that `devflow.task` later implements for real.
 
 Full setup:
 

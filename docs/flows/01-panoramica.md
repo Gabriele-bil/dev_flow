@@ -69,6 +69,7 @@ flowchart TD
     HOT -- sì --> HF["/devflow.hotfix"]
     HOT -- no --> IDEA{"Esiste task.md?"}
     IDEA -- "no, idea vaga" --> BS["/devflow.brainstorm"]
+    IDEA -- "no, solo UI con azioni finte" --> MK["/devflow.mockup"]
     IDEA -- "no, 3+ PR" --> BP["/devflow.blueprint"]
     IDEA -- "no" --> TASK["/devflow.task"]
     IDEA -- "sì, NEEDS CLARIFICATION" --> TASK
@@ -92,6 +93,7 @@ flowchart LR
     discover["devflow.discover"] -.-> setup
     setup["devflow.setup"] --> task["devflow.task"]
     brainstorm["devflow.brainstorm"] -.-> task
+    mockup["devflow.mockup"] -. "spec.md" .-> task
     blueprint["devflow.blueprint"] -. "per step" .-> task
     task --> plan["devflow.plan"]
     plan --> implement["devflow.implement"]
@@ -260,9 +262,10 @@ Legenda: **W** = crea/scrive, **U** = aggiorna, **R** = legge, **D** = cancella.
 | setup | | | | | | | W | config.md (`Layout version: 3`), AGENTS.md, context/*, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, playbook.md W, risk-policy.json (opz.), devflow/**/README.md, .gitignore |
 | init | W (roadmap) | | | | W | | W | ADR-001 (`devflow/adr/`), project-blueprint.md, ARCHITECTURE.md, DESIGN.md/PRODUCT.md/ui-guidelines.md, scaffold |
 | brainstorm | | | | | | | | devflow/ideas/ W (+ README.md) |
+| mockup | | | | | | | | devflow/mockups/[slug]/spec.md W (+ README.md), site/ o mock layer nell'app W, DESIGN.md/PRODUCT.md/pages.md R |
 | discover | | | | | | | R | devflow/adr/ W (+ README.md), ARCHITECTURE.md U |
 | blueprint | | | | | | | R | ARCHITECTURE.md R, devflow/plans/ W (+ README.md) |
-| task | W | | | W (handoff confine) | U (sync) | | R | context/constitution.md R, context/product.md U (feature-status), DESIGN.md R |
+| task | W | | | W (handoff confine) | U (sync) | | R | context/constitution.md R, context/product.md U (feature-status), DESIGN.md R, devflow/mockups/*/spec.md R (sorgente) |
 | plan | R | W / U (--revise) | invalida | R/consuma, W (handoff) | U | | R | data-model.md W, ARCHITECTURE.md R, DESIGN.md & ui-guidelines.md R, playbook R |
 | implement | R | U (status, [done], Deviations) | | W (+ handoff) | U | R | U | DESIGN.md & ui-guidelines.md R, playbook R, context/product.md U (in-progress), docs `sync`/`managed` + docs-proposals.md (doc-keeper), codice |
 | beautify | R | U | | R/consuma, W (handoff) | U | R | R | DESIGN.md & ui-guidelines.md R |
