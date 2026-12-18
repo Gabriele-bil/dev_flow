@@ -61,5 +61,6 @@ How to write one: [0000](0000-record-architecture-decisions.md) and [template.md
 | [0050](0050-ui-page-inventory.md) | UI page inventory in devflow/design/pages.md | Accepted | 2026-12-16 | foundation |
 | [0051](0051-init-phase-commits-and-readme.md) | devflow.init commits in phases and writes the project README | Accepted | 2026-12-16 | foundation |
 | [0052](0052-threejs-adapter-and-shared-skill.md) | three.js knowledge as a shared skill plus a standalone adapter with variants | Accepted | 2026-12-17 | adapters |
+| [0053](0053-ui-mockup-with-behaviour-spec.md) | UI mockup with fake actions and a per-page behaviour spec | Accepted | 2026-12-18 | foundation |
 
-All ADRs `0000`–`0052` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).
+All ADRs `0000`–`0053` are reflected in the codebase and carry active `Enforced by` checks (zero `pending:` entries remaining).

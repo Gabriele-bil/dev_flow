@@ -92,6 +92,20 @@ cat > "$T/devflow/features/001_auth/plan.md" <<'EOF'
 **Status:** implementing
 EOF
 echo "<html></html>" > "$T/devflow/board/index.html"
+mkdir -p "$T/devflow/mockups/demo/site/mock"
+cat > "$T/devflow/mockups/demo/spec.md" <<'EOF'
+---
+summary: Mockup behaviour spec for demo.
+read_when: Implementing demo pages for real.
+updated: 2026-12-18
+owner: devflow
+---
+> Index: [mockups/demo/README.md](README.md)
+
+# Mockup spec — Demo
+EOF
+echo "<html></html>" > "$T/devflow/mockups/demo/site/index.html"
+echo "// MOCK(P-01.A1)" > "$T/devflow/mockups/demo/site/mock/api.js"
 
 bash "$IDX" --root "$T" >/dev/null
 assert_eq "T2a: generate exits 0" "$?" "0"
@@ -102,6 +116,9 @@ assert_eq "T2e: no README inside board/" "$([ -f "$T/devflow/board/README.md" ] 
 assert_contains "T2f: features README lists 001_auth" "$(cat "$T/devflow/features/README.md")" "001_auth"
 assert_contains "T2g: adr README lists ADR-001" "$(cat "$T/devflow/adr/README.md")" "ADR-001"
 assert_contains "T2h: root README distinguishes PRODUCT.md" "$(cat "$T/devflow/README.md")" "PRODUCT.md"
+assert_contains "T2i: mockup README lists spec.md" "$(cat "$T/devflow/mockups/demo/README.md")" "spec.md"
+assert_eq "T2j: no README inside a mockup site/ (code, not docs)" "$(find "$T/devflow/mockups/demo/site" -name README.md | wc -l | tr -d ' ')" "0"
+assert_contains "T2k: root README describes mockups/" "$(cat "$T/devflow/README.md")" "Clickable UI mockups"
 
 bash "$IDX" --check --root "$T" >/dev/null 2>&1
 assert_eq "T3: --check passes on clean tree" "$?" "0"
