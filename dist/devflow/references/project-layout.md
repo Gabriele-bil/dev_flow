@@ -58,6 +58,12 @@ Platform files inside `.github/` (e.g. `.github/SECURITY.md`, issue/PR templates
     ├── ideas/
     │   ├── README.md
     │   └── <slug>.md
+    ├── mockups/                     ← devflow.mockup (optional)
+    │   ├── README.md
+    │   └── <slug>/
+    │       ├── README.md
+    │       ├── spec.md              ← per-page behaviour spec: actions, real logic, MOCK(P-NN.AN) ledger
+    │       └── site/                ← html target only: static mockup (code, not indexed)
     ├── plans/
     │   ├── README.md
     │   └── *-blueprint.md
@@ -166,4 +172,5 @@ Rules:
 | ADRs | `devflow/adr/ADR-NNN-*.md` | `docs/adr/ADR-NNN-*.md` | `devflow.discover`, `devflow.init` | `task`, `plan`, `board`, `doctor` |
 | Project docs | `devflow/docs/**` | `docs/**`, extra root `*.md` | User + `devflow.setup` migration | Index-first (`devflow/docs/README.md`) |
 | Ideas & blueprints | `devflow/ideas/*.md`, `devflow/plans/*.md` | `devflow/ideas/*.md`, `devflow/plans/*.md` | `brainstorm`, `blueprint` | Index-first, `task`, `board` |
+| Mockup behaviour specs | `devflow/mockups/<slug>/spec.md` (+ `site/` html target) | *(none)* | `devflow.mockup` | `task` (source file: UCs cite `P-NN.AN`), `mock-ledger.sh` |
 | Features | `devflow/features/NNN_*/` | `devflow/features/NNN_*/` | `task`, `plan`, `implement`, `test`, `ship`, `pr` | Pipeline skills, `board`, `devflow-state.sh` |

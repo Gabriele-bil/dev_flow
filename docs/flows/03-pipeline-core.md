@@ -131,6 +131,7 @@ flowchart TD
 | Letto (cond.) | `@devflow/references/lead-review.md` | 5b |
 | Letto | `skills/devflow-task/references/verification-checklist.md` | 8 |
 | Letto (cond.) | `references/invest-criteria.md`, `references/story-splitting.md`, `skills/devflow-task/references/bdd-acceptance-criteria.md`, `skills/devflow-task/references/refinement-hints.md` | 5 |
+| Letto (cond.) | `devflow/mockups/[slug]/spec.md` come file sorgente + `skills/devflow-task/references/mockup-source.md` (un gruppo di pagine per task; UC citano `P-NN.AN`; AC dai blocchi `### P-NN.AN`; subtask verificato da `mock-ledger.sh residual --ids`) | 3 |
 | Letto (cond.) | `skills/devflow-task/references/interactive-interview.md` | 4 |
 | Letto (cond.) | `examples.md` | 8 (checklist fallita) |
 | Letto (cond.) | `skills/devflow-task/references/anti-patterns.md` | dubbio / retry |
@@ -149,7 +150,7 @@ flowchart TD
 
 - **Agenti (condizionali, solo interattivo):** `task-reviewer` (Step 5b), `finding-validator` in mode `task`.
 - **Script:** `skills/devflow-task/scripts/resolve-feature-id.sh` (6), `skills/devflow-task/scripts/check-task.md.sh` (8), `devflow-state.sh branch | sync | gate | handoff write`.
-- **Routing:** `devflow.brainstorm` (idea troppo vaga), `devflow.plan` (step successivo).
+- **Routing:** `devflow.brainstorm` (idea troppo vaga), `devflow.plan` (step successivo). Sorgente da `devflow.mockup`: la spec del mockup (ADR 0053).
 
 ### Reference caricate
 

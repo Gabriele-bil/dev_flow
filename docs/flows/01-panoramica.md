@@ -23,7 +23,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 <!-- generated:inventory-counts -->
 | Component | Count | Source |
 | --- | ---: | --- |
-| Core skills | 24 | `templates/devflow/skills/devflow-*` |
+| Core skills | 25 | `templates/devflow/skills/devflow-*` |
 | Stack adapters | 5 | `templates/devflow/adapters/<stack>/` |
 | Adapter skills (stack + common) | 44 | `templates/devflow/adapters/*/skills/*` |
 | Agents | 13 | `templates/devflow/agents/` |
@@ -32,9 +32,9 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | Hook events in `hooks.json` | 11 | `templates/devflow/hooks/hooks.json` |
 | Hook test suites | 27 | `templates/devflow/hooks/tests/` |
 | Shared references | 29 | `templates/devflow/references/` |
-| Shared scripts (excl. tests) | 27 | `templates/devflow/scripts/` |
-| Eval case files | 24 | `templates/devflow/evals/cases/` |
-| Plugin ADRs | 53 | `docs/adr/` |
+| Shared scripts (excl. tests) | 28 | `templates/devflow/scripts/` |
+| Eval case files | 25 | `templates/devflow/evals/cases/` |
+| Plugin ADRs | 54 | `docs/adr/` |
 <!-- /generated:inventory-counts -->
 
 ## Indice dei documenti
@@ -42,7 +42,7 @@ Tabella generata dai sorgenti con `bash templates/devflow/scripts/docs-inventory
 | File | Contenuto |
 | --- | --- |
 | [01-panoramica.md](01-panoramica.md) | questo file: mappa globale, macchina a stati, file di progetto |
-| [02-setup-e-ideazione.md](02-setup-e-ideazione.md) | `setup`, `init`, `brainstorm`, `discover`, `blueprint` |
+| [02-setup-e-ideazione.md](02-setup-e-ideazione.md) | `setup`, `init`, `brainstorm`, `mockup`, `discover`, `blueprint` |
 | [03-pipeline-core.md](03-pipeline-core.md) | `task`, `plan`, `implement`, `beautify`, `test`, `ship`, `pr` |
 | [04-orchestratori-e-recovery.md](04-orchestratori-e-recovery.md) | `run`, `auto`, `hotfix`, `resume`, `backprop` |
 | [05-utility.md](05-utility.md) | `status`, `doctor`, `metrics`, `board`, `learn`, `docs`, `worktree` |
@@ -220,6 +220,7 @@ Albero v3 del progetto consumer (`**Layout version:** 3`, ADR 0029 — nessun fa
 │   │   └── apps/<app>.md               ← linee guida UI per app UI (solo monorepo)
 │   ├── adr/ADR-NNN-*.md (+ README.md)  ← devflow.discover / init
 │   ├── ideas/[slug].md (+ README.md)   ← devflow.brainstorm
+│   ├── mockups/[slug]/spec.md (+ site/) ← devflow.mockup (spec per pagina + mockup html)
 │   ├── plans/project-blueprint.md      ← devflow.init (+ README.md)
 │   ├── plans/[slug]-blueprint.md       ← devflow.blueprint
 │   ├── board/index.html, board-data.*  ← devflow.board

@@ -32,6 +32,7 @@ Each step produces an artifact that feeds the next. Do not skip steps.
 | `devflow.init` | [`templates/devflow/skills/devflow-init/SKILL.md`](templates/devflow/skills/devflow-init/SKILL.md) | Project brief + interview → greenfield repo + live tech scaffold (Nx, Angular, Next.js, Flutter, NestJS, three.js) + `AGENTS.md` + `devflow/context/{registry,constitution,product}.md` + `ADR-001` in `devflow/adr/` + `project-blueprint.md` + ordered `001..NNN` `task.md` files |
 | `devflow.setup` | [`templates/devflow/skills/devflow-setup/SKILL.md`](templates/devflow/skills/devflow-setup/SKILL.md) | Consumer repo context + adapter templates → `devflow/config.md` (`Layout version: 3`), `AGENTS.md`, `devflow/context/{registry,constitution,product}.md`, `devflow/**/README.md` |
 | `devflow.brainstorm` | [`templates/devflow/skills/devflow-brainstorm/SKILL.md`](templates/devflow/skills/devflow-brainstorm/SKILL.md) | Fuzzy idea → framed problem + distinct directions → `devflow/ideas/[slug].md` brief |
+| `devflow.mockup` | [`templates/devflow/skills/devflow-mockup/SKILL.md`](templates/devflow/skills/devflow-mockup/SKILL.md) | Idea or brief → clickable UI-only mockup built through `impeccable` (fake actions over fixtures, `MOCK(P-NN.AN)` markers) + `devflow/mockups/[slug]/spec.md` with the real logic of every action per page |
 | `devflow.task` | [`templates/devflow/skills/devflow-task/SKILL.md`](templates/devflow/skills/devflow-task/SKILL.md) | Idea → `devflow/features/[NNN]_[name]/task.md` |
 | `devflow.plan` | [`templates/devflow/skills/devflow-plan/SKILL.md`](templates/devflow/skills/devflow-plan/SKILL.md) | `task.md` → `plan.md` |
 | `devflow.discover` | [`templates/devflow/skills/devflow-discover/SKILL.md`](templates/devflow/skills/devflow-discover/SKILL.md) | Architecture question → compared options + ADR in `devflow/adr/` |
@@ -117,6 +118,7 @@ dev_flow/
 │       │   ├── devflow-init/
 │       │   ├── devflow-learn/
 │       │   ├── devflow-metrics/
+│       │   ├── devflow-mockup/
 │       │   ├── devflow-plan/
 │       │   ├── devflow-pr/
 │       │   ├── devflow-resume/
@@ -191,6 +193,7 @@ dev_flow/
 │           ├── docs-packet.sh
 │           ├── inventory-consumer-paths.sh
 │           ├── metrics.sh
+│           ├── mock-ledger.sh      # devflow.mockup spec ↔ MOCK(P-NN.AN) markers; residual fakes
 │           ├── next-adr-number.sh
 │           ├── playbook.sh
 │           ├── pr-risk.sh
